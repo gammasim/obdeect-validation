@@ -1,0 +1,4 @@
+{
+  "id": "satellite-laser",
+  "cases": ["../cases/sources/satellite-laser.json"]
+}

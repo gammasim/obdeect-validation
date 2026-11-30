@@ -1,0 +1,23 @@
+{
+  "id": "sources.satellite-laser",
+  "name": "Synthetic equatorial satellite laser: WGS84-local receiver geometry, two-leg vacuum arrival time and polarized versus averaged molecular intensity",
+  "requires": ["obdeect"],
+  "commands": [
+    {
+      "name": "satellite-laser",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.satellite_laser"],
+      "timeout": 1800
+    }
+  ],
+  "metrics": [
+    {"metric": "empty_output", "expected": 0, "atol": 0},
+    {"metric": "sphere_radius_error_m", "expected": 0, "atol": 0.001},
+    {"metric": "direction_norm_error", "expected": 0, "atol": 1e-6},
+    {"metric": "beam_axis_cross_track_m", "expected": 0, "atol": 0.05},
+    {"metric": "shell_height_outside_table", "expected": 0, "atol": 0},
+    {"metric": "shell_vs_wgs84_height_max_m", "expected": 0, "atol": 1e-5},
+    {"metric": "arrival_time_error_ns", "expected": 0, "atol": 0.2},
+    {"metric": "outgoing_path_error_m", "expected": 0, "atol": 0.1},
+    {"metric": "polarized_phase_ratio_relative_error", "expected": 0, "atol": 0.005}
+  ]
+}
