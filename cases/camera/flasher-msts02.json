@@ -1,0 +1,81 @@
+{
+  "id": "camera.flasher-msts02",
+  "name": "Camera release: MSTS-02 flasher, 200 events, native vs sim_telarray mode 3",
+  "requires": [
+    "obdeect",
+    "simtools-generate-array-config",
+    "/opt/mode3/sim_telarray"
+  ],
+  "timeout": 8100,
+  "commands": [
+    {
+      "name": "generate-sim_telarray-config",
+      "argv": [
+        "simtools-generate-array-config",
+        "--site",
+        "South",
+        "--array_element_list",
+        "MSTS-02",
+        "--model_version",
+        "7.0.0",
+        "--simulation_models_path",
+        "/models",
+        "--output_path",
+        "cfg"
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "camera-flasher",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.camera_flasher",
+        "--telescope",
+        "MSTS-02",
+        "--site",
+        "South",
+        "--config",
+        "cfg/model/7.0.0/CTAO.cfg",
+        "--focal-length",
+        "16",
+        "--events",
+        "200",
+        "--pedestal-samples",
+        "0:4",
+        "--window",
+        "0:24",
+        "--candidate-binary",
+        "/opt/mode3/sim_telarray"
+      ],
+      "timeout": 7200
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "candidate_pipeline_complete",
+      "expected": 1,
+      "atol": 0
+    },
+    {
+      "metric": "event_count_delta",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "photoelectron_bias_limit_exceeded",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "charge_bias_limit_exceeded",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "pixel_zero_mismatch",
+      "expected": 0,
+      "atol": 0
+    }
+  ]
+}

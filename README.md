@@ -12,6 +12,7 @@ bash obdeect-validation/containers/run-validation.sh full obdeect-validation/res
 ```
 
 Suites: `smoke`, `stream`, `propagation`, `sources`, `optics`, `chain`, `curvature`, `endtoend`, `full`,
+`camera` (native camera vs sim_telarray mode 3, LSTN-01 smoke; design in `../project-notes/projects/cta/202612/obdeect-camera/science-tests.md`),
 `performance` (report only). The launcher builds obdeect and simtools from the
 checkouts on a digest-pinned simtools-prod image and mounts this repository
 (`/validation`), sim_telarray (`/reference`) and the models (`/models`) read-only.

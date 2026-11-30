@@ -1,0 +1,108 @@
+"""Local trigger turn-on vs intensity: native camera vs sim_telarray mode 3 (NSB off).
+
+For each intensity (photons per LED per event, case --intensities) the same photons go to both
+simulators. The triggered fraction of each side is compared with the binomial agreement
+(camera_common.binomial_z; limit 3 sigma, the plan's trigger-efficiency criterion).
+
+Metrics:
+- candidate_pipeline_complete: 1 when every intensity ran on both sides.
+- turnon_points: number of intensities.
+- turnon_points_outside_3sigma: intensities whose triggered fractions differ by more than 3 sigma
+  (expected 0).
+- turnon_max_abs_z: largest |z| over the intensities (information).
+- turnon_event_count_delta: triggered events on one side only, summed over the intensities.
+
+Details hold the triggered counts and fractions of every intensity. Accidental (NSB-only) trigger
+rates are not in this adapter (design note, not yet implemented).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from obdeect_validation.adapters import camera_common as cc
+from obdeect_validation.adapters import common
+
+SIGMA = cc.SIGMA
+
+
+def turnon_point(chain: dict, setup) -> dict:
+    """Triggered counts of both sides for one intensity (events of the native stream)."""
+    native = cc.read_native(chain["native"])
+    native_numbers = [int(n) for n in native["event"]]
+    triggered_native = {n for n, t in zip(native_numbers, native["triggered"]) if t}
+    sim_numbers = {
+        cc.sim_event_number(i)
+        for i in cc.telescope_events(
+            cc.read_eventio(chain["simtel"]), setup.telescope_id
+        )
+    }
+    n = len(native_numbers)
+    z = cc.binomial_z(
+        len(sim_numbers & set(native_numbers)), n, len(triggered_native), n
+    )
+    return {
+        "events": n,
+        "triggered_sim": len(sim_numbers & set(native_numbers)),
+        "triggered_native": len(triggered_native),
+        "fraction_sim": len(sim_numbers & set(native_numbers)) / n,
+        "fraction_native": len(triggered_native) / n,
+        "z": z,
+        "only_native": len(triggered_native - sim_numbers),
+        "only_sim": len(sim_numbers - triggered_native),
+    }
+
+
+def turnon_metrics(points: list[dict]) -> dict:
+    outside = sum(1 for p in points if abs(p["z"]) > SIGMA)
+    return {
+        "turnon_points": len(points),
+        "turnon_points_outside_3sigma": outside,
+        "turnon_max_abs_z": max((abs(p["z"]) for p in points), default=0.0),
+        "turnon_event_count_delta": sum(
+            p["only_native"] + p["only_sim"] for p in points
+        ),
+    }
+
+
+def main(argv=None) -> int:
+    parser = cc.base_parser(
+        "Trigger turn-on vs intensity, native camera vs sim_telarray mode 3"
+    )
+    parser.add_argument(
+        "--intensities",
+        default="4,5,6,7,8",
+        help="photons per LED per event, comma separated (the case's turn-on scan)",
+    )
+    args = parser.parse_args(argv)
+    setup = cc.setup_from_args(args)
+    intensities = [int(value) for value in args.intensities.split(",") if value.strip()]
+    root = Path.cwd().resolve()
+    metrics = {"candidate_pipeline_complete": 0}
+    details = cc.collect_details(
+        setup, {"case": "trigger turn-on", "intensities": intensities}
+    )
+    points = []
+    try:
+        for photons in intensities:
+            chain = cc.run_chain(
+                setup, root, f"turnon-{photons}", photons, setup.events, nsb=False
+            )
+            points.append({"photons_per_led": photons, **turnon_point(chain, setup)})
+        metrics.update(turnon_metrics(points))
+        metrics["candidate_pipeline_complete"] = 1
+        details["points"] = points
+    except (
+        RuntimeError,
+        OSError,
+        ValueError,
+    ) as error:  # reported in details, never a pass
+        details["points"] = points
+        cc.write_blocked(root, metrics, details, error)
+        return 0
+    common.write_results(metrics, details, root)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
