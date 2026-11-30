@@ -77,7 +77,7 @@ def backward_editor():
 
 def tool_argv_to_simtel(camera_map, stream, output, flags=()):
     """to-simtel; camera_map None for ground-frame streams (telescope 1 is then a ground telescope)."""
-    mapping = ["--camera-map", camera_map] if camera_map else []
+    mapping = ["--camera-map", camera_map, "--bypass-optics", "1"] if camera_map else []
     return ["obdeect", "stream", "to-simtel", *mapping, *flags, stream, "-o", output]
 
 

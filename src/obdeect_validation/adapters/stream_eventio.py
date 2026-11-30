@@ -144,6 +144,8 @@ def main():
             "to-simtel",
             "--camera-map",
             str(camera_map),
+            "--bypass-optics",
+            "1",
             "--atmprof",
             str(profile),
             str(prepared),

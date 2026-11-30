@@ -176,6 +176,8 @@ def camera_output(root, traced, name, config, extra, camera_rotation):
             "to-simtel",
             "--camera-map",
             optics.camera_map(root, camera_rotation),
+            "--bypass-optics",
+            "1",
             "-o",
             iact,
             traced,

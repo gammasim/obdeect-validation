@@ -485,6 +485,8 @@ def shower_candidate(work, source, inputs, threads):
                     "to-simtel",
                     "--camera-map",
                     camera_map,
+                    "--bypass-optics",
+                    "1",
                     "-o",
                     camera_stream,
                     traced,
@@ -744,7 +746,15 @@ def envelope_pipeline(
     else:
         propagation += ["--mode", "weighted"]
     propagation += ["-i", "-", "-o", "-"]
-    to_simtel = ["obdeect", "stream", "to-simtel", "--camera-map", camera_map]
+    to_simtel = [
+        "obdeect",
+        "stream",
+        "to-simtel",
+        "--camera-map",
+        camera_map,
+        "--bypass-optics",
+        "3",
+    ]
     if thinned:
         to_simtel += ["--scaled-factor", ENVELOPE_FACTOR]
     to_simtel += ["-o", "-"]

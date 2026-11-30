@@ -436,6 +436,8 @@ def candidate_stream(
             "to-simtel",
             "--camera-map",
             camera_map(root, rotation, mirror_class),
+            "--bypass-optics",
+            str(2 if mirror_class == 2 else 1),
             "-o",
             iact,
             traced,

@@ -833,7 +833,7 @@ def _camera_stage(root, native_gst, reference_file, stage2):
         if stage2.get("camera_map"):
             # Telescope 1 of the reference program as a dual-mirror (class 2) telescope in the telescope frame.
             (root / "camera-map.txt").write_text("1 2 0.0\n", encoding="utf-8")
-            argv += ["--camera-map", root / "camera-map.txt"]
+            argv += ["--camera-map", root / "camera-map.txt", "--bypass-optics", "1"]
         common.command([*argv, native_gst], root / "to-simtel.log")
     cfg = stage2.get("cfg", "CTA/CTA-PROD6-LST.cfg")
     defines = stage2.get("defines", ["-DCTA_NORTH", "-DLST1"])

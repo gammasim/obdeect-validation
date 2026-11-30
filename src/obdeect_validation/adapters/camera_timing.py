@@ -3,7 +3,8 @@
 Photon frame: the arrival time of the photons at the camera. sim_telarray: local trigger time plus
 the time_offset of its event (both printed in the sim_telarray log, as in the MST comparison; the
 EventIO telescope header version 4 is not decoded by obdeect's reader, so the readout time is not
-used). Native: trigger_time of the npz (earliest group, in the native event frame).
+used). Native: trigger_time of the npz (earliest group, ADC frame of the event) plus its time_origin
+(photon frame), as sim_telarray's local trigger time plus time_offset.
 
 Metrics:
 - trigger_time_bias_ns: mean over triggered events of (native - sim), limit
@@ -59,7 +60,13 @@ def timing_metrics(chain: dict, setup) -> dict:
             f"{len(sim_times)} sim_telarray trigger times for {len(sim_numbers)} triggered events"
         )
     pairs = [
-        (t_sim, float(native["trigger_time"][native_row[n]]))
+        (
+            t_sim,
+            float(
+                native["trigger_time"][native_row[n]]
+                + native["time_origin"][native_row[n]]
+            ),
+        )
         for n, t_sim in zip(sim_numbers, sim_times)
         if n in native_row and bool(native["triggered"][native_row[n]])
     ]

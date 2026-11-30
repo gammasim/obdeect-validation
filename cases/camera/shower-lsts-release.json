@@ -1,0 +1,84 @@
+{
+  "id": "camera.shower-lsts-release",
+  "name": "Camera release: LSTS subsystem, 3000 gamma showers (40 deg South, 100 GeV), native vs sim_telarray mode 3; generated with gen3000 config",
+  "requires": [
+    "obdeect",
+    "/opt/mode3/sim_telarray"
+  ],
+  "inputs": [
+    "generated/gen3000/app0.yml",
+    "generated/gen3000/app1.yml"
+  ],
+  "timeout": 14400,
+  "commands": [
+    {
+      "name": "camera-shower",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.camera_shower",
+        "--corsika",
+        "generated/gen3000/gamma_run000007_za40deg_azm180deg_South_subsystem_lsts_7.0.0_test.corsika.zst",
+        "--array-config",
+        "generated/gen3000/subsystem_lsts-7.0.0-array-trigger.json",
+        "--sim-config",
+        "generated/gen3000/model/CTAO-South-subsystem_lsts.cfg",
+        "--candidate-binary",
+        "/opt/mode3/sim_telarray",
+        "--zenith-deg",
+        "40",
+        "--azimuth-deg",
+        "180",
+        "--seed",
+        "1745",
+        "--focal-length",
+        "28",
+        "--site-altitude",
+        "2147"
+      ],
+      "timeout": 14400
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "candidate_pipeline_complete",
+      "expected": 1,
+      "atol": 0
+    },
+    {
+      "metric": "shower_count_delta",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "trigger_efficiency_outside_3sigma",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "pe_bias_limit_exceeded",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "pe_chi2_limit_exceeded",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "image_size_limit_exceeded",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "local_time_limit_exceeded",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "central_time_limit_exceeded",
+      "expected": 0,
+      "atol": 0
+    }
+  ]
+}

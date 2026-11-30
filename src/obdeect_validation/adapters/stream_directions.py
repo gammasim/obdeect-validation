@@ -231,7 +231,7 @@ def to_simtel(stream: Path, output: Path, camera_map: str | None, log: Path):
     if camera_map is not None:
         map_file = stream.with_suffix(".map")
         map_file.write_text(camera_map, encoding="utf-8")
-        argv += ["--camera-map", map_file]
+        argv += ["--camera-map", map_file, "--bypass-optics", "1"]
     argv += ["-o", output, stream]
     try:
         common.command(argv, log)

@@ -118,7 +118,18 @@ def chain_argvs(model, camera_map):
     return [
         ["obdeect", "stream", "cat", "-"],
         trace_argv(model, "-", "-"),
-        ["obdeect", "stream", "to-simtel", "--camera-map", camera_map, "-o", "-", "-"],
+        [
+            "obdeect",
+            "stream",
+            "to-simtel",
+            "--camera-map",
+            camera_map,
+            "--bypass-optics",
+            "1",
+            "-o",
+            "-",
+            "-",
+        ],
     ]
 
 

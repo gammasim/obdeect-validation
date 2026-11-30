@@ -176,6 +176,8 @@ def stage_argv(name, work, source, inputs, envelope):
                 "to-simtel",
                 "--camera-map",
                 paths["camera_map"],
+                "--bypass-optics",
+                "1",
                 "-o",
                 paths["camera_stream"],
                 paths["traced"],

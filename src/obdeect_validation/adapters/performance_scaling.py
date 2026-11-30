@@ -235,6 +235,8 @@ def chain_commands(work, iact, inputs):
                 "to-simtel",
                 "--camera-map",
                 camera_map,
+                "--bypass-optics",
+                "1",
                 "-o",
                 camera_stream,
                 traced,

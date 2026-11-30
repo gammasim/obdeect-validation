@@ -359,7 +359,18 @@ def make_photons(
         work / f"{tag}-led.log",
     )
     common.command(
-        ["obdeect", "stream", "to-simtel", "--camera-map", camera_map, "-o", iact, pst],
+        [
+            "obdeect",
+            "stream",
+            "to-simtel",
+            "--camera-map",
+            camera_map,
+            "--bypass-optics",
+            "3",
+            "-o",
+            iact,
+            pst,
+        ],
         work / f"{tag}-to-simtel.log",
     )
     return pst, iact, n_pixels

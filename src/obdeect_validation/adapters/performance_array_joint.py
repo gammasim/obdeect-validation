@@ -127,7 +127,7 @@ def joint_stages(work, source, inputs, files, models, camera, sim_argv):
         "obdeect", "stream", "to-simtel",
         "--camera-map", camera,
         "--scaled-factor", pc.ENVELOPE_FACTOR,
-        "--keep-telpos-height",  # sim_telarray's array trigger needs the real heights
+        "--bypass-optics", "3",  # camera only; keeps the telescope heights for the array trigger
         "-o", "-",
     ]  # fmt: skip
     return [
