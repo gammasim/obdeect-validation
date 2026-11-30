@@ -6,6 +6,7 @@
     "../cases/stream/direction-roundtrip.json",
     "../cases/propagation/extinction-analytic.json",
     "../cases/propagation/atmosphere-corsika.json",
-    "../cases/chain/stream-roundtrip-threshold.json"
+    "../cases/chain/stream-roundtrip-threshold.json",
+    "../cases/sources/satellite-laser.json"
   ]
 }
