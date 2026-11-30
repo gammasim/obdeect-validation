@@ -12,7 +12,7 @@ bash obdeect-validation/containers/run-validation.sh full obdeect-validation/res
 ```
 
 Suites: `smoke`, `stream`, `propagation`, `sources`, `optics`, `optics-window`, `chain`, `curvature`, `endtoend`, `full`,
-`performance` (report only). The launcher builds obdeect and simtools from the
+`regression` (obdeect only, host), `performance` (report only). The launcher builds obdeect and simtools from the
 checkouts on a digest-pinned simtools-prod image and mounts this repository
 (`/validation`), sim_telarray (`/reference`) and the models (`/models`) read-only.
 
@@ -41,6 +41,15 @@ obdeect-validate run --suite suites/regression.json --environment environments/h
   --output results/regression --non-interactive
 ```
 
+Two cases compare with a baseline stored per host and fail (`baseline_missing` > 0) where none
+exists, so a missing baseline never passes silently: `determinism.golden-outputs`
+(`fixtures/golden/<platform>.json`; stored for `darwin-arm64` and `linux-aarch64`) and
+`performance.regression` (`fixtures/performance/<host>.json`; stored for `darwin-arm64-apple-m3-pro`).
+On another host, record the baseline first from a known-good obdeect build:
+`python -m obdeect_validation.adapters.golden_outputs baseline --output fixtures/golden/<platform>.json`
+and `python -m obdeect_validation.adapters.performance_regression baseline --output fixtures/performance/<host>.json`
+(the file names are the `platform_key()` and `current_host_key()` of that host).
+
 Former `obdeect/validation/` scripts, now here: the flasher, LED and stream cross-checks are
 cases (`cases/sources/flasher-dish.json`, `flasher-secondary.json`, `led-reference.json`,
 `cases/stream/corsika-roundtrip.json`). The obdeect chain test runs without the container
@@ -62,8 +71,10 @@ obdeect-validate run --suite suites/optics-window.json \
 
 It runs obdeect only:
 window off at 6.55 cm, window on at 6.55 cm, then window on from 6.95 to 6.15 cm
-in 0.05 cm steps. The scan reports its best on-axis D80 and compares its 1-4 deg
-D80 values to the window-off case. The study adds the window records to a temporary copy of the
+in 0.05 cm steps. The scan reports its best on-axis D80 (the scan point nearest to the vertex
+of a parabola fitted to on-axis D80, if there is one; the grid minimum is reported too) and compares
+its off-axis D80 values, every offset above 0 deg up to `max_offset` (0 to 2.25 deg in 0.25 deg steps),
+to the window-off case. The study adds the window records to a temporary copy of the
 production table, so the checkout is not changed.
 
 Case files are JSON. Each has an id, executable requirements, commands (argument
@@ -74,6 +85,19 @@ of the environment file overrides the process environment; the container mounts 
 so the host sets `VALIDATION_ROOT` and `SIMTEL_REFERENCE_SOURCE` before a run (see `environments/host.json`).
 Commands run inside an isolated case output directory and write metrics.json.
 Adapters also write details.json and PNG figures; `report.html` links them per case.
+
+An adapter (`src/obdeect_validation/adapters/<name>.py`) holds only its physics: inputs,
+reference and comparison. The rest goes through shared modules:
+
+- `obdeect_cli`: obdeect command lines (`obdeect(*command, **options)`, `compile_model`,
+  `propagation_run`, `weighted_propagation`, `trace_stream`, `to_simtel`) and the standard
+  air-shower chain setup (`prepare_chain`: Cherenkov band, cut table, camera map, compiled model);
+- `common`: running commands (`command`), sim_telarray, paths, and the entry point
+  `results_main(analyse, description)`, which writes metrics.json and details.json;
+- `endtoend_common`: pipes with timeouts and exact photon-by-photon comparison;
+- `streams`: reading and writing photon streams, `ulp32` (the float32 rounding unit);
+- `plotting`: figure style; `performance_common`: timing, host description and input selection
+  of the performance cases.
 
 Reports: `python scripts/collect_report.py RUN reports/DATE` copies verdicts, metrics,
 details and figures of a run and writes `reports/DATE/README.md`, the page to read: overview
