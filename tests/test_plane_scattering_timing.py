@@ -75,7 +75,6 @@ def test_plane_horizon_against_independent_snell_integral(tmp_path):
         seed=1,
         profile=profile_path(),
         extinction=False,
-        pathlen_m=0.0,
         mode="weighted",
     )
     actual = _photons(output)
