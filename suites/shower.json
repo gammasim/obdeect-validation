@@ -1,0 +1,4 @@
+{
+  "id": "shower",
+  "cases": ["../cases/shower/corsika-pilot.json"]
+}

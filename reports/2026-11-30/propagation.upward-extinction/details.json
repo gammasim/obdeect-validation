@@ -1,0 +1,63 @@
+{
+  "seed": 20261125,
+  "obdeect_propagation_version": "0.10.2.dev54+ge0ee51fa8",
+  "transmission": "/validation/fixtures/atm_trans_2000_1_10_0_0_2000.dat",
+  "telescope_z_m": 3000.0,
+  "earth_radius_m": 6371315.0,
+  "summary_plane": {
+    "photons_in": 360,
+    "photons_out": 360,
+    "dropped": 0,
+    "dropped_by_reason": {
+      "moving_away": 0,
+      "horizontal": 0,
+      "below_ground": 0,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "weight_out": 344.98967093229294,
+    "thinned_out": 15.010329067707062,
+    "scattered_dropped": 0,
+    "scattered_dropped_by_reason": {
+      "moving_away": 0,
+      "horizontal": 0,
+      "below_ground": 0,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "scattered_thinned_out": 0.0
+  },
+  "summary_spherical": {
+    "photons_in": 360,
+    "photons_out": 360,
+    "dropped": 0,
+    "dropped_by_reason": {
+      "moving_away": 0,
+      "horizontal": 0,
+      "below_ground": 0,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "weight_out": 344.98819375038147,
+    "thinned_out": 15.01180624961853,
+    "scattered_dropped": 0,
+    "scattered_dropped_by_reason": {
+      "moving_away": 0,
+      "horizontal": 0,
+      "below_ground": 0,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "scattered_thinned_out": 0.0
+  },
+  "reference": "plane: exp(-|tau(h_t)-tau(h_e)|/|cz|); spherical: exp(-int |dtau/dh| / cos(theta) dh), cos(theta) = sqrt(1 - p^2/(R+h)^2), p from the telescope vertical (curvature.md); quad with table heights as breakpoints",
+  "telescope_depth_convention": "tau(lambda, h_T) as in obdeect (pathlen 0: focus depth 0)"
+}

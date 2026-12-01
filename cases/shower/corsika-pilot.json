@@ -1,0 +1,58 @@
+{
+  "id": "shower.corsika-pilot",
+  "name": "Gamma-ray air showers against CORSIKA, 1 TeV and 20 degrees",
+  "inputs": [
+    "/shower-input/arrival-comparison.json",
+    "/shower-input/focal-comparison.json",
+    "/shower-input/camera-all-comparison.json"
+  ],
+  "commands": [
+    {
+      "name": "bootstrap-corsika",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.shower_bootstrap",
+        "/shower-input",
+        "--seed",
+        "20261130",
+        "--camera",
+        "/shower-input/camera-all-comparison.json",
+        "--output",
+        "bootstrap-comparison.json"
+      ]
+    },
+    {
+      "name": "evaluate-corsika",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.shower_verdict",
+        "--bootstrap",
+        "bootstrap-comparison.json"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "events",
+      "expected": 12,
+      "atol": 0
+    },
+    {
+      "metric": "outside_tolerance",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "inconclusive",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "unqualified",
+      "expected": 0,
+      "atol": 0
+    }
+  ]
+}

@@ -100,10 +100,8 @@ def prepare_data(root):
         original = source / name
         if not original.is_file():
             raise FileNotFoundError(original)
-        destination = data / {
-            "qgsdat-II-04": "QGSDAT-II-04",
-            "sectnu-II-04": "SECTNU-II-04",
-        }.get(name, name)
+        # QGSJET-II-04 opens these exact lowercase filenames from DATDIR.
+        destination = data / name
         if not destination.exists():
             destination.symlink_to(original)
         hashes[name] = common.sha256(original)

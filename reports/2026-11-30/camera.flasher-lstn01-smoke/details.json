@@ -1,0 +1,35 @@
+{
+  "telescope": "LSTN-01",
+  "model_version": "7.0.0",
+  "site": "North",
+  "config": "/results/camera.flasher-lstn01-smoke/cfg/model/7.0.0/CTAO.cfg",
+  "candidate_binary": "/opt/mode3/sim_telarray",
+  "events": 20,
+  "photons_per_led": 100,
+  "pulse_mean_ns": 30.0,
+  "seed": 1,
+  "reference": "sim_telarray (Bypass_Optics=3, camera only)",
+  "candidate": "obdeect camera run (native model)",
+  "altitude_m": 2156,
+  "sim_defines": [
+    "-DCTA_NORTH",
+    "-DNUM_TELESCOPES=1",
+    "-DTELESCOPE=1",
+    "-DLST1"
+  ],
+  "pedestal_samples": [
+    0,
+    7
+  ],
+  "window": [
+    0,
+    40
+  ],
+  "truth_reader": "pyeventio (sim_telarray MC photoelectrons; obdeect reader skips MC objects)",
+  "case": "flasher",
+  "pixels": 1855,
+  "native_model": "/results/camera.flasher-lstn01-smoke/model.json",
+  "native_model_sha256": "0319debb954c05f0f18560d7b7b4f256f159e63193052c6f6973fc1442630c70",
+  "event_numbers_only_native": [],
+  "event_numbers_only_reference": []
+}

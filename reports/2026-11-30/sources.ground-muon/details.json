@@ -1,0 +1,21 @@
+{
+  "obdeect_sources_version": "0.10.2.dev54+ge0ee51fa8",
+  "chord_fraction": 0.19947848672643045,
+  "point_probability": 0.011624090057909653,
+  "line_photons": 100000,
+  "point_photons": 200000,
+  "rows": 62365,
+  "misses_sphere": 237635,
+  "line_rows_inside": 20038,
+  "line_rows_outside": 40034,
+  "point_rows": 2293,
+  "emitted_total": 300000,
+  "summary": {
+    "events": 1,
+    "rows": 62365,
+    "weight": 62365.0,
+    "expected": 300000.0,
+    "not_on_plane": 0,
+    "misses_sphere": 237635
+  }
+}

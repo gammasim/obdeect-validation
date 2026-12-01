@@ -231,7 +231,12 @@ def to_simtel(stream: Path, output: Path, camera_map: str | None, log: Path):
         map_file = stream.with_suffix(".map")
         map_file.write_text(camera_map, encoding="utf-8")
     argv = cli.obdeect(
-        "stream", "to-simtel", camera_map=map_file, o=output, extra=[stream]
+        "stream",
+        "to-simtel",
+        camera_map=map_file,
+        bypass_optics="1" if map_file is not None else None,
+        o=output,
+        extra=[stream],
     )
     try:
         common.command(argv, log)

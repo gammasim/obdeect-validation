@@ -6,10 +6,16 @@ Usage (inside the container, in an empty case directory):
 
 Geometry: a laser above the telescope fires a beam downwards through the 15 deg field of view
 (laser at (-1000, 0, 3000) m, zenith 108.5 deg, azimuth 0, telescope zenith 30 deg, radius 12.5 m).
-This case uses a downward beam. Since obdeect PR 80, upward primaries (cz > 0) are scattered too,
+The beam is generated with the pulse model (sources run laser-beam takes a pulse energy): the pulse
+starts where the old beam entered the 15 deg field of view,
+with the old photon number 1000 per m x FoV path (693 594 photons), E = N h c / lambda, divergence 0,
+and --max-tilt 75 (the beam is 71.5 deg from nadir, above the default 60). See laser_pulse.py. The
+pulse starts 2341 m above the observation level; the scattering model is plane-parallel, which is
+the reason for the tilt limit (scattering.md). Only the photons of the pulse are scattered from the
+start on, not only in the FoV as in the old line. Since obdeect PR 80, upward primaries (cz > 0) are scattered too,
 and scattering points below a telescope sphere centre send light upward (scattering.md, "Upward
-primaries"); the upward laser is validated by propagation.upward-lidar. Primaries at or below the
-observation level are not scattered.
+primaries"); the upward laser is validated by propagation.upward-lidar. Primaries below the
+observation level are not scattered; an upward primary on the observation level is (z = 0).
 
 Output: the propagation CLI passes the primary photons through unchanged (scattering.md, "The primary
 photon is unchanged") and writes the scattered photons as additional rows. Only the scattered rows are
@@ -55,7 +61,7 @@ from pathlib import Path
 
 import numpy as np
 
-from obdeect_validation.adapters import common, readers
+from obdeect_validation.adapters import common, laser_pulse, readers
 from obdeect_validation.adapters import obdeect_cli as cli
 
 LAMBDA_NM = 355
@@ -84,7 +90,6 @@ SWEEP = {
     "telescope_phi": "0",
     "telescope_radius": str(TELESCOPE_RADIUS_M),
     "fov": "15",
-    "primary_per_m": "1000",
     "step": "0.1",
     "spectrum": str(LAMBDA_NM),
     "altitude": str(SITE_ALTITUDE_M),
@@ -257,12 +262,24 @@ def _propagate(work, primary, out, transmission, table, mode, scattering):
     common.run_tool(argv, out.with_suffix(".log"))
 
 
+def scattered_pulse():
+    """Old-equivalent pulse of the downward scattering beam (laser_pulse.py)."""
+    return laser_pulse.pulse_for_fov(
+        (-1000.0, 0.0, 3000.0),
+        float(SWEEP["laser_theta"]),
+        float(SWEEP["laser_phi"]),
+        LAMBDA_NM,
+    )
+
+
 def run(work):
     cfg_dir = common.REFERENCE / "cfg/common"
     table = write_scattering_table(work / "scattering.dat")
     transmission = write_zero_transmission(work / "transmission.dat")
     primary = work / "primary.gst"
     sweep = SWEEP
+    pulse = scattered_pulse()
+    rows = round(pulse["photons"] / 3.0)  # 3 photons per row, as the old bunch size
     argv = cli.obdeect(
         "sources",
         "run",
@@ -271,16 +288,16 @@ def run(work):
         atmosphere_id="1",
         events="1",
         seed=sweep["seed"],
-        bunch_size="3",
-        photons_per_m=sweep["primary_per_m"],
-        spectrum=f"fixed:wavelength_nm={sweep['spectrum']}",
         laser_position=sweep["laser_position"],
-        laser_zenith=sweep["laser_theta"],
-        laser_azimuth=sweep["laser_phi"],
-        telescope_zenith=sweep["telescope_theta"],
-        telescope_azimuth=sweep["telescope_phi"],
+        beam_zenith=sweep["laser_theta"],
+        beam_azimuth=sweep["laser_phi"],
+        max_tilt="75",
+        divergence="0",
+        start_height=repr(pulse["start_height_m"]),
+        pulse_energy=repr(pulse["pulse_energy_j"]),
+        wavelength_nm=sweep["spectrum"],
+        rows=str(rows),
         telescope_radius=sweep["telescope_radius"],
-        fov_deg=sweep["fov"],
         executable=common.tool("obdeect"),
         o=str(primary),
     )
@@ -485,9 +502,11 @@ def _analyse(root: Path):
         ),
     }
     ls_counts, ls = readers.read_iact(ls_out)
+    pulse = scattered_pulse()
     details = {
         "case": "laser beam scattered light: obdeect single scattering (python scatter, CLI cross-check) versus analytic integral; ls-beam recorded",
         "geometry": SWEEP,
+        "pulse": pulse,
         "medium": f"Molecular plus aerosol scattering at {LAMBDA_NM} nm; Rayleigh tau_0 = {TAU_0:.6f}, aerosol tau_0 = {AEROSOL_TAU_0:.3f} at 550 nm, aerosol SSA = {AEROSOL_SSA}, g = {AEROSOL_G}, tabulated HG phase, depolarization = {DEPOLARIZATION}; transmission table zero (T = 1)",
         "fractional_wavelengths_checked_nm": wavelengths.tolist(),
         "air_profile": str(air_profile_path),

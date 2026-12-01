@@ -120,12 +120,12 @@ def api(stream: Path, out: Path, threads: int, seed: int) -> dict:
         stream,
         out,
         transmission=uc.TRANSMISSION,
+        pathlen_m=0.0,
         site_altitude_m=uc.SITE_M,
         seed=seed,
         profile=uc.PROFILE,
         mode="weighted",
         threads=threads,
-        pathlen_m=0.0,  # as the CLI run of the same case (--pathlen 0)
     )
 
 

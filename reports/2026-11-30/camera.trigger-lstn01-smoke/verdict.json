@@ -1,0 +1,30 @@
+{
+  "name": "Camera smoke: LSTN-01 trigger turn-on, two intensities (10 events each)",
+  "status": "PASS",
+  "metrics": [
+    {
+      "actual": 1,
+      "atol": 0,
+      "expected": 1,
+      "metric": "candidate_pipeline_complete",
+      "status": "PASS"
+    },
+    {
+      "actual": 0,
+      "atol": 0,
+      "expected": 0,
+      "metric": "turnon_points_outside_3sigma",
+      "status": "PASS"
+    },
+    {
+      "actual": 0,
+      "atol": 0,
+      "expected": 0,
+      "metric": "turnon_event_count_delta",
+      "status": "PASS"
+    }
+  ],
+  "missing": [],
+  "missing_inputs": [],
+  "missing_modules": []
+}

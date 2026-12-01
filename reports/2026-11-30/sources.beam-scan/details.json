@@ -1,0 +1,50 @@
+{
+  "case": "beam-scan",
+  "native_command": [
+    "obdeect",
+    "sources",
+    "run",
+    "beam-scan",
+    "--observation-level",
+    "2150",
+    "--seed",
+    "1",
+    "--atmosphere-id",
+    "1",
+    "--spectrum",
+    "fixed:wavelength_nm=400",
+    "--photons-per-position",
+    "100",
+    "--bunch-size",
+    "1",
+    "--camera-radius",
+    "1.23",
+    "--scan-start",
+    "0.369",
+    "0.246",
+    "--scan-extent-x",
+    "0.492",
+    "--scan-extent-y",
+    "0.246",
+    "--scan-step",
+    "0.00123",
+    "--height",
+    "0.0615"
+  ],
+  "reference_command": [
+    "xyls",
+    "-r",
+    "123"
+  ],
+  "frames": {
+    "native": "sky (beam at z = 6.15 cm)",
+    "reference": "plane z = 0"
+  },
+  "time_correction": "geometric",
+  "time_correction_rule": "t_arrival = t + (-z/cz)/c (z in m, cz<0); ref times + time_offset",
+  "stage2": {
+    "status": "BLOCKED",
+    "reason": "no intensity option: obdeect beam-scan and xyls emit a fixed 100 photons per position, so the flat-field intensity cannot be matched between the two",
+    "traceback": "Traceback (most recent call last):\n  File \"/validation/src/obdeect_validation/adapters/source_camera.py\", line 923, in main\n    raise RuntimeError(stage2[\"blocked\"])\nRuntimeError: no intensity option: obdeect beam-scan and xyls emit a fixed 100 photons per position, so the flat-field intensity cannot be matched between the two\n"
+  }
+}

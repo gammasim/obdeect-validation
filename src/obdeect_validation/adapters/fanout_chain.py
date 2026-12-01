@@ -105,6 +105,7 @@ def camera_output(root, traced, name, config, extra, camera_rotation):
             "stream",
             "to-simtel",
             camera_map=optics.camera_map(root, camera_rotation),
+            bypass_optics="1",
             o=iact,
             extra=[traced],
         ),

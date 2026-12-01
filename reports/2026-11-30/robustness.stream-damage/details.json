@@ -1,0 +1,101 @@
+{
+  "variants": {
+    "reference": {
+      "verdict": "ok",
+      "stages": [
+        "ok rc=0",
+        "ok rc=0 trace-stream: 20 events, 55666 photons in, 91463 out",
+        "ok rc=0 obdeect stream to-simtel: telescope 1: camera frame, mirror class 1, Bypass_Optics=1, camera rotation 0 deg"
+      ]
+    },
+    "truncated_half": {
+      "verdict": "error",
+      "stages": [
+        "error rc=1 obdeect stream cat: obdeect stream: malformed stream: truncated record payload",
+        "error rc=1 obdeect ray-tracing trace-stream: truncated photon stream (no stream_end record)",
+        "error rc=1 obdeect stream to-simtel: obdeect stream: no stream_end (truncated stream)"
+      ]
+    },
+    "truncated_header": {
+      "verdict": "error",
+      "stages": [
+        "error rc=1 obdeect stream cat: obdeect stream: malformed stream: truncated record payload",
+        "error rc=1 obdeect ray-tracing trace-stream: truncated photon stream (no stream_end record)",
+        "error rc=1 obdeect stream to-simtel: obdeect stream: no stream_end (truncated stream)"
+      ]
+    },
+    "corrupt_rows": {
+      "verdict": "error",
+      "stages": [
+        "error rc=1 obdeect stream cat: obdeect stream: malformed stream: chunk exceeds 2^16 rows",
+        "error rc=1 obdeect ray-tracing trace-stream: truncated photon stream (no stream_end record)",
+        "error rc=1 obdeect stream to-simtel: obdeect stream: no stream_end (truncated stream)"
+      ]
+    },
+    "corrupt_magic": {
+      "verdict": "error",
+      "stages": [
+        "error rc=1 obdeect stream cat: obdeect stream: bad magic, not a photon stream",
+        "error rc=1 obdeect ray-tracing trace-stream: truncated photon stream (no stream_end record)",
+        "error rc=1 obdeect stream to-simtel: obdeect stream: no stream_end (truncated stream)"
+      ]
+    },
+    "format_major": {
+      "verdict": "error",
+      "stages": [
+        "error rc=1 obdeect stream cat: obdeect stream: unsupported format major version 2 (reader supports 1)",
+        "error rc=1 obdeect ray-tracing trace-stream: truncated photon stream (no stream_end record)",
+        "error rc=1 obdeect stream to-simtel: obdeect stream: no stream_end (truncated stream)"
+      ]
+    },
+    "empty_event": {
+      "verdict": "ok",
+      "stages": [
+        "ok rc=0",
+        "ok rc=0 trace-stream: 20 events, 51632 photons in, 84684 out",
+        "ok rc=0 obdeect stream to-simtel: telescope 1: camera frame, mirror class 1, Bypass_Optics=1, camera rotation 0 deg"
+      ]
+    },
+    "empty_event (cat|trace)": {
+      "verdict": "ok",
+      "stages": [
+        "ok rc=0",
+        "ok rc=0 trace-stream: 20 events, 51632 photons in, 84684 out"
+      ]
+    },
+    "telescope_no_photons": {
+      "verdict": "error",
+      "stages": [
+        "ok rc=0",
+        "ok rc=0 trace-stream: 20 events, 0 photons in, 0 out",
+        "error rc=1 obdeect stream to-simtel: --bypass-optics 1 given, but the stream has no camera-frame or telescope-frame photons; drop the option"
+      ]
+    },
+    "telescope_no_photons (cat|trace)": {
+      "verdict": "ok",
+      "stages": [
+        "ok rc=0",
+        "ok rc=0 trace-stream: 20 events, 0 photons in, 0 out"
+      ]
+    },
+    "no_events": {
+      "verdict": "error",
+      "stages": [
+        "ok rc=0",
+        "ok rc=0 trace-stream: 0 events, 0 photons in, 0 out",
+        "error rc=1 obdeect stream to-simtel: --bypass-optics 1 given, but the stream has no camera-frame or telescope-frame photons; drop the option"
+      ]
+    },
+    "no_events (cat|trace)": {
+      "verdict": "ok",
+      "stages": [
+        "ok rc=0",
+        "ok rc=0 trace-stream: 0 events, 0 photons in, 0 out"
+      ]
+    }
+  },
+  "early_exit_verdicts": [
+    "error rc=1 obdeect stream cat: write error on standard output",
+    "ok rc=0"
+  ]
+}

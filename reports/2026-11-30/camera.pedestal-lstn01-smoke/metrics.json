@@ -1,0 +1,23 @@
+{
+  "candidate_pipeline_complete": 1,
+  "pedestal_off_mean_sim_adc": 400.01073931459376,
+  "pedestal_off_mean_native_adc": 399.98785906815556,
+  "pedestal_off_mean_difference_adc": -0.02288024643820563,
+  "pedestal_off_mean_difference_se_adc": 0.020587317098602332,
+  "pedestal_off_mean_difference_limit_exceeded": 0,
+  "pedestal_off_rms_sim_adc": 6.703360817434439,
+  "pedestal_off_rms_native_adc": 6.643510228811941,
+  "pedestal_off_rms_relative": -0.008928445037127641,
+  "pedestal_off_rms_limit_exceeded": 0,
+  "pedestal_off_event_count_delta": 0,
+  "pedestal_nsb_mean_sim_adc": 400.0555641124374,
+  "pedestal_nsb_mean_native_adc": 399.9755487100501,
+  "pedestal_nsb_mean_difference_adc": -0.08001540238737448,
+  "pedestal_nsb_mean_difference_se_adc": 0.16438664257320507,
+  "pedestal_nsb_mean_difference_limit_exceeded": 0,
+  "pedestal_nsb_rms_sim_adc": 18.70000494638601,
+  "pedestal_nsb_rms_native_adc": 18.65498398669051,
+  "pedestal_nsb_rms_relative": -0.002407537314806918,
+  "pedestal_nsb_rms_limit_exceeded": 0,
+  "pedestal_nsb_event_count_delta": 0
+}

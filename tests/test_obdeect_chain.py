@@ -56,7 +56,16 @@ ATMOSPHERE = [
     "0",
     "--site-altitude",
 ]
-ATMOSPHERE += ["2000", "--wavelength-range", "300", "600", "--seed", "5"]
+ATMOSPHERE += [
+    "2000",
+    "--pathlen",
+    "0",
+    "--wavelength-range",
+    "300",
+    "600",
+    "--seed",
+    "5",
+]
 OPTICS = ["ray-tracing", "trace-stream", "--seed", "7", "--pointing-zenith-deg", "0"]
 OPTICS += ["--pointing-azimuth-deg", "0"]
 
@@ -185,6 +194,8 @@ def test_camera_photons_convert_to_sim_telarray_input(chain, tmp_path):
     obdeect(
         "stream",
         "to-simtel",
+        "--bypass-optics",
+        "1",
         "--camera-map",
         camera_map,
         "-o",

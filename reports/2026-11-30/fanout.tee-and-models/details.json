@@ -1,0 +1,48 @@
+{
+  "inputs": "/validation/inputs/gamma-20deg-20-100GeV.iact",
+  "seed": 5,
+  "propagation_seed": 123,
+  "models": [
+    "LSTN-01 7.0.0",
+    "MSTN-01 7.0.0"
+  ],
+  "band_nm": [
+    100.0,
+    2000.0
+  ],
+  "fanout_a_verdicts": [
+    "ok rc=0",
+    "ok rc=0",
+    "ok rc=0",
+    "ok rc=0 trace-stream: 20 events, 55666 photons in, 91463 out",
+    "ok rc=0 trace-stream: 20 events, 55666 photons in, 91463 out"
+  ],
+  "same_model_trace_bytes_equal": true,
+  "camera_events": {
+    "lst-a": 96,
+    "lst-b": 96
+  },
+  "fanout_b_verdicts": [
+    "ok rc=0",
+    "ok rc=0 trace-stream: 20 events, 55666 photons in, 91463 out",
+    "ok rc=0 trace-stream: 20 events, 55666 photons in, 29438 out"
+  ],
+  "two_model_lst_bytes_equal": true,
+  "photons": {
+    "lst": 91463,
+    "mst": 29438
+  },
+  "two_model_mst_bytes_equal": true,
+  "two_model_separate_verdicts": [
+    "ok rc=0",
+    "ok rc=0 obdeect propagation run: photons in 525938, out 172335 (weight 523135), dropped 0, thinned out 2.09262e+06, scattered dropped 0, scattered thinned out 0",
+    "ok rc=0 trace-stream: 20 events, 55666 photons in, 91463 out",
+    "ok rc=0",
+    "ok rc=0 obdeect propagation run: photons in 525938, out 172335 (weight 523135), dropped 0, thinned out 2.09262e+06, scattered dropped 0, scattered thinned out 0",
+    "ok rc=0 trace-stream: 20 events, 55666 photons in, 29438 out"
+  ],
+  "stage_verdicts": {
+    "from-corsika": "ok rc=0",
+    "propagation": "ok rc=0 obdeect propagation run: photons in 525938, out 172335 (weight 523135), dropped 0, thinned out 2.09262e+06, scattered dropped 0, scattered thinned out 0"
+  }
+}

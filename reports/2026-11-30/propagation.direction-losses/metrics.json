@@ -1,0 +1,10 @@
+{
+  "sample_count": 200,
+  "reason_count_error": 0,
+  "photons_out_error": 0,
+  "balance_error": 0,
+  "dropped_sum_error": 0,
+  "reaching_upward_count_error": 0,
+  "reaching_downward_count_error": 0,
+  "not_bendable_or_misses_level": 0
+}

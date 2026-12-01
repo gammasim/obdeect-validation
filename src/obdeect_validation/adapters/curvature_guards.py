@@ -278,9 +278,9 @@ def run_api(case: dict, stream: Path, output: Path) -> dict:
             stream,
             output,
             transmission=TRANSMISSION,
+            pathlen_m=0.0,
             site_altitude_m=SITE_ALTITUDE_M,
             seed=SEED,
-            pathlen_m=0.0,  # no in-telescope path (the case tests the curvature guards)
             **kwargs,
         )
     except (ValueError, RuntimeError) as error:

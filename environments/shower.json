@@ -1,0 +1,25 @@
+{
+  "env": {
+    "PATH": "/workdir/simulation_software/sim_telarray/LightEmission:/workdir/simulation_software/sim_telarray/bin:/workdir/env/bin:/usr/local/bin:/usr/bin:/bin",
+    "PYTHONPATH": "/validation/src",
+    "SIMTEL_CONFIG_PATH": "/reference/cfg/common",
+    "SIMTEL_REFERENCE_SOURCE": "/reference",
+    "SIMTEL_BINARY": "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+    "SIMTOOLS_SIM_TELARRAY_PATH": "/workdir/simulation_software/sim_telarray",
+    "SIMULATION_MODELS": "/models",
+    "CORSIKA_ATMO_DIR": "/workdir/simulation_software/sim_telarray/corsika",
+    "ATMOSPHERE_PROFILE": "/reference/cfg/common/atmprof1.dat",
+    "CORSIKA_DATA_DIR": "/workdir/simulation_software/corsika7",
+    "CORSIKA_SUPPORT_DIR": "/workdir/simulation_software/hessioxxx/src",
+    "CORSIKA_INCLUDE_DIRS": "/workdir/simulation_software/hessioxxx/include:/workdir/simulation_software/hessioxxx/src:/workdir/simulation_software/sim_telarray/common",
+    "EXTINCTION_TABLE": "/reference/cfg/common/atm_trans_2158_1_10_0_0_0.dat",
+    "MPLCONFIGDIR": "/tmp/shower-validation-mpl"
+  },
+  "requires": [
+    "python3"
+  ],
+  "modules": [
+    "numpy"
+  ],
+  "inputs": []
+}

@@ -1,0 +1,12 @@
+{
+  "detected_count": 0,
+  "status_sum_error": 0,
+  "mirror_back_cases": 9,
+  "mirror_back_pull_max_abs": 2.640097296201512,
+  "fixture_mirror_back_cases": 3,
+  "fixture_mirror_back_pull_max_abs": 1.1393773063131984,
+  "blocked_unknown_surface_count": 0,
+  "downward_mismatch_count": 0,
+  "determinism_mismatch_count": 0,
+  "obscurer_blocked_fraction_max": 0.045906
+}

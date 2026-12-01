@@ -14,6 +14,7 @@ import numpy as np
 
 from obdeect_validation.adapters import common, curved_showers
 from obdeect_validation.adapters import obdeect_cli as cli
+from obdeect_validation.adapters.atmosphere_chain import MAX_LAMBDA_NM, cut_table
 
 SUMMARY = re.compile(
     r"photons in (\d+), out (\d+) \(weight ([\d.e+-]+)\), dropped (\d+)"
@@ -89,6 +90,9 @@ def run(source: Path, root: Path) -> dict:
     base, scattered = root / "base.pst", root / "scattered.pst"
     chunked_sky = root / "shower-sky-rechunked.pst"
     rewrite(sky, chunked_sky, split_rows=257)
+    # obdeect reads integer wavelengths below 1000 nm only; the unit table has a 1000 nm row.
+    unit_cut = root / "unit-transmission-below-1000nm.dat"
+    unit_cut.write_text(cut_table(common.UNIT_TRANSMISSION.read_text(), MAX_LAMBDA_NM))
 
     def propagation(i, o, *, scattering=False, threads=None):
         """Weighted propagation of telescopes 2 and 3, optionally with single scattering."""
@@ -102,17 +106,17 @@ def run(source: Path, root: Path) -> dict:
         return cli.obdeect(
             "propagation",
             "run",
-            transmission=common.UNIT_TRANSMISSION,
+            transmission=unit_cut,
             pathlen="0",
             site_altitude="2156",
             seed="17",
             mode="weighted",
             wavelength_range=("200", "1000"),
             profile=profile if use_profile else None,
-            i=i,
-            **scatter,
             telescopes="2,3",
             threads=threads,
+            i=i,
+            **scatter,
             o=o,
         )
 

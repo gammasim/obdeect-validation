@@ -1,0 +1,100 @@
+{
+  "fingerprint": "7efd7ea3be0293337f240c2e8fce9154f95a6096dcf1f6bb56f57a431f14879d",
+  "id": "camera.flasher-lsts01",
+  "metrics": [
+    {
+      "actual": 1,
+      "atol": 0,
+      "expected": 1,
+      "metric": "candidate_pipeline_complete",
+      "status": "PASS"
+    },
+    {
+      "actual": 0,
+      "atol": 0,
+      "expected": 0,
+      "metric": "event_count_delta",
+      "status": "PASS"
+    },
+    {
+      "actual": 0,
+      "atol": 0,
+      "expected": 0,
+      "metric": "photoelectron_bias_limit_exceeded",
+      "status": "PASS"
+    },
+    {
+      "actual": 0,
+      "atol": 0,
+      "expected": 0,
+      "metric": "charge_bias_limit_exceeded",
+      "status": "PASS"
+    },
+    {
+      "actual": 0,
+      "atol": 0,
+      "expected": 0,
+      "metric": "pixel_zero_mismatch",
+      "status": "PASS"
+    }
+  ],
+  "missing": [],
+  "missing_inputs": [],
+  "missing_modules": [],
+  "name": "Camera release: LSTS-01 flasher, 200 events, native vs sim_telarray mode 3",
+  "status": "PASS",
+  "steps": [
+    {
+      "argv": [
+        "simtools-generate-array-config",
+        "--site",
+        "South",
+        "--array_element_list",
+        "LSTS-01",
+        "--model_version",
+        "7.0.0",
+        "--simulation_models_path",
+        "/models",
+        "--output_path",
+        "cfg"
+      ],
+      "cwd": "/results/camera.flasher-lsts01",
+      "duration_seconds": 4.84469,
+      "name": "generate-sim_telarray-config",
+      "returncode": 0,
+      "status": "PASS",
+      "stderr_log": "camera.flasher-lsts01/01-generate-sim_telarray-config.stderr.log",
+      "stdout_log": "camera.flasher-lsts01/01-generate-sim_telarray-config.stdout.log"
+    },
+    {
+      "argv": [
+        "/workdir/env/bin/python",
+        "-m",
+        "obdeect_validation.adapters.camera_flasher",
+        "--telescope",
+        "LSTS-01",
+        "--site",
+        "South",
+        "--config",
+        "cfg/model/7.0.0/CTAO.cfg",
+        "--focal-length",
+        "28",
+        "--events",
+        "200",
+        "--pedestal-samples",
+        "0:7",
+        "--window",
+        "0:40",
+        "--candidate-binary",
+        "/opt/mode3/sim_telarray"
+      ],
+      "cwd": "/results/camera.flasher-lsts01",
+      "duration_seconds": 138.131915,
+      "name": "camera-flasher",
+      "returncode": 0,
+      "status": "PASS",
+      "stderr_log": "camera.flasher-lsts01/02-camera-flasher.stderr.log",
+      "stdout_log": "camera.flasher-lsts01/02-camera-flasher.stdout.log"
+    }
+  ]
+}

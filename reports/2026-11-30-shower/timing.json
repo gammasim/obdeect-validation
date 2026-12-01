@@ -1,0 +1,100 @@
+{
+  "events": 12,
+  "repetitions": [
+    {
+      "corsika": {
+        "wall_s": 21.420511745032854,
+        "cpu_s": 17.818482
+      },
+      "import": {
+        "wall_s": 0.3414866179227829,
+        "cpu_s": 0.1685350000000021
+      },
+      "obdeect_shower": {
+        "wall_s": 4.20494242105633,
+        "cpu_s": 3.902887999999999
+      },
+      "obdeect_to_ground": {
+        "wall_s": 1.5488092260202393,
+        "cpu_s": 1.2935380000000016
+      },
+      "reference_pst_bytes": 130616477,
+      "candidate_pst_bytes": 155956637,
+      "candidate_ground_pst_bytes": 102833027
+    },
+    {
+      "corsika": {
+        "wall_s": 21.360043062944897,
+        "cpu_s": 17.761882999999994
+      },
+      "import": {
+        "wall_s": 0.3981815129518509,
+        "cpu_s": 0.2188300000000014
+      },
+      "obdeect_shower": {
+        "wall_s": 4.214981492958032,
+        "cpu_s": 3.8886700000000047
+      },
+      "obdeect_to_ground": {
+        "wall_s": 1.5794595240149647,
+        "cpu_s": 1.3162199999999968
+      },
+      "reference_pst_bytes": 130616477,
+      "candidate_pst_bytes": 155956637,
+      "candidate_ground_pst_bytes": 102833027
+    },
+    {
+      "corsika": {
+        "wall_s": 21.58413047902286,
+        "cpu_s": 17.830759999999994
+      },
+      "import": {
+        "wall_s": 0.39280297700315714,
+        "cpu_s": 0.25120500000000945
+      },
+      "obdeect_shower": {
+        "wall_s": 4.315287547069602,
+        "cpu_s": 4.023394999999999
+      },
+      "obdeect_to_ground": {
+        "wall_s": 1.5669755389681086,
+        "cpu_s": 1.3800430000000041
+      },
+      "reference_pst_bytes": 130616477,
+      "candidate_pst_bytes": 155956637,
+      "candidate_ground_pst_bytes": 102833027
+    }
+  ],
+  "medians_s": {
+    "corsika": {
+      "wall_s": 21.420511745032854,
+      "cpu_s": 17.818482
+    },
+    "import": {
+      "wall_s": 0.39280297700315714,
+      "cpu_s": 0.2188300000000014
+    },
+    "obdeect_shower": {
+      "wall_s": 4.214981492958032,
+      "cpu_s": 3.902887999999999
+    },
+    "obdeect_to_ground": {
+      "wall_s": 1.5669755389681086,
+      "cpu_s": 1.3162199999999968
+    }
+  },
+  "scope": "CORSIKA and EventIO import produce ground-plane rows. Obdeect writes sky-frame rows; propagation produces ground-sphere rows. Outputs include different sampling weights and representations.",
+  "inputs": {
+    "config_sha256": "dd9b89a4cc919dd21ae9dac7bb230e248f92876086c826c2ba9c2e13d06e66e9",
+    "card_sha256": "707562807407ce978ae8f489a4a1c2a4a2a23f35b7b50ad715b2dbc28bc9a794",
+    "atmosphere_sha256": "f9f76f2455b499f738e5c42f40ff1d88f33964e6106f318fe3970ac366d71aa3",
+    "shower_model_sha256": "2d230e8340d77431ce6e97d262e66b8c30d1fbf1c75aebc130997af434224d2b",
+    "corsika_binary_sha256": "e770b15e17a76b90fe49feb1de6735bc8095e0adfcf2e26651c016e07216aabd"
+  },
+  "environment": {
+    "image_id": "a7a1ce615f19088b861019d66d1bb4b4791f519430c0a247657904840614d168",
+    "cpu_limit": 1,
+    "architecture": "arm64",
+    "obdeect_checkout": "a7dc2d3cf3ffda8819a6aefbbca049cf2fe13905 with local changes"
+  }
+}
