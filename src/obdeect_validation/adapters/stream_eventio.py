@@ -115,6 +115,8 @@ def main():
             "led",
             "--camera-file",
             str(camera),
+            "--mirror-class",
+            "1",
             "--use",
             "0 1 2",
             "--require",

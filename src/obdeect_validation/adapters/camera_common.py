@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import math
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -29,14 +30,8 @@ from obdeect_validation.adapters import common
 
 #: Site altitude (m a.s.l.) and atmosphere table of the validation cases (OBS-North / OBS-South).
 SITES = {
-    "North": {
-        "altitude_m": 2156,
-        "atmosphere": "atmospheric_transmission-2.0.0-OBS-North.dat",
-    },
-    "South": {
-        "altitude_m": 2147,
-        "atmosphere": "atmospheric_transmission-2.0.0-OBS-South.dat",
-    },
+    "North": {"altitude_m": 2156},
+    "South": {"altitude_m": 2147},
 }
 #: sim_telarray site define of each site (the generated CTAO.cfg selects the telescope).
 SITE_DEFINES = {"North": "-DCTA_NORTH", "South": "-DCTA_SOUTH"}
@@ -87,7 +82,7 @@ class Setup:
     @property
     def camera_file(self) -> Path:
         """sim_telarray camera definition of the telescope (Pixel lines, positions in cm)."""
-        return self.config_dir / f"camera-{self.telescope}.dat"
+        return camera_config_path(self.config, self.telescope)
 
     @property
     def models_dir(self) -> Path:
@@ -101,6 +96,56 @@ class Setup:
     @property
     def is_lst(self) -> bool:
         return self.telescope.startswith("LST")
+
+
+CAMERA_CONFIG_KEY = re.compile(r"^\s*camera_config_file\s*=\s*(\S+)\s*$", re.MULTILINE)
+
+
+def camera_config_path(config: Path, telescope: str) -> Path:
+    """Camera definition file that the generated sim_telarray configuration of a telescope names.
+
+    simtools writes the camera under the design name (camera-MSTx-NectarCam.dat, camera-LSTS-design.dat)
+    or the telescope name (camera-LSTN-01.dat). The file is read from the telescope configuration
+    (CTAO-<telescope>.cfg, included by the array configuration), key camera_config_file.
+    """
+    array_text = config.read_text(encoding="utf-8")
+    if f"<CTAO-{telescope}.cfg>" not in array_text:
+        raise RuntimeError(
+            f"{config} does not include the configuration of {telescope}"
+        )
+    telescope_cfg = config.parent / f"CTAO-{telescope}.cfg"
+    if not telescope_cfg.is_file():
+        raise RuntimeError(f"telescope configuration not found: {telescope_cfg}")
+    names = CAMERA_CONFIG_KEY.findall(telescope_cfg.read_text(encoding="utf-8"))
+    if len(names) != 1:
+        raise RuntimeError(
+            f"expected one camera_config_file in {telescope_cfg}, found {len(names)}"
+        )
+    camera = config.parent / names[0]
+    if not camera.is_file():
+        raise RuntimeError(f"camera file named by {telescope_cfg} not found: {camera}")
+    return camera
+
+
+ATMOSPHERE_KEY = re.compile(
+    r"^\s*atmospheric_transmission\s*=\s*(\S+)\s*$", re.MULTILINE
+)
+
+
+def atmosphere_file(config: Path) -> str:
+    """Atmospheric transmission table of the generated array configuration (site parameter).
+
+    The file name carries the model version of the table (7.0.0 South: 1.0.0, North: 2.0.0), so it is
+    read from the configuration, not from a fixed name.
+    """
+    names = ATMOSPHERE_KEY.findall(config.read_text(encoding="utf-8"))
+    if len(names) != 1:
+        raise RuntimeError(
+            f"expected one atmospheric_transmission in {config}, found {len(names)}"
+        )
+    if not (config.parent / names[0]).is_file():
+        raise RuntimeError(f"atmospheric table not found: {config.parent / names[0]}")
+    return names[0]
 
 
 def parse_slice(text: str) -> slice:
@@ -231,6 +276,23 @@ def resolve_parameters(models_dir: Path, telescope: str, model_version: str):
     return parameters, missing
 
 
+def camera_mirror_class(parameters: dict) -> int:
+    """Camera-frame mirror class (1 single, 2 dual) of the telescope's mirror_class parameter.
+
+    Same rule as simtools (native_model._mirror_class): sim_telarray 0 (segmented primary) is a
+    single mirror, written as 1; 2 is the dual mirror. The LED command and the camera map take 1
+    or 2.
+    """
+    if "mirror_class" not in parameters:
+        raise RuntimeError(
+            "mirror_class (design model parameter) is needed for the camera frame"
+        )
+    value = int(parameters["mirror_class"]["value"])
+    if value not in (0, 1, 2):
+        raise RuntimeError(f"mirror_class must be 0, 1 or 2, got {value}")
+    return 2 if value == 2 else 1
+
+
 def _read_table(parameter_data):
     from astropy.table import Table
 
@@ -246,6 +308,12 @@ def export_model(setup: Setup, out: Path) -> dict:
     )
     if "fadc_bins" not in parameters or "fadc_mhz" not in parameters:
         raise RuntimeError("fadc_bins and fadc_mhz are needed for the trace length")
+    # The exporter requires mirror_class (camera frame of a dual mirror); the value is the
+    # telescope's design parameter, mapped as in camera_mirror_class.
+    parameters["mirror_class"] = {
+        **parameters["mirror_class"],
+        "value": camera_mirror_class(parameters),
+    }
     trace_length = float(parameters["fadc_bins"]["value"]) / (
         float(parameters["fadc_mhz"]["value"]) / 1000.0
     )
@@ -312,16 +380,17 @@ def make_photons(
     n_pixels, camera_radius_m = uniform_led_file(
         setup.camera_file, leds, setup.leds_fraction
     )
+    parameters, _missing = resolve_parameters(
+        setup.models_dir, setup.telescope, setup.model_version
+    )
+    mirror_class = camera_mirror_class(parameters)
     camera_map = work / "camera-map.txt"
     camera_map.write_text(
         "# telescope_id mirror_class camera_rotation_deg\n"
-        f"{setup.telescope_id} 1 0.0\n",
+        f"{setup.telescope_id} {mirror_class} 0.0\n",
         encoding="utf-8",
     )
     pst, iact = work / f"{tag}.pst", work / f"{tag}.iact"
-    axes = []
-    for i in range(n_pixels):
-        axes += ["--set", f"events[0].emissions[{i}].axis=[0.0,0.0,1.0]"]
     common.command(
         [
             "obdeect",
@@ -330,6 +399,8 @@ def make_photons(
             "led",
             "--camera-file",
             leds,
+            "--mirror-class",
+            str(mirror_class),
             "--use",
             " ".join(str(i) for i in range(n_pixels)),
             "--require",
@@ -352,7 +423,6 @@ def make_photons(
             "1",
             "--camera-radius",
             f"{camera_radius_m:.4f}",
-            *axes,
             "-o",
             pst,
         ],
@@ -424,7 +494,7 @@ def simtel_argv(setup: Setup, iact: Path, out_dir: Path, nsb_scale: float) -> li
     defines = [SITE_DEFINES[setup.site], "-DNUM_TELESCOPES=1", "-DTELESCOPE=1"]
     if setup.is_lst:
         defines.append("-DLST1")
-    atmosphere = SITES[setup.site]["atmosphere"]
+    atmosphere = atmosphere_file(setup.config)
     return [
         setup.candidate_binary,
         "-c",
@@ -753,6 +823,8 @@ __all__ = [
     "Setup",
     "base_parser",
     "setup_from_args",
+    "camera_config_path",
+    "atmosphere_file",
     "export_model",
     "make_photons",
     "run_native",

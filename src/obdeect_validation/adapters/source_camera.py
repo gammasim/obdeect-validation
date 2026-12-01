@@ -5,11 +5,13 @@ Usage (inside the container, in an empty case directory):
 
 Stage 1 compares photon streams at the same plane: photons per event, cx/cy means and KS
 distance, arrival time and wavelength moments. Native times are emission times; a photon at
-height z (m) with direction cz < 0 reaches the plane z = 0 after -z/cz/c, which is added to the
-native times before comparison (time-origin correction, zero for camera-frame output).
+height z (m) heading for the plane reaches it after -z/cz/c, which is added to the native times
+before comparison (time-origin correction, zero for camera-frame output). "Heading for the plane"
+is -z/cz >= 0: sky photons above the plane have cz < 0; camera-frame photons (z = 0 at the plane,
+or emitted at z < 0 towards the camera) have cz > 0.
 
-Stage 2 propagates the native sky stream, converts it with obdeect stream to-simtel and runs
-sim_telarray on both inputs. The two samples are independent (no pairing): photoelectrons per
+Stage 2 propagates the native sky stream (the dish flasher is camera-frame and goes to
+to-simtel directly), converts it with obdeect stream to-simtel and runs sim_telarray on both inputs. The two samples are independent (no pairing): photoelectrons per
 event as a mean ratio with standard error, and the summed image shape as a per-pixel chi2 with
 Poisson variances. If sim_telarray gives no triggered events for either input, stage 2 is BLOCKED
 and no camera metric is written.
@@ -35,6 +37,18 @@ MIN_CAMERA_EVENTS = (
 )
 KEYS = ("cx", "cy", "cz", "t", "z", "w", "wavelength", "x", "y")
 
+# Dish flasher position (camera frame, m). z is negative: the dish is on the optical side of the
+# camera plane z = 0 (docs/stream/format.md, camera frame convention), and the preset emits along +z
+# into the plane. The plane is 16 m from the flasher, as in the reference geometry (ff-1m: flasher
+# 16 m above the observation plane z = 0; ff-1m --distance default 1600 cm).
+DISH_POSITION_M = "0,0,-16"
+# Emission altitude of the dish (m a.s.l.), written as zem of its photons (--emission-altitude).
+# Derivation: the observation level of the reference geometry is the telescope altitude, 2150 m
+# (the --observation-level of these cases, as before the workaround), and the flasher is 16 m above
+# it: 2150 + 16 = 2166 m. The ff-1m reference bunches carry zem = 2166 m. The observation level stays
+# 2150 m (sim_telarray site altitude); only the photons' emission altitude is 2166 m.
+DISH_EMISSION_ALTITUDE_M = "2166"
+
 # Matched parameter sets. Flasher cases follow obdeect/validation/sources/compare_*.sh; point
 # source follows the xyzls defaults (-r 1500, -s 400, -h 2150 m, -d 0,0,-1); beam scan follows the
 # xyls defaults with -r 123 (obdeect beam-scan defaults are the same fractions of 123 cm).
@@ -49,12 +63,14 @@ CASES = {
             "dish",
             "--observation-level",
             "2150",
+            "--emission-altitude",
+            DISH_EMISSION_ALTITUDE_M,
             "--seed",
             "1",
             "--atmosphere-id",
             "1",
             "--position",
-            "0,0,16",
+            DISH_POSITION_M,
             "--camera-radius",
             "1.2",
             "--spectrum",
@@ -65,14 +81,11 @@ CASES = {
             "2500000",
             "--events",
             "20",
-            "--set",
-            "run.frame=sky",
-            "--set",
-            "events[0].emissions[0].to_plane_z0=false",
         ],
         "reference": ["ff-1m", "--events", "20"],
         "stage2": {
-            "path": "propagate",
+            "path": "direct",
+            "camera_map": "1 1 0.0\n",
             "bypass": 1,
             "native": [
                 "obdeect",
@@ -83,12 +96,14 @@ CASES = {
                 "dish",
                 "--observation-level",
                 "2150",
+                "--emission-altitude",
+                DISH_EMISSION_ALTITUDE_M,
                 "--seed",
                 "1",
                 "--atmosphere-id",
                 "1",
                 "--position",
-                "0,0,16",
+                DISH_POSITION_M,
                 "--camera-radius",
                 "1.2",
                 "--spectrum",
@@ -99,20 +114,18 @@ CASES = {
                 "150000000",
                 "--events",
                 "5",
-                "--set",
-                "run.frame=sky",
-                "--set",
-                "events[0].emissions[0].to_plane_z0=false",
             ],
             "reference": ["ff-1m", "--events", "5", "--photons", "150000000"],
             "photon_factor": 60,
         },
         "frame": {
-            "native": "sky (emission at flasher, z = 16 m)",
+            "native": "camera (flasher at z = -16 m, camera plane z = 0; arrival at the plane)",
             "reference": "observation plane z = 0",
         },
-        "time_correction": "geometric",
-        "native_frame": "sky",
+        "time_correction": "none",
+        "time_rule": "native arrival times at the camera plane (camera-frame output, no correction); "
+        "ref times + time_offset",
+        "native_frame": "camera",
     },
     "flasher-secondary": {
         "native": [
@@ -374,10 +387,23 @@ def _flag(value, limit):
     return int(bool(value > limit))
 
 
+def plane_path(z_m, cz):
+    """Path [m] to the plane z = 0 and the mask of photons heading for it (-z/cz >= 0).
+
+    Sky photons above the plane have cz < 0; camera-frame photons have cz > 0 (see
+    docs/stream/format.md). Photons moving away from the plane have no path (0, False).
+    """
+    z, cz = np.asarray(z_m, dtype=np.float64), np.asarray(cz, dtype=np.float64)
+    safe = np.where(cz != 0.0, cz, 1.0)
+    path = -z / safe
+    toward = (cz != 0.0) & (path >= 0.0)
+    return np.where(toward, path, 0.0), toward
+
+
 def accepted_ratio(native, n_events, ref, r_events, radius_cm):
     """Photons per event crossing z = 0 within radius_cm of the telescope axis, native / reference."""
-    cz = native["cz"]
-    path = np.where(cz < 0, -native["z"] / np.where(cz < 0, cz, -1.0), np.inf)  # m
+    path, toward = plane_path(native["z"], native["cz"])
+    path = np.where(toward, path, np.inf)
     radius = 100.0 * np.hypot(
         native["x"] + path * native["cx"], native["y"] + path * native["cy"]
     )
@@ -541,10 +567,9 @@ def emission_times(native, ref, time_correction):
         cz = native["cz"]
         if np.any(cz == 0):
             raise ValueError("native photons parallel to the plane z = 0")
-        # Only photons heading for the plane (cz < 0) have a flight path to it (about half of the
+        # Only photons heading for the plane have a flight path to it (about half of the
         # flasher-secondary photons do not); their time moments are not compared.
-        toward = cz < 0
-        path = np.where(toward, -native["z"] / np.where(toward, cz, -1.0), 0.0)  # m
+        path, toward = plane_path(native["z"], cz)  # m
         t_native = t_native + path / C_M_NS
         if time_correction == "geometric_air":
             # xyzls adds the light time in air (raybnd_); obdeect emits at the source, no air delay.
@@ -831,8 +856,10 @@ def _camera_stage(root, native_gst, reference_file, stage2):
     else:
         argv = ["obdeect", "stream", "to-simtel", "-o", candidate]
         if stage2.get("camera_map"):
-            # Telescope 1 of the reference program as a dual-mirror (class 2) telescope in the telescope frame.
-            (root / "camera-map.txt").write_text("1 2 0.0\n", encoding="utf-8")
+            # Camera map line of the telescope: "1 2 0.0" (dual mirror, telescope frame) by default.
+            camera_map = stage2["camera_map"]
+            line = camera_map if isinstance(camera_map, str) else "1 2 0.0\n"
+            (root / "camera-map.txt").write_text(line, encoding="utf-8")
             argv += ["--camera-map", root / "camera-map.txt", "--bypass-optics", "1"]
         common.command([*argv, native_gst], root / "to-simtel.log")
     cfg = stage2.get("cfg", "CTA/CTA-PROD6-LST.cfg")

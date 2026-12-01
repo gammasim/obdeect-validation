@@ -154,3 +154,47 @@ def test_plotted_times_are_the_compared_arrival_times():
     assert abs(t_native.mean() - t_reference.mean()) < 0.5
     m = sc.emission_metrics([1000.0], native, [1000.0], reference, "geometric")
     assert m["t_mean_native"] == pytest.approx(np.mean(t_native))
+
+
+def test_plane_path_sky_and_camera_frame_photons():
+    """Sky photons above the plane (cz < 0) and camera-frame photons (cz > 0, z <= 0) reach it;
+    photons moving away from the plane do not (docs/stream/format.md, camera frame convention)."""
+    path, toward = sc.plane_path([16.0, -16.0, 0.0, 16.0], [-1.0, 1.0, 1.0, 1.0])
+    assert toward.tolist() == [True, True, True, False]
+    assert path[:3] == pytest.approx([16.0, 16.0, 0.0])
+    assert path[3] == 0.0
+
+
+def test_camera_frame_flasher_arrival_matches_sky_geometry():
+    """A camera-frame photon at z = -16 m (cz > 0) arrives after the slant path 16 m / cz, as the
+    sky photon at z = +16 m (cz < 0) with the same (cx, cy) does."""
+    n = 1000
+    rng = np.random.default_rng(3)
+    cx, cy = rng.normal(0.0, 0.01, n), rng.normal(0.0, 0.01, n)
+    cz = np.sqrt(1.0 - cx**2 - cy**2)
+    zeros = np.zeros(n)
+    camera = {
+        "x": zeros,
+        "y": zeros,
+        "cx": cx,
+        "cy": cy,
+        "cz": cz,
+        "z": np.full(n, -16.0),
+        "t": zeros,
+    }
+    sky = {
+        "x": zeros,
+        "y": zeros,
+        "cx": cx,
+        "cy": cy,
+        "cz": -cz,
+        "z": np.full(n, 16.0),
+        "t": zeros,
+    }
+    t_camera, ok_camera, _, _ = sc.emission_times(
+        camera, {"r": np.zeros(n)}, "geometric"
+    )
+    t_sky, ok_sky, _, _ = sc.emission_times(sky, {"r": np.zeros(n)}, "geometric")
+    assert t_camera == pytest.approx(t_sky)
+    np.testing.assert_allclose(t_camera, 16.0 / (cz * sc.C_M_NS))
+    assert ok_camera.all() and ok_sky.all()

@@ -98,6 +98,8 @@ def main():
             "led",
             "--camera-file",
             str(camera),
+            "--mirror-class",
+            "1",
             *shared,
             "--seed",
             str(seed),

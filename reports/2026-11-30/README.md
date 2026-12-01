@@ -1,41 +1,52 @@
 # obdeect versus sim_telarray, 2026-11-30
 
 <!-- notes:intro -->
-**Run.** `SKIP_BUILD=1 VALIDATION_MODELS_DIR=simulation-models bash obdeect-validation/containers/run-validation.sh full obdeect-validation/results/full-2026-11-30` (suite `full`, 62 cases, from the workspace root). Wall time 3350 s for the run. Verdicts: 47 PASS, 4 FAIL, 6 ERROR, 5 BLOCKED. Seven cases were then rerun after the fixes below (`CASE=cases/... run-validation.sh full results/rerun-2026-12-01/<case>`); their results replace the originals in `results/full-2026-11-30-merged` (a copy of the full run with the seven case entries and folders replaced, provenance in its `summary.json`). Current verdicts: 53 PASS, 4 FAIL, 4 ERROR, 1 BLOCKED.
+**Run.** `SKIP_BUILD=1 VALIDATION_MODELS_DIR=simulation-models bash obdeect-validation/containers/run-validation.sh full obdeect-validation/results/full-2026-11-30` (suite `full`, 62 cases, from the workspace root). Wall time 3350 s for the run. Verdicts: 47 PASS, 4 FAIL, 6 ERROR, 5 BLOCKED. Seven cases were then rerun after the fixes below (`CASE=cases/... run-validation.sh full results/rerun-2026-12-01/<case>`); their results replace the originals in `results/full-2026-11-30-merged` (a copy of the full run with the seven case entries and folders replaced, provenance in its `summary.json`). Current verdicts: 53 PASS, 4 FAIL, 4 ERROR, 1 BLOCKED. Rerun 2026-12-01b (container, `CASE=... SKIP_BUILD=1`, results `results/rerun-2026-12-01b/`) of `sources.laser-beam`, `sources.laser-beam-scattered` and `ledger.efficiency-tamper` after the port to the pulse model and the writer change: all three PASS. Current verdicts: 56 PASS, 4 FAIL, 1 ERROR, 1 BLOCKED (62 cases).
 
 **Versions.** obdeect `e0ee51f-dirty` (branch `camera-component`, five commits on top of `e3ec3fe`, plus uncommitted camera and stream changes). simtools `ef3be589b` (`v0.34.0-rc2-919`, dirty; branch `202612-obdeect-camera`). sim_telarray: the workspace checkout mounted as `/reference` for this run (commit not recorded by the launcher). Mode-3 reference `b8f2494` (used only by the camera and mode-3 runs). Image base `simtools-prod:v0.39.0` (digest in `container.json`). Simulation models 7.0.0 (`simulation-models` at `02c050ae`). obdeect-validation `2fa3213` plus uncommitted adapter and case changes.
 
-**Changes against 2026-11-14.** The obdeect branch adds the camera component (`src/camera`, PR 86), `obdeect stream to-simtel --bypass-optics 1|2|3` (now required with camera-frame or telescope-frame photons), ray-tracing pointing keys in the run record, and a camera stage id. The propagation guards in the base `e3ec3fe` (not new in this branch) are now enforced: `pathlen_m` is required with extinction, Earth radius needs curvature, transmission wavelengths must be integers below 1000 nm, and single scattering needs one array index per event. Several adapters and sphere case inputs were brought in line with these guards (see the table below).
+**Changes against 2026-11-14.** Rerun 2026-12-01e: the camera file is read from the generated telescope configuration (`camera_config_file`) and the atmosphere table from the array configuration; simtools' native export reads `mirror_class` 0 as a single mirror. `camera.flasher-mstn02`, `camera.flasher-msts02` and `camera.flasher-lsts01` PASS (rows below). Rerun 2026-12-01d: obdeect's camera-frame sign for the dish flasher (`--position` z < 0, emission along +z; see `obdeect/docs/stream/format.md`). `sources.flasher-dish` PASS after the adapter port; `camera.flasher-lstn01-smoke` unchanged; The dual-mirror trace output has cz < 0 (`chain.optics-bypass1-ssts` verdict unchanged; see `plan.md`). The obdeect branch adds the camera component (`src/camera`, PR 86), `obdeect stream to-simtel --bypass-optics 1|2|3` (now required with camera-frame or telescope-frame photons), ray-tracing pointing keys in the run record, and a camera stage id. The propagation guards in the base `e3ec3fe` (not new in this branch) are now enforced: `pathlen_m` is required with extinction, Earth radius needs curvature, transmission wavelengths must be integers below 1000 nm, and single scattering needs one array index per event. Several adapters and sphere case inputs were brought in line with these guards (see the table below).
 
 **Non-pass cases.** Classification: (a) this branch, (b) pre-existing in the base `e3ec3fe` (the 2026-11-14 run used an older obdeect), (c) environment or case definition.
 
 | Case | Verdict now | Cause | Class | Fix or status |
 |---|---|---|---|---|
-| sources.laser-beam | ERROR | Adapter uses the old `obdeect sources run laser-beam` options (`--laser-zenith`, `--photons-per-m`, `--telescope-zenith`, `--fov-deg`). The preset became a pulse model (`--beam-zenith`, `--pulse-energy`, `--wavelength-nm`, `--telescope`) in PR 83, before this branch and after the 2026-11-14 run. | b | Not fixed: the comparison needs a port to the pulse model and a field-of-view mapping, which the current preset does not offer. Needs a decision. |
-| sources.laser-beam-scattered | ERROR | Same CLI change as above, in `scattered_light.py`. | b | Not fixed (same port). |
-| ledger.efficiency-tamper | ERROR | The obdeect stream writer rejects the tamper record (efficiency factor `qe` from `envelope` back to `pending`, `stream.hpp` `advance`, added in `cf5659b` in the base). The tampered stream cannot be written, so the rejection test never runs. | b | Not fixed: needs a decision (write the tampered records below the writer check, or allow writing them). |
+| sources.laser-beam | PASS on rerun 2026-12-01c | Adapter ported to the pulse model. The old setup is kept like-for-like: direction (beam zenith 60, azimuth 180), divergence 0, start at the old FoV entry (`--start-height` 400.10 m), photon number N = 1000 per m x FoV length 131.65 m = 131 652 photons, pulse energy E = N h c / lambda = 7.3668e-14 J at 355 nm. The laser is at the reference position (1000, 0, 0), on the observation level: obdeect now accepts an upward laser there (it refused it before, and propagation dropped primaries starting at the observation level; both fixed on this branch). The FoV exit is no longer compared (a pulse is one point). Derivation: `src/obdeect_validation/adapters/laser_pulse.py`. | b | Fixed by port (adapter and case). |
+| sources.laser-beam-scattered | PASS on rerun 2026-12-01c | Same port in `scattered_light.py`: pulse at the FoV entry (2341 m), N = 693 594 photons, E = 3.8811e-13 J. The beam is 71.5 deg from nadir, so `--max-tilt 75` is needed (the plane-parallel scattering model is valid only within the tilt limit, see the case docstring). Scattering now runs from the FoV entry down to the ground (7.4 km of path), not only inside the FoV. | b | Fixed by port (adapter and case). |
+| ledger.efficiency-tamper | PASS on rerun 2026-12-01b | Option a applied. The stream Writer refuses the backward step (qe envelope then pending): "invalid transition from envelope to pending"; the case checks that refusal and that to-simtel refuses the partial output (no stream_end). The valid step (pending then envelope) is written and accepted by to-simtel with `--scaled-factor qe`. The retrace check now expects the mirror factor (trace-stream refuses the camera stream on its applied mirror before the frame check). The other tamper checks are unchanged. | b | Decided and fixed (case and adapter). |
 | propagation.corsika-to-sky-scattering | ERROR | The first failure (the 1000 nm row of `fixtures/unit-transmission.dat`) is fixed by cutting the table below 1000 nm. The next failure: the input `gamma-20deg-100-3000GeV.iact` has `CSCAT 5` (five arrays per event), and single scattering needs one array index per event (`propagator.hpp`, in the base). No `CSCAT 1` shower exists in `fixtures/corsika`. | b (case design) | Not fixed: needs a single-array shower input. |
-| chain.optics-bypass1-ssts | FAIL, `trigger_probability_limit_exceeded` | Candidate 63 camera events against 51 for direct sim_telarray; 14 discordant events; McNemar p = 0.0018. Rerun in mode 3 on 2026-12-01 (`results/rerun-mode3-2026-12-01`) gives the same numbers. The case uses obdeect atmosphere and optics with the sim_telarray camera, so the native camera is not involved; the mean image L1 difference (0.66) and centroid offsets point to the dual-mirror optics. The case was added in `fb44a11` and is not in any earlier report. | pre-existing, dual-mirror optics; unverified against `e3ec3fe` | Open. Tolerance not changed. |
+| chain.optics-bypass1-ssts | FAIL, `trigger_probability_limit_exceeded` | Candidate 63 camera events against 51 for direct sim_telarray; 14 discordant events; McNemar p = 0.0018. Rerun 2026-12-01d (checked, not rerun as a case): the SSTS-01 dual-mirror trace output has cz < 0 for every photon, which the native camera refuses (`camera run`: "photon with cz <= 0 is not towards the camera"); to-simtel ignores cz for camera-frame photons, so this case is unaffected. Rerun in mode 3 on 2026-12-01 (`results/rerun-mode3-2026-12-01`) gives the same numbers. The case uses obdeect atmosphere and optics with the sim_telarray camera, so the native camera is not involved; the mean image L1 difference (0.66) and centroid offsets point to the dual-mirror optics. The case was added in `fb44a11` and is not in any earlier report. | pre-existing, dual-mirror optics; unverified against `e3ec3fe` | Open. Tolerance not changed. |
 | performance.air-shower-array | FAIL in the full run; PASS on rerun | The full run was without `MODE3=1`, so no camera-only lines. Rerun with `MODE3=1` on 2026-12-01: PASS. | c (run mode) | Fixed by rerun. |
 | performance.air-shower-proton | FAIL | Rerun with `MODE3=1` on 2026-12-01: the camera comparison runs, but four CPU budgets are exceeded (e.g. candidate one thread 17.7 s against sim_telarray reference 7.7 s; ray tracing 7.6 s of it). Performance cases are report-only. | c (budget; host not idle) | Report only. |
 | performance.stream-pipe | FAIL | Throughput 0.61 GB/s (to-simtel pipe) and 0.78 GB/s (cat tee) against a 1.0 GB/s limit, with host load about 2.4 from other jobs. | c (load) | Rerun on a quiet host (`CPUS=0`, load below 1). Not rerun here. |
 | propagation.simtools-synthetic-atmosphere | BLOCKED | Requires `simtools.atmosphere.optical_tables` and the command `simtools-derive-atmosphere-optical-tables`. Neither exists in the workspace simtools checkout (branch `202612-obdeect-camera`). | c (environment) | Needs the simtools feature on this branch. |
 | stream.corsika-photons3d, propagation.sphere-geometry, propagation.sphere-extinction, optics.sphere-vs-plane | were BLOCKED, now PASS | Case inputs were relative (`fixtures/...`), resolved against the runner's working directory, not the repository. Changed to `/validation/fixtures/...`, as the fan-out case does. | c (case definition) | Fixed; reruns PASS. |
 | propagation.curvature-geometry | was ERROR, now PASS | The plane run passed an Earth radius with curvature `none`, which obdeect rejects. The plane run now has no radius. | b | Fixed (adapter); rerun PASS. |
+| sources.flasher-dish | PASS on rerun 2026-12-01f | The dish flasher moved to the camera-frame sign: `--position 0,0,-16`, emission along +z, and the adapter no longer sets `run.frame=sky`. Observation level is back to 2150 m (site altitude, as before the workaround); the photons carry their emission altitude 2166 m with the new `--emission-altitude` option (written as zem, used by to-simtel). Rerun 2026-12-01d had set the observation level to 2166 m instead, because camera-frame photons had no zem; with observation level 2150 m and no zem sim_telarray detected nothing. | b (sign change of this branch) | Fixed by `--emission-altitude 2166` (derivation in `adapters/source_camera.py`). |
+| performance.flasher-dish | FAIL (new run 2026-12-01d) | Candidate one thread 0.278 s against reference 0.238 s (ratio 1.17; 1.25 at the minimum of the repetitions). Parts: obdeect sources 0.099 s against LightEmission 0.056 s; sim_telarray 0.170 s against 0.183 s. The candidate now has no propagation step. The old pipeline cannot run with the new sign, so there is no earlier number. Host load was not recorded. | c (budget; first measurement of this pipeline) | Open. Budget not changed. |
+| camera.flasher-mstn02, camera.flasher-msts02, camera.flasher-lsts01 | PASS (rerun 2026-12-01e) | Three blockers before the simulation, all in the adapter and simtools export: (1) the camera file was guessed as `camera-<telescope>.dat`; simtools writes the name from the telescope configuration (`camera_config_file`), now read from it; (2) the South atmosphere table was fixed to 2.0.0, the 7.0.0 South configuration names 1.0.0; now read from the array configuration; (3) simtools' native export rejected `mirror_class` 0 (sim_telarray single/segmented mirror of the 7.0.0 MST and LST models); 0 is now a single mirror, as in the camera map. | b (adapter and simtools export, pre-existing) | Fixed; reruns PASS. |
 | propagation.upward-extinction | was ERROR, now PASS | `pathlen_m` is required with extinction. The adapter now sets `pathlen_m=0.0`, its own depth convention. | b | Fixed (adapter); rerun PASS. |
+
+**Final rerun (2026-12-01, images built from the final working tree, `results/final-2026-12-01`).** Camera suite 5/5 PASS; camera.flasher-mstn02, camera.flasher-msts02, camera.flasher-lsts01 PASS (p.e. bias −0.20 %, +0.11 %, −0.15 % ± 0.04 %; charge bias +0.18 %, +0.14 %, +0.21 % ± 0.05 %; same as the 2026-12-01e runs); sources.flasher-dish PASS.
 
 **Camera section.** Run 2026-12-01 with the rebuilt mode-3 image (current working tree, `ENVIRONMENT=camera MODE3=1`, results `results/camera-2026-12-01`, 241 s with the image build excluded). All five cases PASS. The cases are smoke-sized; the full comparisons are in the project notes (`analysis/compare-*`).
 
 | Case | Headline | Verdict |
 |---|---|---|
-| camera.flasher-lstn01-smoke | 20 events; p.e. bias -0.25 % ± 0.10 %; charge bias -0.02 % ± 0.15 %; ADC/p.e. 100.58 vs 100.35 | PASS |
+| camera.flasher-lstn01-smoke | 20 events; p.e. bias -0.25 % ± 0.10 %; charge bias -0.02 % ± 0.15 %; ADC/p.e. 100.58 vs 100.35 (rerun 2026-12-01d, LED without the axis override: unchanged) | PASS |
+| camera.flasher-mstn02 | 200 events, 0 unmatched; p.e. bias -0.195 % ± 0.035 % (limit 1 % floor); charge bias +0.177 % ± 0.041 %; ADC/p.e. 51.98 vs 51.79 (+0.37 %); pixel zero mismatches 0 (rerun 2026-12-01e) | PASS |
+| camera.flasher-msts02 | 200 events, 0 unmatched; p.e. bias +0.110 % ± 0.035 %; charge bias +0.138 % ± 0.043 %; ADC/p.e. 49.88 vs 49.86 (+0.03 %); pixel zero mismatches 0 (rerun 2026-12-01e) | PASS |
+| camera.flasher-lsts01 | 200 events, 0 unmatched; p.e. bias -0.151 % ± 0.040 %; charge bias +0.212 % ± 0.051 %; ADC/p.e. 69.72 vs 69.46 (+0.36 %); pixel zero mismatches 0 (rerun 2026-12-01e) | PASS |
 | camera.pedestal-lstn01-smoke | mean -0.02 ± 0.02 ADC (NSB off), -0.08 ± 0.16 ADC (NSB on); RMS 6.64 vs 6.70 (off), 18.66 vs 18.70 ADC (on) | PASS |
 | camera.timing-lstn01-smoke | trigger time -0.031 ± 0.038 ns | PASS |
 | camera.trigger-lstn01-smoke | turn-on 2 points, none outside 3σ | PASS |
 | camera.shower-lsts-smoke | 10 showers; McNemar p = 1.0 (1 native-only); trigger efficiency within 3σ; p.e. χ² 0.74 | PASS |
+
+The three flasher biases are within the 1 % floor but several are non-zero at 3 to 6 sigma (native minus sim_telarray, sim_telarray is the reference). Files: [MSTN-02](camera.flasher-mstn02/metrics.json), [MSTS-02](camera.flasher-msts02/metrics.json), [LSTS-01](camera.flasher-lsts01/metrics.json).
+
 <!-- /notes -->
 
-**Result: 1 BLOCKED, 4 ERROR, 1 FAIL, 58 PASS** (suite `full`, status ERROR). Each case below shows what is compared, its headline numbers and figures; all metrics are in the case's `metrics.json`, limits and settings in `details.json`.
+**Result: 1 BLOCKED, 1 ERROR, 4 FAIL, 56 PASS** after the 2026-12-01b rerun of the three laser and ledger cases (suite `full`, status ERROR until `propagation.corsika-to-sky-scattering` is fixed). The overview below shows the verdicts of the original run; the rerun results are in the sections for the three cases. Each case below shows what is compared, its headline numbers and figures; all metrics are in the case's `metrics.json`, limits and settings in `details.json`.
 
 [9. Performance: obdeect chain against sim_telarray](#step-performance) is at the bottom: 3 FAIL.
 
@@ -59,18 +70,18 @@
 | 2. Atmosphere (propagation) | Calculation | [Sphere representation of the atmosphere stage: geometry, refraction and determinism](#propagation-sphere-geometry) | no refraction: 254 photons, kept and drop reasons equal, budget ratio 0.50; refraction: hybrid rule 2.2e-05 m, integrator 5.6e-07 m, turning ray 1.3e-03 m; determinism mismatches 0 | PASS |
 | 2. Atmosphere (propagation) | Calculation | [Extinction of sphere rows: plane formula, chord integral (flat and spherical), continuity at |u| = 0.1, plane and sphere rows](#propagation-sphere-extinction) | steep rows 3.5e-08, near-horizontal and horizontal chords 4.1e-08 (flat) and 4.2e-08 (spherical), continuity 3.4e-08 (formula difference 7e-16), plane vs sphere 7.5e-08 | PASS |
 | 3. Light sources | Monte Carlo | [LED vs pixled](#sources-led-reference) | photons 60 / 60 | PASS |
-| 3. Light sources | Monte Carlo | [Flasher on the dish vs ff-1m](#sources-flasher-dish) | photons 1.0007 ± 0.0009, camera p.e. 0.9996 ± 0.0018 | PASS |
+| 3. Light sources | Monte Carlo | [Flasher on the dish vs ff-1m](#sources-flasher-dish) | photons 0.9983 ± 0.0007, camera p.e. 0.9989 ± 0.0018 (rerun 2026-12-01f) | PASS |
 | 3. Light sources | Monte Carlo | [Flasher via secondary mirror vs ff-gct](#sources-flasher-secondary) | photons 1.0001 ± 0.0022, time +0.006 ns | PASS |
 | 3. Light sources | Monte Carlo | [Point source vs xyzls](#sources-point-source) | accepted photons 0.997 ± 0.012, time +0.005 ns, camera p.e. 0.992 ± 0.005 | PASS |
 | 3. Light sources | Monte Carlo | [Beam scan vs xyls](#sources-beam-scan) | photons 0.997 ± 0.006 | PASS |
-| 3. Light sources | Monte Carlo | [Laser beam geometry vs ls-beam](#sources-laser-beam) | – | ERROR |
+| 3. Light sources | Monte Carlo | [Laser beam geometry vs ls-beam](#sources-laser-beam) | entry 0.47 mm; photon weight 1e-8 rel.; direction 2e-8 rad | PASS |
 | 3. Light sources | Monte Carlo | [Night sky vs analytic and nsbls](#sources-night-sky) | rate error 9.2e-08, area-uniform KS 0.0005, camera p.e. vs nsbls 0.80 (recorded only) | PASS |
 | 3. Light sources | Monte Carlo | [Muon track vs fake-muon and analytic](#sources-muon-track) | yield 1.0003 ± 0.0029, time vs analytic -1.1e-05 ns, camera p.e. 1.010 ± 0.011 | PASS |
 | 3. Light sources | Monte Carlo | [Isotropic light to the plane, upward plane wave and upward laser beam (analytic)](#sources-isotropic-to-plane) | kept fraction pull 0.26 σ, radial χ²/ndf 0.97, arrival time 1.7 ulp, plane wave direction 1.1e-06°, rejected 2 of 2 plane waves and 3 of 3 laser cases | PASS |
 | 3. Light sources | Monte Carlo | [Illuminator ILLN-01 vs xyzls](#sources-illuminator-illn-01) | – | PASS |
 | 3. Light sources | Monte Carlo | [Illuminator ILLS-01 vs xyzls](#sources-illuminator-ills-01) | – | PASS |
 | 3. Light sources | Monte Carlo | [Night-sky camera p.e. vs analytic expectation](#sources-night-sky-camera) | – | PASS |
-| 3. Light sources | Monte Carlo | [Laser beam scattered light: obdeect single scattering versus analytic integral (ls-beam recorded)](#sources-laser-beam-scattered) | – | ERROR |
+| 3. Light sources | Monte Carlo | [Laser beam scattered light: obdeect single scattering versus analytic integral (ls-beam recorded)](#sources-laser-beam-scattered) | yield ratio 0.99992; cos(theta) delta -3.7e-5; altitude delta -0.07 m | PASS |
 | 3. Light sources | Monte Carlo | [Ground-frame sources: muon-like line through the telescope sphere and an isotropic point](#sources-ground-muon) | rows 62365, misses 237635 (rows + misses = emitted: 0), line inside pull 0.71, point kept pull -0.66, track distance 2.0e-07 m, entry radius 5.0e-07 m, time ratio 0.54 | PASS |
 | 4. Telescope optics | Ray tracing | [Optics lst-7.0.0](#optics-lst-7-0-0) | D80 ≤ 0.53%, area ≤ 0.09%, focal length ≤ 0.018% | PASS |
 | 4. Telescope optics | Ray tracing | [Optics mst-7.0.0](#optics-mst-7-0-0) | D80 ≤ 1.32%, area ≤ 0.18%, focal length ≤ 0.059% | PASS |
@@ -98,7 +109,7 @@
 | 6. Earth curvature (large zenith angles) | Calculation and Monte Carlo | [CURVED showers: obdeect atmosphere + sim_telarray (65°, 75°)](#chain-curvature-high-zenith) | 65°: p.e. ratio 1.0017 vs predicted 1.0022, 75°: 0.9991 vs 1.0106 | PASS |
 | 7. End-to-end robustness and determinism | Format and robustness | [Determinism of trace-stream and propagation](#determinism-photons) | – | PASS |
 | 7. End-to-end robustness and determinism | Format and robustness | [Fan-out of one atmosphere stream to tee branches and models](#fanout-tee-and-models) | – | PASS |
-| 7. End-to-end robustness and determinism | Format and robustness | [Efficiency ledger: tampered chains rejected](#ledger-efficiency-tamper) | – | ERROR |
+| 7. End-to-end robustness and determinism | Format and robustness | [Efficiency ledger: tampered chains rejected](#ledger-efficiency-tamper) | 9 tampered chains refused, each naming its factor; writer refuses envelope to pending; 0 accepted | PASS |
 | 7. End-to-end robustness and determinism | Format and robustness | [Stream damage: truncated, corrupt and mismatched streams](#robustness-stream-damage) | – | PASS |
 | 8. Other cases | – | [Camera smoke: LSTN-01 flasher (20 events, 100 photons per LED), native vs sim_telarray mode 3](#camera-flasher-lstn01-smoke) | 5/5 gated checks pass | PASS |
 | 8. Other cases | – | [Camera smoke: LSTN-01 pedestal with and without NSB (20 events)](#camera-pedestal-lstn01-smoke) | 6/6 gated checks pass | PASS |
@@ -381,7 +392,7 @@ Transmission of upward photons: plane-parallel exp(-|tau(h_t) - tau(h_e)| / |cz|
 
 Case: Upward laser light, single scattering into off-axis telescopes (100 m and 1 km, 20 deg tilt) and a vertical downward control, against the numerical lidar equation (total and per arrival-time bin); scattered photons through the sky to G keep the sign of cz
 
-A laser at 1 m above the observation level (obdeect scatters primaries only above it) fires upwards at 20 deg from the zenith, w = 1 at 355 nm, with the molecular and aerosol table of the scattering cases. Single scattering (obdeect, one primary per call) into a telescope sphere of radius 12.5 m centred 30 m above the observation level, at 100 m and 1 km horizontal distance; scattering points below the centre send light upwards. A vertical downward beam from 48 km above the observation level into the 100 m telescope is the downward control. The reference is the numerical lidar equation written in the adapter with numpy and the documented phase functions (Rayleigh with the table depolarization, Henyey-Greenstein), the transmission table of the telescope path, the aim-point disc average of the documented estimator, and the arrival time (s + D) / c at the sphere centre (no air profile). Gates: total yield pull within 4 standard errors; per-bin chi2/ndf within 3 sigma of one and per-bin pulls within 4; scattered photons sent through the sky to G with extinction off: photons reaching the plane with cz > 0 from below it and cz < 0 from above it, and the photons moving away, exact; empty reference bins receive no photons.
+A laser at 1 m above the observation level (when this case ran, obdeect scattered primaries only above it; it now also scatters upward primaries starting on the observation level, not rerun here) fires upwards at 20 deg from the zenith, w = 1 at 355 nm, with the molecular and aerosol table of the scattering cases. Single scattering (obdeect, one primary per call) into a telescope sphere of radius 12.5 m centred 30 m above the observation level, at 100 m and 1 km horizontal distance; scattering points below the centre send light upwards. A vertical downward beam from 48 km above the observation level into the 100 m telescope is the downward control. The reference is the numerical lidar equation written in the adapter with numpy and the documented phase functions (Rayleigh with the table depolarization, Henyey-Greenstein), the transmission table of the telescope path, the aim-point disc average of the documented estimator, and the arrival time (s + D) / c at the sphere centre (no air profile). Gates: total yield pull within 4 standard errors; per-bin chi2/ndf within 3 sigma of one and per-bin pulls within 4; scattered photons sent through the sky to G with extinction off: photons reaching the plane with cz > 0 from below it and cz < 0 from above it, and the photons moving away, exact; empty reference bins receive no photons.
 
 | Quantity | Value |
 |---|---|
@@ -477,21 +488,25 @@ Case: Dish flasher versus ff-1m (emission; camera stage in details.json)
 
 Flasher on the dish axis against ff-1m: emission (stage 1), then camera photoelectrons through sim_telarray (stage 2).
 
+Rerun 2026-12-01f: observation level 2150 m (site altitude) and `--emission-altitude 2166` (emission altitude of the reference flasher: 2150 m + 16 m, ff-1m `--distance` 1600 cm above the telescope reference plane; the reference bunches carry zem 2166 m). Stage 2: camera p.e. per event 49089 (candidate) against 49141 (reference), ratio 0.9989 ± 0.0018, 5/5 triggered events each, image reduced chi2 0.99. Photons per event ratio 0.9983 ± 0.0007. The rerun changed no sign or geometry; the figure below is from rerun 2026-12-01d.
+
+Rerun 2026-12-01d with the camera-frame sign (dish at camera z = -16 m, emitting along +z, `obdeect sources run flasher --type dish`). Stage 1 compares the camera-frame output at the camera plane (arrival time, no time correction); the plane crossing equals the old sky-frame crossing to float32 precision. Stage 2 feeds the camera-frame photons to sim_telarray directly (`to-simtel --camera-map` class 1, `Bypass_Optics=1`), as in the pipelines guide. The dish run uses observation level 2166 m, so that the bunches carry zem = 2166 m as the ff-1m bunches do (the camera-frame output has no zem column; to-simtel then takes observation level + z, which gave 2150 m and no detections).
+
 | Quantity | Value |
 |---|---|
-| Photons per event | 1.0007 ± 0.0009 |
-| Direction mean cx / cy | +1.97 σ / +1.22 σ |
-| Arrival time mean (after frame correction) | -0.007 ± 0.000 ns |
-| Camera p.e. | 0.9996 ± 0.0018 |
-| Camera image χ²/ndf | 0.99 |
+| Photons per event | 1.0001 ± 0.0007 |
+| Direction mean cx / cy | +0.26 σ / -0.14 σ |
+| Arrival time mean (after frame correction) | -0.006 ± 0.000 ns |
+| Camera p.e. | 0.9984 ± 0.0024 |
+| Camera image χ²/ndf | 1.01 |
 
-`sources.flasher-dish`: 14/14 gated checks pass. [metrics.json](sources.flasher-dish/metrics.json) · [details.json](sources.flasher-dish/details.json)
+`sources.flasher-dish`: 14/14 gated checks pass (rerun 2026-12-01f, `results/rerun-2026-12-01f/sources.flasher-dish`; the earlier rerun 2026-12-01d also passed). The ff-1m reference is not seeded: two reruns of the same case gave photons 1.0004 ± 0.0009 and camera p.e. 0.9992 ± 0.0023 (both within their errors of the values above). [metrics.json](sources.flasher-dish/metrics.json) · [details.json](sources.flasher-dish/details.json)
 
 ![Emission: direction cosines, arrival time at the reference plane (obdeect times moved to the plane, as in the metrics) and wavelength of obdeect and LightEmission photons.](sources.flasher-dish/stage1.png)
 
 *Emission: direction cosines, arrival time at the reference plane (obdeect times moved to the plane, as in the metrics) and wavelength of obdeect and LightEmission photons.*
 
-> **Expected differences.** Time panel: ff-1m writes times in steps of 1/32 ns, so its histogram is a row of spikes; obdeect times are continuous. Both cover the same window; the mean difference is -0.007 ns (limit 0.05 ns). Wavelength: both are monochromatic.
+> **Expected differences.** Time panel: ff-1m writes times in steps of 1/32 ns, so its histogram is a row of spikes; obdeect times are continuous. Both cover the same window; the mean difference is -0.006 ns (limit 0.05 ns). Wavelength: both are monochromatic.
 
 <a id="sources-flasher-secondary"></a>
 
@@ -558,18 +573,23 @@ Scanning laser beam against the LightEmission beam program.
 
 <a id="sources-laser-beam"></a>
 
-### Laser beam geometry vs ls-beam — ERROR
+### Laser beam geometry vs ls-beam — PASS
 
-Case: Laser beam versus ls-beam: FoV crossing geometry only (yield, direction, time, camera BLOCKED)
+Case: Laser beam (pulse model) versus ls-beam: FoV entry, path, direction, photon number (FoV exit, yield, time and camera not compared)
 
-Laser beam geometry against ls-beam: where the beam enters and leaves the telescope field of view.
+Pulsed-laser port of the old laser-beam geometry (upward beam, zenith 60 deg, azimuth 180 deg, 355 nm, parallel). The pulse starts at the FoV entry of the old beam with the old photon number (1000 per m x FoV path 131.65 m = 131 652 photons; E = N h c / lambda = 7.3668e-14 J). The derivation is in `adapters/laser_pulse.py`. Rerun 2026-12-01c with the laser on the observation level, `results/rerun-2026-12-01c/laser-beam`.
 
-| Quantity | Value |
-|---|---|
-| Path in the field of view (obdeect / reference) | – |
-| Entry / exit offset | – |
+| Quantity | Value | Limit |
+|---|---|---|
+| Entry offset obdeect start to ls-beam entry | 0.47 mm | 0.1 m (ls-beam step) |
+| Path ls-beam minus analytic | -0.48 mm | 0.1 m |
+| Analytic entry offset | 2.1 um | 1 mm |
+| Direction error (max) | 1.6e-8 rad | 1e-6 rad |
+| Photon weight sum / expected | 131 652.496 / 131 652.498 (rel. -9.5e-9) | 1e-6 |
+| ls-beam entry/exit off the beam line | 0.26 mm | 1 cm |
+| ls-beam emission altitudes outside the segment | 0 of 18 | 0 |
 
-`sources.laser-beam`: 0/0 gated checks pass.
+`sources.laser-beam`: 8/8 gated checks pass. [metrics.json](../../results/rerun-2026-12-01c/laser-beam/sources.laser-beam/metrics.json) · [details.json](../../results/rerun-2026-12-01c/laser-beam/sources.laser-beam/details.json)
 
 <a id="sources-night-sky"></a>
 
@@ -693,9 +713,20 @@ Other figures:
 
 <a id="sources-laser-beam-scattered"></a>
 
-### Laser beam scattered light: obdeect single scattering versus analytic integral (ls-beam recorded) — ERROR
+### Laser beam scattered light: obdeect single scattering versus analytic integral (ls-beam recorded) — PASS
 
-`sources.laser-beam-scattered`: 0/0 gated checks pass.
+Rerun 2026-12-01c, `results/rerun-2026-12-01c/laser-beam-scattered` (same numbers as 2026-12-01b). Pulse from the FoV entry at 2341 m, downward beam (zenith 108.5 deg, azimuth 0), N = 693 594 photons, E = 3.8811e-13 J, 231 198 rows (3 photons each, as before). Scattering runs from the entry to the ground (path 7377.6 m).
+
+| Quantity | obdeect | analytic | Limit |
+|---|---|---|---|
+| Scattered weight (Python API, 4 seeds) | 0.544571 (se 2.5e-6 rel.) | 0.544614 | ratio 0.99992, limit max(1 %, 5 se) |
+| Scattered weight, CLI (weighted, with minus without scattering) | 0.544397 | – | 0.04 % from the API |
+| Mean cos(theta) | -0.613924 | -0.613888 | delta -3.7e-5 (se 1.2e-4) |
+| Mean cos^2(theta) | 0.441863 | 0.441821 | delta 4.2e-5 |
+| Mean altitude of scattering points | 1542.95 m | 1543.02 m | delta -0.07 m |
+| Primary weight sum | 693 593.67 | 693 593.66 (N) | – |
+
+`sources.laser-beam-scattered`: 6/6 gated checks pass. [metrics.json](../../results/rerun-2026-12-01c/laser-beam-scattered/sources.laser-beam-scattered/metrics.json) · [details.json](../../results/rerun-2026-12-01c/laser-beam-scattered/sources.laser-beam-scattered/details.json)
 
 <a id="sources-ground-muon"></a>
 
@@ -1318,13 +1349,24 @@ Other figures:
 
 <a id="ledger-efficiency-tamper"></a>
 
-### Efficiency ledger: tampered chains rejected — ERROR
+### Efficiency ledger: tampered chains rejected — PASS
 
 Case: Efficiency ledger: tampered chains (missing atmosphere, factor pending/applied twice, envelope undeclared, backward state, angular t0) must be rejected with a message naming the factor; positive controls accepted
 
 Tampered efficiency chains (missing atmosphere, factor applied twice or pending, undeclared envelope, backward state, angular t0) must be rejected with a message naming the factor; positive controls must be accepted.
 
-`ledger.efficiency-tamper`: 0/0 gated checks pass.
+Rerun 2026-12-01b, `results/rerun-2026-12-01b/ledger-efficiency-tamper`. Option a of the maintainer decision: the stream Writer refuses the backward efficiency status step.
+
+| Check | Result |
+|---|---|
+| Writer, qe envelope then pending | refused: "invalid transition from envelope to pending" (accepted: 0) |
+| Writer, qe pending then envelope | written; to-simtel accepts with `--scaled-factor qe` |
+| to-simtel on the partial output of the refused write | refused: "no stream_end (truncated stream)" |
+| 9 tampered chains through to-simtel / trace-stream (missing atmosphere, mirror pending or applied twice, telescope transmission applied, qe envelope undeclared or applied, angular t0, camera stream retraced) | all refused, each message names the factor |
+| 4 positive controls (camera chain, qe scaled, angular allow-pending, forward pending then envelope) | all accepted |
+| Crashes or hangs | 0 |
+
+`ledger.efficiency-tamper`: 27/27 gated checks pass. [metrics.json](../../results/rerun-2026-12-01b/ledger-efficiency-tamper/ledger.efficiency-tamper/metrics.json) · [details.json](../../results/rerun-2026-12-01b/ledger-efficiency-tamper/ledger.efficiency-tamper/details.json)
 
 <a id="robustness-stream-damage"></a>
 

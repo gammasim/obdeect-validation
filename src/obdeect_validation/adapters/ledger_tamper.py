@@ -15,8 +15,15 @@ Tampered chains (LSTN-01, telescope 1, 20 showers, zenith 20 deg):
   qe_applied             ground stream with qe already applied
   trace_on_applied_mirror  ground stream with mirror_reflectivity applied, traced again
   angular_t0_undeclared  telescope_transmission_constant pending, no --allow-pending
-  backward_state         qe envelope then pending in a second run record (state moves backwards)
-  retrace_camera_frame   camera-frame stream traced again (frame rejected)
+  retrace_camera_frame   camera-frame stream traced again: refused on its applied mirror factor (trace-stream
+                         checks the efficiency status before the frame, so the message names mirror_reflectivity)
+Writer refusal (backward state): the stream Writer refuses the efficiency status transition
+  qe envelope -> pending ("invalid transition from envelope to pending") when the tampered stream is
+  written. The case checks that the Writer refuses it with that message, and that to-simtel refuses
+  the partial output the failed write leaves behind (no stream_end). It is not a to-simtel factor
+  check, so no factor name is required in that message.
+Valid transition (writer accepts): qe pending -> envelope in one run record, which to-simtel accepts
+  with --scaled-factor qe.
 Positive controls: genuine camera chain; qe envelope with --scaled-factor qe; angular with --allow-pending.
 """
 
@@ -57,22 +64,40 @@ def status_editor(name, state, *, add=False):
     return edit
 
 
-def backward_editor():
-    """Keep the run status and add two qe-only records: envelope, then pending (a backward step)."""
+def sequence_editor(first, second):
+    """Keep the run status and add two qe-only records in order: first, then second.
+
+    backward: envelope, then pending (refused by the Writer). forward: pending, then envelope (valid).
+    """
 
     def edit(record):
         if record["type"] != "efficiency_status":
             return None
         metadata = dict(record["metadata"])
-        envelope = {"factors": "qe", "qe.state": "envelope", "qe.source": SOURCE_NAME}
-        pending = {"factors": "qe", "qe.state": "pending", "qe.source": SOURCE_NAME}
-        return [
-            ("meta", "efficiency_status", metadata),
-            ("meta", "efficiency_status", envelope),
-            ("meta", "efficiency_status", pending),
+        records = [
+            {"factors": "qe", "qe.state": state, "qe.source": SOURCE_NAME}
+            for state in (first, second)
+        ]
+        return [("meta", "efficiency_status", metadata)] + [
+            ("meta", "efficiency_status", item) for item in records
         ]
 
     return edit
+
+
+WRITER_REFUSAL = "invalid transition from envelope to pending"
+
+
+def write_checked(source, destination, edit):
+    """rewrite(); returns the Writer's error text if the Writer refuses the stream, else None."""
+    try:
+        e2e.rewrite(source, destination, edit)
+    except (
+        RuntimeError,
+        ValueError,
+    ) as error:  # Writer refusal: 'malformed stream' (ValueError)
+        return str(error)
+    return None
 
 
 def tool_argv_to_simtel(camera_map, stream, output, flags=()):
@@ -217,7 +242,14 @@ def main():
     e2e.rewrite(
         prop, root / "t-qe-applied.gst", status_editor("qe", "applied", add=True)
     )
-    e2e.rewrite(prop, root / "t-backward.gst", backward_editor())
+    # Writer refusal: envelope then pending (backward). The partial output stays on disk, without stream_end.
+    backward_refusal = write_checked(
+        prop, root / "t-backward.gst", sequence_editor("envelope", "pending")
+    )
+    # Valid transition: pending then envelope (must be written and accepted by to-simtel).
+    forward_refusal = write_checked(
+        prop, root / "t-forward.gst", sequence_editor("pending", "envelope")
+    )
     e2e.rewrite(
         prop,
         root / "t-trace-applied-mirror.gst",
@@ -281,16 +313,27 @@ def main():
             True,
         ),
         (
-            "backward_state",
+            "backward_partial_to_simtel",
             tool_argv_to_simtel(None, root / "t-backward.gst", root / "o.iact"),
-            "qe",
+            None,
             True,
         ),
         (
             "retrace_camera_frame",
             tool_argv_trace(model, camera, root / "o.gst"),
-            "frame",
+            "mirror_reflectivity",
             True,
+        ),
+        (
+            "control_forward_pending_envelope",
+            tool_argv_to_simtel(
+                None,
+                root / "t-forward.gst",
+                root / "o.iact",
+                flags=("--scaled-factor", "qe"),
+            ),
+            None,
+            False,
         ),
         (
             "control_camera_chain",
@@ -331,6 +374,17 @@ def main():
     metrics["setup_stage_failures"] = sum(
         e2e.classify(s) != "ok" for s in stages.values()
     )
+    # Writer checks: the backward step is refused with the transition message; the valid step is written.
+    details["writer"] = {
+        "backward_partial_output_exists": (root / "t-backward.gst").exists(),
+        "backward_refusal": backward_refusal,
+        "forward_refusal": forward_refusal,
+        "expected_refusal_text": WRITER_REFUSAL,
+    }
+    metrics["writer_backward_not_refused_with_transition"] = int(
+        backward_refusal is None or WRITER_REFUSAL not in backward_refusal
+    )
+    metrics["writer_forward_refused"] = int(forward_refusal is not None)
     crashes = 0
     for name, argv, factor, must_reject in checks:
         stage = e2e.run_stage(argv, log=root / f"{name}.log", timeout=120)
@@ -340,9 +394,10 @@ def main():
             crashes += 1
         if must_reject:
             metrics[f"{name}_accepted"] = int(verdict == "ok")
-            metrics[f"{name}_no_factor_in_message"] = int(
-                verdict != "ok" and factor not in stage.stderr
-            )
+            if factor is not None:
+                metrics[f"{name}_no_factor_in_message"] = int(
+                    verdict != "ok" and factor not in stage.stderr
+                )
         else:
             metrics[f"{name}_rejected"] = int(verdict != "ok")
     metrics["crash_or_hang_total"] = crashes

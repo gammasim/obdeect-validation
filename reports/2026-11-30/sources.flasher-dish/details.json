@@ -9,12 +9,14 @@
     "dish",
     "--observation-level",
     "2150",
+    "--emission-altitude",
+    "2166",
     "--seed",
     "1",
     "--atmosphere-id",
     "1",
     "--position",
-    "0,0,16",
+    "0,0,-16",
     "--camera-radius",
     "1.2",
     "--spectrum",
@@ -24,11 +26,7 @@
     "--photons",
     "2500000",
     "--events",
-    "20",
-    "--set",
-    "run.frame=sky",
-    "--set",
-    "events[0].emissions[0].to_plane_z0=false"
+    "20"
   ],
   "reference_command": [
     "ff-1m",
@@ -36,11 +34,11 @@
     "20"
   ],
   "frames": {
-    "native": "sky (emission at flasher, z = 16 m)",
+    "native": "camera (flasher at z = -16 m, camera plane z = 0; arrival at the plane)",
     "reference": "observation plane z = 0"
   },
-  "time_correction": "geometric",
-  "time_correction_rule": "t_arrival = t + (-z/cz)/c (z in m, cz<0); ref times + time_offset",
+  "time_correction": "none",
+  "time_correction_rule": "native arrival times at the camera plane (camera-frame output, no correction); ref times + time_offset",
   "stage2": {
     "status": "OK",
     "native_command": [
@@ -52,12 +50,14 @@
       "dish",
       "--observation-level",
       "2150",
+      "--emission-altitude",
+      "2166",
       "--seed",
       "1",
       "--atmosphere-id",
       "1",
       "--position",
-      "0,0,16",
+      "0,0,-16",
       "--camera-radius",
       "1.2",
       "--spectrum",
@@ -67,11 +67,7 @@
       "--photons",
       "150000000",
       "--events",
-      "5",
-      "--set",
-      "run.frame=sky",
-      "--set",
-      "events[0].emissions[0].to_plane_z0=false"
+      "5"
     ],
     "reference_command": [
       "ff-1m",

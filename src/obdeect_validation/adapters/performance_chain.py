@@ -159,12 +159,14 @@ SOURCES = {
             "dish",
             "--observation-level",
             "2150",
+            "--emission-altitude",
+            source_camera.DISH_EMISSION_ALTITUDE_M,
             "--seed",
             "1",
             "--atmosphere-id",
             "1",
             "--position",
-            "0,0,16",
+            source_camera.DISH_POSITION_M,
             "--camera-radius",
             "1.2",
             "--spectrum",
@@ -175,13 +177,10 @@ SOURCES = {
             n,
             "--photons",
             p,
-            "--set",
-            "run.frame=sky",
-            "--set",
-            "events[0].emissions[0].to_plane_z0=false",
         ],
         "reference": lambda n, p: ["ff-1m", "--events", n, "--photons", p],
         "bypass": 1,  # as in source_camera stage 2
+        "camera_frame": True,  # camera-frame photons at the plane: no propagation (source_camera stage 2)
     },
     "point-source": {
         "events": 2,
@@ -510,10 +509,43 @@ def shower_candidate(work, source, inputs, threads):
 
 
 def source_candidate(work, spec):
-    """obdeect sources -> propagation -> stream to-simtel -> sim_telarray (camera stage)."""
+    """obdeect sources -> propagation -> stream to-simtel -> sim_telarray (camera stage).
+
+    Camera-frame sources (dish flasher) write photons at the camera plane: to-simtel reads them
+    directly with the camera map and Bypass_Optics=1 (docs/user-guide/pipelines.md)."""
     native, propagated = work / "native.gst", work / "propagated.gst"
     candidate = work / "candidate.iact"
     argv = spec["candidate"](spec["events"], spec["photons"])
+    if spec.get("camera_frame"):
+        camera_map = work / "camera-map.txt"
+        camera_map.write_text("1 1 0.0\n", encoding="utf-8")
+        return [
+            ("sources", lambda: run_timed([*argv, "-o", native], work / "sources.log")),
+            (
+                "to_simtel",
+                lambda: run_timed(
+                    [
+                        "obdeect",
+                        "stream",
+                        "to-simtel",
+                        "--camera-map",
+                        camera_map,
+                        "--bypass-optics",
+                        "1",
+                        "-o",
+                        candidate,
+                        native,
+                    ],
+                    work / "to-simtel.log",
+                ),
+            ),
+            (
+                "sim_telarray",
+                lambda: source_camera._simtel(
+                    work, candidate, "candidate", spec["bypass"], runner=run_timed
+                ),
+            ),
+        ]
     return [
         ("sources", lambda: run_timed([*argv, "-o", native], work / "sources.log")),
         (

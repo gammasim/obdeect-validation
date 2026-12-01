@@ -54,15 +54,16 @@ NIGHT = {
     "seed": 17,
 }
 LASER = {
+    # Old setup (laser-beam preset, before PR 83): line of photons_per_m x FoV length, z = observation level.
     "laser_position_m": (1000.0, 0.0, 0.0),
-    "laser_theta_deg": 60.0,
-    "laser_phi_deg": 180.0,
-    "telescope_theta_deg": 30.0,
-    "telescope_phi_deg": 0.0,
+    "beam_zenith_deg": 60.0,  # old --laser-zenith: direction of propagation (upward beam)
+    "beam_azimuth_deg": 180.0,  # old --laser-azimuth
+    "max_tilt_deg": 60.0,  # tilt of the beam from the zenith (exactly the default limit)
+    "divergence_deg": 0.0,  # parallel beam, as ls-beam
     "telescope_radius_m": 12.5,
-    "fov_deg": 15.0,
+    "fov_deg": 15.0,  # telescope pointing zenith 30, azimuth 0 (laser_pulse.TELESCOPE_TILT_AXIS_DEG)
     "spectrum_nm": 355.0,
-    "primary_per_m": 1000.0,
+    "rows": 1000,
     "step_m": 0.1,
     "brightness_per_m": 1000.0,
     "seed": 17,
@@ -1124,10 +1125,28 @@ def _ls_beam_point(label, point, text):
 
 
 def laser_beam(work):
+    """Pulsed-laser port of the old laser-beam geometry (see laser_pulse.py for the derivation).
+
+    The pulse starts at the FoV entry of the old beam, with the photon number of the old line
+    (1000 per m x FoV length) and the energy E = N h c / lambda. Compared with ls-beam: the entry
+    point, the path length, the beam direction, the photon weight sum and the reference emission
+    altitudes inside the segment. The FoV exit is not represented (a point emission).
+    """
+    from obdeect_validation.adapters import laser_pulse
+
     cfg_dir = REFERENCE / "cfg/common"
     native_file, reference_file = (
         work / "native_sources.gst",
         work / "reference.iact.gz",
+    )
+    # The reference laser position (z = 0, the observation level) with an upward beam: valid for the
+    # pulse model, which starts the pulse at the FoV entry (z = start_height_m below).
+    obdeect_laser = np.asarray(LASER["laser_position_m"], dtype=float)
+    pulse = laser_pulse.pulse_for_fov(
+        obdeect_laser,
+        LASER["beam_zenith_deg"],
+        LASER["beam_azimuth_deg"],
+        LASER["spectrum_nm"],
     )
     run_tool(
         [
@@ -1143,26 +1162,26 @@ def laser_beam(work):
             "1",
             "--seed",
             str(LASER["seed"]),
-            "--bunch-size",
-            "3",
-            "--photons-per-m",
-            str(LASER["primary_per_m"]),
-            "--spectrum",
-            f"fixed:wavelength_nm={LASER['spectrum_nm']}",
             "--laser-position",
-            ",".join(str(v) for v in LASER["laser_position_m"]),
-            "--laser-zenith",
-            str(LASER["laser_theta_deg"]),
-            "--laser-azimuth",
-            str(LASER["laser_phi_deg"]),
-            "--telescope-zenith",
-            str(LASER["telescope_theta_deg"]),
-            "--telescope-azimuth",
-            str(LASER["telescope_phi_deg"]),
+            ",".join(repr(float(v)) for v in obdeect_laser),
+            "--beam-zenith",
+            str(LASER["beam_zenith_deg"]),
+            "--beam-azimuth",
+            str(LASER["beam_azimuth_deg"]),
+            "--max-tilt",
+            str(LASER["max_tilt_deg"]),
+            "--divergence",
+            str(LASER["divergence_deg"]),
+            "--start-height",
+            repr(pulse["start_height_m"]),
+            "--pulse-energy",
+            repr(pulse["pulse_energy_j"]),
+            "--wavelength-nm",
+            str(LASER["spectrum_nm"]),
+            "--rows",
+            str(LASER["rows"]),
             "--telescope-radius",
             str(LASER["telescope_radius_m"]),
-            "--fov-deg",
-            str(LASER["fov_deg"]),
             "-o",
             str(native_file),
         ],
@@ -1185,17 +1204,19 @@ def laser_beam(work):
             "--laser-position",
             ",".join(str(v) for v in LASER["laser_position_m"]),
             "--laser-theta",
-            str(LASER["laser_theta_deg"]),
+            str(LASER["beam_zenith_deg"]),
             "--laser-phi",
-            str(LASER["laser_phi_deg"]),
+            str(LASER["beam_azimuth_deg"]),
             "--telescope-theta",
-            str(LASER["telescope_theta_deg"]),
+            "30",
             "--telescope-phi",
-            str(LASER["telescope_phi_deg"]),
+            "0",
             "--telescope-radius",
             str(LASER["telescope_radius_m"]),
             "--fov",
             str(LASER["fov_deg"]),
+            "--altitude",
+            str(LASER["altitude_m"]),
             "-o",
             str(reference_file),
         ],
@@ -1209,36 +1230,50 @@ def laser_beam(work):
     native = read_native(native_file)
     positions = positions_n(native)
     direction = unit_vectors(native)
+    beam_dir = np.asarray(pulse["beam"])
+    entry = np.asarray(pulse["entry_point_m"])
     metrics, details = {}, {}
-    order = np.argsort(positions[:, 2])
-    native_lo, native_hi = positions[order[0]], positions[order[-1]]
     # ls-beam entry is the lower point (beam goes upward), exit the upper one.
     lo_ref, hi_ref = (
         (ls_entry, ls_exit) if ls_entry[2] < ls_exit[2] else (ls_exit, ls_entry)
     )
-    endpoint_lo = float(np.linalg.norm(native_lo - lo_ref))
-    endpoint_hi = float(np.linalg.norm(native_hi - hi_ref))
-    flag(metrics, "fov_entry_offset_m", endpoint_lo, LASER["step_m"])
-    flag(metrics, "fov_exit_offset_m", endpoint_hi, LASER["step_m"])
-    metrics["fov_path_native_m"] = float(np.linalg.norm(native_hi - native_lo))
-    metrics["fov_path_reference_m"] = float(np.linalg.norm(hi_ref - lo_ref))
+    start = positions[0]
+    # Point emission: every row at the same start.
     flag(
         metrics,
-        "fov_path_offset_m",
-        metrics["fov_path_native_m"] - metrics["fov_path_reference_m"],
+        "primary_start_spread_m",
+        float(np.max(np.linalg.norm(positions - start, axis=1))),
+        1e-3,
+    )
+    flag(
+        metrics,
+        "fov_entry_offset_m",
+        float(np.linalg.norm(start - lo_ref)),
         LASER["step_m"],
     )
-
-    # The primaries form one straight beam: all share one direction and lie on the same line.
-    beam_dir = direction[0]
-    metrics["primary_direction_spread"] = float(
-        np.max(np.linalg.norm(direction - beam_dir, axis=1))
+    flag(metrics, "analytic_entry_offset_m", float(np.linalg.norm(start - entry)), 1e-3)
+    flag(
+        metrics,
+        "fov_path_reference_offset_m",
+        float(np.linalg.norm(hi_ref - lo_ref)) - pulse["path_length_m"],
+        LASER["step_m"],
     )
-    off_line = np.linalg.norm(np.cross(positions - native_lo, beam_dir), axis=1)
-    metrics["primary_off_line_max_m"] = float(np.max(off_line))
-    # ls-beam entry and exit lie on the primary line (distance does not depend on the 0.1 m sampling).
+    flag(
+        metrics,
+        "primary_direction_error_rad",
+        float(np.max(np.linalg.norm(direction - beam_dir, axis=1))),
+        1e-6,
+    )
+    weight_sum = float(np.sum(native["w"], dtype=np.float64))
+    flag(
+        metrics,
+        "photon_weight_relative_error",
+        (weight_sum - pulse["photons"]) / pulse["photons"],
+        1e-6,
+    )
+    # ls-beam entry and exit lie on the beam line through the start (1 cm: ls-beam prints cm).
     ref_off_line = np.linalg.norm(
-        np.cross(np.stack([lo_ref, hi_ref]) - native_lo, beam_dir), axis=1
+        np.cross(np.stack([lo_ref, hi_ref]) - start, beam_dir), axis=1
     )
     flag(
         metrics,
@@ -1246,7 +1281,8 @@ def laser_beam(work):
         float(np.max(ref_off_line)),
         1e-2,
     )
-    metrics["primary_count"] = int(native["w"].size)
+    metrics["primary_rows"] = int(native["w"].size)
+    metrics["photon_weight_sum"] = weight_sum
 
     # ls-beam emission altitudes lie on the same beam segment.
     zem = read_reference(reference_file)["zem"] - LASER["altitude_m"]
@@ -1257,28 +1293,20 @@ def laser_beam(work):
     )
     details.update(
         {
-            "case": "laser-beam versus ls-beam: geometry only (BLOCKED for yield, direction, time, camera)",
-            "blocked": {
-                "reason": "obdeect laser-beam emits primary beam photons; ls-beam emits light scattered from the beam "
-                "(Rayleigh/aerosol). obdeect propagation has no scattering yet (plan step 6b: "
-                "beta_s(355 nm) aerosol, single-scattering albedo and phase asymmetry missing), so scattered "
-                "yield, direction, wavelength, time and camera p.e. cannot be compared.",
-            },
-            "mapping": {
-                "geometry": "laser (1000,0,0) m, theta 60, phi 180 (astronomical), telescope theta 30 phi 0, "
-                "radius 12.5 m, FoV 15 deg, step 0.1 m (both)",
-                "spectrum": "355 nm (both; not used in the geometry check)",
-                "compared": "FoV entry and exit printed by ls-beam: endpoint offsets to the primary extremes (one step) and "
-                "perpendicular distance to the primary line (1 cm); emission altitudes inside the primary segment",
-            },
-            "physics_limits": {
-                "endpoints": "one step (0.1 m): primary sampling at the ends",
-                "off_line": "1 cm: ls-beam writes cm with float precision",
-            },
-            "limit_setting": "Limits set before the first run.",
+            "case": "laser-beam (pulse model) versus ls-beam: FoV entry, path, direction, photon number; exit and scattering not compared",
+            "pulse": pulse,
+            "derivation": "old setup: photons = photons_per_m x L (L: FoV path, cone of 15 deg, telescope at origin "
+            "pointing zenith 30 azimuth 0); the pulse starts at the FoV entry (--start-height), E = N h c / lambda "
+            "with exact SI constants; divergence 0 (parallel beam as ls-beam); max tilt 60 deg (the upward beam is "
+            "exactly at the limit).",
+            "not_represented": "The old line had an FoV exit; a pulse is one point, so the exit and the path "
+            "are carried by the photon number only (checked as the path of ls-beam against the analytic path).",
+            "limit_setting": "Limits set before the first run: entry 0.1 m (ls-beam samples at 0.1 m), path 0.1 m, "
+            "analytic entry 1 mm, direction 1e-6 rad, photon weight 1e-6 relative, off-line 1 cm.",
             "ls_beam_entry_m": ls_entry.tolist(),
             "ls_beam_exit_m": ls_exit.tolist(),
-            "native_endpoints_m": [native_lo.tolist(), native_hi.tolist()],
+            "native_start_m": start.tolist(),
+            "obdeect_laser_m": obdeect_laser.tolist(),
         }
     )
 
@@ -1286,11 +1314,11 @@ def laser_beam(work):
         from obdeect_validation.adapters import plotting as pl
 
         axes[0, 0].scatter(
-            positions[:, 0],
-            positions[:, 2],
-            s=3,
+            [start[0]],
+            [start[2]],
+            s=40,
             color=pl.NATIVE,
-            label="obdeect primaries",
+            label="obdeect pulse start",
         )
         axes[0, 0].scatter(
             [lo_ref[0], hi_ref[0]],
@@ -1306,7 +1334,6 @@ def laser_beam(work):
             axes[0, 1],
             [
                 ("ls-beam emission altitude", zem, pl.REFERENCE),
-                ("obdeect primaries", positions[:, 2], pl.NATIVE),
             ],
             "z [m]",
             density=False,
