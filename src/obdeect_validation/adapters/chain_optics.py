@@ -398,6 +398,7 @@ def candidate_stream(
             "stream",
             "to-simtel",
             camera_map=camera_map(root, rotation, mirror_class),
+            bypass_optics=str(2 if mirror_class == 2 else 1),
             o=iact,
             extra=[traced],
         ),

@@ -2116,7 +2116,7 @@
     },
     "ledger.efficiency-tamper": {
       "title": "Efficiency ledger: tampered chains rejected",
-      "description": "Tampered efficiency chains (missing atmosphere, factor applied twice or pending, undeclared envelope, backward state, angular t0) must be rejected with a message naming the factor; positive controls must be accepted."
+      "description": "Tampered efficiency chains (missing atmosphere, factor applied twice or pending, undeclared envelope, angular t0) must be rejected with a message naming the factor. The stream Writer must refuse a backward efficiency status step (envelope to pending) and to-simtel must refuse the partial output; a valid step (pending to envelope) must be written and accepted; positive controls must be accepted."
     },
     "robustness.stream-damage": {
       "title": "Stream damage: truncated, corrupt and mismatched streams",

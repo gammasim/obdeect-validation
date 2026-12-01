@@ -1,0 +1,88 @@
+{
+  "case": "ILLN-01 versus xyzls (LightEmission)",
+  "configurations": {
+    "nominal": {
+      "distance_m": 527.6426090641278,
+      "telescope_theta_deg": 79.73792717766598,
+      "telescope_phi_deg": 186.09195176321234,
+      "illuminator_m": [
+        -587.18,
+        2.75,
+        139.0
+      ],
+      "telescope_m": [
+        -70.91,
+        -52.35,
+        45.0
+      ],
+      "stage2": {
+        "status": "OK",
+        "reference_triggered_telescopes": {
+          "0": 200
+        },
+        "candidate_triggered_telescopes": {
+          "0": 200
+        }
+      },
+      "timing": "pass/fail: obdeect vs exact bent-ray integral (plane-parallel Snell, atmprof1); recorded: xyzls vs exact and the -K/cz^3 model offset (K = RAYBND_K_NS)"
+    },
+    "x2": {
+      "distance_m": 1055.2852181282556,
+      "telescope_theta_deg": 79.73792717766598,
+      "telescope_phi_deg": 186.09195176321234,
+      "illuminator_m": [
+        -1103.45,
+        57.85,
+        233.0
+      ],
+      "telescope_m": [
+        -70.91,
+        -52.35,
+        45.0
+      ],
+      "stage2": {
+        "status": "OK",
+        "reference_triggered_telescopes": {
+          "0": 200
+        },
+        "candidate_triggered_telescopes": {
+          "0": 200
+        }
+      },
+      "timing": "pass/fail: obdeect vs exact bent-ray integral (plane-parallel Snell, atmprof1); recorded: xyzls vs exact and the -K/cz^3 model offset (K = RAYBND_K_NS)"
+    },
+    "half": {
+      "distance_m": 263.8213045320639,
+      "telescope_theta_deg": 79.73792717766598,
+      "telescope_phi_deg": 186.09195176321234,
+      "illuminator_m": [
+        -329.04499999999996,
+        -24.8,
+        92.0
+      ],
+      "telescope_m": [
+        -70.91,
+        -52.35,
+        45.0
+      ],
+      "stage2": {
+        "status": "OK",
+        "reference_triggered_telescopes": {
+          "0": 200
+        },
+        "candidate_triggered_telescopes": {
+          "0": 200
+        }
+      },
+      "timing": "pass/fail: obdeect vs exact bent-ray integral (plane-parallel Snell, atmprof1); recorded: xyzls vs exact and the -K/cz^3 model offset (K = RAYBND_K_NS)"
+    }
+  },
+  "mapping": {
+    "geometry": "simtools: illuminator = ground position + illuminator_tower_height; telescope = LSTN-01 ground position; pointing from illuminator to telescope",
+    "source": "xyzls / point-source: 300 nm, pulse Gauss:0.0, angular isotropic, 100000000 photons per event, 200 events, observation level 2150.0 m",
+    "design_values": "ILLN-design / ILLS-design: flasher wavelength 300 nm, pulse Gauss 0, angular distribution gauss width 0 (isotropic)",
+    "camera": "sim_telarray LST-1 North configuration, Bypass_Optics=0, telescope pointed at the illuminator; the native stream, propagated with atmprof1 (bent rays, no extinction), goes through to-simtel",
+    "time": "pass/fail: obdeect arrival time at z = 0 (propagation with atmprof1) vs the exact bent-ray integral per photon; xyzls times recorded only (grazing raybnd_ term)",
+    "limits": "see the module docstring"
+  }
+}

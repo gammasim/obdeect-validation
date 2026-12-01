@@ -166,7 +166,9 @@ def run(
         wavelength_nm=WAVELENGTH_RANGE_NM,
     )
     out = root / f"{name}-out.pst"
-    options = {}
+    # Telescope depth convention of this case: pathlen 0 (focus depth 0), required with extinction.
+    # The reference has no in-telescope path (T uses the telescope height). Set once, here only.
+    options = {"pathlen_m": 0.0}
     if curvature:
         options["curvature"] = curvature
     if radius is not None:
@@ -178,7 +180,6 @@ def run(
         site_altitude_m=uc.SITE_M,
         seed=1,
         mode="weighted",
-        pathlen_m=0.0,  # the reference has no in-telescope path (T uses the telescope height)
         **options,
     )
     return stream, out, summary

@@ -1,0 +1,9 @@
+{
+  "sample_count": 1296,
+  "max_zem_error_m": 0.0001842193305492401,
+  "max_position_error_m": 0.000915418982913252,
+  "max_time_error_ns": 0.0008842498136800714,
+  "flat_limit_max_difference": 0.0,
+  "dropped_count_mismatch": 0,
+  "lateral_shift_relative_error": 0.0007488388671874624
+}

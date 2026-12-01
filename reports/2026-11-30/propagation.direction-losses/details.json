@@ -1,0 +1,77 @@
+{
+  "seed": 20261126,
+  "obdeect_propagation_version": "0.10.2.dev54+ge0ee51fa8",
+  "categories": {
+    "downward_above_plane": {
+      "z_m": 800.0,
+      "expected": null
+    },
+    "downward_below_plane": {
+      "z_m": 300.0,
+      "expected": "moving_away"
+    },
+    "upward_below_plane": {
+      "z_m": 100.0,
+      "expected": null
+    },
+    "upward_above_plane": {
+      "z_m": 700.0,
+      "expected": "moving_away"
+    },
+    "horizontal": {
+      "z_m": 200.0,
+      "expected": "horizontal"
+    },
+    "below_ground_downward": {
+      "z_m": -10.0,
+      "expected": "below_ground"
+    },
+    "below_ground_upward": {
+      "z_m": -10.0,
+      "expected": "below_ground"
+    },
+    "upward_turnover": {
+      "z_m": 100.0,
+      "expected": "turns_over"
+    }
+  },
+  "per_category_count": 25,
+  "turnover_sin": 0.9999952937246077,
+  "summary": {
+    "photons_in": 200,
+    "photons_out": 50,
+    "dropped": 150,
+    "dropped_by_reason": {
+      "moving_away": 50,
+      "horizontal": 25,
+      "below_ground": 50,
+      "turns_over": 25,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "weight_out": 50.0,
+    "thinned_out": 0.0,
+    "scattered_dropped": 0,
+    "scattered_dropped_by_reason": {
+      "moving_away": 0,
+      "horizontal": 0,
+      "below_ground": 0,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "scattered_thinned_out": 0.0
+  },
+  "expected_reason": {
+    "moving_away": 50,
+    "horizontal": 25,
+    "below_ground": 50,
+    "turns_over": 25,
+    "not_bendable": 0,
+    "misses_level": 0
+  },
+  "expected_photons_out": 50,
+  "reference": "category classification written in the adapter (see its docstring)"
+}

@@ -1,0 +1,20 @@
+{
+  "cat_tee_pipe_completed": 1,
+  "cat_tee_pipe_reps": 3,
+  "cat_tee_pipe_wall_s": 1.6483802620787174,
+  "cat_tee_pipe_cpu_s": 1.335944,
+  "cat_tee_pipe_peak_rss_mb": 2.35546875,
+  "cat_tee_pipe_bytes_in": 1282038241,
+  "cat_tee_pipe_gb_per_s": 0.7777563651382626,
+  "to_simtel_pipe_completed": 1,
+  "to_simtel_pipe_reps": 3,
+  "to_simtel_pipe_wall_s": 2.117196982027963,
+  "to_simtel_pipe_cpu_s": 1.3823539999999999,
+  "to_simtel_pipe_peak_rss_mb": 58.8203125,
+  "to_simtel_pipe_bytes_in": 1282038241,
+  "to_simtel_pipe_gb_per_s": 0.605535645423033,
+  "cat_tee_pipe_gb_per_s_limit": 1.0,
+  "cat_tee_pipe_throughput_budget_exceeded": 1,
+  "to_simtel_pipe_gb_per_s_limit": 1.0,
+  "to_simtel_pipe_throughput_budget_exceeded": 1
+}

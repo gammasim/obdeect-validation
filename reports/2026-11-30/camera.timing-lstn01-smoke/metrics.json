@@ -1,0 +1,10 @@
+{
+  "candidate_pipeline_complete": 1,
+  "trigger_time_bias_ns": -0.03137807703995712,
+  "trigger_time_bias_se_ns": 0.037740361994588155,
+  "trigger_time_bias_limit_exceeded": 0,
+  "trigger_time_sd_sim_ns": 0.13511301312527166,
+  "trigger_time_sd_native_ns": 0.1457356919268986,
+  "trigger_time_corr": 0.2795144483947371,
+  "trigger_time_count_delta": 0
+}

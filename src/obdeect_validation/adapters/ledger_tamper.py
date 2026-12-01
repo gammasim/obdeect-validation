@@ -54,6 +54,42 @@ def status_editor(name, state, *, add=False):
     return edit
 
 
+def sequence_editor(first, second):
+    """Keep the run status and add two qe-only records in order: first, then second.
+
+    backward: envelope, then pending (refused by the Writer). forward: pending, then envelope (valid).
+    """
+
+    def edit(record):
+        if record["type"] != "efficiency_status":
+            return None
+        metadata = dict(record["metadata"])
+        records = [
+            {"factors": "qe", "qe.state": state, "qe.source": SOURCE_NAME}
+            for state in (first, second)
+        ]
+        return [("meta", "efficiency_status", metadata)] + [
+            ("meta", "efficiency_status", item) for item in records
+        ]
+
+    return edit
+
+
+WRITER_REFUSAL = "invalid transition from envelope to pending"
+
+
+def write_checked(source, destination, edit):
+    """rewrite(); returns the Writer's error text if the Writer refuses the stream, else None."""
+    try:
+        e2e.rewrite(source, destination, edit)
+    except (
+        RuntimeError,
+        ValueError,
+    ) as error:  # Writer refusal: 'malformed stream' (ValueError)
+        return str(error)
+    return None
+
+
 def backward_editor():
     """Keep the run status and add a qe-only envelope record (valid; see write_backward)."""
 

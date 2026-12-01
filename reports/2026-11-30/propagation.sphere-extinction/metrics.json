@@ -1,0 +1,17 @@
+{
+  "a_steep_count": 48,
+  "a_steep_max_rel_error": 3.4921526166716334e-08,
+  "b_chord_flat_count": 80,
+  "b_chord_flat_max_rel_error": 4.12789855306273e-08,
+  "b_chord_spherical_count": 80,
+  "b_chord_spherical_max_rel_error": 4.2146476111531255e-08,
+  "c_continuity_count": 32,
+  "c_continuity_max_rel_error": 3.3619987787584904e-08,
+  "c_formula_depth_difference": 7.077671781985373e-16,
+  "d_pairs": 40,
+  "d_plane_vs_sphere_max_rel": 7.539546618411557e-08,
+  "d_plane_vs_reference_max_rel": 4.379424507227307e-08,
+  "geometry_mismatch_count": 0,
+  "e_inside_count": 5,
+  "e_inside_max_rel_error": 0.0
+}

@@ -1,0 +1,3796 @@
+{
+  "case": "air-shower",
+  "host": {
+    "nproc": 6,
+    "cpu_model": "0x000",
+    "machine": "aarch64",
+    "platform": "Linux-7.1.3-200.fc44.aarch64-aarch64-with-glibc2.34",
+    "obdeect_version": "obdeect-stream 0.10.2.dev54+ge0ee51fa8\nobdeect-propagation 0.10.2.dev54+ge0ee51fa8\nobdeect-sources 0.10.2.dev54+ge0ee51fa8\nobdeect-ray-tracing 0.10.2.dev54+ge0ee51fa8\nobdeect-camera 0.10.2.dev54+ge0ee51fa8\nphoton-stream format 1.2",
+    "host": "Apple M3 Pro (6 performance + 6 efficiency cores), podman VM 6 CPUs"
+  },
+  "settings": {
+    "reps": 3,
+    "timing": "wall and CPU: wait4 rusage per child; peak RSS: sampled /proc VmHWM on Linux",
+    "showers": 45,
+    "input": "/validation/inputs/proton-20deg-300-10000GeV.iact",
+    "config": "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+    "reference_atmosphere": null,
+    "candidate_atmosphere": "obdeect propagation (reference atmosphere below 1000 nm, 250-700 nm); sim_telarray unit table",
+    "telescopes": [
+      1
+    ],
+    "pointing": "zenith 20 deg, azimuth 180 deg",
+    "candidate_sim_telarray": "production (SIMTEL_CANDIDATE_BINARY unset)"
+  },
+  "threads": {
+    "candidate_threads1": 1,
+    "candidate_threadsdefault": 0,
+    "candidate_envelope": 0,
+    "candidate_envelope_threads1": 1,
+    "candidate_unthinned_threads1": 1
+  },
+  "stages": {
+    "reference": {
+      "sim_telarray": [
+        {
+          "wall_s": 8.21753122692462,
+          "cpu_s": 7.885501,
+          "peak_rss_mb": 108.53515625,
+          "argv": [
+            [
+              "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+              "-c",
+              "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+              "-I/reference/cfg/common",
+              "-I/reference/cfg/CTA",
+              "-DCTA_NORTH",
+              "-DLST1",
+              "-DNUM_TELESCOPES=3",
+              "-W",
+              "random_state=none",
+              "-C",
+              "histogram_file=/tmp/perf-chain-07q4ifes/reference/reference.hdata",
+              "-C",
+              "output_file=/tmp/perf-chain-07q4ifes/reference/reference.simtel",
+              "-C",
+              "random_seed=20261113",
+              "-C",
+              "save_photons=2",
+              "-C",
+              "store_photoelectrons=0",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "maximum_telescopes=3",
+              "-C",
+              "altitude=2156",
+              "-C",
+              "telescope_theta=20",
+              "-C",
+              "telescope_phi=180",
+              "-C",
+              "Bypass_Optics=0",
+              "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+              "-DTELESCOPE=1",
+              "-C",
+              "maximum_telescopes=1",
+              "-C",
+              "trigger_telescopes=1",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+              "/validation/inputs/proton-20deg-300-10000GeV.iact"
+            ]
+          ]
+        },
+        {
+          "wall_s": 8.329377367976122,
+          "cpu_s": 7.980146,
+          "peak_rss_mb": 108.4296875,
+          "argv": [
+            [
+              "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+              "-c",
+              "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+              "-I/reference/cfg/common",
+              "-I/reference/cfg/CTA",
+              "-DCTA_NORTH",
+              "-DLST1",
+              "-DNUM_TELESCOPES=3",
+              "-W",
+              "random_state=none",
+              "-C",
+              "histogram_file=/tmp/perf-chain-07q4ifes/reference/reference.hdata",
+              "-C",
+              "output_file=/tmp/perf-chain-07q4ifes/reference/reference.simtel",
+              "-C",
+              "random_seed=20261113",
+              "-C",
+              "save_photons=2",
+              "-C",
+              "store_photoelectrons=0",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "maximum_telescopes=3",
+              "-C",
+              "altitude=2156",
+              "-C",
+              "telescope_theta=20",
+              "-C",
+              "telescope_phi=180",
+              "-C",
+              "Bypass_Optics=0",
+              "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+              "-DTELESCOPE=1",
+              "-C",
+              "maximum_telescopes=1",
+              "-C",
+              "trigger_telescopes=1",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+              "/validation/inputs/proton-20deg-300-10000GeV.iact"
+            ]
+          ]
+        },
+        {
+          "wall_s": 8.298201097059064,
+          "cpu_s": 7.941153999999999,
+          "peak_rss_mb": 108.78125,
+          "argv": [
+            [
+              "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+              "-c",
+              "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+              "-I/reference/cfg/common",
+              "-I/reference/cfg/CTA",
+              "-DCTA_NORTH",
+              "-DLST1",
+              "-DNUM_TELESCOPES=3",
+              "-W",
+              "random_state=none",
+              "-C",
+              "histogram_file=/tmp/perf-chain-07q4ifes/reference/reference.hdata",
+              "-C",
+              "output_file=/tmp/perf-chain-07q4ifes/reference/reference.simtel",
+              "-C",
+              "random_seed=20261113",
+              "-C",
+              "save_photons=2",
+              "-C",
+              "store_photoelectrons=0",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "maximum_telescopes=3",
+              "-C",
+              "altitude=2156",
+              "-C",
+              "telescope_theta=20",
+              "-C",
+              "telescope_phi=180",
+              "-C",
+              "Bypass_Optics=0",
+              "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+              "-DTELESCOPE=1",
+              "-C",
+              "maximum_telescopes=1",
+              "-C",
+              "trigger_telescopes=1",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+              "/validation/inputs/proton-20deg-300-10000GeV.iact"
+            ]
+          ]
+        }
+      ]
+    },
+    "candidate_threads1": {
+      "from_corsika": [
+        {
+          "wall_s": 0.9794732199516147,
+          "cpu_s": 0.7398009999999999,
+          "peak_rss_mb": 101.2421875,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+              "/validation/inputs/proton-20deg-300-10000GeV.iact"
+            ]
+          ]
+        },
+        {
+          "wall_s": 1.1561635349644348,
+          "cpu_s": 0.9306509999999999,
+          "peak_rss_mb": 101.28515625,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+              "/validation/inputs/proton-20deg-300-10000GeV.iact"
+            ]
+          ]
+        },
+        {
+          "wall_s": 1.1622733490075916,
+          "cpu_s": 0.924808,
+          "peak_rss_mb": 101.3828125,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+              "/validation/inputs/proton-20deg-300-10000GeV.iact"
+            ]
+          ]
+        }
+      ],
+      "propagation": [
+        {
+          "wall_s": 1.1020313199842349,
+          "cpu_s": 1.064201,
+          "peak_rss_mb": 9.9375,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+              "--transmission",
+              "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+              "--site-altitude",
+              "2156",
+              "--pathlen",
+              "28",
+              "--seed",
+              "123",
+              "--mode",
+              "weighted",
+              "--wavelength-range",
+              "250",
+              "700",
+              "--telescopes",
+              "1",
+              "-i",
+              "/tmp/perf-chain-07q4ifes/threads1/showers.gst",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threads1/propagated.gst"
+            ]
+          ]
+        },
+        {
+          "wall_s": 1.5435948390513659,
+          "cpu_s": 1.079488,
+          "peak_rss_mb": 10.0,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+              "--transmission",
+              "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+              "--site-altitude",
+              "2156",
+              "--pathlen",
+              "28",
+              "--seed",
+              "123",
+              "--mode",
+              "weighted",
+              "--wavelength-range",
+              "250",
+              "700",
+              "--telescopes",
+              "1",
+              "-i",
+              "/tmp/perf-chain-07q4ifes/threads1/showers.gst",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threads1/propagated.gst"
+            ]
+          ]
+        },
+        {
+          "wall_s": 1.1077671450329944,
+          "cpu_s": 1.0735,
+          "peak_rss_mb": 10.02734375,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+              "--transmission",
+              "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+              "--site-altitude",
+              "2156",
+              "--pathlen",
+              "28",
+              "--seed",
+              "123",
+              "--mode",
+              "weighted",
+              "--wavelength-range",
+              "250",
+              "700",
+              "--telescopes",
+              "1",
+              "-i",
+              "/tmp/perf-chain-07q4ifes/threads1/showers.gst",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threads1/propagated.gst"
+            ]
+          ]
+        }
+      ],
+      "compile_model": [
+        {
+          "wall_s": 0.33574158791452646,
+          "cpu_s": 0.497767,
+          "peak_rss_mb": 38.97265625,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/threads1/lst.model"
+            ]
+          ]
+        },
+        {
+          "wall_s": 0.27469245507381856,
+          "cpu_s": 0.5162089999999999,
+          "peak_rss_mb": 38.49609375,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/threads1/lst.model"
+            ]
+          ]
+        },
+        {
+          "wall_s": 0.28931075194850564,
+          "cpu_s": 0.498894,
+          "peak_rss_mb": 38.53515625,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/threads1/lst.model"
+            ]
+          ]
+        }
+      ],
+      "trace_stream": [
+        {
+          "wall_s": 7.895560015924275,
+          "cpu_s": 7.665311,
+          "peak_rss_mb": 34.859375,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+              "--model",
+              "/tmp/perf-chain-07q4ifes/threads1/lst.model",
+              "--seed",
+              "20261113",
+              "--threads",
+              "1",
+              "--telescopes",
+              "1",
+              "--pointing-zenith-deg",
+              "20",
+              "--pointing-azimuth-deg",
+              "180",
+              "--telescope-transmission",
+              "full",
+              "-i",
+              "/tmp/perf-chain-07q4ifes/threads1/propagated.gst",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threads1/traced.gst"
+            ]
+          ]
+        },
+        {
+          "wall_s": 7.7823374579893425,
+          "cpu_s": 7.558272,
+          "peak_rss_mb": 34.859375,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+              "--model",
+              "/tmp/perf-chain-07q4ifes/threads1/lst.model",
+              "--seed",
+              "20261113",
+              "--threads",
+              "1",
+              "--telescopes",
+              "1",
+              "--pointing-zenith-deg",
+              "20",
+              "--pointing-azimuth-deg",
+              "180",
+              "--telescope-transmission",
+              "full",
+              "-i",
+              "/tmp/perf-chain-07q4ifes/threads1/propagated.gst",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threads1/traced.gst"
+            ]
+          ]
+        },
+        {
+          "wall_s": 7.919418880948797,
+          "cpu_s": 7.69501,
+          "peak_rss_mb": 35.16796875,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+              "--model",
+              "/tmp/perf-chain-07q4ifes/threads1/lst.model",
+              "--seed",
+              "20261113",
+              "--threads",
+              "1",
+              "--telescopes",
+              "1",
+              "--pointing-zenith-deg",
+              "20",
+              "--pointing-azimuth-deg",
+              "180",
+              "--telescope-transmission",
+              "full",
+              "-i",
+              "/tmp/perf-chain-07q4ifes/threads1/propagated.gst",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threads1/traced.gst"
+            ]
+          ]
+        }
+      ],
+      "to_simtel": [
+        {
+          "wall_s": 0.7130718079861253,
+          "cpu_s": 0.6809829999999999,
+          "peak_rss_mb": 121.7265625,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "--camera-map",
+              "/tmp/perf-chain-07q4ifes/threads1/camera-map.txt",
+              "--bypass-optics",
+              "1",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threads1/candidate.iact",
+              "/tmp/perf-chain-07q4ifes/threads1/traced.gst"
+            ]
+          ]
+        },
+        {
+          "wall_s": 0.7722360660554841,
+          "cpu_s": 0.6567769999999999,
+          "peak_rss_mb": 121.78515625,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "--camera-map",
+              "/tmp/perf-chain-07q4ifes/threads1/camera-map.txt",
+              "--bypass-optics",
+              "1",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threads1/candidate.iact",
+              "/tmp/perf-chain-07q4ifes/threads1/traced.gst"
+            ]
+          ]
+        },
+        {
+          "wall_s": 1.2410332550061867,
+          "cpu_s": 0.741155,
+          "peak_rss_mb": 121.734375,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "--camera-map",
+              "/tmp/perf-chain-07q4ifes/threads1/camera-map.txt",
+              "--bypass-optics",
+              "1",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threads1/candidate.iact",
+              "/tmp/perf-chain-07q4ifes/threads1/traced.gst"
+            ]
+          ]
+        }
+      ],
+      "sim_telarray": [
+        {
+          "wall_s": 7.309246891993098,
+          "cpu_s": 7.072854,
+          "peak_rss_mb": 118.71484375,
+          "argv": [
+            [
+              "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+              "-c",
+              "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+              "-I/reference/cfg/common",
+              "-I/reference/cfg/CTA",
+              "-DCTA_NORTH",
+              "-DLST1",
+              "-DNUM_TELESCOPES=3",
+              "-W",
+              "random_state=none",
+              "-C",
+              "histogram_file=/tmp/perf-chain-07q4ifes/threads1/candidate.hdata",
+              "-C",
+              "output_file=/tmp/perf-chain-07q4ifes/threads1/candidate.simtel",
+              "-C",
+              "random_seed=20261113",
+              "-C",
+              "save_photons=2",
+              "-C",
+              "store_photoelectrons=0",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "maximum_telescopes=3",
+              "-C",
+              "altitude=2156",
+              "-C",
+              "telescope_theta=20",
+              "-C",
+              "telescope_phi=180",
+              "-C",
+              "Bypass_Optics=1",
+              "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+              "-DTELESCOPE=1",
+              "-C",
+              "maximum_telescopes=1",
+              "-C",
+              "trigger_telescopes=1",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "atmospheric_transmission=/tmp/perf-chain-07q4ifes/unit-atmosphere.dat",
+              "/tmp/perf-chain-07q4ifes/threads1/candidate.iact"
+            ]
+          ]
+        },
+        {
+          "wall_s": 7.356062080943957,
+          "cpu_s": 7.11619,
+          "peak_rss_mb": 118.703125,
+          "argv": [
+            [
+              "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+              "-c",
+              "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+              "-I/reference/cfg/common",
+              "-I/reference/cfg/CTA",
+              "-DCTA_NORTH",
+              "-DLST1",
+              "-DNUM_TELESCOPES=3",
+              "-W",
+              "random_state=none",
+              "-C",
+              "histogram_file=/tmp/perf-chain-07q4ifes/threads1/candidate.hdata",
+              "-C",
+              "output_file=/tmp/perf-chain-07q4ifes/threads1/candidate.simtel",
+              "-C",
+              "random_seed=20261113",
+              "-C",
+              "save_photons=2",
+              "-C",
+              "store_photoelectrons=0",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "maximum_telescopes=3",
+              "-C",
+              "altitude=2156",
+              "-C",
+              "telescope_theta=20",
+              "-C",
+              "telescope_phi=180",
+              "-C",
+              "Bypass_Optics=1",
+              "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+              "-DTELESCOPE=1",
+              "-C",
+              "maximum_telescopes=1",
+              "-C",
+              "trigger_telescopes=1",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "atmospheric_transmission=/tmp/perf-chain-07q4ifes/unit-atmosphere.dat",
+              "/tmp/perf-chain-07q4ifes/threads1/candidate.iact"
+            ]
+          ]
+        },
+        {
+          "wall_s": 7.139123126980849,
+          "cpu_s": 6.914791,
+          "peak_rss_mb": 118.81640625,
+          "argv": [
+            [
+              "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+              "-c",
+              "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+              "-I/reference/cfg/common",
+              "-I/reference/cfg/CTA",
+              "-DCTA_NORTH",
+              "-DLST1",
+              "-DNUM_TELESCOPES=3",
+              "-W",
+              "random_state=none",
+              "-C",
+              "histogram_file=/tmp/perf-chain-07q4ifes/threads1/candidate.hdata",
+              "-C",
+              "output_file=/tmp/perf-chain-07q4ifes/threads1/candidate.simtel",
+              "-C",
+              "random_seed=20261113",
+              "-C",
+              "save_photons=2",
+              "-C",
+              "store_photoelectrons=0",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "maximum_telescopes=3",
+              "-C",
+              "altitude=2156",
+              "-C",
+              "telescope_theta=20",
+              "-C",
+              "telescope_phi=180",
+              "-C",
+              "Bypass_Optics=1",
+              "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+              "-DTELESCOPE=1",
+              "-C",
+              "maximum_telescopes=1",
+              "-C",
+              "trigger_telescopes=1",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "atmospheric_transmission=/tmp/perf-chain-07q4ifes/unit-atmosphere.dat",
+              "/tmp/perf-chain-07q4ifes/threads1/candidate.iact"
+            ]
+          ]
+        }
+      ]
+    },
+    "candidate_threadsdefault": {
+      "from_corsika": [
+        {
+          "wall_s": 1.39282865205314,
+          "cpu_s": 1.101092,
+          "peak_rss_mb": 101.2421875,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+              "/validation/inputs/proton-20deg-300-10000GeV.iact"
+            ]
+          ]
+        },
+        {
+          "wall_s": 1.6249521439895034,
+          "cpu_s": 1.312403,
+          "peak_rss_mb": 101.3828125,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+              "/validation/inputs/proton-20deg-300-10000GeV.iact"
+            ]
+          ]
+        },
+        {
+          "wall_s": 1.46098265692126,
+          "cpu_s": 1.1619899999999999,
+          "peak_rss_mb": 101.38671875,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+              "/validation/inputs/proton-20deg-300-10000GeV.iact"
+            ]
+          ]
+        }
+      ],
+      "propagation": [
+        {
+          "wall_s": 1.1863354980014265,
+          "cpu_s": 1.147974,
+          "peak_rss_mb": 9.98828125,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+              "--transmission",
+              "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+              "--site-altitude",
+              "2156",
+              "--pathlen",
+              "28",
+              "--seed",
+              "123",
+              "--mode",
+              "weighted",
+              "--wavelength-range",
+              "250",
+              "700",
+              "--telescopes",
+              "1",
+              "-i",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/showers.gst",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/propagated.gst"
+            ]
+          ]
+        },
+        {
+          "wall_s": 1.3946673939935863,
+          "cpu_s": 1.101219,
+          "peak_rss_mb": 10.18359375,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+              "--transmission",
+              "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+              "--site-altitude",
+              "2156",
+              "--pathlen",
+              "28",
+              "--seed",
+              "123",
+              "--mode",
+              "weighted",
+              "--wavelength-range",
+              "250",
+              "700",
+              "--telescopes",
+              "1",
+              "-i",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/showers.gst",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/propagated.gst"
+            ]
+          ]
+        },
+        {
+          "wall_s": 1.0199036849662662,
+          "cpu_s": 0.98885,
+          "peak_rss_mb": 10.1015625,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+              "--transmission",
+              "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+              "--site-altitude",
+              "2156",
+              "--pathlen",
+              "28",
+              "--seed",
+              "123",
+              "--mode",
+              "weighted",
+              "--wavelength-range",
+              "250",
+              "700",
+              "--telescopes",
+              "1",
+              "-i",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/showers.gst",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/propagated.gst"
+            ]
+          ]
+        }
+      ],
+      "compile_model": [
+        {
+          "wall_s": 0.3340805460466072,
+          "cpu_s": 0.53984,
+          "peak_rss_mb": 38.69921875,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/lst.model"
+            ]
+          ]
+        },
+        {
+          "wall_s": 0.3023960629943758,
+          "cpu_s": 0.5190319999999999,
+          "peak_rss_mb": 38.9453125,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/lst.model"
+            ]
+          ]
+        },
+        {
+          "wall_s": 0.29167421406600624,
+          "cpu_s": 0.5059739999999999,
+          "peak_rss_mb": 38.69140625,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/lst.model"
+            ]
+          ]
+        }
+      ],
+      "trace_stream": [
+        {
+          "wall_s": 2.781498386990279,
+          "cpu_s": 8.287319,
+          "peak_rss_mb": 36.37109375,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+              "--model",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/lst.model",
+              "--seed",
+              "20261113",
+              "--threads",
+              "0",
+              "--telescopes",
+              "1",
+              "--pointing-zenith-deg",
+              "20",
+              "--pointing-azimuth-deg",
+              "180",
+              "--telescope-transmission",
+              "full",
+              "-i",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/propagated.gst",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/traced.gst"
+            ]
+          ]
+        },
+        {
+          "wall_s": 2.822026211069897,
+          "cpu_s": 8.31469,
+          "peak_rss_mb": 36.35546875,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+              "--model",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/lst.model",
+              "--seed",
+              "20261113",
+              "--threads",
+              "0",
+              "--telescopes",
+              "1",
+              "--pointing-zenith-deg",
+              "20",
+              "--pointing-azimuth-deg",
+              "180",
+              "--telescope-transmission",
+              "full",
+              "-i",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/propagated.gst",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/traced.gst"
+            ]
+          ]
+        },
+        {
+          "wall_s": 2.697083363076672,
+          "cpu_s": 8.117169,
+          "peak_rss_mb": 36.5078125,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+              "--model",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/lst.model",
+              "--seed",
+              "20261113",
+              "--threads",
+              "0",
+              "--telescopes",
+              "1",
+              "--pointing-zenith-deg",
+              "20",
+              "--pointing-azimuth-deg",
+              "180",
+              "--telescope-transmission",
+              "full",
+              "-i",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/propagated.gst",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/traced.gst"
+            ]
+          ]
+        }
+      ],
+      "to_simtel": [
+        {
+          "wall_s": 0.5867158729815856,
+          "cpu_s": 0.5652469999999999,
+          "peak_rss_mb": 121.890625,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "--camera-map",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/camera-map.txt",
+              "--bypass-optics",
+              "1",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/candidate.iact",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/traced.gst"
+            ]
+          ]
+        },
+        {
+          "wall_s": 1.3713582350173965,
+          "cpu_s": 0.664229,
+          "peak_rss_mb": 121.8125,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "--camera-map",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/camera-map.txt",
+              "--bypass-optics",
+              "1",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/candidate.iact",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/traced.gst"
+            ]
+          ]
+        },
+        {
+          "wall_s": 1.5240665810415521,
+          "cpu_s": 0.561123,
+          "peak_rss_mb": 121.7109375,
+          "argv": [
+            [
+              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "--camera-map",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/camera-map.txt",
+              "--bypass-optics",
+              "1",
+              "-o",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/candidate.iact",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/traced.gst"
+            ]
+          ]
+        }
+      ],
+      "sim_telarray": [
+        {
+          "wall_s": 7.261803886038251,
+          "cpu_s": 6.948129,
+          "peak_rss_mb": 118.54296875,
+          "argv": [
+            [
+              "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+              "-c",
+              "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+              "-I/reference/cfg/common",
+              "-I/reference/cfg/CTA",
+              "-DCTA_NORTH",
+              "-DLST1",
+              "-DNUM_TELESCOPES=3",
+              "-W",
+              "random_state=none",
+              "-C",
+              "histogram_file=/tmp/perf-chain-07q4ifes/threadsdefault/candidate.hdata",
+              "-C",
+              "output_file=/tmp/perf-chain-07q4ifes/threadsdefault/candidate.simtel",
+              "-C",
+              "random_seed=20261113",
+              "-C",
+              "save_photons=2",
+              "-C",
+              "store_photoelectrons=0",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "maximum_telescopes=3",
+              "-C",
+              "altitude=2156",
+              "-C",
+              "telescope_theta=20",
+              "-C",
+              "telescope_phi=180",
+              "-C",
+              "Bypass_Optics=1",
+              "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+              "-DTELESCOPE=1",
+              "-C",
+              "maximum_telescopes=1",
+              "-C",
+              "trigger_telescopes=1",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "atmospheric_transmission=/tmp/perf-chain-07q4ifes/unit-atmosphere.dat",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/candidate.iact"
+            ]
+          ]
+        },
+        {
+          "wall_s": 7.19476608291734,
+          "cpu_s": 6.924488,
+          "peak_rss_mb": 118.69140625,
+          "argv": [
+            [
+              "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+              "-c",
+              "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+              "-I/reference/cfg/common",
+              "-I/reference/cfg/CTA",
+              "-DCTA_NORTH",
+              "-DLST1",
+              "-DNUM_TELESCOPES=3",
+              "-W",
+              "random_state=none",
+              "-C",
+              "histogram_file=/tmp/perf-chain-07q4ifes/threadsdefault/candidate.hdata",
+              "-C",
+              "output_file=/tmp/perf-chain-07q4ifes/threadsdefault/candidate.simtel",
+              "-C",
+              "random_seed=20261113",
+              "-C",
+              "save_photons=2",
+              "-C",
+              "store_photoelectrons=0",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "maximum_telescopes=3",
+              "-C",
+              "altitude=2156",
+              "-C",
+              "telescope_theta=20",
+              "-C",
+              "telescope_phi=180",
+              "-C",
+              "Bypass_Optics=1",
+              "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+              "-DTELESCOPE=1",
+              "-C",
+              "maximum_telescopes=1",
+              "-C",
+              "trigger_telescopes=1",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "atmospheric_transmission=/tmp/perf-chain-07q4ifes/unit-atmosphere.dat",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/candidate.iact"
+            ]
+          ]
+        },
+        {
+          "wall_s": 7.184049276052974,
+          "cpu_s": 6.957762000000001,
+          "peak_rss_mb": 118.67578125,
+          "argv": [
+            [
+              "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+              "-c",
+              "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+              "-I/reference/cfg/common",
+              "-I/reference/cfg/CTA",
+              "-DCTA_NORTH",
+              "-DLST1",
+              "-DNUM_TELESCOPES=3",
+              "-W",
+              "random_state=none",
+              "-C",
+              "histogram_file=/tmp/perf-chain-07q4ifes/threadsdefault/candidate.hdata",
+              "-C",
+              "output_file=/tmp/perf-chain-07q4ifes/threadsdefault/candidate.simtel",
+              "-C",
+              "random_seed=20261113",
+              "-C",
+              "save_photons=2",
+              "-C",
+              "store_photoelectrons=0",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "maximum_telescopes=3",
+              "-C",
+              "altitude=2156",
+              "-C",
+              "telescope_theta=20",
+              "-C",
+              "telescope_phi=180",
+              "-C",
+              "Bypass_Optics=1",
+              "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+              "-DTELESCOPE=1",
+              "-C",
+              "maximum_telescopes=1",
+              "-C",
+              "trigger_telescopes=1",
+              "-C",
+              "min_photons=0",
+              "-C",
+              "atmospheric_transmission=/tmp/perf-chain-07q4ifes/unit-atmosphere.dat",
+              "/tmp/perf-chain-07q4ifes/threadsdefault/candidate.iact"
+            ]
+          ]
+        }
+      ]
+    },
+    "candidate_envelope": {
+      "compile_model": [
+        {
+          "wall_s": 0.2578031610464677,
+          "cpu_s": 0.501895,
+          "peak_rss_mb": 38.9765625,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/envelope/lst.model"
+            ]
+          ]
+        },
+        {
+          "wall_s": 0.3203279230510816,
+          "cpu_s": 0.503152,
+          "peak_rss_mb": 38.74609375,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/envelope/lst.model"
+            ]
+          ]
+        },
+        {
+          "wall_s": 0.2561687040142715,
+          "cpu_s": 0.5034649999999999,
+          "peak_rss_mb": 38.80859375,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/envelope/lst.model"
+            ]
+          ]
+        }
+      ],
+      "pipeline": [
+        {
+          "wall_s": 4.1466224930481985,
+          "cpu_s": 5.84974,
+          "peak_rss_mb": 101.12109375,
+          "argv": [
+            [
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--envelope",
+                "qe=/tmp/perf-chain-07q4ifes/envelope/qe-envelope.dat",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/envelope/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "0",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/envelope/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "--scaled-factor",
+                "qe",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/envelope/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/envelope/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/tmp/perf-chain-07q4ifes/envelope/qe-table",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ]
+            ]
+          ],
+          "children": [
+            {
+              "name": "from_corsika",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              "wall_s": 4.098694361979142,
+              "cpu_s": 1.0202229999999999,
+              "peak_rss_mb": 101.12109375,
+              "returncode": 0
+            },
+            {
+              "name": "propagation",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--envelope",
+                "qe=/tmp/perf-chain-07q4ifes/envelope/qe-envelope.dat",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 4.097249237005599,
+              "cpu_s": 1.3974799999999998,
+              "peak_rss_mb": 11.72265625,
+              "returncode": 0
+            },
+            {
+              "name": "trace_stream",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/envelope/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "0",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 4.110618612961844,
+              "cpu_s": 1.0212629999999998,
+              "peak_rss_mb": 12.33984375,
+              "returncode": 0
+            },
+            {
+              "name": "to_simtel",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/envelope/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "--scaled-factor",
+                "qe",
+                "-o",
+                "-"
+              ],
+              "wall_s": 4.125067031942308,
+              "cpu_s": 0.07142299999999999,
+              "peak_rss_mb": 17.078125,
+              "returncode": 0
+            },
+            {
+              "name": "sim_telarray",
+              "argv": [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/envelope/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/envelope/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/tmp/perf-chain-07q4ifes/envelope/qe-table",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ],
+              "wall_s": 4.1466224930481985,
+              "cpu_s": 2.339351,
+              "peak_rss_mb": 49.58203125,
+              "returncode": 0
+            }
+          ]
+        },
+        {
+          "wall_s": 4.172355831949972,
+          "cpu_s": 5.866288999999999,
+          "peak_rss_mb": 101.2265625,
+          "argv": [
+            [
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--envelope",
+                "qe=/tmp/perf-chain-07q4ifes/envelope/qe-envelope.dat",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/envelope/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "0",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/envelope/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "--scaled-factor",
+                "qe",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/envelope/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/envelope/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/tmp/perf-chain-07q4ifes/envelope/qe-table",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ]
+            ]
+          ],
+          "children": [
+            {
+              "name": "from_corsika",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              "wall_s": 4.126105639967136,
+              "cpu_s": 1.0696629999999998,
+              "peak_rss_mb": 101.2265625,
+              "returncode": 0
+            },
+            {
+              "name": "propagation",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--envelope",
+                "qe=/tmp/perf-chain-07q4ifes/envelope/qe-envelope.dat",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 4.124075845000334,
+              "cpu_s": 1.396772,
+              "peak_rss_mb": 11.65234375,
+              "returncode": 0
+            },
+            {
+              "name": "trace_stream",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/envelope/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "0",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 4.1367795299738646,
+              "cpu_s": 1.022994,
+              "peak_rss_mb": 12.26171875,
+              "returncode": 0
+            },
+            {
+              "name": "to_simtel",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/envelope/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "--scaled-factor",
+                "qe",
+                "-o",
+                "-"
+              ],
+              "wall_s": 4.151292133959942,
+              "cpu_s": 0.06978699999999999,
+              "peak_rss_mb": 17.15234375,
+              "returncode": 0
+            },
+            {
+              "name": "sim_telarray",
+              "argv": [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/envelope/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/envelope/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/tmp/perf-chain-07q4ifes/envelope/qe-table",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ],
+              "wall_s": 4.172355831949972,
+              "cpu_s": 2.307073,
+              "peak_rss_mb": 49.78515625,
+              "returncode": 0
+            }
+          ]
+        },
+        {
+          "wall_s": 4.0491298619890586,
+          "cpu_s": 5.726541,
+          "peak_rss_mb": 101.11328125,
+          "argv": [
+            [
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--envelope",
+                "qe=/tmp/perf-chain-07q4ifes/envelope/qe-envelope.dat",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/envelope/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "0",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/envelope/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "--scaled-factor",
+                "qe",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/envelope/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/envelope/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/tmp/perf-chain-07q4ifes/envelope/qe-table",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ]
+            ]
+          ],
+          "children": [
+            {
+              "name": "from_corsika",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              "wall_s": 4.000009373994544,
+              "cpu_s": 0.942167,
+              "peak_rss_mb": 101.11328125,
+              "returncode": 0
+            },
+            {
+              "name": "propagation",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--envelope",
+                "qe=/tmp/perf-chain-07q4ifes/envelope/qe-envelope.dat",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 3.999235830968246,
+              "cpu_s": 1.389992,
+              "peak_rss_mb": 11.69140625,
+              "returncode": 0
+            },
+            {
+              "name": "trace_stream",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/envelope/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "0",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 4.012429433991201,
+              "cpu_s": 1.006363,
+              "peak_rss_mb": 12.3515625,
+              "returncode": 0
+            },
+            {
+              "name": "to_simtel",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/envelope/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "--scaled-factor",
+                "qe",
+                "-o",
+                "-"
+              ],
+              "wall_s": 4.026823828928173,
+              "cpu_s": 0.06787099999999999,
+              "peak_rss_mb": 17.08203125,
+              "returncode": 0
+            },
+            {
+              "name": "sim_telarray",
+              "argv": [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/envelope/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/envelope/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/tmp/perf-chain-07q4ifes/envelope/qe-table",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ],
+              "wall_s": 4.0491298619890586,
+              "cpu_s": 2.320148,
+              "peak_rss_mb": 50.4453125,
+              "returncode": 0
+            }
+          ]
+        }
+      ]
+    },
+    "candidate_envelope_threads1": {
+      "compile_model": [
+        {
+          "wall_s": 0.32221096102148294,
+          "cpu_s": 0.511811,
+          "peak_rss_mb": 39.1015625,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/envelope_threads1/lst.model"
+            ]
+          ]
+        },
+        {
+          "wall_s": 0.3000159340444952,
+          "cpu_s": 0.501458,
+          "peak_rss_mb": 38.8671875,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/envelope_threads1/lst.model"
+            ]
+          ]
+        },
+        {
+          "wall_s": 0.29825472400989383,
+          "cpu_s": 0.501069,
+          "peak_rss_mb": 38.8515625,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/envelope_threads1/lst.model"
+            ]
+          ]
+        }
+      ],
+      "pipeline": [
+        {
+          "wall_s": 3.9812828039284796,
+          "cpu_s": 5.56817,
+          "peak_rss_mb": 101.33984375,
+          "argv": [
+            [
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--envelope",
+                "qe=/tmp/perf-chain-07q4ifes/envelope/qe-envelope.dat",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/envelope_threads1/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "1",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/envelope_threads1/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "--scaled-factor",
+                "qe",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/envelope_threads1/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/envelope_threads1/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/tmp/perf-chain-07q4ifes/envelope/qe-table",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ]
+            ]
+          ],
+          "children": [
+            {
+              "name": "from_corsika",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              "wall_s": 3.9340867559658363,
+              "cpu_s": 0.859699,
+              "peak_rss_mb": 101.33984375,
+              "returncode": 0
+            },
+            {
+              "name": "propagation",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--envelope",
+                "qe=/tmp/perf-chain-07q4ifes/envelope/qe-envelope.dat",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 3.9339230470359325,
+              "cpu_s": 1.3635950000000001,
+              "peak_rss_mb": 11.859375,
+              "returncode": 0
+            },
+            {
+              "name": "trace_stream",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/envelope_threads1/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "1",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 3.94632734102197,
+              "cpu_s": 0.9548719999999999,
+              "peak_rss_mb": 11.5078125,
+              "returncode": 0
+            },
+            {
+              "name": "to_simtel",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/envelope_threads1/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "--scaled-factor",
+                "qe",
+                "-o",
+                "-"
+              ],
+              "wall_s": 3.960719133960083,
+              "cpu_s": 0.064287,
+              "peak_rss_mb": 17.16015625,
+              "returncode": 0
+            },
+            {
+              "name": "sim_telarray",
+              "argv": [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/envelope_threads1/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/envelope_threads1/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/tmp/perf-chain-07q4ifes/envelope/qe-table",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ],
+              "wall_s": 3.9812828039284796,
+              "cpu_s": 2.325717,
+              "peak_rss_mb": 49.90234375,
+              "returncode": 0
+            }
+          ]
+        },
+        {
+          "wall_s": 3.9238264720188454,
+          "cpu_s": 5.51934,
+          "peak_rss_mb": 101.25390625,
+          "argv": [
+            [
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--envelope",
+                "qe=/tmp/perf-chain-07q4ifes/envelope/qe-envelope.dat",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/envelope_threads1/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "1",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/envelope_threads1/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "--scaled-factor",
+                "qe",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/envelope_threads1/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/envelope_threads1/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/tmp/perf-chain-07q4ifes/envelope/qe-table",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ]
+            ]
+          ],
+          "children": [
+            {
+              "name": "from_corsika",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              "wall_s": 3.87698644597549,
+              "cpu_s": 0.839339,
+              "peak_rss_mb": 101.25390625,
+              "returncode": 0
+            },
+            {
+              "name": "propagation",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--envelope",
+                "qe=/tmp/perf-chain-07q4ifes/envelope/qe-envelope.dat",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 3.8764073620550334,
+              "cpu_s": 1.355923,
+              "peak_rss_mb": 11.703125,
+              "returncode": 0
+            },
+            {
+              "name": "trace_stream",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/envelope_threads1/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "1",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 3.889848839957267,
+              "cpu_s": 0.954241,
+              "peak_rss_mb": 11.80078125,
+              "returncode": 0
+            },
+            {
+              "name": "to_simtel",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/envelope_threads1/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "--scaled-factor",
+                "qe",
+                "-o",
+                "-"
+              ],
+              "wall_s": 3.9045028190594167,
+              "cpu_s": 0.064883,
+              "peak_rss_mb": 17.06640625,
+              "returncode": 0
+            },
+            {
+              "name": "sim_telarray",
+              "argv": [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/envelope_threads1/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/envelope_threads1/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/tmp/perf-chain-07q4ifes/envelope/qe-table",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ],
+              "wall_s": 3.9238264720188454,
+              "cpu_s": 2.304954,
+              "peak_rss_mb": 48.3671875,
+              "returncode": 0
+            }
+          ]
+        },
+        {
+          "wall_s": 3.884909583022818,
+          "cpu_s": 5.4471680000000005,
+          "peak_rss_mb": 101.33203125,
+          "argv": [
+            [
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--envelope",
+                "qe=/tmp/perf-chain-07q4ifes/envelope/qe-envelope.dat",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/envelope_threads1/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "1",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/envelope_threads1/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "--scaled-factor",
+                "qe",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/envelope_threads1/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/envelope_threads1/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/tmp/perf-chain-07q4ifes/envelope/qe-table",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ]
+            ]
+          ],
+          "children": [
+            {
+              "name": "from_corsika",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              "wall_s": 3.837178554967977,
+              "cpu_s": 0.782092,
+              "peak_rss_mb": 101.33203125,
+              "returncode": 0
+            },
+            {
+              "name": "propagation",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--envelope",
+                "qe=/tmp/perf-chain-07q4ifes/envelope/qe-envelope.dat",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 3.83656655496452,
+              "cpu_s": 1.347909,
+              "peak_rss_mb": 11.65625,
+              "returncode": 0
+            },
+            {
+              "name": "trace_stream",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/envelope_threads1/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "1",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 3.8495767399435863,
+              "cpu_s": 0.956054,
+              "peak_rss_mb": 11.80859375,
+              "returncode": 0
+            },
+            {
+              "name": "to_simtel",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/envelope_threads1/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "--scaled-factor",
+                "qe",
+                "-o",
+                "-"
+              ],
+              "wall_s": 3.8643455950077623,
+              "cpu_s": 0.06312799999999999,
+              "peak_rss_mb": 17.07421875,
+              "returncode": 0
+            },
+            {
+              "name": "sim_telarray",
+              "argv": [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/envelope_threads1/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/envelope_threads1/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/tmp/perf-chain-07q4ifes/envelope/qe-table",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ],
+              "wall_s": 3.884909583022818,
+              "cpu_s": 2.297985,
+              "peak_rss_mb": 50.25390625,
+              "returncode": 0
+            }
+          ]
+        }
+      ]
+    },
+    "candidate_unthinned_threads1": {
+      "compile_model": [
+        {
+          "wall_s": 0.31458050198853016,
+          "cpu_s": 0.503934,
+          "peak_rss_mb": 38.6875,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/unthinned/lst.model"
+            ]
+          ]
+        },
+        {
+          "wall_s": 0.26562805101275444,
+          "cpu_s": 0.48675799999999997,
+          "peak_rss_mb": 38.91796875,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/unthinned/lst.model"
+            ]
+          ]
+        },
+        {
+          "wall_s": 0.29111087997443974,
+          "cpu_s": 0.498698,
+          "peak_rss_mb": 38.46484375,
+          "argv": [
+            [
+              "obdeect",
+              "ray-tracing",
+              "compile",
+              "--simulation-models",
+              "/models/simulation-models",
+              "--model",
+              "LSTN-01",
+              "--version",
+              "7.0.0",
+              "--seed",
+              "20261113",
+              "--output",
+              "/tmp/perf-chain-07q4ifes/unthinned/lst.model"
+            ]
+          ]
+        }
+      ],
+      "pipeline": [
+        {
+          "wall_s": 5.274203984066844,
+          "cpu_s": 7.318844,
+          "peak_rss_mb": 101.2734375,
+          "argv": [
+            [
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--mode",
+                "weighted",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/unthinned/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "1",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/unthinned/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/unthinned/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/unthinned/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ]
+            ]
+          ],
+          "children": [
+            {
+              "name": "from_corsika",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              "wall_s": 5.2265383111080155,
+              "cpu_s": 0.786532,
+              "peak_rss_mb": 101.2734375,
+              "returncode": 0
+            },
+            {
+              "name": "propagation",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--mode",
+                "weighted",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 5.225914728012867,
+              "cpu_s": 1.054983,
+              "peak_rss_mb": 9.94921875,
+              "returncode": 0
+            },
+            {
+              "name": "trace_stream",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/unthinned/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "1",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 5.239295146078803,
+              "cpu_s": 2.667155,
+              "peak_rss_mb": 21.97265625,
+              "returncode": 0
+            },
+            {
+              "name": "to_simtel",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/unthinned/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "-o",
+                "-"
+              ],
+              "wall_s": 5.254757982096635,
+              "cpu_s": 0.179832,
+              "peak_rss_mb": 46.55859375,
+              "returncode": 0
+            },
+            {
+              "name": "sim_telarray",
+              "argv": [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/unthinned/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/unthinned/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ],
+              "wall_s": 5.274203984066844,
+              "cpu_s": 2.630342,
+              "peak_rss_mb": 63.99609375,
+              "returncode": 0
+            }
+          ]
+        },
+        {
+          "wall_s": 5.170037651900202,
+          "cpu_s": 7.256133,
+          "peak_rss_mb": 101.1640625,
+          "argv": [
+            [
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--mode",
+                "weighted",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/unthinned/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "1",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/unthinned/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/unthinned/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/unthinned/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ]
+            ]
+          ],
+          "children": [
+            {
+              "name": "from_corsika",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              "wall_s": 5.120085829985328,
+              "cpu_s": 0.7476109999999999,
+              "peak_rss_mb": 101.1640625,
+              "returncode": 0
+            },
+            {
+              "name": "propagation",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--mode",
+                "weighted",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 5.119038078002632,
+              "cpu_s": 1.063305,
+              "peak_rss_mb": 9.75,
+              "returncode": 0
+            },
+            {
+              "name": "trace_stream",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/unthinned/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "1",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 5.133852932951413,
+              "cpu_s": 2.62353,
+              "peak_rss_mb": 21.83203125,
+              "returncode": 0
+            },
+            {
+              "name": "to_simtel",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/unthinned/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "-o",
+                "-"
+              ],
+              "wall_s": 5.149323329911567,
+              "cpu_s": 0.172358,
+              "peak_rss_mb": 46.42578125,
+              "returncode": 0
+            },
+            {
+              "name": "sim_telarray",
+              "argv": [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/unthinned/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/unthinned/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ],
+              "wall_s": 5.170037651900202,
+              "cpu_s": 2.649329,
+              "peak_rss_mb": 65.265625,
+              "returncode": 0
+            }
+          ]
+        },
+        {
+          "wall_s": 5.23745949997101,
+          "cpu_s": 7.338923,
+          "peak_rss_mb": 101.43359375,
+          "argv": [
+            [
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--mode",
+                "weighted",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/unthinned/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "1",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/unthinned/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "-o",
+                "-"
+              ],
+              [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/unthinned/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/unthinned/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ]
+            ]
+          ],
+          "children": [
+            {
+              "name": "from_corsika",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/validation/inputs/proton-20deg-300-10000GeV.iact"
+              ],
+              "wall_s": 5.186852384940721,
+              "cpu_s": 0.780407,
+              "peak_rss_mb": 101.43359375,
+              "returncode": 0
+            },
+            {
+              "name": "propagation",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "--transmission",
+                "/tmp/perf-chain-07q4ifes/atmosphere-below-1000nm.dat",
+                "--site-altitude",
+                "2156",
+                "--pathlen",
+                "28",
+                "--seed",
+                "123",
+                "--telescopes",
+                "1",
+                "--mode",
+                "weighted",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 5.186795925954357,
+              "cpu_s": 1.065355,
+              "peak_rss_mb": 9.96875,
+              "returncode": 0
+            },
+            {
+              "name": "trace_stream",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "--model",
+                "/tmp/perf-chain-07q4ifes/unthinned/lst.model",
+                "--seed",
+                "20261113",
+                "--threads",
+                "1",
+                "--telescopes",
+                "1",
+                "--pointing-zenith-deg",
+                "20",
+                "--pointing-azimuth-deg",
+                "180",
+                "--telescope-transmission",
+                "full",
+                "-i",
+                "-",
+                "-o",
+                "-"
+              ],
+              "wall_s": 5.200436778948642,
+              "cpu_s": 2.661261,
+              "peak_rss_mb": 22.1484375,
+              "returncode": 0
+            },
+            {
+              "name": "to_simtel",
+              "argv": [
+                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "--camera-map",
+                "/tmp/perf-chain-07q4ifes/unthinned/camera-map.txt",
+                "--bypass-optics",
+                "3",
+                "-o",
+                "-"
+              ],
+              "wall_s": 5.2158608849858865,
+              "cpu_s": 0.180395,
+              "peak_rss_mb": 46.45703125,
+              "returncode": 0
+            },
+            {
+              "name": "sim_telarray",
+              "argv": [
+                "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+                "-c",
+                "/results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg",
+                "-I/reference/cfg/common",
+                "-I/reference/cfg/CTA",
+                "-DCTA_NORTH",
+                "-DLST1",
+                "-DNUM_TELESCOPES=3",
+                "-W",
+                "random_state=none",
+                "-C",
+                "histogram_file=/tmp/perf-chain-07q4ifes/unthinned/candidate.hdata",
+                "-C",
+                "output_file=/tmp/perf-chain-07q4ifes/unthinned/candidate.simtel",
+                "-C",
+                "random_seed=20261113",
+                "-C",
+                "save_photons=2",
+                "-C",
+                "store_photoelectrons=0",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "maximum_telescopes=3",
+                "-C",
+                "altitude=2156",
+                "-C",
+                "telescope_theta=20",
+                "-C",
+                "telescope_phi=180",
+                "-C",
+                "Bypass_Optics=3",
+                "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
+                "-DTELESCOPE=1",
+                "-C",
+                "maximum_telescopes=1",
+                "-C",
+                "trigger_telescopes=1",
+                "-C",
+                "min_photons=0",
+                "-C",
+                "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
+                "-"
+              ],
+              "wall_s": 5.23745949997101,
+              "cpu_s": 2.6515050000000002,
+              "peak_rss_mb": 65.16796875,
+              "returncode": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "pipelines": {
+    "reference": [
+      {
+        "wall_s": 8.21753122692462,
+        "cpu_s": 7.885501,
+        "peak_rss_mb": 108.53515625
+      },
+      {
+        "wall_s": 8.329377367976122,
+        "cpu_s": 7.980146,
+        "peak_rss_mb": 108.4296875
+      },
+      {
+        "wall_s": 8.298201097059064,
+        "cpu_s": 7.941153999999999,
+        "peak_rss_mb": 108.78125
+      }
+    ],
+    "candidate_threads1": [
+      {
+        "wall_s": 18.335124843753874,
+        "cpu_s": 17.720917,
+        "peak_rss_mb": 121.7265625
+      },
+      {
+        "wall_s": 18.885086434078403,
+        "cpu_s": 17.857587,
+        "peak_rss_mb": 121.78515625
+      },
+      {
+        "wall_s": 18.858926508924924,
+        "cpu_s": 17.848158,
+        "peak_rss_mb": 121.734375
+      }
+    ],
+    "candidate_threadsdefault": [
+      {
+        "wall_s": 13.54326284211129,
+        "cpu_s": 18.589601,
+        "peak_rss_mb": 121.890625
+      },
+      {
+        "wall_s": 14.710166129982099,
+        "cpu_s": 18.836061,
+        "peak_rss_mb": 121.8125
+      },
+      {
+        "wall_s": 14.17775977612473,
+        "cpu_s": 18.292868000000002,
+        "peak_rss_mb": 121.7109375
+      }
+    ],
+    "candidate_envelope": [
+      {
+        "wall_s": 4.404425654094666,
+        "cpu_s": 6.351635,
+        "peak_rss_mb": 101.12109375
+      },
+      {
+        "wall_s": 4.492683755001053,
+        "cpu_s": 6.369440999999999,
+        "peak_rss_mb": 101.2265625
+      },
+      {
+        "wall_s": 4.30529856600333,
+        "cpu_s": 6.230006,
+        "peak_rss_mb": 101.11328125
+      }
+    ],
+    "candidate_envelope_threads1": [
+      {
+        "wall_s": 4.3034937649499625,
+        "cpu_s": 6.079981,
+        "peak_rss_mb": 101.33984375
+      },
+      {
+        "wall_s": 4.223842406063341,
+        "cpu_s": 6.020797999999999,
+        "peak_rss_mb": 101.25390625
+      },
+      {
+        "wall_s": 4.183164307032712,
+        "cpu_s": 5.948237000000001,
+        "peak_rss_mb": 101.33203125
+      }
+    ],
+    "candidate_unthinned_threads1": [
+      {
+        "wall_s": 5.588784486055374,
+        "cpu_s": 7.8227780000000005,
+        "peak_rss_mb": 101.2734375
+      },
+      {
+        "wall_s": 5.4356657029129565,
+        "cpu_s": 7.742891,
+        "peak_rss_mb": 101.1640625
+      },
+      {
+        "wall_s": 5.5285703799454495,
+        "cpu_s": 7.837621,
+        "peak_rss_mb": 101.43359375
+      }
+    ]
+  },
+  "counts": {
+    "candidate_threads1": {
+      "into_simtel_weight": 20633733.0,
+      "into_trace_photons": 10560352,
+      "out_of_trace_photons": 20633733
+    },
+    "candidate_threadsdefault": {
+      "into_simtel_weight": 20633733.0,
+      "into_trace_photons": 10560352,
+      "out_of_trace_photons": 20633733
+    },
+    "reference": {
+      "into_simtel_weight": 52439003.07778695
+    },
+    "candidate_envelope": {
+      "into_trace_photons": 3922101,
+      "out_of_trace_photons": 2214737,
+      "into_simtel_photons": 2214737
+    },
+    "candidate_envelope_threads1": {
+      "into_trace_photons": 3922101,
+      "out_of_trace_photons": 2214737,
+      "into_simtel_photons": 2214737
+    },
+    "candidate_unthinned_threads1": {
+      "into_trace_photons": 5432782,
+      "out_of_trace_photons": 6745015,
+      "into_simtel_photons": 6745015
+    },
+    "physics_envelope": {
+      "into_trace_photons": 3922101,
+      "out_of_trace_photons": 2214737,
+      "into_simtel_photons": 2214737
+    }
+  },
+  "failures": {},
+  "physics": {
+    "unthinned": {
+      "triggers": {
+        "1": {
+          "difference": -0.8933333333333333,
+          "se": 0.020579265604960397,
+          "mcnemar_p": 6.223015277861142e-61,
+          "flag": 1,
+          "both": 3,
+          "reference_only": 201,
+          "candidate_only": 0
+        }
+      }
+    },
+    "envelope": {
+      "triggers": {
+        "1": {
+          "difference": -0.8844444444444445,
+          "se": 0.021312747269160826,
+          "mcnemar_p": 2.4892061111444567e-60,
+          "flag": 1,
+          "both": 5,
+          "reference_only": 199,
+          "candidate_only": 0
+        }
+      }
+    },
+    "envelope_vs_unthinned": {
+      "triggers": {
+        "1": {
+          "difference": 0.008888888888888889,
+          "se": 0.00886911380568638,
+          "mcnemar_p": 0.625,
+          "flag": 0,
+          "both": 2,
+          "reference_only": 1,
+          "candidate_only": 3
+        }
+      }
+    }
+  },
+  "budget_reasons": {},
+  "timing_reliability": {
+    "spread_limit": 0.05,
+    "load_limit": 1.0,
+    "reasons": [
+      "candidate_threadsdefault wall spread 0.082 > 0.05",
+      "host_loadavg_before 2.30 > 1.0"
+    ]
+  }
+}

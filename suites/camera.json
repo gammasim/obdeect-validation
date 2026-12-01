@@ -1,0 +1,10 @@
+{
+  "id": "camera",
+  "cases": [
+    "../cases/camera/flasher-lstn01-smoke.json",
+    "../cases/camera/pedestal-lstn01-smoke.json",
+    "../cases/camera/timing-lstn01-smoke.json",
+    "../cases/camera/trigger-lstn01-smoke.json",
+    "../cases/camera/shower-lsts-smoke.json"
+  ]
+}

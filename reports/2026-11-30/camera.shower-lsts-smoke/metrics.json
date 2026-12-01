@@ -1,0 +1,6 @@
+{
+  "candidate_pipeline_complete": 1,
+  "shower_trigger_mcnemar_exceeded": 0,
+  "trigger_efficiency_outside_3sigma": 0,
+  "pe_chi2_limit_exceeded": 0
+}

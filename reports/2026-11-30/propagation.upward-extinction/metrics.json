@@ -1,0 +1,10 @@
+{
+  "sample_count": 300,
+  "plane_max_abs_error": 3.6766983901870276e-08,
+  "spherical_max_abs_error": 3.6038779960279044e-08,
+  "flat_limit_max_abs_error": 3.750633914556545e-08,
+  "spherical_line_convention_difference": 0.00016923583988315283,
+  "plane_downward_bitwise_mismatch": 0,
+  "spherical_downward_bitwise_mismatch": 0,
+  "dropped_upward": 0
+}

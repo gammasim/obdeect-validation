@@ -1,0 +1,87 @@
+{
+  "case": "shower stereo LSTS subsystem",
+  "corsika": "/validation/inputs/gamma_run000007_za40deg_azm180deg_South_subsystem_lsts_7.0.0_test.corsika.zst",
+  "corsika_sha256": "356fe48e638d37734e1d851b5b6d1fb20a5b00665168fbe4cdc6a77a5368f884",
+  "chain": "from-corsika, propagation (thinned), ray-tracing compile, trace-stream, to-simtel --bypass-optics 3, sim_telarray Bypass_Optics=3, obdeect camera run",
+  "native_model_sha256": "19d2575e2924b66206ed9cce943bbb80e942c5c25ae143d126de05aec18f9890",
+  "native_model_missing_parameters": [],
+  "stats_note": "readout masks, multiplicities and per-telescope times are information; the shower trigger (McNemar), trigger efficiency and pe chi2 are judged at any size; pe bias, image size and the times are judged only with at least MIN_CLUSTERS showers (see summarize_metrics)",
+  "stats": {
+    "showers": 10,
+    "shower_trigger": {
+      "showers": 10,
+      "native_only": 1,
+      "sim_only": 0,
+      "p_value": 1.0,
+      "exceeded": 0
+    },
+    "multiplicity_native": {
+      "0": 7,
+      "1": 2,
+      "3": 1
+    },
+    "multiplicity_sim": {
+      "0": 8,
+      "1": 1,
+      "4": 1
+    },
+    "readout_mask": {
+      "showers": 10,
+      "identical_showers": 8,
+      "identical_fraction": 0.8,
+      "native_only": 1,
+      "sim_only": 1
+    },
+    "trigger_z": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "trigger_counts": {
+      "native": [
+        2,
+        1,
+        1,
+        1
+      ],
+      "sim": [
+        2,
+        1,
+        1,
+        1
+      ]
+    },
+    "pe_bias": {
+      "bias": -0.02708559046587211,
+      "se": 0.04623312739621207,
+      "se_cluster": 0.003711576903709102,
+      "se_photon": 0.04623312739621207,
+      "clusters": 2,
+      "exceeded": 0
+    },
+    "pe_chi2": 0.7429078455781306,
+    "local_time": {
+      "mean_ns": -0.6005859374999929,
+      "se_ns": 0.24414062500000475,
+      "pairs": 4,
+      "clusters": 2,
+      "exceeded": 0
+    },
+    "central_time": {
+      "mean_ns": 0.2280879334097463,
+      "se_ns": 0.22808793340974629,
+      "pairs": 2,
+      "clusters": 2,
+      "exceeded": 0
+    },
+    "image_size": {
+      "bias": 0.14543994268148963,
+      "se": 0.04623312739621207,
+      "se_cluster": 0.00852604650183683,
+      "se_photon": 0.04623312739621207,
+      "clusters": 2,
+      "exceeded": 1
+    }
+  }
+}

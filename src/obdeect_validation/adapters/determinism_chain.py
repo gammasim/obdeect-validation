@@ -173,12 +173,12 @@ def analyse(root, args):
             native,
             out,
             transmission=cut,
+            pathlen_m=0.0,
             site_altitude_m=atm.SITE_ALTITUDE_M,
             seed=PROPAGATION_SEED,
             mode="weighted",
             wavelength_range=band,
             threads=threads,
-            pathlen_m=0.0,  # as the CLI run of the same case (--pathlen 0)
         )
         prop_threads[threads] = out
     compare(

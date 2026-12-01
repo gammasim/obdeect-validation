@@ -310,15 +310,15 @@ def analyse(root: Path) -> tuple[dict, dict]:
     z_emission = np.array([z for _, z in samples], dtype=np.float32)
 
     _write_input(root / "in-curved.pst", 1, cx, cy, z_emission)
-    kwargs = {
-        "transmission": table_path,
-        "site_altitude_m": SITE_M,
-        "seed": 20261115,
-        "mode": "weighted",
-        "store_p": True,
-        "curvature": "corsika",
-        "pathlen_m": 0.0,  # the chord of the atmosphere only: no in-telescope path
-    }
+    kwargs = dict(
+        transmission=table_path,
+        pathlen_m=0.0,  # the chord of the atmosphere only: no in-telescope path
+        site_altitude_m=SITE_M,
+        seed=20261115,
+        mode="weighted",
+        store_p=True,
+        curvature="corsika",
+    )
     curved = root / "curved.pst"
     propagation.propagate(
         root / "in-curved.pst", curved, earth_radius_m=EARTH_RADIUS_M, **kwargs

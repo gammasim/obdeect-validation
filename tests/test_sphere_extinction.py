@@ -76,22 +76,22 @@ def test_plane_and_sphere_rows_of_one_photon_agree(tmp_path):
         inp,
         tmp_path / "sph.pst",
         transmission=str(se.uc.TRANSMISSION),
+        pathlen_m=0.0,
         site_altitude_m=se.OBS_M,
         seed=1,
         ground_representation="sphere",
         mode="weighted",
         store_p=True,
-        pathlen_m=0.0,
     )
     propagate(
         inp,
         tmp_path / "pl.pst",
         transmission=str(se.uc.TRANSMISSION),
+        pathlen_m=0.0,
         site_altitude_m=se.OBS_M,
         seed=1,
         mode="weighted",
         store_p=True,
-        pathlen_m=0.0,
     )
     sphere = se.read_rows(tmp_path / "sph.pst")
     plane = se.read_rows(tmp_path / "pl.pst")
