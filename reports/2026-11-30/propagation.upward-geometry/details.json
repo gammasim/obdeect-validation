@@ -1,0 +1,94 @@
+{
+  "seed": 20261124,
+  "obdeect_propagation_version": "0.10.2.dev54+ge0ee51fa8",
+  "zeniths_deg": [
+    0.5,
+    10.0,
+    30.0,
+    60.0,
+    80.0,
+    89.0,
+    89.5
+  ],
+  "azimuths_deg": [
+    0.0,
+    60.0,
+    120.0,
+    240.0,
+    300.0
+  ],
+  "emission_z_m": [
+    0.0,
+    150.0,
+    420.0,
+    499.0
+  ],
+  "plane_z_m": 500.0,
+  "summary": {
+    "photons_in": 140,
+    "photons_out": 140,
+    "dropped": 0,
+    "dropped_by_reason": {
+      "moving_away": 0,
+      "horizontal": 0,
+      "below_ground": 0,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "weight_out": 140.0,
+    "thinned_out": 0.0,
+    "scattered_dropped": 0,
+    "scattered_dropped_by_reason": {
+      "moving_away": 0,
+      "horizontal": 0,
+      "below_ground": 0,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "scattered_thinned_out": 0.0
+  },
+  "per_zenith": {
+    "0.5": {
+      "position_error_ulp": 0.4998491182923317,
+      "time_error_ulp": 0.4945482946932316,
+      "path_m_max": 500.0190391927418
+    },
+    "10.0": {
+      "position_error_ulp": 0.4716151673346758,
+      "time_error_ulp": 0.47369217686355114,
+      "path_m_max": 507.71330602564046
+    },
+    "30.0": {
+      "position_error_ulp": 0.48538830876350403,
+      "time_error_ulp": 0.49543979950249195,
+      "path_m_max": 577.3502691896258
+    },
+    "60.0": {
+      "position_error_ulp": 0.4935246482491493,
+      "time_error_ulp": 0.4998910967260599,
+      "path_m_max": 999.9999865388266
+    },
+    "80.0": {
+      "position_error_ulp": 0.4703654367476702,
+      "time_error_ulp": 0.48888460360467434,
+      "path_m_max": 2879.386731962141
+    },
+    "89.0": {
+      "position_error_ulp": 0.4824370089918375,
+      "time_error_ulp": 0.49303033389151096,
+      "path_m_max": 28650.75279769941
+    },
+    "89.5": {
+      "position_error_ulp": 0.48552954010665417,
+      "time_error_ulp": 0.4737728741019964,
+      "path_m_max": 57293.68568582366
+    }
+  },
+  "reference": "straight line, path = (plane - z0) / |cz| with the stored float32 values; float64",
+  "error_unit": "float32 spacing at max(|value|, 1) (m or ns) of the stored value; round trip: ratio to the float32 error budget (<= 1 passes)",
+  "longest_path_m": 57293.68568582366
+}

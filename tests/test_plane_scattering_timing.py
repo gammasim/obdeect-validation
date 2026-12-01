@@ -107,6 +107,7 @@ def test_scattered_photon_timing_includes_both_air_paths(tmp_path):
             seed=17,
             mode="weighted",
             transmission=ROOT / "fixtures/atm_trans_2000_1_10_0_0_2000.dat",
+            pathlen_m=0.0,
             scattering=ROOT / "fixtures/scattering_exponential.dat",
             scattering_points=16,
             scattering_primaries=[1],

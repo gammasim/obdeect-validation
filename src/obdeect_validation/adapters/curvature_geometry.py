@@ -293,7 +293,8 @@ def main() -> None:
     flat_summary = _run(
         propagation, "in-sky.pst", "flat.pst", FLAT_RADIUS_M, "spherical"
     )
-    plane_summary = _run(propagation, "in-sky.pst", "plane.pst", EARTH_RADIUS_M, "none")
+    # obdeect rejects earth_radius_m without curvature: the plane run has no Earth radius.
+    plane_summary = _run(propagation, "in-sky.pst", "plane.pst", None, "none")
     curved = _read_output(Path("spherical.pst"))
     flat = _read_output(Path("flat.pst"))
     plane = _read_output(Path("plane.pst"))

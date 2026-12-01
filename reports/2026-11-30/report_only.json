@@ -1,0 +1,9 @@
+{
+  "cases": [
+    "camera.flasher-lstn01-smoke",
+    "camera.pedestal-lstn01-smoke",
+    "camera.shower-lsts-smoke",
+    "camera.timing-lstn01-smoke",
+    "camera.trigger-lstn01-smoke"
+  ]
+}

@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from obdeect_validation.adapters import common, curved_showers
+from obdeect_validation.adapters.atmosphere_chain import MAX_LAMBDA_NM, cut_table
 
 SUMMARY = re.compile(
     r"photons in (\d+), out (\d+) \(weight ([\d.e+-]+)\), dropped (\d+)"
@@ -84,12 +85,17 @@ def run(source: Path, root: Path) -> dict:
     from obdeect_validation.adapters.endtoend_common import rewrite
 
     rewrite(sky, chunked_sky, split_rows=257)
+    # obdeect reads integer wavelengths below 1000 nm only; the unit table has a 1000 nm row.
+    unit_cut = root / "unit-transmission-below-1000nm.dat"
+    unit_cut.write_text(cut_table(common.UNIT_TRANSMISSION.read_text(), MAX_LAMBDA_NM))
     shared = [
         "obdeect",
         "propagation",
         "run",
         "--transmission",
-        common.UNIT_TRANSMISSION,
+        unit_cut,
+        "--pathlen",
+        "0",
         "--site-altitude",
         "2156",
         "--seed",

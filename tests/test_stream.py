@@ -10,7 +10,12 @@ COLUMNS = ["x", "y", "cx", "cy", "t", "zem", "w", "wavelength"]
 
 def _write(path, order, shift=0.0):
     values = np.arange(12, dtype=np.float32) + shift
-    columns = {name: (values + index)[order] for index, name in enumerate(COLUMNS)}
+    # Directions must lie in the unit disc (cx^2 + cy^2 <= 1) also after the shift: scale them down.
+    scale = {"cx": 0.04, "cy": 0.04}
+    columns = {
+        name: ((values + index) * scale.get(name, 1.0))[order]
+        for index, name in enumerate(COLUMNS)
+    }
     with Writer(str(path), "test") as writer:
         writer.write("run", {"run_number": 1})
         writer.write("event", {"event_number": 1})

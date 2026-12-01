@@ -319,6 +319,7 @@ def main() -> None:
     _write_input(Path("in-curved.pst"), 1, cx, cy, z_emission)
     kwargs = dict(
         transmission=table_path,
+        pathlen_m=0.0,
         site_altitude_m=SITE_M,
         seed=20261115,
         mode="weighted",

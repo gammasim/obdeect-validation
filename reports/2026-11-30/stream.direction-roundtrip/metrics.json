@@ -1,0 +1,14 @@
+{
+  "photon_count": 4000,
+  "bit_mismatch_count": 0,
+  "max_abs_difference": 0.0,
+  "format_major": 1,
+  "format_minor": 2,
+  "format_supports_directions": 1,
+  "cz_upward_count_delta": 0,
+  "cz_downward_count_delta": 0,
+  "cz_horizontal_count_delta": 0,
+  "rejected_cases": 2,
+  "camera_any_sign_accepted": 1,
+  "accepted_downward": 3
+}

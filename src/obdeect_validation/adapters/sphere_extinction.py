@@ -324,6 +324,7 @@ def run_all(root: Path) -> tuple[dict, dict]:
         transmission=transmission,
         site_altitude_m=OBS_M,
         seed=1,
+        pathlen_m=0.0,  # no in-telescope path (docstring)
         ground_representation="sphere",
         mode="weighted",
         store_p=True,
@@ -339,6 +340,7 @@ def run_all(root: Path) -> tuple[dict, dict]:
         transmission=transmission,
         site_altitude_m=OBS_M,
         seed=1,
+        pathlen_m=0.0,  # no in-telescope path (docstring)
         ground_representation="sphere",
         mode="weighted",
         store_p=True,
@@ -354,6 +356,7 @@ def run_all(root: Path) -> tuple[dict, dict]:
         transmission=transmission,
         site_altitude_m=OBS_M,
         seed=1,
+        pathlen_m=0.0,  # no in-telescope path (docstring)
         mode="weighted",
         store_p=True,
     )

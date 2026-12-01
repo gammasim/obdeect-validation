@@ -56,6 +56,18 @@
     "gamma-20deg-100-3000GeV-array-north-100showers.iact": {
       "sha256": "6f50151a1fcfa6f71e0901166d0e34d5152fa213104c5aefaa29c15b86cdb785",
       "card": "corsika/gamma-20deg-100-3000GeV-array-north-100showers.card"
+    },
+    "gamma_run000007_za40deg_azm180deg_South_subsystem_lsts_7.0.0_test.corsika.zst": {
+      "sha256": "356fe48e638d37734e1d851b5b6d1fb20a5b00665168fbe4cdc6a77a5368f884",
+      "source": "simtools-tests v0.40.0 integration_tests/generated (copied, not regenerated)"
+    },
+    "subsystem_lsts/subsystem_lsts-7.0.0-array-trigger.json": {
+      "sha256": "dc137f7c5c768fde431b8f0ed2d1079dc4ecdaa427b8a70afc4099ff1f55ca57",
+      "source": "export_array_trigger.py subsystem_lsts 7.0.0 (simulation-models 7.0.0, simtools-dev image); multiplicity 1, window 120 ns"
+    },
+    "subsystem_lsts/CTAO-South-subsystem_lsts.cfg": {
+      "sha256": "8732347e88f22113b987ad092bd32ef703bd50c26db85c49fd0598c2c091b4a5",
+      "source": "simtools generate-array-config (simtools 0.39.1, subsystem_lsts, South, 7.0.0); with its included files in inputs/subsystem_lsts/ (copied from scratchpad compare-shower/cfg-lsts)"
     }
   }
 }

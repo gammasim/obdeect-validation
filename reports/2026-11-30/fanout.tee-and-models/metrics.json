@@ -1,0 +1,16 @@
+{
+  "fanout_a_stage_failures": 0,
+  "tee_copies_not_byte_identical": 0,
+  "tee_stdout_not_byte_identical": 0,
+  "same_model_trace_photon_mismatch": 0,
+  "same_model_empty_comparison": 0,
+  "same_model_simtel_input_bytes_differ": 0,
+  "same_model_camera_event_id_delta": 0,
+  "same_model_camera_event_mismatch": 0,
+  "fanout_b_stage_failures": 0,
+  "two_model_lst_tee_vs_separate_photon_mismatch": 0,
+  "two_model_lst_empty_comparison": 0,
+  "two_model_mst_tee_vs_separate_photon_mismatch": 0,
+  "two_model_mst_empty_comparison": 0,
+  "two_model_stage_failures": 0
+}

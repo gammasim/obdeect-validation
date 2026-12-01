@@ -1,0 +1,139 @@
+{
+  "limits": {
+    "pe_ratio_prediction": [
+      "|measured - predicted| <= max(0.01, 5 se_ratio), measured and predicted = detected p.e. ratio",
+      "The 1 % floor is that of the 20 deg chain case (atmosphere_chain). The prediction carries the detection weight (quantum efficiency x mirror reflectivity), the quantity sim_telarray counts as 'Detected'. se_ratio combines the Poisson errors of both detected counts with the wavelength-draw errors of the two programs, so 5 se covers the sampling."
+    ],
+    "simtel_plane_parallel": [
+      "|N_ref / N_unit - E_qe(plane-parallel)| <= max(0.01, 5 se), N = 'Not absorbed/max. Q.E.'",
+      "sim_telarray's own atmosphere against the plane-parallel expectation of the same bunches, weighted by the quantum efficiency that this stage counts (the ratio to the unit run removes the normalisation). The curved-to-plane difference of the mean transmission at 75 deg is about 0.2 % (synthetic estimate, curvature_corsika_extinction notes), below the 1 % floor: the check bounds a plane-parallel sim_telarray at the 1 % level and does not resolve the curved correction."
+    ]
+  },
+  "site_altitude_m": 2156.0,
+  "pathlen_m": 28.0,
+  "seed": 123,
+  "simtel_binary": "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
+  "transmission_table": "/reference/cfg/common/atm_trans_2156_1_3_2_0_0_0.1_0.1.dat",
+  "quantum_efficiency_table": "cfg/CTA/qe_lst1_20200318_high+low.dat",
+  "mirror_reflectivity_table": "cfg/CTA/ref_LST_2020-04-23.dat",
+  "showers": [
+    {
+      "zenith_deg": 65,
+      "source": "gamma-65deg-300-5000GeV-curved.iact",
+      "band_nm": [
+        100.0,
+        2000.0
+      ],
+      "telescope_altitude_m": 2156.0,
+      "bunches": 1271200,
+      "photon_total": 6327152.07252305,
+      "propagation": {
+        "photons_in": 1271200,
+        "photons_out": 389333,
+        "weight_out": 928161.0,
+        "dropped": 0
+      },
+      "transmission": {
+        "curved": 0.14634811863810948,
+        "curved_standard_error": 0.0002512270635445114,
+        "plane": 0.14615116217969087,
+        "plane_standard_error": 0.0002510144760038505
+      },
+      "predicted_ratio_transmission_only": 1.0013476215685269,
+      "predicted_ratio_detection_weighted": 1.0022417977565659,
+      "predicted_ratio_detection_error": 0.0029464370186482033,
+      "detected_reference": 70397.0,
+      "detected_candidate": 70518.0,
+      "detected_unit": 159752.0,
+      "not_absorbed_reference": 130556.0,
+      "not_absorbed_unit": 296454.0,
+      "not_absorbed_candidate": 131050.0,
+      "candidate_over_unit_not_absorbed_predicted": 0.4425482802958216,
+      "candidate_over_unit_not_absorbed_measured": 0.4420584643823325,
+      "pe_ratio": {
+        "measured_ratio": 1.0017188232453087,
+        "predicted_ratio": 1.0022417977565659,
+        "ratio_error": 0.006098756603292048,
+        "difference": -0.0005229745112571571,
+        "limit": 0.03049378301646024,
+        "limit_exceeded": 0,
+        "relative_difference": -0.0005218047305827712
+      },
+      "simtel_plane": {
+        "measured_ratio": 0.4403921013040809,
+        "predicted_ratio": 0.4415583956750046,
+        "ratio_error": 0.0019265890845393666,
+        "difference": -0.0011662943709236928,
+        "limit": 0.01,
+        "limit_exceeded": 0,
+        "relative_difference": -0.0026413139968515234
+      },
+      "camera_events_reference": 97,
+      "camera_events_candidate": 95,
+      "camera_event_id_delta": 2,
+      "trigger_pattern_mismatches": 10
+    },
+    {
+      "zenith_deg": 75,
+      "source": "gamma-75deg-1000-10000GeV-curved.iact",
+      "band_nm": [
+        100.0,
+        2000.0
+      ],
+      "telescope_altitude_m": 2156.0,
+      "bunches": 953221,
+      "photon_total": 4742998.393509417,
+      "propagation": {
+        "photons_in": 953221,
+        "photons_out": 280497,
+        "weight_out": 532383.0,
+        "dropped": 0
+      },
+      "transmission": {
+        "curved": 0.11205629851553962,
+        "curved_standard_error": 0.0002444825302411106,
+        "plane": 0.11140704301386134,
+        "plane_standard_error": 0.0002436040922371572
+      },
+      "predicted_ratio_transmission_only": 1.0058277778865157,
+      "predicted_ratio_detection_weighted": 1.0105628239104456,
+      "predicted_ratio_detection_error": 0.0036443047565080035,
+      "detected_reference": 34160.0,
+      "detected_candidate": 34130.0,
+      "detected_unit": 119204.0,
+      "not_absorbed_reference": 62944.0,
+      "not_absorbed_unit": 221753.0,
+      "not_absorbed_candidate": 63660.0,
+      "candidate_over_unit_not_absorbed_predicted": 0.28628093680213895,
+      "candidate_over_unit_not_absorbed_measured": 0.28707616131461583,
+      "pe_ratio": {
+        "measured_ratio": 0.9991217798594848,
+        "predicted_ratio": 1.0105628239104456,
+        "ratio_error": 0.008549774361393024,
+        "difference": -0.011441044050960802,
+        "limit": 0.04274887180696512,
+        "limit_exceeded": 0,
+        "relative_difference": -0.011321457489093908
+      },
+      "simtel_plane": {
+        "measured_ratio": 0.28384734366615105,
+        "predicted_ratio": 0.283288609108293,
+        "ratio_error": 0.0015980026964565698,
+        "difference": 0.0005587345578580427,
+        "limit": 0.01,
+        "limit_exceeded": 0,
+        "relative_difference": 0.0019723156522839743
+      },
+      "camera_events_reference": 70,
+      "camera_events_candidate": 67,
+      "camera_event_id_delta": 19,
+      "trigger_pattern_mismatches": 11
+    }
+  ],
+  "notes": [
+    "Detected = sum of the 'Detected' stage over telescopes (photo-electron stage).",
+    "Not absorbed/max. Q.E. counts the quantum efficiency once and no mirror reflectivity; the unit run (zero optical depth) gives its normalisation.",
+    "Camera events and triggers are informational (candidate is curved by design).",
+    "The light-guide efficiency table is averaged over wavelength and is not a wavelength weight."
+  ]
+}
