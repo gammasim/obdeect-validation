@@ -1,0 +1,259 @@
+{
+  "events": 12,
+  "seed": 20261130,
+  "replicates": 20000,
+  "telescopes": {
+    "1": {
+      "density_relative_difference": {
+        "estimate": 0.14385435808418157,
+        "interval_95": [
+          0.06451335086388263,
+          0.2377020357409491
+        ],
+        "verdict": "inconclusive"
+      },
+      "focal_weight_relative_difference": {
+        "estimate": 0.15408548672156264,
+        "interval_95": [
+          0.07127737346078211,
+          0.24495185151909146
+        ],
+        "verdict": "inconclusive"
+      },
+      "length_deg": {
+        "estimate": 0.13403699160975302,
+        "interval_95": [
+          -0.09011481710921304,
+          0.4146884611346738
+        ],
+        "verdict": "inconclusive"
+      },
+      "width_deg": {
+        "estimate": 0.5576136883721574,
+        "interval_95": [
+          0.3508961753429187,
+          0.7737326131642149
+        ],
+        "verdict": "outside tolerance"
+      },
+      "centroid_displacement_deg": {
+        "estimate": 0.08373165169610802,
+        "interval_95": [
+          0.05859759408833137,
+          0.12424414481755584
+        ],
+        "verdict": "outside tolerance"
+      },
+      "arrival_difference_ns": {
+        "estimate": -0.22523463943112532,
+        "interval_95": [
+          -0.7341990446108022,
+          0.3264264911711484
+        ],
+        "verdict": "within tolerance"
+      },
+      "camera": {
+        "length_deg": {
+          "estimate": 0.1273286047832214,
+          "interval_95": [
+            0.05560834549220445,
+            0.20468933108453438
+          ],
+          "verdict": "inconclusive"
+        },
+        "width_deg": {
+          "estimate": 0.2922187676259167,
+          "interval_95": [
+            0.21246775689328823,
+            0.3676616067989329
+          ],
+          "verdict": "outside tolerance"
+        },
+        "centroid_displacement_deg": {
+          "estimate": 0.052343364241735774,
+          "interval_95": [
+            0.03855273052334184,
+            0.06599415825409966
+          ],
+          "verdict": "inconclusive"
+        },
+        "signal_relative_difference": {
+          "estimate": 0.14003638042996758,
+          "interval_95": [
+            0.05574220206721786,
+            0.23584058463470967
+          ],
+          "verdict": "inconclusive"
+        }
+      }
+    },
+    "2": {
+      "density_relative_difference": {
+        "estimate": 0.2348108842909309,
+        "interval_95": [
+          0.15807493544479598,
+          0.34047973224677813
+        ],
+        "verdict": "inconclusive"
+      },
+      "focal_weight_relative_difference": {
+        "estimate": 0.1726974374973751,
+        "interval_95": [
+          0.09162735639141355,
+          0.26883478737340943
+        ],
+        "verdict": "inconclusive"
+      },
+      "length_deg": {
+        "estimate": 0.13259579776213615,
+        "interval_95": [
+          0.02404808136571112,
+          0.2501129405526499
+        ],
+        "verdict": "inconclusive"
+      },
+      "width_deg": {
+        "estimate": 0.36302806367995033,
+        "interval_95": [
+          0.20080816784529923,
+          0.5509877390288871
+        ],
+        "verdict": "outside tolerance"
+      },
+      "centroid_displacement_deg": {
+        "estimate": 0.07761910238088733,
+        "interval_95": [
+          0.045157155775856495,
+          0.11149558550742616
+        ],
+        "verdict": "inconclusive"
+      },
+      "arrival_difference_ns": {
+        "estimate": 1.1651699933602455,
+        "interval_95": [
+          0.49024627694314854,
+          1.8430447755611847
+        ],
+        "verdict": "within tolerance"
+      },
+      "camera": {
+        "length_deg": {
+          "estimate": -0.08927204081166029,
+          "interval_95": [
+            -0.1278314156171284,
+            -0.05088139067263115
+          ],
+          "verdict": "within tolerance"
+        },
+        "width_deg": {
+          "estimate": 0.08197821962258733,
+          "interval_95": [
+            0.01226323059765237,
+            0.15368927739672683
+          ],
+          "verdict": "within tolerance"
+        },
+        "centroid_displacement_deg": {
+          "estimate": 0.054834352877099014,
+          "interval_95": [
+            0.03270522990401003,
+            0.08240985950581792
+          ],
+          "verdict": "inconclusive"
+        },
+        "signal_relative_difference": {
+          "estimate": 0.15444733571192248,
+          "interval_95": [
+            0.060976010399947406,
+            0.2668556727769798
+          ],
+          "verdict": "inconclusive"
+        }
+      }
+    },
+    "3": {
+      "density_relative_difference": {
+        "estimate": 0.11657871694417565,
+        "interval_95": [
+          0.04855574011276243,
+          0.1859210984515122
+        ],
+        "verdict": "within tolerance"
+      },
+      "focal_weight_relative_difference": {
+        "estimate": -0.0993693268890723,
+        "interval_95": [
+          -0.14930804129009798,
+          -0.053568696181675
+        ],
+        "verdict": "within tolerance"
+      },
+      "length_deg": {
+        "estimate": 0.04811532862378609,
+        "interval_95": [
+          -0.05824363113230052,
+          0.17208214552685114
+        ],
+        "verdict": "within tolerance"
+      },
+      "width_deg": {
+        "estimate": 0.35479436941266695,
+        "interval_95": [
+          0.2176556786438148,
+          0.503689329167696
+        ],
+        "verdict": "outside tolerance"
+      },
+      "centroid_displacement_deg": {
+        "estimate": 0.09310995144888179,
+        "interval_95": [
+          0.057035598317490145,
+          0.13333336231936363
+        ],
+        "verdict": "outside tolerance"
+      },
+      "arrival_difference_ns": {
+        "estimate": -4.233067167123401,
+        "interval_95": [
+          -4.812112702956951,
+          -3.5966472930773694
+        ],
+        "verdict": "outside tolerance"
+      },
+      "camera": {
+        "length_deg": {
+          "estimate": 0.007726878285165162,
+          "interval_95": [
+            -0.033929309145763926,
+            0.052944409429603816
+          ],
+          "verdict": "within tolerance"
+        },
+        "width_deg": {
+          "estimate": 0.12941870153747903,
+          "interval_95": [
+            0.05346449501164418,
+            0.19455392052720366
+          ],
+          "verdict": "within tolerance"
+        },
+        "centroid_displacement_deg": {
+          "estimate": 0.06185187905614941,
+          "interval_95": [
+            0.03623795936370732,
+            0.09415175987380299
+          ],
+          "verdict": "inconclusive"
+        },
+        "signal_relative_difference": {
+          "estimate": -0.09996495408985773,
+          "interval_95": [
+            -0.15267433865200383,
+            -0.04862950644509793
+          ],
+          "verdict": "within tolerance"
+        }
+      }
+    }
+  }
+}

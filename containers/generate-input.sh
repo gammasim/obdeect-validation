@@ -11,17 +11,31 @@ image=${IMAGE:-obdeect-validation:local}
 mkdir -p obdeect-validation/inputs
 podman run --rm \
   --volume "$PWD/obdeect-validation:/validation:ro" \
+  --volume "$PWD/sim_telarray:/reference:ro" \
   --volume "$PWD/obdeect-validation/inputs:/out:Z" \
   --volume "$CORSIKA_DATA:/corsika-data:ro" \
   --env PYTHONPATH=/validation/src --env CORSIKA_DATA_DIR=/corsika-data \
   "$image" bash -c '
     set -euo pipefail
     card=$1; work=$(mktemp -d); cd "$work"
-    python -c "from pathlib import Path; from obdeect_validation.adapters import chain_showers as c; c.prepare_data(Path(\".\"))"
-    sed -e "s|^DATDIR .*|DATDIR ./data/|" -e "s|^TELFIL .*|TELFIL $card.iact|" -e "s|^DIRECT .*|DIRECT ./|" \
+    python -c "import json; from pathlib import Path; from obdeect_validation.adapters import chain_showers as c; Path(\"input-hashes.json\").write_text(json.dumps(c.prepare_data(Path(\".\")), indent=2) + \"\\n\")"
+    tel_prefix=""; grep -q "^TELFIL +" /validation/fixtures/corsika/$card.card && tel_prefix="+"
+    sed -e "s|^DATDIR .*|DATDIR ./data/|" -e "s|^TELFIL .*|TELFIL ${tel_prefix}$card.iact|" -e "s|^DIRECT .*|DIRECT ./|" \
         -e "/^EXIT/d" /validation/fixtures/corsika/$card.card > run.card
     echo EXIT >> run.card
-    /workdir/simulation_software/corsika7/corsika_qgs2_urqmd_flat < run.card > $card.corsika.log 2>&1
-    cp $card.iact $card.corsika.log /out/
+    if ! /workdir/simulation_software/corsika7/corsika_qgs2_urqmd_flat < run.card > $card.corsika.log 2>&1; then
+      cp $card.corsika.log /out/
+      cat $card.corsika.log >&2
+      exit 1
+    fi
+    cp "$card.iact" "$card.corsika.log" /out/
+    chmod u+rw "/out/$card.iact"
+    cp run.card "/out/$card.effective.card"
+    cp input-hashes.json "/out/$card.input-hashes.json"
+    for longitudinal in ./*.long; do
+      [[ -f "$longitudinal" ]] || continue
+      cp "$longitudinal" "/out/$card.long"
+    done
+    sha256sum /workdir/simulation_software/corsika7/corsika_qgs2_urqmd_flat > "/out/$card.corsika-binary.sha256"
   ' _ "$card"
 sha256sum "obdeect-validation/inputs/$card.iact" 2>/dev/null || shasum -a 256 "obdeect-validation/inputs/$card.iact"

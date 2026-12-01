@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "model": "../../../obdeect/src/shower/models/de-naurois-rolland-v1.json",
+  "atmosphere": "../../../sim_telarray/cfg/common/atmprof1.dat",
+  "observation_level_m": 2156,
+  "seed": 1701,
+  "wavelength_nm": [300, 600],
+  "events": [
+    {
+      "id": 1,
+      "energy_gev": 1000,
+      "zenith_deg": 20,
+      "azimuth_deg": 0,
+      "core_xy_m": [0, 0],
+      "first_interaction_g_cm2": 170.16118449773444
+    }
+  ],
+  "telescopes": [
+    {"id": 1, "centre_m": [50, 0, 35], "radius_m": 35},
+    {"id": 2, "centre_m": [100, 0, 35], "radius_m": 35},
+    {"id": 3, "centre_m": [150, 0, 35], "radius_m": 35}
+  ],
+  "sampling": {
+    "depth_strata": 64,
+    "candidates_per_band_stratum": 256,
+    "refraction_margin_rad": 0.002,
+    "minimum_axis_cosine": 0.1
+  }
+}

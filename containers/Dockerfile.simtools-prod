@@ -14,6 +14,7 @@ RUN python -m pip uninstall -y obdeect && python -m pip install --no-cache-dir \
     /opt/obdeect/src/stream \
     /opt/obdeect/src/propagation \
     /opt/obdeect/src/sources \
+    /opt/obdeect/src/shower \
     /opt/obdeect/src/ray_tracing \
     /opt/obdeect/src/camera \
     /opt/obdeect \

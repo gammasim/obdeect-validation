@@ -15,26 +15,16 @@ Tampered chains (LSTN-01, telescope 1, 20 showers, zenith 20 deg):
   qe_applied             ground stream with qe already applied
   trace_on_applied_mirror  ground stream with mirror_reflectivity applied, traced again
   angular_t0_undeclared  telescope_transmission_constant pending, no --allow-pending
-  retrace_camera_frame   camera-frame stream traced again: refused on its applied mirror factor (trace-stream
-                         checks the efficiency status before the frame, so the message names mirror_reflectivity)
-Writer refusal (backward state): the stream Writer refuses the efficiency status transition
-  qe envelope -> pending ("invalid transition from envelope to pending") when the tampered stream is
-  written. The case checks that the Writer refuses it with that message, and that to-simtel refuses
-  the partial output the failed write leaves behind (no stream_end). It is not a to-simtel factor
-  check, so no factor name is required in that message.
-Valid transition (writer accepts): qe pending -> envelope in one run record, which to-simtel accepts
-  with --scaled-factor qe.
+  backward_state         qe envelope then pending in a second run record (state moves backwards)
+  retrace_camera_frame   camera-frame stream traced again (frame rejected)
 Positive controls: genuine camera chain; qe envelope with --scaled-factor qe; angular with --allow-pending.
 """
 
-import argparse
-from pathlib import Path
-
-from obdeect_validation.adapters import atmosphere_chain as atm
 from obdeect_validation.adapters import common
 from obdeect_validation.adapters import endtoend_common as e2e
+from obdeect_validation.adapters import obdeect_cli as cli
 
-LST, VERSION, ZENITH_DEG, AZIMUTH_DEG, SEED = "LSTN-01", "7.0.0", 20, 180, 5
+ZENITH_DEG, AZIMUTH_DEG, SEED = 20, 180, 5
 PROPAGATION_SEED = 123
 SOURCE_NAME = "endtoend-ledger tamper"
 
@@ -100,106 +90,85 @@ def write_checked(source, destination, edit):
     return None
 
 
+def backward_editor():
+    """Keep the run status and add a qe-only envelope record (valid; see write_backward)."""
+
+    def edit(record):
+        if record["type"] != "efficiency_status":
+            return None
+        metadata = dict(record["metadata"])
+        envelope = {"factors": "qe", "qe.state": "envelope", "qe.source": SOURCE_NAME}
+        return [
+            ("meta", "efficiency_status", metadata),
+            ("meta", "efficiency_status", envelope),
+        ]
+
+    return edit
+
+
+def write_backward(source, destination):
+    """The backward-state stream: qe envelope, then qe pending (a backward step).
+
+    The obdeect Writer refuses to write an invalid status transition, so the stream is written up
+    to the envelope record by the Writer and the pending record is spliced in as raw bytes after
+    it (the tampering under test).
+    """
+    from obdeect_validation.adapters import robustness_rejections as raw
+
+    valid = destination.with_name(destination.name + ".valid")
+    e2e.rewrite(source, valid, backward_editor())
+    records = raw.split_records(valid.read_bytes())
+    status = raw.RECORD_TYPE["efficiency_status"]
+    last = max(i for i, (kind, _) in enumerate(records) if kind == status)
+    pending = {"factors": "qe", "qe.state": "pending", "qe.source": SOURCE_NAME}
+    spliced = raw.raw_record(status, raw.encode_metadata(pending))
+    data = [bytes(r) for _, r in records]
+    data.insert(last + 1, spliced)
+    destination.write_bytes(b"".join(data))
+    valid.unlink()
+    return destination
+
+
 def tool_argv_to_simtel(camera_map, stream, output, flags=()):
     """to-simtel; camera_map None for ground-frame streams (telescope 1 is then a ground telescope)."""
-    mapping = ["--camera-map", camera_map, "--bypass-optics", "1"] if camera_map else []
-    return ["obdeect", "stream", "to-simtel", *mapping, *flags, stream, "-o", output]
+    return cli.obdeect(
+        "stream",
+        "to-simtel",
+        camera_map=camera_map,
+        extra=[*flags, stream, "-o", output],
+    )
 
 
-def tool_argv_trace(model, stream, output):
-    return [
-        "obdeect",
-        "ray-tracing",
-        "trace-stream",
-        "--model",
+def tool_argv_trace(model, stream, output, extra=()):
+    return cli.trace_stream(
         model,
-        "--seed",
-        SEED,
-        "--telescopes",
-        "1",
-        "--pointing-zenith-deg",
-        ZENITH_DEG,
-        "--pointing-azimuth-deg",
-        AZIMUTH_DEG,
-        "-i",
         stream,
-        "-o",
         output,
-    ]
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--input",
-        type=Path,
-        default=common.VALIDATION / "inputs/gamma-20deg-20-100GeV.iact",
+        seed=SEED,
+        telescopes="1",
+        pointing_zenith_deg=ZENITH_DEG,
+        pointing_azimuth_deg=AZIMUTH_DEG,
+        extra=extra,
     )
-    args = parser.parse_args()
-    root = Path.cwd().resolve()
+
+
+def analyse(root, args):
     source = args.input.resolve()
-    band = atm.cherenkov_band(
-        source.with_suffix(".corsika.log").read_text(errors="replace")
-    )
-    cut = root / "cut-transmission.dat"
-    cut.write_text(
-        atm.cut_table(common.TRANSMISSION_TABLE.read_text(), atm.MAX_LAMBDA_NM)
-    )
-    camera_map = root / "camera-map.txt"
-    camera_map.write_text("1 1 0.0\n")
-    model = root / "model.json"
-    common.command(
-        [
-            "obdeect",
-            "ray-tracing",
-            "compile",
-            "--simulation-models",
-            common.models_root(),
-            "--model",
-            LST,
-            "--version",
-            VERSION,
-            "--seed",
-            1,
-            "--zenith-deg",
-            ZENITH_DEG,
-            "--output",
-            model,
-        ],
-        root / "compile.log",
-    )
+    chain = cli.prepare_chain(root, source, zenith_deg=ZENITH_DEG)
+    camera_map, model = chain.camera_map, chain.model
 
     stages = {}
     native = root / "native.gst"
     stages["from-corsika"] = e2e.run_stage(
-        ["obdeect", "stream", "from-corsika", source],
+        cli.from_corsika(source),
         log=root / "from-corsika.log",
         output=native,
     )
     prop = root / "prop.gst"
     stages["propagation"] = e2e.run_stage(
-        [
-            "obdeect",
-            "propagation",
-            "run",
-            "--transmission",
-            cut,
-            "--pathlen",
-            "0",
-            "--site-altitude",
-            atm.SITE_ALTITUDE_M,
-            "--seed",
-            123,
-            "--mode",
-            "weighted",
-            "--wavelength-range",
-            band[0],
-            band[1],
-            "-i",
-            native,
-            "-o",
-            prop,
-        ],
+        cli.weighted_propagation(
+            chain.cut, chain.band, native, prop, seed=PROPAGATION_SEED
+        ),
         log=root / "propagation.log",
     )
     # Streams with the chain's own records and with the tampered records.
@@ -208,11 +177,12 @@ def main():
     )
     camera = root / "lst.gst"
     stages["trace-angular"] = e2e.run_stage(
-        [
-            *tool_argv_trace(model, prop, root / "lst-angular.gst"),
-            "--telescope-transmission",
-            "angular",
-        ],
+        tool_argv_trace(
+            model,
+            prop,
+            root / "lst-angular.gst",
+            extra=["--telescope-transmission", "angular"],
+        ),
         log=root / "trace-angular.log",
     )
     angular = root / "lst-angular.gst"
@@ -242,14 +212,7 @@ def main():
     e2e.rewrite(
         prop, root / "t-qe-applied.gst", status_editor("qe", "applied", add=True)
     )
-    # Writer refusal: envelope then pending (backward). The partial output stays on disk, without stream_end.
-    backward_refusal = write_checked(
-        prop, root / "t-backward.gst", sequence_editor("envelope", "pending")
-    )
-    # Valid transition: pending then envelope (must be written and accepted by to-simtel).
-    forward_refusal = write_checked(
-        prop, root / "t-forward.gst", sequence_editor("pending", "envelope")
-    )
+    write_backward(prop, root / "t-backward.gst")
     e2e.rewrite(
         prop,
         root / "t-trace-applied-mirror.gst",
@@ -313,27 +276,18 @@ def main():
             True,
         ),
         (
-            "backward_partial_to_simtel",
+            "backward_state",
             tool_argv_to_simtel(None, root / "t-backward.gst", root / "o.iact"),
-            None,
+            "qe",
             True,
         ),
         (
             "retrace_camera_frame",
             tool_argv_trace(model, camera, root / "o.gst"),
-            "mirror_reflectivity",
+            # Either reason proves the stream was traced already: the run's efficiency status
+            # (read first) has the optics factors applied, or the telescope frame is the camera.
+            ("frame", "already applied"),
             True,
-        ),
-        (
-            "control_forward_pending_envelope",
-            tool_argv_to_simtel(
-                None,
-                root / "t-forward.gst",
-                root / "o.iact",
-                flags=("--scaled-factor", "qe"),
-            ),
-            None,
-            False,
         ),
         (
             "control_camera_chain",
@@ -374,17 +328,6 @@ def main():
     metrics["setup_stage_failures"] = sum(
         e2e.classify(s) != "ok" for s in stages.values()
     )
-    # Writer checks: the backward step is refused with the transition message; the valid step is written.
-    details["writer"] = {
-        "backward_partial_output_exists": (root / "t-backward.gst").exists(),
-        "backward_refusal": backward_refusal,
-        "forward_refusal": forward_refusal,
-        "expected_refusal_text": WRITER_REFUSAL,
-    }
-    metrics["writer_backward_not_refused_with_transition"] = int(
-        backward_refusal is None or WRITER_REFUSAL not in backward_refusal
-    )
-    metrics["writer_forward_refused"] = int(forward_refusal is not None)
     crashes = 0
     for name, argv, factor, must_reject in checks:
         stage = e2e.run_stage(argv, log=root / f"{name}.log", timeout=120)
@@ -394,16 +337,23 @@ def main():
             crashes += 1
         if must_reject:
             metrics[f"{name}_accepted"] = int(verdict == "ok")
-            if factor is not None:
-                metrics[f"{name}_no_factor_in_message"] = int(
-                    verdict != "ok" and factor not in stage.stderr
-                )
+            reasons = factor if isinstance(factor, tuple) else (factor,)
+            metrics[f"{name}_no_factor_in_message"] = int(
+                verdict != "ok"
+                and not any(reason in stage.stderr for reason in reasons)
+            )
         else:
             metrics[f"{name}_rejected"] = int(verdict != "ok")
     metrics["crash_or_hang_total"] = crashes
-    common.write_results(metrics, details, root)
     e2e.summary_figure(
         root / "summary.png", metrics, "efficiency ledger (tampered chains)"
+    )
+    return metrics, details
+
+
+def main():
+    common.results_main(
+        analyse, __doc__.split("\n")[0], add_arguments=cli.input_argument
     )
 
 

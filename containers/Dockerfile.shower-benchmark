@@ -1,0 +1,7 @@
+# Build against the locally prepared simtools development image.
+ARG VALIDATION_IMAGE=localhost/simtools-dev-obdeect:local
+FROM ${VALIDATION_IMAGE}
+USER root
+COPY obdeect /opt/obdeect-benchmark
+RUN python -m pip install --no-deps --no-build-isolation /opt/obdeect-benchmark/src/shower
+USER 1000:1000

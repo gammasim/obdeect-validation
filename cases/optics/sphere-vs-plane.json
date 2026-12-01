@@ -6,7 +6,7 @@
     "python3"
   ],
   "inputs": [
-    "/validation/fixtures/optical-models/segmented.json"
+    "{validation}/fixtures/optical-models/segmented.json"
   ],
   "commands": [
     {

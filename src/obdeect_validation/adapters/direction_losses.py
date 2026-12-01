@@ -20,14 +20,13 @@ output rows of the reaching categories (zem identifies them) are exactly the exp
 
 from __future__ import annotations
 
-import argparse
-import importlib.metadata
 import math
 from pathlib import Path
 
 import numpy as np
 
 from obdeect_validation.adapters import common
+from obdeect_validation.adapters import endtoend_common as e2e
 from obdeect_validation.adapters import upward_common as uc
 
 N = 25
@@ -56,10 +55,7 @@ AZIMUTH_DEG = 70.0
 
 
 def version() -> str:
-    try:
-        return importlib.metadata.version("obdeect-propagation")
-    except importlib.metadata.PackageNotFoundError:
-        return "unknown"
+    return common.package_version("obdeect-propagation")
 
 
 def population():
@@ -138,8 +134,6 @@ def analyse(root: Path) -> tuple[dict, dict]:
     )
     # Reaching rows: zem identifies them (above the observation level by z; the reaching ones: 2100 m,
     # 2800 m). Count the categories in the output.
-    from obdeect_validation.adapters import endtoend_common as e2e
-
     rows = e2e.photon_rows(root / "direction-losses-out.pst")
     zem = rows["zem"]
     up_count = int(np.count_nonzero(np.isclose(zem, uc.SITE_M + 100.0, atol=1e-3)))
@@ -178,11 +172,7 @@ def analyse(root: Path) -> tuple[dict, dict]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.parse_args()
-    root = Path.cwd()
-    metrics, details = analyse(root)
-    common.write_results(metrics, details, root)
+    common.results_main(analyse, __doc__.splitlines()[0])
 
 
 if __name__ == "__main__":

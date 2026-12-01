@@ -18,6 +18,9 @@ run_image=$image
 extra_env=()
 # Environment file of the run (environments/<name>.json): workspace (all suites), performance (timing).
 environment=${ENVIRONMENT:-workspace}
+if [[ "$suite" == shower && -z "${ENVIRONMENT:-}" ]]; then
+  environment=shower
+fi
 if [[ ! "$environment" =~ ^[a-z0-9-]+$ || ! -f "obdeect-validation/environments/$environment.json" ]]; then
   echo "unknown environment: $environment" >&2
   exit 2
@@ -94,6 +97,14 @@ models=${VALIDATION_MODELS_DIR:-simulation-models-dev}
 mounts=(--volume "$PWD/obdeect-validation:/validation:ro"
         --volume "$PWD/sim_telarray:/reference:ro"
         --volume "$(cd "$models" && pwd):/models:ro")
+if [[ "$suite" == shower ]]; then
+  shower_input=${SHOWER_INPUT_DIR:-obdeect-validation/results/shower-calibration}
+  if [[ ! -d "$shower_input" ]]; then
+    echo "shower input directory does not exist: $shower_input; see README.md for preparation" >&2
+    exit 2
+  fi
+  mounts+=(--volume "$(cd "$shower_input" && pwd):/shower-input:ro")
+fi
 # CPUS=0 pins the container to one core (podman --cpuset-cpus; 0,1 for two); unset: all cores.
 # CASE=cases/performance/air-shower.json runs that one case instead of the suite.
 if [[ -n "${CASE:-}" ]]; then

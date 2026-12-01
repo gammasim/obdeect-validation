@@ -26,15 +26,13 @@ stored cz is computed the same way and rounded to float32, so both conventions a
 
 from __future__ import annotations
 
-import argparse
-import importlib.metadata
 import math
 from pathlib import Path
 
 import numpy as np
 from scipy.integrate import solve_ivp
 
-from obdeect_validation.adapters import common
+from obdeect_validation.adapters import common, streams
 from obdeect_validation.adapters import endtoend_common as e2e
 from obdeect_validation.adapters import upward_common as uc
 
@@ -60,10 +58,7 @@ ID_STEP_NM = np.float32(0.01)
 
 
 def version() -> str:
-    try:
-        return importlib.metadata.version("obdeect-propagation")
-    except importlib.metadata.PackageNotFoundError:
-        return "unknown"
+    return common.package_version("obdeect-propagation")
 
 
 def unit(v) -> np.ndarray:
@@ -481,13 +476,7 @@ def run_obdeect(
         threads=threads,
         **kwargs,
     )
-    return summary, read_rows(out), out
-
-
-def read_rows(path) -> dict:
-    """Rows of the output by photon index: columns (float32) and run key and run_end metadata."""
-    rows = e2e.photon_rows(path)
-    return rows
+    return summary, e2e.photon_rows(out), out
 
 
 def match_by_index(rows: dict, n: int) -> dict:
@@ -525,11 +514,8 @@ def float32_budget(value, path, time: bool = False) -> np.ndarray:
     The stored direction is unit to 6e-8 (float32); a path s then moves the row by 2 eps s (eps = 2^-24).
     Times add the same budget divided by c. Spacing floored at 1 unit (a metre or a ns).
     """
-    spacing = np.spacing(
-        np.maximum(np.abs(np.asarray(value, dtype=np.float32)), 1.0).astype(np.float32)
-    ).astype(np.float64)
     direction = 2.0 * EPS32 * np.asarray(path, dtype=np.float64)
-    return spacing + (direction / C_M_NS if time else direction)
+    return streams.ulp32(value) + (direction / C_M_NS if time else direction)
 
 
 def run_all(root: Path) -> tuple[dict, dict]:
@@ -780,10 +766,7 @@ def turning_reference(columns: dict) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.parse_args()
-    metrics, details = run_all(Path.cwd())
-    common.write_results(metrics, details, Path.cwd())
+    common.results_main(run_all, __doc__.splitlines()[0])
 
 
 if __name__ == "__main__":
