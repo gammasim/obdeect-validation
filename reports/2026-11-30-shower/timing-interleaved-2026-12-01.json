@@ -1,0 +1,42 @@
+[
+  {
+    "image": "localhost/obdeect-validation:shower-benchmark",
+    "wall_s": 4.078522166935727
+  },
+  {
+    "image": "localhost/obdeect-validation:shower-benchmark-optimized-v2",
+    "wall_s": 3.280013999901712
+  },
+  {
+    "image": "localhost/obdeect-validation:shower-benchmark",
+    "wall_s": 3.977547457907349
+  },
+  {
+    "image": "localhost/obdeect-validation:shower-benchmark-optimized-v2",
+    "wall_s": 3.3004950408358127
+  },
+  {
+    "image": "localhost/obdeect-validation:shower-benchmark",
+    "wall_s": 3.998470916878432
+  },
+  {
+    "image": "localhost/obdeect-validation:shower-benchmark-optimized-v2",
+    "wall_s": 3.4032641251105815
+  },
+  {
+    "image": "localhost/obdeect-validation:shower-benchmark",
+    "wall_s": 4.0168257500045
+  },
+  {
+    "image": "localhost/obdeect-validation:shower-benchmark-optimized-v2",
+    "wall_s": 3.2926649160217494
+  },
+  {
+    "image": "localhost/obdeect-validation:shower-benchmark",
+    "wall_s": 3.9854947081767023
+  },
+  {
+    "image": "localhost/obdeect-validation:shower-benchmark-optimized-v2",
+    "wall_s": 3.4098576670512557
+  }
+]
