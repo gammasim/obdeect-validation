@@ -18,6 +18,9 @@ run_image=$image
 extra_env=()
 # Environment file of the run (environments/<name>.json): workspace (all suites), performance (timing).
 environment=${ENVIRONMENT:-workspace}
+if [[ "$suite" == shower && -z "${ENVIRONMENT:-}" ]]; then
+  environment=shower
+fi
 if [[ ! "$environment" =~ ^[a-z0-9-]+$ || ! -f "obdeect-validation/environments/$environment.json" ]]; then
   echo "unknown environment: $environment" >&2
   exit 2

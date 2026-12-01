@@ -12,12 +12,54 @@ bash obdeect-validation/containers/run-validation.sh full obdeect-validation/res
 ```
 
 Suites: `smoke`, `stream`, `propagation`, `sources`, `optics`, `chain`, `curvature`, `endtoend`, `full`,
+`shower` (gamma-ray air showers against CORSIKA),
 `performance` (report only). The launcher builds obdeect and simtools from the
 checkouts on a digest-pinned simtools-prod image and mounts this repository
 (`/validation`), sim_telarray (`/reference`) and the models (`/models`) read-only.
 
 Shower inputs are not in Git: copy them to `inputs/` or regenerate them from
 `fixtures/corsika/*.card`; `fixtures/inputs.json` lists their SHA-256.
+
+## Shower validation against CORSIKA
+
+The [shower validation report](reports/2026-11-30-shower/README.md)
+lists the 1 TeV CORSIKA comparisons and single-host generation timings.
+The `shower` suite evaluates the existing paired bootstrap output against
+the pilot tolerances. It returns FAIL when a metric is outside tolerance,
+inconclusive, or unqualified.
+
+The input is produced by `run-shower-pilot.sh`, followed by
+`shower_camera --all-apertures` and `shower_bootstrap --camera`.
+The camera comparison uses the simtools-exported LSTN-01 7.0.0 model.
+The reference card is `fixtures/corsika/gamma-20deg-1TeV-calibration.card`.
+The working directory, inputs, and commands are documented in the
+workspace project notes.
+
+```sh
+VALIDATION_MODELS_DIR=simulation-models SKIP_BUILD=1 \
+  bash obdeect-validation/containers/run-validation.sh shower \
+  obdeect-validation/results/corsika-suite
+```
+
+The timing benchmark uses three runs on one CPU in the
+`containers/Dockerfile.shower-benchmark` image. It compares CORSIKA
+generation and EventIO import to obdeect's shower generation and
+propagation. It records frame and output differences in the report.
+The default base is the local simtools development image containing the
+pinned CORSIKA binary and the obdeect build tools. Override it at build
+time with `--build-arg VALIDATION_IMAGE=IMAGE` if needed.
+
+```sh
+podman build --ignorefile obdeect-validation/containers/context.ignore \
+  --file obdeect-validation/containers/Dockerfile.shower-benchmark \
+  --tag obdeect-validation:shower-benchmark .
+CORSIKA_DATA="$PWD/corsika7/run" \
+  bash obdeect-validation/containers/run-shower-benchmark.sh
+python3 obdeect-validation/scripts/collect_shower_report.py \
+  --bootstrap obdeect-validation/results/corsika-suite/shower.corsika-pilot/bootstrap-comparison.json \
+  --timing obdeect-validation/results/shower-timing/timing.json \
+  --output obdeect-validation/reports/2026-11-30-shower
+```
 
 For harness development (Python >=3.14):
 
