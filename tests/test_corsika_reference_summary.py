@@ -2,10 +2,11 @@
 
 import numpy as np
 from obdeect.stream import Writer
+
 from obdeect_validation.adapters.corsika_reference_summary import _summarize
 
 
-def _write(path, *, sphere):
+def _write(path, *, sphere, metadata=None):
     with Writer(str(path), "test") as stream:
         stream.write(
             "run",
@@ -23,7 +24,7 @@ def _write(path, *, sphere):
                 "ground_representation": "sphere" if sphere else "plane",
             },
         )
-        stream.write("event", {"event_number": 1})
+        stream.write("event", {"event_number": 1, **(metadata or {})})
         stream.write("telescope", {"telescope_id": 1, "frame": 1})
         values = {
             "x": [0.0],
@@ -52,11 +53,26 @@ def _write(path, *, sphere):
 def test_plane_and_sphere_use_common_clock(tmp_path):
     reference = tmp_path / "reference.pst"
     candidate = tmp_path / "candidate.pst"
-    _write(reference, sphere=False)
-    _write(candidate, sphere=True)
+    metadata = {
+        "energy_gev": 1000.0,
+        "primary_id": 1,
+        "zenith_rad": 0.3,
+        "azimuth_rad": 0.0,
+    }
+    _write(reference, sphere=False, metadata=metadata)
+    _write(candidate, sphere=True, metadata=metadata)
     summary = _summarize(reference, candidate)
     assert summary["all_geometry_matches"]
     assert summary["all_event_header_matches"]
     (row,) = summary["per_event_telescope"]
     assert row["density_relative_difference"] == 0.0
     assert abs(row["arrival_difference_ns"]) < 5e-6
+
+
+def test_missing_event_headers_do_not_match(tmp_path):
+    reference = tmp_path / "reference.pst"
+    candidate = tmp_path / "candidate.pst"
+    _write(reference, sphere=False)
+    _write(candidate, sphere=True)
+    summary = _summarize(reference, candidate)
+    assert not summary["all_event_header_matches"]

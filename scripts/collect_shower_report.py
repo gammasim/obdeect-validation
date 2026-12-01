@@ -8,11 +8,15 @@ from statistics import median
 
 
 def _percent(metric):
+    if "interval_95" not in metric:
+        return metric["verdict"]
     lo, hi = metric["interval_95"]
     return f"{100 * metric['estimate']:+.1f}% [{100 * lo:+.1f}, {100 * hi:+.1f}]"
 
 
 def _absolute(metric, unit):
+    if "interval_95" not in metric:
+        return metric["verdict"]
     lo, hi = metric["interval_95"]
     return f"{metric['estimate']:+.3f} [{lo:+.3f}, {hi:+.3f}] {unit}"
 

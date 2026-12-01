@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Run from the workspace root with obdeect and obdeect-validation installed.
 set -euo pipefail
-work=${1:-obdeect-validation/results/shower-pilot}
+work=${1:-obdeect-validation/results/shower-calibration}
 config=${SHOWER_CONFIG:-obdeect-validation/fixtures/shower/gamma-20deg-1TeV.json}
-reference=${SHOWER_REFERENCE:-obdeect-validation/inputs/gamma-20deg-1TeV-reference.iact}
+reference=${SHOWER_REFERENCE:-obdeect-validation/inputs/gamma-20deg-1TeV-calibration.iact}
 profile=sim_telarray/cfg/common/atmprof1.dat
 mkdir -p "$work"
 
 obdeect stream from-corsika "$reference" > "$work/reference-import.pst"
-obdeect shower run "$config" -o "$work/candidate-emission.pst"
+python -m obdeect_validation.adapters.shower_replay "$work/reference-import.pst" \
+    --template "$config" --output "$work/replay.json"
+obdeect shower run "$work/replay.json" -o "$work/candidate-emission.pst"
 
 obdeect propagation run --profile "$profile" --site-altitude 2156 \
     --no-extinction --seed 42 --mode weighted --threads 1 \

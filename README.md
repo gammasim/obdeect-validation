@@ -28,12 +28,36 @@ The `shower` suite evaluates the existing paired bootstrap output against
 the pilot tolerances. It returns FAIL when a metric is outside tolerance,
 inconclusive, or unqualified.
 
-The input is produced by `run-shower-pilot.sh`, followed by
-`shower_camera --all-apertures` and `shower_bootstrap --camera`.
-The camera comparison uses the simtools-exported LSTN-01 7.0.0 model.
-The reference card is `fixtures/corsika/gamma-20deg-1TeV-calibration.card`.
-The working directory, inputs, and commands are documented in the
-workspace project notes.
+The suite consumes three prepared JSON files: `arrival-comparison.json`,
+`focal-comparison.json`, and `camera-all-comparison.json`. They are mounted
+read-only from `results/shower-calibration` by default; set `SHOWER_INPUT_DIR`
+to use another directory. The suite computes the bootstrap itself.
+
+Prepare these inputs from the workspace root. This requires an installed
+obdeect checkout, the Python dependencies for this repository, the local
+validation image (build it with `BUILD_ONLY=1` and `run-validation.sh`),
+CORSIKA interaction tables, and a simtools export of the single LSTN-01
+production 7.0.0 array, including `CTAO.cfg` and its included files.
+Set `CAMERA_CONFIG_DIR` to that export directory.
+
+```sh
+CORSIKA_DATA="$PWD/corsika7/run" \
+  bash obdeect-validation/containers/generate-input.sh gamma-20deg-1TeV-calibration
+PYTHONPATH="$PWD/obdeect-validation/src" \
+  bash obdeect-validation/containers/run-shower-pilot.sh
+podman run --rm --entrypoint python \
+  --volume "$PWD/obdeect-validation:/validation:ro" \
+  --volume "$PWD/obdeect-validation/results/shower-calibration:/work:Z" \
+  --volume "$PWD/sim_telarray:/reference:ro" \
+  --volume "$CAMERA_CONFIG_DIR:/camera-config:ro" \
+  --env PYTHONPATH=/validation/src --env SIMTEL_REFERENCE_SOURCE=/reference \
+  obdeect-validation:local -m obdeect_validation.adapters.shower_camera \
+  /work --config /camera-config/CTAO.cfg --all-apertures
+```
+
+The pilot derives `replay.json` from the 12 reference event headers and
+uses it for the candidate. A custom work directory may be passed as its
+first argument; pass the same directory through `SHOWER_INPUT_DIR` below.
 
 ```sh
 VALIDATION_MODELS_DIR=simulation-models SKIP_BUILD=1 \

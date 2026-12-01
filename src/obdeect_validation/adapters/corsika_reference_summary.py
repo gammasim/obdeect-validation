@@ -154,6 +154,7 @@ def _summarize(reference_path, candidate_path):
         ref_meta, cand_meta = ref_event["metadata"], cand_event["metadata"]
         header_checks = {}
         for key in ("energy_gev", "primary_id", "zenith_rad", "azimuth_rad"):
+            header_checks[key] = False
             if key in ref_meta and key in cand_meta:
                 header_checks[key] = bool(
                     np.isclose(
