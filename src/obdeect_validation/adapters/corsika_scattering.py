@@ -90,7 +90,6 @@ def run(source: Path, root: Path) -> dict:
     base, scattered = root / "base.pst", root / "scattered.pst"
     chunked_sky = root / "shower-sky-rechunked.pst"
     rewrite(sky, chunked_sky, split_rows=257)
-    rewrite(sky, chunked_sky, split_rows=257)
     # obdeect reads integer wavelengths below 1000 nm only; the unit table has a 1000 nm row.
     unit_cut = root / "unit-transmission-below-1000nm.dat"
     unit_cut.write_text(cut_table(common.UNIT_TRANSMISSION.read_text(), MAX_LAMBDA_NM))

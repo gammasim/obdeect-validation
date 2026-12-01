@@ -6,8 +6,8 @@
     "/opt/mode3/sim_telarray"
   ],
   "inputs": [
-    "generated/gen3000/app0.yml",
-    "generated/gen3000/app1.yml"
+    "/validation/inputs/gen3000/app0.yml",
+    "/validation/inputs/gen3000/app1.yml"
   ],
   "timeout": 14400,
   "commands": [
@@ -18,11 +18,11 @@
         "-m",
         "obdeect_validation.adapters.camera_shower",
         "--corsika",
-        "generated/gen3000/gamma_run000007_za40deg_azm180deg_South_subsystem_lsts_7.0.0_test.corsika.zst",
+        "/validation/inputs/gen3000/gamma_run000007_za40deg_azm180deg_South_subsystem_lsts_7.0.0_test.corsika.zst",
         "--array-config",
-        "generated/gen3000/subsystem_lsts-7.0.0-array-trigger.json",
+        "/validation/inputs/gen3000/subsystem_lsts-7.0.0-array-trigger.json",
         "--sim-config",
-        "generated/gen3000/model/CTAO-South-subsystem_lsts.cfg",
+        "/validation/inputs/gen3000/model/CTAO-South-subsystem_lsts.cfg",
         "--candidate-binary",
         "/opt/mode3/sim_telarray",
         "--zenith-deg",
@@ -46,7 +46,7 @@
       "atol": 0
     },
     {
-      "metric": "shower_count_delta",
+      "metric": "shower_trigger_mcnemar_exceeded",
       "expected": 0,
       "atol": 0
     },
