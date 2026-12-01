@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import importlib
+import importlib.metadata
 import json
+import math
 import os
 import re
 import shutil
 import subprocess
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +29,22 @@ UNIT_TRANSMISSION = VALIDATION / "fixtures/unit-transmission.dat"
 #: validation case: 2147.01 m (South CORSIKA showers, site 2147 m) and 2147.5 m (ground sources).
 ZERO_DEPTH_BOTTOM_M = 2140.0
 _H2_HEADER = re.compile(r"H2=\s*[0-9.]+")
+
+
+def package_version(distribution: str) -> str:
+    """Installed version of a distribution (for example obdeect-propagation), or 'unknown'."""
+    try:
+        return importlib.metadata.version(distribution)
+    except importlib.metadata.PackageNotFoundError:
+        return "unknown"
+
+
+def mean_std(values: list[float]) -> tuple[float, float]:
+    """Mean and sample standard deviation (0 for fewer than two values)."""
+    mean = sum(values) / len(values)
+    if len(values) < 2:
+        return mean, 0.0
+    return mean, math.sqrt(sum((v - mean) ** 2 for v in values) / (len(values) - 1))
 
 
 def obdeect_supports_upward() -> bool:
@@ -130,27 +150,50 @@ def tool(name: str) -> str:
     return path
 
 
-def command(argv, log, cwd=None, stdout_file=None) -> None:
-    """Run argv; stdout and stderr go to log (stdout to stdout_file when given).
+def command(
+    argv, log, cwd=None, stdout_file=None, *, check=True, stdout=None, stdin_file=None
+) -> int:
+    """Run argv; stdout and stderr go to log (stdout to stdout_file, or to stdout, e.g.
+    subprocess.DEVNULL, when given); stdin_file is read as standard input. Returns the exit status.
 
-    Raises RuntimeError with the log tail when the command fails.
+    check: raise RuntimeError with the log tail when the command fails. Every adapter runs its
+    commands through this function, endtoend_common.pipeline (pipes, timeouts) or
+    performance.run_timed (CPU time and peak RSS).
     """
     argv = [str(arg) for arg in argv]
-    with Path(log).open("wb") as log_stream:
+    with (
+        Path(log).open("wb") as log_stream,
+        Path(stdin_file).open("rb") if stdin_file else nullcontext() as stdin,
+    ):
         if stdout_file:
             with Path(stdout_file).open("wb") as output:
                 process = subprocess.run(
-                    argv, cwd=cwd, stdout=output, stderr=log_stream, check=False
+                    argv,
+                    cwd=cwd,
+                    stdin=stdin,
+                    stdout=output,
+                    stderr=log_stream,
+                    check=False,
                 )
+        elif stdout is not None:
+            process = subprocess.run(
+                argv,
+                cwd=cwd,
+                stdin=stdin,
+                stdout=stdout,
+                stderr=log_stream,
+                check=False,
+            )
         else:
             process = subprocess.run(
                 argv,
                 cwd=cwd,
+                stdin=stdin,
                 stdout=log_stream,
                 stderr=subprocess.STDOUT,
                 check=False,
             )
-    if process.returncode:
+    if process.returncode and check:
         tail = " | ".join(
             Path(log).read_text(errors="replace").strip().splitlines()[-3:]
         )
@@ -158,6 +201,7 @@ def command(argv, log, cwd=None, stdout_file=None) -> None:
             f"{argv[0]} exited {process.returncode}; see {log}"
             + (f": {tail}" if tail else "")
         )
+    return process.returncode
 
 
 def run_tool(argv, log) -> str:
@@ -266,6 +310,21 @@ def write_json(path, value) -> None:
         json.dumps(value, indent=2, allow_nan=False, default=_plain) + "\n",
         encoding="utf-8",
     )
+
+
+def results_main(analyse, description: str, add_arguments=None, argv=None) -> None:
+    """The command line of an adapter: analyse the current directory and write its results there.
+
+    analyse(root) returns (metrics, details); both are written to root (metrics.json, details.json).
+    With add_arguments(parser), the adapter takes options and analyse is called as analyse(root, args).
+    """
+    parser = argparse.ArgumentParser(description=description)
+    if add_arguments is not None:
+        add_arguments(parser)
+    args = parser.parse_args(argv)
+    root = Path.cwd()
+    metrics, details = analyse(root) if add_arguments is None else analyse(root, args)
+    write_results(metrics, details, root)
 
 
 def write_results(metrics: dict, details: dict | None = None, root: Path | None = None):

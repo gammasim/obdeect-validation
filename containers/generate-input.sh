@@ -11,9 +11,9 @@ image=${IMAGE:-obdeect-validation:local}
 mkdir -p obdeect-validation/inputs
 podman run --rm \
   --volume "$PWD/obdeect-validation:/validation:ro" \
+  --volume "$PWD/sim_telarray:/reference:ro" \
   --volume "$PWD/obdeect-validation/inputs:/out:Z" \
   --volume "$CORSIKA_DATA:/corsika-data:ro" \
-  --volume "$PWD/sim_telarray:/reference:ro" \
   --env PYTHONPATH=/validation/src --env CORSIKA_DATA_DIR=/corsika-data \
   "$image" bash -c '
     set -euo pipefail

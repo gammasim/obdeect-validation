@@ -21,8 +21,6 @@ Limits: zero mismatched photons, zero survivor-count errors, identical summaries
 
 from __future__ import annotations
 
-import argparse
-import importlib.metadata
 import math
 from pathlib import Path
 
@@ -30,6 +28,7 @@ import numpy as np
 
 from obdeect_validation.adapters import common
 from obdeect_validation.adapters import endtoend_common as e2e
+from obdeect_validation.adapters import obdeect_cli as cli
 from obdeect_validation.adapters import upward_common as uc
 
 SEED = 20261127
@@ -40,10 +39,7 @@ MIN_COMPARED = 1000
 
 
 def version() -> str:
-    try:
-        return importlib.metadata.version("obdeect-propagation")
-    except importlib.metadata.PackageNotFoundError:
-        return "unknown"
+    return common.package_version("obdeect-propagation")
 
 
 def population():
@@ -100,29 +96,21 @@ def population():
     return cols, reach
 
 
-def cli(root: Path, stream: Path, out: Path, threads: int, seed: int) -> None:
-    argv = [
-        "obdeect",
-        "propagation",
-        "run",
-        "--transmission",
-        uc.TRANSMISSION,
-        "--site-altitude",
-        uc.SITE_M,
-        "--profile",
-        uc.PROFILE,
-        "--seed",
-        seed,
-        "--mode",
-        "weighted",
-        "--threads",
-        threads,
-        "-i",
-        stream,
-        "-o",
-        out,
-    ]
-    common.command(argv, root / f"cli-{out.stem}.log")
+def run_cli(root: Path, stream: Path, out: Path, threads: int, seed: int) -> None:
+    common.command(
+        cli.propagation_run(
+            stream,
+            out,
+            transmission=uc.TRANSMISSION,
+            pathlen="0",
+            site_altitude=uc.SITE_M,
+            profile=uc.PROFILE,
+            seed=seed,
+            mode="weighted",
+            threads=threads,
+        ),
+        root / f"cli-{out.stem}.log",
+    )
 
 
 def api(stream: Path, out: Path, threads: int, seed: int) -> dict:
@@ -137,6 +125,7 @@ def api(stream: Path, out: Path, threads: int, seed: int) -> dict:
         profile=uc.PROFILE,
         mode="weighted",
         threads=threads,
+        pathlen_m=0.0,  # as the CLI run of the same case (--pathlen 0)
     )
 
 
@@ -186,9 +175,9 @@ def analyse(root: Path) -> tuple[dict, dict]:
 
     outs = {}
     outs["cli1"] = root / "out-cli1.pst"
-    cli(root, natural, outs["cli1"], 1, 7)
+    run_cli(root, natural, outs["cli1"], 1, 7)
     outs["cli4"] = root / "out-cli4.pst"
-    cli(root, natural, outs["cli4"], 4, 7)
+    run_cli(root, natural, outs["cli4"], 4, 7)
     summaries = {}
     outs["api4_chunked"] = root / "out-api4-chunked.pst"
     summaries["api4_chunked"] = api(chunked, outs["api4_chunked"], 4, 7)
@@ -263,11 +252,7 @@ def analyse(root: Path) -> tuple[dict, dict]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.parse_args()
-    root = Path.cwd()
-    metrics, details = analyse(root)
-    common.write_results(metrics, details, root)
+    common.results_main(analyse, __doc__.splitlines()[0])
 
 
 if __name__ == "__main__":

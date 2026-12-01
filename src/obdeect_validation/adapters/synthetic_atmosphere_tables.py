@@ -10,7 +10,7 @@ import numpy as np
 from obdeect_validation.adapters import common
 
 
-def main() -> None:
+def analyse(root: Path) -> tuple[dict, None]:
     import astropy.units as u
     from obdeect.propagation import TransmissionTable, in_telescope_path_m
     from obdeect.ray_tracing import OpticalModel
@@ -37,7 +37,7 @@ def main() -> None:
         np.full_like(tau, 0.2),
         metadata={"backend": "synthetic-exponential", "version": "1"},
     )
-    source = Path("synthetic-properties.ecsv")
+    source = root / "synthetic-properties.ecsv"
     write_optical_properties(properties, source)
     generated = get_backend("ecsv", file_name=source).compute(
         wavelength * u.nm, altitude * u.m
@@ -48,7 +48,7 @@ def main() -> None:
         )
 
     observation_level = 1000.0
-    transmission_file = Path("synthetic-transmission.dat")
+    transmission_file = root / "synthetic-transmission.dat"
     write_obdeect_transmission_table(
         generated, transmission_file, observation_level * u.m
     )
@@ -110,10 +110,10 @@ def main() -> None:
         "camera_body_shape": record("camera_body_shape", 2),
         "camera_depth": record("camera_depth", 0.0, "cm"),
     }
-    mirror_list = """# x y diameter focal shape
-   0.0     0.0  100.0  0.0  0
- 125.0     0.0  100.0  0.0  0
--125.0     0.0  100.0  0.0  0
+    mirror_list = """# x y diameter focal shape z (z = 0: automatic height)
+   0.0     0.0  100.0  0.0  0  0.0
+ 125.0     0.0  100.0  0.0  0  0.0
+-125.0     0.0  100.0  0.0  0  0.0
 """
     dual_records = {
         "mirror_class": record("mirror_class", 2),
@@ -143,13 +143,17 @@ def main() -> None:
                 single_records,
                 {"mirror_list": mirror_list}.__getitem__,
                 configuration_seed=1,
+                propagation_group_index=1.0,
             ),
             8.0,
         ),
         (
             "dual",
             OpticalModel.from_records(
-                dual_records, {}.__getitem__, configuration_seed=1
+                dual_records,
+                {}.__getitem__,
+                configuration_seed=1,
+                propagation_group_index=1.0,
             ),
             3.5,
         ),
@@ -195,7 +199,7 @@ def main() -> None:
         )
 
     common.write_json(
-        "samples.json",
+        root / "samples.json",
         [
             *(
                 {"candidate": actual, "reference": expected}
@@ -204,18 +208,20 @@ def main() -> None:
             *model_samples,
         ],
     )
-    common.write_results(
-        {
-            "wavelength_count": len(wavelength),
-            "height_count": 3,
-            "zenith_count": 3,
-            "transmission_max_absolute_error": error,
-            "telescope_path_depth_max_absolute_error": telescope_error,
-            "optical_model_count": len(models),
-            "optical_model_path_max_absolute_error_m": path_error,
-            "path_extinction_max_absolute_error": path_transmission_error,
-        }
-    )
+    return {
+        "wavelength_count": len(wavelength),
+        "height_count": 3,
+        "zenith_count": 3,
+        "transmission_max_absolute_error": error,
+        "telescope_path_depth_max_absolute_error": telescope_error,
+        "optical_model_count": len(models),
+        "optical_model_path_max_absolute_error_m": path_error,
+        "path_extinction_max_absolute_error": path_transmission_error,
+    }, None
+
+
+def main() -> None:
+    common.results_main(analyse, __doc__)
 
 
 if __name__ == "__main__":

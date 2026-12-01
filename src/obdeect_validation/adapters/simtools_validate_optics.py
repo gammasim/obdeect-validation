@@ -5,18 +5,21 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any
 
+from obdeect_validation.adapters import common
+
 METRICS = ("psf_cm", "eff_area", "eff_flen")
 LIMIT_STATUS = (
-    "approved 2026-11-15, from obdeect-validation-org docs/phase1.md measured maxima"
+    "requirement set by the project (2026-11-24): goal 1 %, acceptable at most 2 %"
 )
 LIMIT_BASIS = (
-    "phase1.md 0-4 deg maxima: D80 1.1%, effective area 0.45%, effective focal length 0.1%; "
-    "limits are about 2x these maxima"
+    "D80 and effective area: goal 1 %, acceptable at most 2 % per offset (limits = acceptance, "
+    "goals reported, not gated). Effective focal length: 0.2 % (stricter than the requirement; "
+    "measured agreement 0.1 %, phase1.md). The limit is not widened by the statistical error: an "
+    "offset whose 3-sigma error exceeds the limit is reported as underpowered and fails"
 )
 STAT_BASIS = {
     "psf_cm": "not available: simtools output has no D80 uncertainty",
@@ -35,8 +38,14 @@ def _config(path: Path) -> dict[str, Any]:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise AdapterError(f"cannot read config {path}: {exc}") from exc
-    if not isinstance(value, dict) or set(value) != {"simtools_config", "limits"}:
-        raise AdapterError("config must contain exactly simtools_config and limits")
+    if not isinstance(value, dict) or not (
+        {"simtools_config", "limits"}
+        <= set(value)
+        <= {"simtools_config", "limits", "goals"}
+    ):
+        raise AdapterError(
+            "config must contain simtools_config, limits and optionally goals"
+        )
     app = value["simtools_config"]
     if (
         not isinstance(app, dict)
@@ -57,14 +66,20 @@ def _config(path: Path) -> dict[str, Any]:
         raise AdapterError(
             "limits must define psf_cm, eff_area, and eff_flen relative limits"
         )
-    for key, limit in limits.items():
-        if (
-            isinstance(limit, bool)
-            or not isinstance(limit, (int, float))
-            or not math.isfinite(limit)
-            or limit < 0
-        ):
-            raise AdapterError(f"limits.{key} must be a finite non-negative number")
+    goals = value.get("goals", {})
+    if not isinstance(goals, dict) or not set(goals) <= set(METRICS):
+        raise AdapterError("goals may only define psf_cm, eff_area, and eff_flen")
+    for block, entries in (("limits", limits), ("goals", goals)):
+        for key, limit in entries.items():
+            if (
+                isinstance(limit, bool)
+                or not isinstance(limit, (int, float))
+                or not math.isfinite(limit)
+                or limit < 0
+            ):
+                raise AdapterError(
+                    f"{block}.{key} must be a finite non-negative number"
+                )
     return value
 
 
@@ -107,8 +122,8 @@ def _column(
 
 def _table(path: Path) -> dict[str, list[float | None]]:
     try:
-        from astropy.table import QTable
         import astropy.units as u
+        from astropy.table import QTable
     except ImportError as exc:
         raise AdapterError(
             "astropy is required to compare simtools ECSV output"
@@ -180,7 +195,7 @@ def _rows(sim: dict, obd: dict, limits: dict[str, float]) -> list[dict[str, Any]
                     obd["eff_flen_err"][index],
                 )
                 se = math.hypot(err_obd, err_sim * right / left) / abs(left)
-            threshold = max(limits[metric], SIGMA_FACTOR * (se or 0.0))
+            threshold = limits[metric]
             row[metric] = {
                 "sim": left,
                 "obd": right,
@@ -188,6 +203,8 @@ def _rows(sim: dict, obd: dict, limits: dict[str, float]) -> list[dict[str, Any]
                 "rel_se": se,
                 "threshold": threshold,
                 "exceeded": abs(delta) > threshold,
+                # The comparison cannot resolve the limit: its 3-sigma error is larger.
+                "underpowered": SIGMA_FACTOR * (se or 0.0) > threshold,
             }
         rows.append(row)
     return rows
@@ -319,6 +336,61 @@ def _versions() -> dict[str, str | None]:
     return out
 
 
+def run_simtools(
+    application: str,
+    options: dict[str, Any],
+    backend: str,
+    output: Path,
+    *,
+    overrides: dict[str, Any] | None = None,
+) -> int:
+    """Run one simtools application with a ray-tracing backend in output (shared by the optics adapters).
+
+    The configuration (options, the backend and output_path, and overwrite_model_parameters when
+    overrides is given) is written to output/simtools-config.json; stdout and stderr go to
+    output/stdout.log and output/stderr.log. Raises AdapterError when the application cannot be
+    started or exits non-zero. Returns the exit status.
+    """
+    output.mkdir(parents=True, exist_ok=True)
+    configuration = {
+        **options,
+        "ray_tracing_backend": backend,
+        "output_path": str(output),
+    }
+    if overrides is not None:
+        configuration["overwrite_model_parameters"] = json.dumps(
+            overrides, separators=(",", ":")
+        )
+    config_file = output / "simtools-config.json"
+    config_file.write_text(
+        json.dumps(
+            {
+                "applications": [
+                    {"application": application, "configuration": configuration}
+                ]
+            },
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    try:
+        returncode = common.command(
+            [application, "--config", config_file],
+            output / "stderr.log",
+            stdout_file=output / "stdout.log",
+            check=False,
+        )
+    except OSError as exc:
+        raise AdapterError(f"cannot run {application}: {exc}") from exc
+    if returncode:
+        raise AdapterError(
+            f"{application} ({backend}) exited {returncode}; see {output}"
+        )
+    return returncode
+
+
 def execute(config_path: Path, output: Path) -> dict[str, float | int]:
     config = _config(config_path)
     limits = config["limits"]
@@ -327,36 +399,13 @@ def execute(config_path: Path, output: Path) -> dict[str, float | int]:
     backends: dict[str, Any] = {}
     for backend in ("sim_telarray", "obdeect"):
         backend_dir = output / backend
-        backend_dir.mkdir(parents=True, exist_ok=True)
-        app_config = {
-            "application": "simtools-validate-optics",
-            "configuration": {
-                **config["simtools_config"]["configuration"],
-                "ray_tracing_backend": backend,
-                "output_path": str(backend_dir),
-            },
-        }
-        config_file = backend_dir / "simtools-config.json"
-        config_file.write_text(
-            json.dumps({"applications": [app_config]}, indent=2, sort_keys=True) + "\n",
-            encoding="utf-8",
+        returncode = run_simtools(
+            "simtools-validate-optics",
+            config["simtools_config"]["configuration"],
+            backend,
+            backend_dir,
         )
-        command = ["simtools-validate-optics", "--config", str(config_file)]
-        try:
-            with (
-                (backend_dir / "stdout.log").open("wb") as stdout,
-                (backend_dir / "stderr.log").open("wb") as stderr,
-            ):
-                proc = subprocess.run(
-                    command, stdout=stdout, stderr=stderr, check=False
-                )
-        except OSError as exc:
-            raise AdapterError(f"cannot run {command[0]}: {exc}") from exc
-        if proc.returncode:
-            raise AdapterError(
-                f"{command[0]} ({backend}) exited {proc.returncode}; see {backend_dir}"
-            )
-        backends[backend] = {"dir": str(backend_dir), "returncode": proc.returncode}
+        backends[backend] = {"dir": str(backend_dir), "returncode": returncode}
         result_tables[backend] = _table(backend_dir)
 
     sim = _sorted(result_tables["sim_telarray"])
@@ -381,13 +430,24 @@ def execute(config_path: Path, output: Path) -> dict[str, float | int]:
     metrics["exceeded_limits"] = sum(
         metrics[f"{metric}_limit_exceeded"] for metric in METRICS
     )
+    goals = config.get("goals", {})
+    for metric in METRICS:
+        values = [row[metric] for row in rows if row[metric] is not None]
+        metrics[f"{metric}_underpowered"] = sum(int(v["underpowered"]) for v in values)
+        if metric in goals:
+            # Reported only: offsets above the goal (below the limit they still pass).
+            metrics[f"{metric}_goal_exceeded_offsets"] = sum(
+                int(abs(v["delta"]) > goals[metric]) for v in values
+            )
 
     details = {
         "status": LIMIT_STATUS,
         "limits_basis": LIMIT_BASIS,
         "limits": limits,
+        "goals": config.get("goals", {}),
         "statistical_uncertainty": STAT_BASIS,
-        "exceeded_rule": f"abs(obd/sim - 1) > max(limit, {SIGMA_FACTOR:g} * rel_se) per offset",
+        "exceeded_rule": "abs(obd/sim - 1) > limit per offset",
+        "underpowered_rule": f"{SIGMA_FACTOR:g} * rel_se > limit per offset",
         "configuration": config["simtools_config"]["configuration"],
         "versions": _versions(),
         "backends": backends,
