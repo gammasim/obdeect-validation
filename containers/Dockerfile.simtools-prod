@@ -4,6 +4,7 @@ FROM ${SIMTOOLS_PROD_IMAGE}
 
 USER root
 COPY obdeect /opt/obdeect
+COPY simtools /opt/simtools-checkout
 COPY obdeect-validation/pyproject.toml /opt/obdeect-validation/pyproject.toml
 COPY obdeect-validation/src /opt/obdeect-validation/src
 COPY obdeect-validation/cases /opt/obdeect-validation/cases
@@ -18,8 +19,7 @@ RUN python -m pip uninstall -y obdeect && python -m pip install --no-cache-dir \
     /opt/obdeect/src/ray_tracing \
     /opt/obdeect/src/camera \
     /opt/obdeect \
+    /opt/simtools-checkout \
     "/opt/obdeect-validation[dev,references]" scipy
-COPY simtools /opt/simtools-checkout
-RUN python -m pip install --no-cache-dir --no-deps /opt/simtools-checkout
 ENV PATH="/workdir/simulation_software/sim_telarray/LightEmission:/workdir/env/bin:/usr/local/bin:/usr/bin:/bin"
 USER 1000:1000
