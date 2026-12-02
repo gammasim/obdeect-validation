@@ -30,9 +30,13 @@ jobs:
           ref: ${{ steps.obdeect-ref.outputs.ref }}
           path: obdeect
           fetch-depth: 0  # setuptools-scm needs history
-      - run: python -m pip install ./obdeect/src/stream
-      - run: python -m pip install --no-deps ./obdeect/src/propagation
-      - run: python -m pip install -e '.[dev,references]'
+      - run: python -m pip install -e '.[dev,references]' 'gammasimtools @ git+https://github.com/gammasim/simtools.git@main'
+      # Replace the released obdeect pulled in by simtools with the selected checkout.
+      - run: >-
+          python -m pip install --no-deps ./obdeect ./obdeect/src/camera
+          ./obdeect/src/propagation ./obdeect/src/ray_tracing ./obdeect/src/shower
+          ./obdeect/src/sources ./obdeect/src/stream
+      - run: python -m pip check
       - run: python -m pytest
   lint:
     runs-on: ubuntu-slim
