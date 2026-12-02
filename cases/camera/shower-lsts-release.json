@@ -6,8 +6,11 @@
     "/opt/mode3/sim_telarray"
   ],
   "inputs": [
-    "/validation/inputs/gen3000/app0.yml",
-    "/validation/inputs/gen3000/app1.yml"
+    "/validation/inputs/gen3000/gamma_run000007_za40deg_azm180deg_South_subsystem_lsts_7.0.0_test.corsika.zst",
+    "/validation/inputs/gen3000/subsystem_lsts-7.0.0-array-trigger.json",
+    "/validation/inputs/gen3000/model/CTAO-South-subsystem_lsts.cfg",
+    "/validation/inputs/gen3000/model/atmospheric_transmission-1.0.0-OBS-South.dat",
+    "/validation/inputs/gen3000/model/array_triggers.dat"
   ],
   "timeout": 14400,
   "commands": [
@@ -19,6 +22,8 @@
         "obdeect_validation.adapters.camera_shower",
         "--corsika",
         "/validation/inputs/gen3000/gamma_run000007_za40deg_azm180deg_South_subsystem_lsts_7.0.0_test.corsika.zst",
+        "--corsika-sha256",
+        "f6ba60b60aebc6c8104fc83bb1e736d13d8253518c0eb737e6b8a682571912ad",
         "--array-config",
         "/validation/inputs/gen3000/subsystem_lsts-7.0.0-array-trigger.json",
         "--sim-config",
@@ -43,6 +48,11 @@
     {
       "metric": "candidate_pipeline_complete",
       "expected": 1,
+      "atol": 0
+    },
+    {
+      "metric": "showers",
+      "expected": 3000,
       "atol": 0
     },
     {

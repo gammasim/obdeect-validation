@@ -26,7 +26,7 @@
     "eventio.iact",
     "numpy",
     "obdeect.camera.eventio",
-    "simtools.camera.native_model"
+    "simtools.camera.backends.obdeect.backend"
   ],
   "inputs": []
 }

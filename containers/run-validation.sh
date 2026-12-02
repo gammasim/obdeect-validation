@@ -13,14 +13,19 @@ if [[ ! "$suite" =~ ^[a-z0-9-]+$ || ! -f "obdeect-validation/suites/$suite.json"
   exit 2
 fi
 image=obdeect-validation:local
-# MODE3=1 runs the suite with sim_telarray Bypass_Optics=3 (containers/Dockerfile.mode3, tag obdeect-validation:mode3).
 run_image=$image
 extra_env=()
-# Environment file of the run (environments/<name>.json): workspace (all suites), performance (timing).
 environment=${ENVIRONMENT:-workspace}
-if [[ "$suite" == shower && -z "${ENVIRONMENT:-}" ]]; then
-  environment=shower
-fi
+mode3=${MODE3:-0}
+case "$suite" in
+  camera|camera-release)
+    environment=${ENVIRONMENT:-camera}
+    mode3=${MODE3:-1}
+    ;;
+  shower)
+    environment=${ENVIRONMENT:-shower}
+    ;;
+esac
 if [[ ! "$environment" =~ ^[a-z0-9-]+$ || ! -f "obdeect-validation/environments/$environment.json" ]]; then
   echo "unknown environment: $environment" >&2
   exit 2
@@ -46,6 +51,11 @@ host_description() {
   printf '%s\n' "$text"
 }
 
+if [[ "$mode3" == 1 && "${SKIP_BUILD:-0}" != 1 ]]; then
+  hessio_rev=${HESSIO_REV:-604578331f4696703001e4af3b95a19cdcaa3852}
+  : "${HESSIO_REPO:?set HESSIO_REPO to a hessio git clone containing $hessio_rev}"
+fi
+
 mkdir -p "$output"
 output=$(cd "$output" && pwd)
 # SKIP_BUILD=1 reuses the images built by an earlier call (several cases one after another).
@@ -56,7 +66,7 @@ if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
     --file obdeect-validation/containers/Dockerfile.simtools-prod \
     --tag "$image" .
 fi
-if [[ "${MODE3:-0}" == 1 && "${SKIP_BUILD:-0}" != 1 ]]; then
+if [[ "$mode3" == 1 && "${SKIP_BUILD:-0}" != 1 ]]; then
   # sim_telarray source is the git tree at SIMTEL_REF (default: the mode-3 commit), exported with git archive.
   simtel_ref=${SIMTEL_REF:-b8f2494}
   simtel_commit=$(git -C sim_telarray rev-parse --verify "$simtel_ref^{commit}")
@@ -66,8 +76,6 @@ if [[ "${MODE3:-0}" == 1 && "${SKIP_BUILD:-0}" != 1 ]]; then
   # trigger (plane-wavefront delay); see containers/patches/. Applies to the mode-3 commit only.
   patch -p1 -d "$simtel_src" < obdeect-validation/containers/patches/sim_telarray-camera-only-array-trigger.patch
   # hessio at HESSIO_REV (pinned), exported with git archive from the clone HESSIO_REPO.
-  hessio_rev=${HESSIO_REV:-604578331f4696703001e4af3b95a19cdcaa3852}
-  : "${HESSIO_REPO:?set HESSIO_REPO to a hessio git clone containing $hessio_rev}"
   hessio_src=$(mktemp -d "${TMPDIR:-/tmp}/hessio-src.XXXXXX")
   git -C "$HESSIO_REPO" archive "$hessio_rev" | tar -x -C "$hessio_src"
   podman build --rm \
@@ -83,7 +91,7 @@ fi
 if [[ "${BUILD_ONLY:-0}" == 1 ]]; then
   exit 0
 fi
-if [[ "${MODE3:-0}" == 1 ]]; then
+if [[ "$mode3" == 1 ]]; then
   run_image=obdeect-validation:mode3
   extra_env=(--env SIMTEL_CANDIDATE_BINARY=/opt/mode3/sim_telarray)
 fi

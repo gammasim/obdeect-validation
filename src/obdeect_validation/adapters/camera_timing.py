@@ -10,6 +10,7 @@ Metrics:
 - trigger_time_bias_ns: mean over triggered events of (native - sim), limit
   |mean| <= max(0.05 ns, 3 se) (trigger_time_bias_limit_exceeded). Standard error over events.
 - trigger_time_sd_sim_ns, trigger_time_sd_native_ns: spread of each side (information).
+- trigger_time_matched_events: events with a trigger time on both sides.
 - trigger_time_count_delta: triggered events on one side only.
 - trigger_time_corr: correlation of event-by-event trigger times (information).
 """
@@ -47,13 +48,17 @@ def sim_photon_frame_times(log_text: str) -> list[float]:
 
 
 def timing_metrics(chain: dict, setup) -> dict:
-    aligned = cc.aligned_events(chain, setup.telescope_id)
     native = cc.read_native(chain["native"])
-    native_row = {int(n): i for i, n in enumerate(native["event"])}
-    sim_ids = sorted(
-        cc.telescope_events(cc.read_eventio(chain["simtel"]), setup.telescope_id)
+    native_row = {
+        int(number): i
+        for i, number in enumerate(native["event"])
+        if native["triggered"][i]
+    }
+    # The log and EventIO use reference output order.
+    sim_events = cc.telescope_events(
+        cc.read_eventio(chain["simtel"]), setup.telescope_id
     )
-    sim_numbers = [cc.sim_event_number(i) for i in sim_ids]
+    sim_numbers = [cc.sim_event_number(i) for i in sim_events]
     sim_times = sim_photon_frame_times(chain["simtel_log"].read_text(errors="replace"))
     if len(sim_times) != len(sim_numbers):
         raise RuntimeError(
@@ -68,7 +73,7 @@ def timing_metrics(chain: dict, setup) -> dict:
             ),
         )
         for n, t_sim in zip(sim_numbers, sim_times)
-        if n in native_row and bool(native["triggered"][native_row[n]])
+        if n in native_row
     ]
     if len(pairs) < 2:
         raise RuntimeError(
@@ -84,8 +89,10 @@ def timing_metrics(chain: dict, setup) -> dict:
         "trigger_time_sd_sim_ns": float(sim.std(ddof=1)),
         "trigger_time_sd_native_ns": float(nat.std(ddof=1)),
         "trigger_time_corr": float(np.corrcoef(sim, nat)[0, 1]),
-        "trigger_time_count_delta": len(aligned["native_only_triggered"])
-        + len(aligned["sim_only"]),
+        "trigger_time_matched_events": len(pairs),
+        "trigger_time_count_delta": len(
+            set(native_row).symmetric_difference(sim_numbers)
+        ),
     }
 
 

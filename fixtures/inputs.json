@@ -89,6 +89,10 @@
       "sha256": "356fe48e638d37734e1d851b5b6d1fb20a5b00665168fbe4cdc6a77a5368f884",
       "source": "simtools-tests v0.40.0 integration_tests/generated (copied, not regenerated)"
     },
+    "gen3000/gamma_run000007_za40deg_azm180deg_South_subsystem_lsts_7.0.0_test.corsika.zst": {
+      "sha256": "f6ba60b60aebc6c8104fc83bb1e736d13d8253518c0eb737e6b8a682571912ad",
+      "source": "gen3000 LSTS subsystem CORSIKA run 7, 3000 gamma showers, simulation models 7.0.0"
+    },
     "subsystem_lsts/subsystem_lsts-7.0.0-array-trigger.json": {
       "sha256": "dc137f7c5c768fde431b8f0ed2d1079dc4ecdaa427b8a70afc4099ff1f55ca57",
       "source": "export_array_trigger.py subsystem_lsts 7.0.0 (simulation-models 7.0.0, simtools-dev image); multiplicity 1, window 120 ns"

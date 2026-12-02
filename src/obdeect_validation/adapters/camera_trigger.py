@@ -10,7 +10,8 @@ Metrics:
 - turnon_points_outside_3sigma: intensities whose triggered fractions differ by more than 3 sigma
   (expected 0).
 - turnon_max_abs_z: largest |z| over the intensities (information).
-- turnon_event_count_delta: triggered events on one side only, summed over the intensities.
+- turnon_discordant_triggers: input events triggered on one side only (information).
+- turnon_unexpected_reference_events: reference triggers without a corresponding input event.
 
 Details hold the triggered counts and fractions of every intensity. Accidental (NSB-only) trigger
 rates are not in this adapter (design note, not yet implemented).
@@ -37,19 +38,19 @@ def turnon_point(chain: dict, setup) -> dict:
             cc.read_eventio(chain["simtel"]), setup.telescope_id
         )
     }
+    input_numbers = set(native_numbers)
+    triggered_sim = sim_numbers & input_numbers
     n = len(native_numbers)
-    z = cc.binomial_z(
-        len(sim_numbers & set(native_numbers)), n, len(triggered_native), n
-    )
     return {
         "events": n,
-        "triggered_sim": len(sim_numbers & set(native_numbers)),
+        "triggered_sim": len(triggered_sim),
         "triggered_native": len(triggered_native),
-        "fraction_sim": len(sim_numbers & set(native_numbers)) / n,
+        "fraction_sim": len(triggered_sim) / n,
         "fraction_native": len(triggered_native) / n,
-        "z": z,
-        "only_native": len(triggered_native - sim_numbers),
-        "only_sim": len(sim_numbers - triggered_native),
+        "z": cc.binomial_z(len(triggered_sim), n, len(triggered_native), n),
+        "only_native": len(triggered_native - triggered_sim),
+        "only_sim": len(triggered_sim - triggered_native),
+        "unexpected_reference_events": len(sim_numbers - input_numbers),
     }
 
 
@@ -59,8 +60,11 @@ def turnon_metrics(points: list[dict]) -> dict:
         "turnon_points": len(points),
         "turnon_points_outside_3sigma": outside,
         "turnon_max_abs_z": max((abs(p["z"]) for p in points), default=0.0),
-        "turnon_event_count_delta": sum(
+        "turnon_discordant_triggers": sum(
             p["only_native"] + p["only_sim"] for p in points
+        ),
+        "turnon_unexpected_reference_events": sum(
+            p["unexpected_reference_events"] for p in points
         ),
     }
 

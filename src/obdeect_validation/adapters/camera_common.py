@@ -2,7 +2,7 @@
 
 A camera case runs the same camera-frame photons through two camera simulators:
 
-1. The native model, exported from the simulation models with ``simtools.camera.native_model``
+1. The native model, exported from the simulation models with ``simtools.camera.backends.obdeect.backend``
    (inside the container, from the mounted ``/models``).
 2. ``obdeect camera run``: detection, electronics, local trigger and readout, with EventIO output.
 3. sim_telarray in camera-only mode (``Bypass_Optics=3``, candidate binary of the mode-3 image).
@@ -224,7 +224,7 @@ def _as_slice(value) -> slice:
 
 
 # --------------------------------------------------------------------------------------------
-# Native model export (simtools.camera.native_model)
+# Native model export (simtools.camera.backends.obdeect.backend)
 # --------------------------------------------------------------------------------------------
 
 
@@ -279,7 +279,7 @@ def resolve_parameters(models_dir: Path, telescope: str, model_version: str):
 def camera_mirror_class(parameters: dict) -> int:
     """Camera-frame mirror class (1 single, 2 dual) of the telescope's mirror_class parameter.
 
-    Same rule as simtools (native_model._mirror_class): sim_telarray 0 (segmented primary) is a
+    Same rule as simtools (simtools.camera.backends.obdeect.model_geometry.mirror_class): sim_telarray 0 (segmented primary) is a
     single mirror, written as 1; 2 is the dual mirror. The LED command and the camera map take 1
     or 2.
     """
@@ -301,7 +301,7 @@ def _read_table(parameter_data):
 
 def export_model(setup: Setup, out: Path) -> dict:
     """Write the native camera model of the telescope to out; return its path, hash and gaps."""
-    from simtools.camera import native_model
+    from simtools.camera.backends.interface import CameraModelRequest, get_backend
 
     parameters, missing = resolve_parameters(
         setup.models_dir, setup.telescope, setup.model_version
@@ -317,19 +317,21 @@ def export_model(setup: Setup, out: Path) -> dict:
     trace_length = float(parameters["fadc_bins"]["value"]) / (
         float(parameters["fadc_mhz"]["value"]) / 1000.0
     )
-    model = native_model.export_native_camera_model(
-        parameters,
-        _read_table,
-        setup.telescope,
-        setup.model_version,
-        analog_step_ns=ANALOG_STEP_NS,
-        trace_start_ns=TRACE_START_NS,
-        trace_length_ns=trace_length,
-        ignore_unsupported=[],
+    request = CameraModelRequest(
+        parameters=parameters,
+        read_table=_read_table,
+        telescope_name=setup.telescope,
+        model_version=setup.model_version,
+        settings={
+            "analog_step_ns": ANALOG_STEP_NS,
+            "trace_start_ns": TRACE_START_NS,
+            "trace_length_ns": trace_length,
+            "ignore_unsupported": [],
+        },
     )
-    native_model.write_native_camera_model(model, out)
+    written = get_backend("obdeect")().write(request, out)
     return {
-        "path": str(out),
+        "path": str(written),
         "sha256": common.sha256(out),
         "missing_parameters": missing,
     }
