@@ -1,6 +1,6 @@
 # obdeect validation
 
-Compare each obdeect stage (stream, propagation, sources, ray tracing) and their
+Compare the obdeect stages (stream, propagation, sources, ray tracing, camera) and their
 composition with sim_telarray, CORSIKA and LightEmission on the same physical case.
 A case passes only on its scientific checks; a working harness is not a validation.
 
@@ -12,7 +12,7 @@ bash obdeect-validation/containers/run-validation.sh full obdeect-validation/res
 ```
 
 Suites: `smoke`, `stream`, `propagation`, `sources`, `optics`, `optics-window`, `chain`, `curvature`, `endtoend`, `full`,
-`camera` (native camera vs sim_telarray mode 3, LSTN-01 smoke; design in `../project-notes/projects/cta/202612/obdeect-camera/science-tests.md`),
+`camera` and `camera-release` (native camera vs sim_telarray mode 3),
 `shower` (gamma-ray air showers against CORSIKA),
 `regression` (obdeect only, host), `performance` (report only). The launcher builds obdeect and simtools from the
 checkouts on a digest-pinned simtools-prod image and mounts this repository
@@ -21,9 +21,61 @@ checkouts on a digest-pinned simtools-prod image and mounts this repository
 Shower inputs are not in Git: copy them to `inputs/` or regenerate them from
 `fixtures/corsika/*.card`; `fixtures/inputs.json` lists their SHA-256.
 
+## Camera validation
+
+1. **Prepare the reference and inputs.** Use the workspace checkouts above and a
+   hessio clone containing `604578331f4696703001e4af3b95a19cdcaa3852`.
+   The launcher builds and selects the sim_telarray mode-3 image (`b8f2494`
+   with the stereo timing patch) for both camera suites. Use simulation models 7.0.0. Stage the CORSIKA file and the
+   complete sim_telarray config export declared in
+   [the smoke case](cases/camera/shower-lsts-smoke.json).
+   [Fixture inventory](fixtures/inputs.json)
+2. **Run smoke.** From the workspace root, supply the paths to the models and
+   hessio checkouts. A first run builds both images. Use `SKIP_BUILD=1` for a
+   repeat with the same images.
+
+   ```sh
+   export HESSIO_REPO=/path/to/hessio
+   export VALIDATION_MODELS_DIR=/path/to/simulation-models
+   bash obdeect-validation/containers/run-validation.sh camera obdeect-validation/results/camera
+   ```
+
+3. **Run release coverage.** Stage the 3000-shower `gen3000` export described in the
+   [release case](cases/camera/shower-lsts-release.json). Run
+   `SKIP_BUILD=1 bash obdeect-validation/containers/run-validation.sh camera-release obdeect-validation/results/camera-release`.
+   The suite covers LSTN-01, LSTS-01, MSTN-02 and MSTS-02 calibration and the four-LSTS shower
+   chain. SST camera parity still needs a qualified case and fixture.
+4. **Read the verdict.** The command prints case statuses. A pass requires every
+   declared gate. For a non-pass case, read its missing inputs, failed checks or
+   command error in `summary.json`. Case logs and simulation files stay in the
+   run directory. Collect the compact Markdown report using the installed
+   obdeect version recorded in that summary.
+
+   ```sh
+   cd obdeect-validation
+   python3 scripts/collect_report.py --camera results/camera
+   ```
+
+   The report is written to `reports/<obdeect-version>/camera/README.md`. Pass
+   `results/camera-release` to collect the release report beside it. To replay
+   one case, set `CASE=cases/camera/<case>.json` on the launcher
+   and give it a separate results directory.
+
+| Check | Input and comparison | Acceptance |
+| --- | --- | --- |
+| Flasher | Same camera-frame photons, NSB off. Compare per-event photoelectrons and pedestal-subtracted ADC charge. | Event counts and pixel support agree. Each relative bias is within max(1%, 3 SE). |
+| Pedestal | Compare pedestal mean and RMS with NSB off and on. | Mean within max(0.5 ADC, 3 SE). Relative RMS within 2%. |
+| Timing | Pair events triggered on both sides and compare local trigger time plus the event time origin. | Bias within max(0.05 ns, 3 SE). |
+| Trigger turn-on | Compare the triggered fraction at each declared LED intensity. | Each difference is within 3 standard deviations. Reference triggers belong to the input stream. Report one-sided triggers. |
+| Shower smoke | Feed the same 10 traced showers to both cameras. Check shower and telescope triggers, paired photoelectron images and exact output at one and two native workers. | Two-sided McNemar p ≥ 0.0027, telescope efficiencies within 3 standard deviations, mean pixel χ² ≤ 2 and identical worker outputs. |
+| Shower release | Repeat the physics comparison on 3000 showers. Check paired total photoelectrons, image charge and local and central trigger times. | Smoke physics limits plus max(1%, 3 SE) for relative biases and max(0.05 ns, 3 SE) for time biases, with at least 10 contributing showers per gated estimate. |
+
+SE denotes standard error. The case JSON files declare the executable gates and the
+adapters compute the quantities and uncertainties.
+
 ## Shower validation against CORSIKA
 
-The [shower validation report](reports/2026-11-30-shower/README.md)
+The [shower validation report](reports/v0.10.1-54-ga7dc2d3-dirty/shower/README.md)
 lists the 1 TeV CORSIKA comparisons and single-host generation timings.
 The `shower` suite evaluates the existing paired bootstrap output against
 the pilot tolerances. It returns FAIL when a metric is outside tolerance,
@@ -69,7 +121,8 @@ VALIDATION_MODELS_DIR=simulation-models SKIP_BUILD=1 \
 The timing benchmark uses three runs on one CPU in the
 `containers/Dockerfile.shower-benchmark` image. It compares CORSIKA
 generation and EventIO import to obdeect's shower generation and
-propagation. It records frame and output differences in the report.
+propagation. It records frame and output differences in the report. Set
+`OBDEECT_VERSION` to the version of the tested build.
 The default base is the local simtools development image containing the
 pinned CORSIKA binary and the obdeect build tools. Override it at build
 time with `--build-arg VALIDATION_IMAGE=IMAGE` if needed.
@@ -83,7 +136,7 @@ CORSIKA_DATA="$PWD/corsika7/run" \
 python3 obdeect-validation/scripts/collect_shower_report.py \
   --bootstrap obdeect-validation/results/corsika-suite/shower.corsika-pilot/bootstrap-comparison.json \
   --timing obdeect-validation/results/shower-timing/timing.json \
-  --output obdeect-validation/reports/2026-11-30-shower
+  --output "obdeect-validation/reports/$OBDEECT_VERSION/shower"
 ```
 
 For harness development (Python >=3.14):
@@ -166,17 +219,19 @@ reference and comparison. The rest goes through shared modules:
 - `plotting`: figure style; `performance_common`: timing, host description and input selection
   of the performance cases.
 
-Reports: `python scripts/collect_report.py RUN reports/DATE` copies verdicts, metrics,
-details and figures of a run and writes `reports/DATE/README.md`, the page to read: overview
+[Existing reports](reports/README.md) are grouped by obdeect version.
+
+`python scripts/collect_report.py RUN reports/VERSION/full` copies verdicts, metrics,
+details and figures of a run and writes `reports/VERSION/full/README.md`, the page to read: overview
 table, then one section per validation step (stream, propagation, sources, optics, chain)
 with each case's verdict, headline numbers and captioned figures. Performance results come
 last, as their own section with an overview table and per-stage tables. Titles,
 headline numbers and captions are set in `scripts/report_layout.json`. Hand-written text
 (run, versions, findings) goes into the `<!-- notes:KEY -->` blocks of the README; they are
-kept when it is rewritten (`--readme-only reports/DATE` rewrites without copying).
+kept when it is rewritten (`--readme-only reports/VERSION/full` rewrites without copying).
 Collecting replaces the report (case directories of an earlier collection are removed; the
 README notes stay). A separate run, such as performance, is added with
-`--add RUN reports/DATE`: its cases are listed in `report_only.json` and shown as REPORT ONLY.
+`--add RUN reports/VERSION/full`: its cases are listed in `report_only.json` and shown as REPORT ONLY.
 Figures use one palette (`adapters/plotting.py`): obdeect blue, reference program
 orange, analytic expectation black dashed, one colour per telescope or zenith angle.
 Shared helpers (commands, sim_telarray, photon readers, output files) are in
@@ -250,9 +305,9 @@ The nine cases together take about 30 minutes on one core, the array case about 
 `CASE` a call runs all nine cases.
 
 `CPUS=0,1` would give two cores. Without `CPUS` the container sees every core of the host (or of
-the podman VM on macOS). To collect the report: `python scripts/collect_report.py --add $out/<case> reports/DATE`
+the podman VM on macOS). To collect the report: `python scripts/collect_report.py --add $out/<case> reports/VERSION/full`
 for each case (adds them as REPORT ONLY), then fill the `notes:performance*` blocks of
-`reports/DATE/README.md`. The container's `container.json` records the images, the sim_telarray
+`reports/VERSION/full/README.md`. The container's `container.json` records the images, the sim_telarray
 commit and the host; the `host` line of the report comes from it.
 
 ## Coverage

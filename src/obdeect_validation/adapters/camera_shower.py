@@ -51,7 +51,6 @@ TIME_BIAS_FLOOR_NS = cc.TIME_BIAS_FLOOR_NS
 PE_CHI2_LIMIT = 2.0
 SIGNAL_PE = 1.0
 TELESCOPES = (1, 2, 3, 4)
-ATMOSPHERE = "atmospheric_transmission-2.0.0-OBS-South.dat"
 #: Cluster-robust limits need at least this many showers (K - 1 degrees of freedom in the SE).
 MIN_CLUSTERS = 10
 #: Two-sided 3 sigma tail: the McNemar p-value limit (0.0027), as the binomial limits.
@@ -116,6 +115,30 @@ def pe_chi2_per_event(native_pe, sim_pe) -> float:
     return float(np.mean(values))
 
 
+def mean_pe_image_agreement(native_pe, sim_pe) -> dict:
+    """Compare normalized mean images on the union of illuminated pixels."""
+    native = np.asarray(native_pe, dtype=float).sum(axis=0)
+    sim = np.asarray(sim_pe, dtype=float).sum(axis=0)
+    lit = (native + sim) > 0
+    a, b = native[lit], sim[lit]
+    total_a, total_b = a.sum(), b.sum()
+    variation = (
+        float(0.5 * np.abs(a / total_a - b / total_b).sum())
+        if total_a > 0 and total_b > 0
+        else None
+    )
+    pearson = (
+        float(np.corrcoef(a, b)[0, 1])
+        if a.size > 1 and np.ptp(a) > 0 and np.ptp(b) > 0
+        else None
+    )
+    return {
+        "total_variation": variation,
+        "pearson": pearson,
+        "lit_pixels": int(lit.sum()),
+    }
+
+
 def signal_mask(native_pe, sim_pe, threshold: float = SIGNAL_PE) -> np.ndarray:
     """Signal pixels of a telescope event: at least threshold pe on either side."""
     return (np.asarray(native_pe, float) >= threshold) | (
@@ -132,7 +155,7 @@ def time_difference_stats(native_times, sim_times, clusters) -> dict:
     """Mean (native - sim) of paired times over clusters (showers), cluster SE, and the limit flag."""
     diff = np.asarray(native_times, float) - np.asarray(sim_times, float)
     clusters = np.asarray(clusters)
-    uniq, inv = np.unique(clusters, return_inverse=True)
+    _, inv = np.unique(clusters, return_inverse=True)
     means = np.bincount(inv, weights=diff) / np.bincount(inv)
     k = len(means)
     se = float(np.std(means, ddof=1) / math.sqrt(k)) if k > 1 else float("nan")
@@ -196,7 +219,7 @@ def photon_count_se(native_counts, sim_counts) -> float:
 
 def _cluster_sums(values, clusters) -> np.ndarray:
     values = np.asarray(values, dtype=float)
-    uniq, inv = np.unique(np.asarray(clusters), return_inverse=True)
+    _, inv = np.unique(np.asarray(clusters), return_inverse=True)
     return np.bincount(inv, weights=values)
 
 
@@ -218,7 +241,7 @@ def ratio_limit(native, sim, clusters, native_counts, sim_counts) -> dict:
         "se": se,
         "se_cluster": se_cluster,
         "se_photon": se_photon,
-        "clusters": int(len(n_c)),
+        "clusters": len(n_c),
         "exceeded": cc.limit_exceeded(bias, se, PE_BIAS_FLOOR),
     }
 
@@ -245,12 +268,19 @@ def summarize_metrics(stats: dict) -> dict:
     """
     metrics = {
         "candidate_pipeline_complete": 1,
+        "showers": stats["showers"],
         "shower_trigger_mcnemar_exceeded": int(stats["shower_trigger"]["exceeded"]),
         "trigger_efficiency_outside_3sigma": int(
             sum(abs(z) > SIGMA for z in stats["trigger_z"])
         ),
         "pe_chi2_limit_exceeded": int(stats["pe_chi2"] > PE_CHI2_LIMIT),
     }
+    if "worker_invariance" in stats:
+        comparison = stats["worker_invariance"]
+        metrics["worker_output_mismatch"] = int(
+            bool(comparison["different_npz_fields"])
+            or not comparison["eventio_identical"]
+        )
     for name, key in CLUSTER_LIMITED:
         if int(stats[key].get("clusters", 0)) >= MIN_CLUSTERS:
             metrics[name] = int(stats[key]["exceeded"])
@@ -296,7 +326,15 @@ def parse_args(argv=None) -> argparse.Namespace:
         default=None,
         help="native camera model JSON (default: exported from --models-root)",
     )
-    return parser.parse_args(argv)
+    parser.add_argument(
+        "--check-workers",
+        type=int,
+        help="repeat the native run with this many workers and compare both outputs exactly",
+    )
+    args = parser.parse_args(argv)
+    if args.check_workers is not None and args.check_workers < 2:
+        parser.error("--check-workers must be at least 2")
+    return args
 
 
 def verify_input(path: Path, expected: str | None) -> str:
@@ -496,7 +534,42 @@ def run_chain(args, root: Path, details: dict) -> dict:
         )
         details["native_model_sha256"] = model_out["sha256"]
         details["native_model_missing_parameters"] = model_out["missing_parameters"]
-    native_npz = work / "native.npz"
+    native_npz, native_eventio = run_native(args, work, native_camera)
+    simtel = run_simtel_mode3(args, iact, work / "sim")
+    stats = compare_outputs(native_npz, native_eventio, simtel, details)
+    if args.check_workers is not None:
+        parallel_npz, parallel_eventio = run_native(
+            args, work, native_camera, workers=args.check_workers
+        )
+        stats["worker_invariance"] = {
+            "workers": args.check_workers,
+            "different_npz_fields": different_npz_fields(native_npz, parallel_npz),
+            "eventio_identical": common.sha256(native_eventio)
+            == common.sha256(parallel_eventio),
+        }
+    return stats
+
+
+def different_npz_fields(serial: Path, parallel: Path) -> list[str]:
+    """Name every missing or changed field, treating matching NaNs as equal."""
+    with np.load(serial) as a, np.load(parallel) as b:
+        different = set(a.files) ^ set(b.files)
+        for key in set(a.files) & set(b.files):
+            x, y = a[key], b[key]
+            if x.dtype != y.dtype or not np.array_equal(
+                x, y, equal_nan=x.dtype.kind == "f"
+            ):
+                different.add(key)
+    return sorted(different)
+
+
+def run_native(
+    args, work: Path, native_camera: Path, *, workers: int = 1
+) -> tuple[Path, Path]:
+    """Run the same camera and array configuration at the given worker count."""
+    stem = "native" if workers == 1 else f"native-workers-{workers}"
+    native_npz = work / f"{stem}.npz"
+    native_eventio = work / f"{stem}.simtel"
     common.command(
         [
             "obdeect",
@@ -518,14 +591,14 @@ def run_chain(args, root: Path, details: dict) -> dict:
             "--focal-length",
             args.focal_length,
             "--eventio",
-            work / "native.simtel",
+            native_eventio,
             "--output",
             native_npz,
+            *(["--workers", workers] if workers > 1 else []),
         ],
-        work / "native.log",
+        work / f"{stem}.log",
     )
-    simtel = run_simtel_mode3(args, iact, work / "sim")
-    return compare_outputs(native_npz, work / "native.simtel", simtel, details)
+    return native_npz, native_eventio
 
 
 def run_simtel_mode3(args, iact: Path, out_dir: Path) -> Path:
@@ -647,7 +720,7 @@ def compare_outputs(
     native = read_native(native_npz)
     nat = dump_events(native_eventio, divisor=1)
     sim = dump_events(simtel)
-    numbers = sorted(set(int(e) for e in native["event"]))
+    numbers = sorted({int(e) for e in native["event"]})
     showers = len(numbers)
     index_n = {
         (int(e), int(t)): i
@@ -691,6 +764,7 @@ def compare_outputs(
     )
     # pairs: telescope events read out on both sides
     pn, ps, cl, sizes = [], [], [], []
+    pe_pairs = {t: ([], []) for t in TELESCOPES}
     tn, ts, tcl = [], [], []
     ctn, cts, ccl = [], [], []
     for a, e in enumerate(numbers):
@@ -701,6 +775,8 @@ def compare_outputs(
                 if not sim["has_pe"][si]:
                     continue
                 spe = sim["pe"][si]
+                pe_pairs[t][0].append(npe)
+                pe_pairs[t][1].append(spe)
                 pn.append(npe)
                 ps.append(spe)
                 cl.append(e)
@@ -762,6 +838,11 @@ def compare_outputs(
         },
         "pe_bias": pe_bias_exceeded(pe_native_sum, pe_sim_sum, cl),
         "pe_chi2": pe_chi2_per_event(np.array(pn), np.array(ps)),
+        "mean_pe_image_by_telescope": {
+            t: {"pairs": len(a), **mean_pe_image_agreement(a, b)}
+            for t, (a, b) in pe_pairs.items()
+            if a
+        },
         "local_time": time_difference_stats(tn, ts, tcl)
         if tn
         else {
@@ -792,7 +873,8 @@ def compare_outputs(
     else:
         stats["image_size"] = {"bias": float("nan"), "se": float("nan"), "exceeded": 1}
     details["stats_note"] = (
-        "readout masks, multiplicities and per-telescope times are information; the shower trigger "
+        "readout masks, multiplicities, mean PE image agreement, and per-telescope times are "
+        "diagnostics; the shower trigger "
         "(McNemar), trigger efficiency and pe chi2 are judged at any size; pe bias, image size and the "
         "times are judged only with at least MIN_CLUSTERS showers (see summarize_metrics)"
     )

@@ -351,6 +351,7 @@ def _provenance(environment: dict[str, Any]) -> dict[str, Any]:
         "obdeect-propagation",
         "obdeect-sources",
         "obdeect-ray-tracing",
+        "obdeect-camera",
         "gammasimtools",
         "numpy",
         "astropy",

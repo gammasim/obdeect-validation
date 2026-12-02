@@ -65,7 +65,7 @@
       "atol": 0
     },
     {
-      "metric": "turnon_event_count_delta",
+      "metric": "turnon_unexpected_reference_events",
       "expected": 0,
       "atol": 0
     }

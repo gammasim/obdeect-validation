@@ -1,10 +1,10 @@
 """Metric functions of the camera science tests (synthetic arrays; no simulation is run)."""
 
 import math
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
-
 from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import camera_flasher as flasher
 from obdeect_validation.adapters import camera_timing as timing
@@ -137,14 +137,12 @@ def test_sim_event_number_is_100_times_the_stream_event():
 
 
 def test_sim_photon_frame_times_adds_offset_to_local_trigger():
-    log = "\n".join(
-        [
-            "some line",
-            "trigger (local) time= 2.5 ns",
-            "nominal_delay=1.0 time_offset=-30.0 telescope_delay=0.2",
-            "trigger (local) time= 3.0 ns",
-            "nominal_delay=1.0 time_offset=-29.5 telescope_delay=0.2",
-        ]
+    log = (
+        "some line\n"
+        "trigger (local) time= 2.5 ns\n"
+        "nominal_delay=1.0 time_offset=-30.0 telescope_delay=0.2\n"
+        "trigger (local) time= 3.0 ns\n"
+        "nominal_delay=1.0 time_offset=-29.5 telescope_delay=0.2"
     )
     times = timing.sim_photon_frame_times(log)
     assert times == pytest.approx([-27.5, -26.5])
@@ -156,17 +154,67 @@ def test_sim_photon_frame_times_rejects_unpaired_lines():
         timing.sim_photon_frame_times(log)
 
 
+def test_timing_pairs_in_reference_order_and_counts_sim_only_trigger(
+    tmp_path, monkeypatch
+):
+    native = {
+        "event": [1, 2, 3],
+        "triggered": [True, False, True],
+        "trigger_time": [10.1, np.nan, 30.1],
+        "time_origin": [0.0, 0.0, 0.0],
+    }
+    sim_events = {300: None, 100: None, 200: None}
+    monkeypatch.setattr(cc, "read_native", lambda path: native)
+    monkeypatch.setattr(cc, "read_eventio", lambda path: {})
+    monkeypatch.setattr(cc, "telescope_events", lambda data, telescope_id: sim_events)
+    monkeypatch.setattr(
+        cc,
+        "aligned_events",
+        lambda *args: {"native_only_triggered": [], "sim_only": []},
+    )
+    log = tmp_path / "sim.log"
+    log.write_text(
+        "".join(
+            f"trigger (local) time= {time} ns\nnominal_delay=0 time_offset=0\n"
+            for time in (30, 10, 20)
+        )
+    )
+    results = timing.timing_metrics(
+        {"native": None, "simtel": None, "simtel_log": log},
+        SimpleNamespace(telescope_id=1),
+    )
+    assert results["trigger_time_bias_ns"] == pytest.approx(0.1)
+    assert results["trigger_time_bias_se_ns"] == pytest.approx(0.0)
+    assert results["trigger_time_count_delta"] == 1
+
+
 def test_turnon_metrics_counts_points_beyond_three_sigma():
     points = [
-        {"z": 0.5, "only_native": 0, "only_sim": 0},
-        {"z": -3.4, "only_native": 1, "only_sim": 0},
-        {"z": 2.9, "only_native": 0, "only_sim": 2},
+        {"z": 0.5, "only_native": 0, "only_sim": 0, "unexpected_reference_events": 0},
+        {"z": -3.4, "only_native": 1, "only_sim": 0, "unexpected_reference_events": 0},
+        {"z": 2.9, "only_native": 0, "only_sim": 2, "unexpected_reference_events": 0},
     ]
     metrics = trigger.turnon_metrics(points)
     assert metrics["turnon_points"] == 3
     assert metrics["turnon_points_outside_3sigma"] == 1
     assert metrics["turnon_max_abs_z"] == pytest.approx(3.4)
-    assert metrics["turnon_event_count_delta"] == 3
+    assert metrics["turnon_discordant_triggers"] == 3
+
+
+def test_turnon_distinguishes_discordant_triggers_from_unknown_event_ids(monkeypatch):
+    monkeypatch.setattr(
+        cc, "read_native", lambda path: {"event": [1, 2], "triggered": [True, False]}
+    )
+    monkeypatch.setattr(cc, "read_eventio", lambda path: {})
+    monkeypatch.setattr(
+        cc, "telescope_events", lambda data, telescope_id: {200: None, 300: None}
+    )
+    point = trigger.turnon_point(
+        {"native": None, "simtel": None}, SimpleNamespace(telescope_id=1)
+    )
+    assert point["z"] == 0
+    assert point["only_native"] == point["only_sim"] == 1
+    assert trigger.turnon_metrics([point])["turnon_unexpected_reference_events"] == 1
 
 
 def test_flasher_metrics_on_identical_synthetic_runs_gives_no_bias():

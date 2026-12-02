@@ -2,7 +2,6 @@
 
 import numpy as np
 import pytest
-
 from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import camera_shower as shower
 
@@ -57,6 +56,36 @@ def test_pe_chi2_per_event_known_value():
 def test_pe_chi2_per_event_needs_a_lit_pixel():
     with pytest.raises(ValueError):
         shower.pe_chi2_per_event(np.zeros((1, 3)), np.zeros((1, 3)))
+
+
+def test_mean_pe_image_detects_reassigned_light_at_equal_yield():
+    native = np.array([[10, 0, 3], [20, 0, 3]])
+    sim = np.array([[0, 10, 3], [0, 20, 3]])
+    result = shower.mean_pe_image_agreement(native, sim)
+    assert result["total_variation"] == pytest.approx(30 / 36)
+    assert result["lit_pixels"] == 3
+    assert result["pearson"] < 0
+
+
+def test_mean_pe_image_handles_constant_and_dark_images():
+    result = shower.mean_pe_image_agreement([[2, 2]], [[1, 1]])
+    assert result == {"total_variation": 0.0, "pearson": None, "lit_pixels": 2}
+    result = shower.mean_pe_image_agreement([[0, 0]], [[0, 1]])
+    assert result == {"total_variation": None, "pearson": None, "lit_pixels": 1}
+
+
+def test_worker_output_comparison_checks_values_shapes_and_fields(tmp_path):
+    serial = tmp_path / "serial.npz"
+    parallel = tmp_path / "parallel.npz"
+    np.savez(serial, trigger=[True], samples=[np.nan], first=[1])
+    np.savez(parallel, trigger=[True], samples=[np.nan], first=[1])
+    assert shower.different_npz_fields(serial, parallel) == []
+    np.savez(parallel, trigger=[[True]], samples=[np.nan], second=[1])
+    assert shower.different_npz_fields(serial, parallel) == [
+        "first",
+        "second",
+        "trigger",
+    ]
 
 
 def test_signal_mask_uses_either_side():
@@ -177,6 +206,7 @@ def test_shower_trigger_mcnemar_accepts_symmetric_discordance():
 
 def test_summarize_metrics_gates_cluster_limits_below_min_clusters():
     stats = {
+        "showers": 10,
         "shower_trigger": {"exceeded": 0},
         "trigger_z": [0.1, -4.0, 0.5, 0.0],
         "pe_bias": {"exceeded": 1, "clusters": 2},
@@ -187,6 +217,7 @@ def test_summarize_metrics_gates_cluster_limits_below_min_clusters():
     }
     metrics = shower.summarize_metrics(stats)
     assert metrics["candidate_pipeline_complete"] == 1
+    assert metrics["showers"] == 10
     assert metrics["shower_trigger_mcnemar_exceeded"] == 0
     assert metrics["trigger_efficiency_outside_3sigma"] == 1
     assert metrics["pe_chi2_limit_exceeded"] == 1
@@ -210,6 +241,7 @@ def test_pe_bias_exceeded_inside_floor():
 
 def test_summarize_metrics_counts_failures():
     stats = {
+        "showers": 10,
         "shower_trigger": {"exceeded": 1},
         "trigger_z": [0.1, -4.0, 0.5, 0.0],
         "pe_bias": {"exceeded": 0, "clusters": 12},
@@ -220,6 +252,7 @@ def test_summarize_metrics_counts_failures():
     }
     metrics = shower.summarize_metrics(stats)
     assert metrics["candidate_pipeline_complete"] == 1
+    assert metrics["showers"] == 10
     assert metrics["shower_trigger_mcnemar_exceeded"] == 1
     assert metrics["trigger_efficiency_outside_3sigma"] == 1
     assert metrics["pe_chi2_limit_exceeded"] == 1

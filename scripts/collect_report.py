@@ -22,9 +22,9 @@ directory: status, gated checks with actual values and limits, what is missing);
 checks, or BLOCKED / ERROR / FAIL, shows that status instead of REPORT ONLY. The README shows only
 the cases of summary.json and that list.
 
-    python scripts/collect_report.py results/full-integrated reports/2026-11-13
-    python scripts/collect_report.py --add results/perf reports/2026-11-13
-    python scripts/collect_report.py --readme-only reports/2026-11-13
+    python scripts/collect_report.py results/full-integrated reports/VERSION/full
+    python scripts/collect_report.py --add results/perf reports/VERSION/full
+    python scripts/collect_report.py --camera results/camera
 """
 
 import argparse
@@ -57,7 +57,9 @@ NOTES = re.compile(r"<!-- notes:([\w-]+) -->\n(.*?)<!-- /notes -->", re.DOTALL)
 MISSING = "–"
 
 
-def collect(run: Path, report: Path, add: bool = False) -> list[Path]:
+def collect(
+    run: Path, report: Path, add: bool = False, camera: bool = False
+) -> list[Path]:
     """Copy a run into a report. Without add, the report is replaced (stale case directories
     and run files removed, README.md kept); with add, the run's cases are added as report-only
     cases and recorded in report_only.json."""
@@ -87,13 +89,16 @@ def collect(run: Path, report: Path, add: bool = False) -> list[Path]:
         for path in report.iterdir():
             if path.is_dir():
                 shutil.rmtree(path)
-            elif path.name in (*TOP_LEVEL, REPORT_ONLY):
+            elif path.name in (*TOP_LEVEL, REPORT_ONLY) or (
+                camera and path.name == "container.json"
+            ):
                 path.unlink()
-        for name in TOP_LEVEL:
+        for name in ("summary.json", "container.json") if camera else TOP_LEVEL:
             if (run / name).is_file():
                 shutil.copy2(run / name, report / name)
                 copied.append(report / name)
-    for path in sorted(run.rglob("*")):
+    paths = run.glob("camera.*/metrics.json") if camera else run.rglob("*")
+    for path in sorted(paths):
         relative = path.relative_to(run)
         if (
             not path.is_file()
@@ -101,7 +106,7 @@ def collect(run: Path, report: Path, add: bool = False) -> list[Path]:
             or path.stat().st_size > MAX_BYTES
         ):
             continue
-        if path.name in KEEP_NAMES or path.suffix in KEEP_SUFFIXES:
+        if camera or path.name in KEEP_NAMES or path.suffix in KEEP_SUFFIXES:
             target = report / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, target)
@@ -551,7 +556,8 @@ def render_readme(report: Path, layout: dict, notes: dict) -> str:
     validation = [item for item in numbered if not item[1].get("appendix")]
     appendix = [item for item in numbered if item[1].get("appendix")]
 
-    lines = [f"# {layout['title']}, {report.name}", ""]
+    edition = report.parent.name if report.name == "full" else report.name
+    lines = [f"# {layout['title']}, {edition}", ""]
     lines += _notes(notes, "intro")
     counts = _counts([case for _, _, step_cases in validation for case in step_cases])
     result = (
@@ -563,15 +569,24 @@ def render_readme(report: Path, layout: dict, notes: dict) -> str:
     lines += [result, ""]
     for number, step, step_cases in appendix:
         lines += [
-            f"[{number}. {step['title']}](#step-{step['key']}) "
-            f"is at the bottom: {_counts(step_cases)}.",
+            (
+                f"[{number}. {step['title']}](#step-{step['key']}) "
+                f"is at the bottom: {_counts(step_cases)}."
+            ),
             "",
         ]
     lines += _overview(validation, layout, report, step_column=True)
 
     # The reading guide and the expected-differences texts describe the figures and the cases
     # from layout["since"] on; older reports get a short note instead.
-    current = report.name >= layout.get("since", "")
+    version = (
+        ((summary.get("provenance") or {}).get("distributions") or {}).get("obdeect")
+        or {}
+    ).get("version")
+    if report.name == "full":
+        current = version != "0.8.1.dev27+g7544a7978"
+    else:
+        current = report.name >= layout.get("since", "")
     if current and layout.get("reading_guide"):
         lines += ["## How to read this report", ""]
         guide = layout["reading_guide"]
@@ -609,11 +624,77 @@ def write_readme(report: Path, layout_path: Path = LAYOUT) -> Path:
     return readme
 
 
+def write_camera_readme(report: Path, run: Path | None = None) -> Path:
+    """Write a compact case overview with details only for checks that did not pass."""
+    summary = _read_json(report / "summary.json")
+    version = (summary.get("provenance") or {}).get("distributions") or {}
+    version = (version.get("obdeect") or {}).get("version") or MISSING
+    cases = summary.get("cases", [])
+    lines = [
+        f"# Camera validation — obdeect {version}",
+        "",
+        f"Suite `{summary.get('suite', MISSING)}`: {summary.get('status', MISSING)}.",
+        "",
+        "| Case | Result |",
+        "|---|---|",
+    ]
+    for case in cases:
+        lines.append(f"| `{case['id']}` | {case.get('status', MISSING)} |")
+    failures = [case for case in cases if case.get("status") != "PASS"]
+    if failures:
+        lines += ["", "## Non-passing cases", ""]
+    for case in failures:
+        lines += [f"### {case['id']} — {case.get('status', MISSING)}", ""]
+        for check in case.get("metrics", []):
+            if check.get("status") != "PASS":
+                fields = [
+                    f"{key}: {check[key]}"
+                    for key in ("actual", "expected", "atol")
+                    if key in check
+                ]
+                lines.append(
+                    f"- `{check['metric']}`: {check.get('status', MISSING)}"
+                    + (f" ({', '.join(fields)})" if fields else "")
+                )
+        for key in (
+            "reason",
+            "error",
+            "metric_error",
+            "missing",
+            "missing_inputs",
+            "missing_modules",
+        ):
+            if case.get(key):
+                lines.append(f"- {key}: {case[key]}")
+        for step in case.get("steps", []):
+            if step.get("returncode") not in (None, 0):
+                lines.append(
+                    f"- Step `{step.get('name', MISSING)}` returned {step['returncode']}."
+                )
+            if step.get("error"):
+                lines.append(f"- Step error: {step['error']}")
+        details = _read_json((run or report) / case["id"] / "details.json")
+        if details.get("blocked"):
+            lines.append(f"- {details['blocked']}")
+        lines.append("")
+    readme = report / "README.md"
+    readme.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+    return readme
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("paths", nargs="+", type=Path, help="RUN REPORT, or REPORT")
+    parser.add_argument(
+        "paths",
+        nargs="+",
+        type=Path,
+        help="RUN REPORT, RUN for camera, or REPORT for readme-only",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--add", action="store_true", help="add RUN as report-only cases")
+    mode.add_argument(
+        "--camera", action="store_true", help="collect a compact camera report"
+    )
     mode.add_argument(
         "--readme-only", action="store_true", help="rewrite REPORT/README.md"
     )
@@ -621,10 +702,43 @@ def main() -> None:
     if args.readme_only:
         print(write_readme(args.paths[0]))
         return
-    if len(args.paths) != 2:
-        parser.error("expected RUN REPORT")
-    run, report = args.paths
-    copied = collect(run, report, add=args.add)
+    if args.camera and len(args.paths) == 1:
+        run = args.paths[0]
+        summary = _read_json(run / "summary.json")
+        version = (
+            ((summary.get("provenance") or {}).get("distributions") or {}).get(
+                "obdeect"
+            )
+            or {}
+        ).get("version")
+        suite = summary.get("suite")
+        if not isinstance(version, str) or not re.fullmatch(
+            r"[a-zA-Z0-9][a-zA-Z0-9.+!-]*", version
+        ):
+            parser.error("camera run summary must record the installed obdeect version")
+        if not isinstance(suite, str) or not re.fullmatch(
+            r"camera(?:[.-][a-z0-9.-]+)?", suite
+        ):
+            parser.error("camera run summary must name a camera suite or case")
+        report = Path(__file__).resolve().parents[1] / "reports" / version / suite
+    elif len(args.paths) == 2:
+        run, report = args.paths
+    else:
+        parser.error("expected RUN REPORT, or --camera RUN")
+    if run.resolve() == report.resolve():
+        parser.error("report must be separate from the run directory")
+    if (
+        args.camera
+        and report.exists()
+        and not report.name.startswith(("camera.", "camera-"))
+        and report.name != "camera"
+        and report.parent.name != "camera"
+    ):
+        parser.error("camera reports must not replace an existing non-camera archive")
+    copied = collect(run, report, add=args.add, camera=args.camera)
+    if args.camera:
+        print(write_camera_readme(report, run))
+        return
     write_readme(report)
     total = sum(path.stat().st_size for path in copied)
     print(json.dumps({"files": len(copied), "bytes": total}))

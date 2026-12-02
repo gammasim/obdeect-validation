@@ -356,3 +356,58 @@ def test_no_host_line_without_host_value(tmp_path):
     report = tmp_path / "2099-01-01"
     collect_report.collect(run, report)
     assert "Host: " not in collect_report.write_readme(report).read_text()
+
+
+def test_camera_report_keeps_provenance_and_only_failed_checks(tmp_path):
+    import subprocess
+    import sys
+
+    run = _run(tmp_path, "camera-run", ["camera.pass", "camera.fail"])
+    summary = json.loads((run / "summary.json").read_text())
+    summary["suite"] = "camera"
+    summary["provenance"] = {"distributions": {"obdeect": {"version": "0.10.1"}}}
+    summary["cases"][0]["metrics"] = [{"metric": "passing_check", "status": "PASS"}]
+    summary["cases"][1].update(
+        status="FAIL",
+        metrics=[
+            {
+                "metric": "bad_charge",
+                "actual": 2.0,
+                "expected": 1.0,
+                "atol": 0.1,
+                "status": "FAIL",
+            }
+        ],
+    )
+    (run / "summary.json").write_text(json.dumps(summary))
+    (run / "container.json").write_text('{"image": "test"}')
+    (run / "camera.fail" / "details.json").write_text(
+        '{"verbose": true, "blocked": "camera process failed"}'
+    )
+    (run / "camera.fail" / "figure.png").write_bytes(b"png")
+    report = tmp_path / "reports" / "0.10.1" / "camera"
+    script = tmp_path / "scripts" / SCRIPT.name
+    script.parent.mkdir()
+    script.write_bytes(SCRIPT.read_bytes())
+    subprocess.run([sys.executable, str(script), "--camera", str(run)], check=True)
+    text = (report / "README.md").read_text()
+    assert "0.10.1" in text and "camera.pass" in text and "camera.fail" in text
+    assert "bad_charge" in text and "2.0" in text and "0.1" in text
+    assert "camera process failed" in text
+    assert "passing_check" not in text
+    assert (report / "summary.json").is_file() and (report / "container.json").is_file()
+    assert (report / "camera.fail" / "metrics.json").is_file()
+    assert not (report / "camera.fail" / "details.json").exists()
+    assert not (report / "camera.fail" / "figure.png").exists()
+
+
+def test_camera_report_handles_missing_version_and_failed_step(tmp_path):
+    report = _run(tmp_path, "camera", ["camera.broken"])
+    summary = json.loads((report / "summary.json").read_text())
+    summary["provenance"] = {"distributions": {"obdeect": None}}
+    summary["cases"][0].update(
+        status="ERROR", steps=[{"name": "simulate", "returncode": 1}]
+    )
+    (report / "summary.json").write_text(json.dumps(summary))
+    text = collect_report.write_camera_readme(report).read_text()
+    assert "simulate" in text and "1" in text
