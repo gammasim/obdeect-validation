@@ -12,7 +12,7 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: 3.15",
 ]
-dependencies = [ "eventio", "numpy>=2.3" ]
+dependencies = [ "eventio", "gammasimtools", "numpy>=2.3" ]
 optional-dependencies.dev = [ "pytest>=8", "towncrier>=24" ]
 optional-dependencies.references = [ "astropy>=7", "eventio>=2", "matplotlib>=3.8", "numpy>=2", "scipy" ]
 scripts.obdeect-validate = "obdeect_validation.cli:main"
