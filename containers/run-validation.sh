@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SIMTOOLS_PROD_IMAGE=${SIMTOOLS_PROD_IMAGE:-ghcr.io/gammasim/simtools-prod:v0.39.0-v78010-v2025-11-30-rc-generic@sha256:41b5f306407f7cd9f485b4e7da7e0ccb992c4737cd840119c4be3be81cfe9d1b}
+SIMTOOLS_PROD_IMAGE=${SIMTOOLS_PROD_IMAGE:-ghcr.io/gammasim/simtools-dev:latest@sha256:d7302522f5ff64a7b5a3c6e813860ee81654309790b991e9d7665f441d8804b0}
 if [[ ! "$SIMTOOLS_PROD_IMAGE" =~ @sha256:[0-9a-f]{64}$ ]]; then
   echo "SIMTOOLS_PROD_IMAGE must end with @sha256: and 64 hex digits" >&2
   exit 2
@@ -12,7 +12,8 @@ if [[ ! "$suite" =~ ^[a-z0-9-]+$ || ! -f "obdeect-validation/suites/$suite.json"
   echo "unknown suite: $suite" >&2
   exit 2
 fi
-image=obdeect-validation:local
+image=${VALIDATION_IMAGE:-obdeect-validation:local}
+mode3_image=${MODE3_IMAGE:-obdeect-validation:mode3}
 run_image=$image
 extra_env=()
 environment=${ENVIRONMENT:-workspace}
@@ -20,6 +21,9 @@ mode3=${MODE3:-0}
 case "$suite" in
   camera|camera-release)
     environment=${ENVIRONMENT:-camera}
+    mode3=${MODE3:-1}
+    ;;
+  full)
     mode3=${MODE3:-1}
     ;;
   shower)
@@ -86,14 +90,16 @@ if [[ "$mode3" == 1 && "${SKIP_BUILD:-0}" != 1 ]]; then
     --build-context "simtel=$simtel_src" \
     --build-context "hessio=$hessio_src" \
     --file obdeect-validation/containers/Dockerfile.mode3 \
-    --tag obdeect-validation:mode3 .
+    --tag "$mode3_image" .
 fi
 if [[ "${BUILD_ONLY:-0}" == 1 ]]; then
   exit 0
 fi
 if [[ "$mode3" == 1 ]]; then
-  run_image=obdeect-validation:mode3
-  extra_env=(--env SIMTEL_CANDIDATE_BINARY=/opt/mode3/sim_telarray)
+  run_image=$mode3_image
+  if [[ "$suite" != full ]]; then
+    extra_env=(--env SIMTEL_CANDIDATE_BINARY=/opt/mode3/sim_telarray)
+  fi
 fi
 image_id=$(podman image inspect --format '{{.Id}}' "$run_image")
 host=$(host_description)
@@ -105,6 +111,10 @@ models=${VALIDATION_MODELS_DIR:-simulation-models-dev}
 mounts=(--volume "$PWD/obdeect-validation:/validation:ro"
         --volume "$PWD/sim_telarray:/reference:ro"
         --volume "$(cd "$models" && pwd):/models:ro")
+corsika_data=${CORSIKA_DATA:-corsika7-interaction-tables/interaction-tables}
+if [[ -d "$corsika_data" ]]; then
+  mounts+=(--volume "$(cd "$corsika_data" && pwd):/corsika-data:ro")
+fi
 if [[ "$suite" == shower ]]; then
   shower_input=${SHOWER_INPUT_DIR:-obdeect-validation/results/shower-calibration}
   if [[ ! -d "$shower_input" ]]; then

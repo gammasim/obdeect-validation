@@ -4,4 +4,6 @@
 | --- | --- |
 | `0.10.2.dev54+ge0ee51fa8` | [Full](0.10.2.dev54+ge0ee51fa8/full/README.md) |
 
-The report records the development build and local changes used for the validation.
+The development report is historical and is not a 0.11.0 release result. Collect a new
+`reports/0.11.0/full` report after running the released version; preserve the recorded
+verdicts, including failures and blocked cases.

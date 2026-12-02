@@ -1,10 +1,22 @@
 {
   "id": "camera",
   "cases": [
-    "../cases/camera/flasher-lstn01-smoke.json",
-    "../cases/camera/pedestal-lstn01-smoke.json",
-    "../cases/camera/timing-lstn01-smoke.json",
-    "../cases/camera/trigger-lstn01-smoke.json",
-    "../cases/camera/shower-lsts-smoke.json"
+    "../cases/camera/flasher-lstn01.json",
+    "../cases/camera/pedestal-lstn01.json",
+    "../cases/camera/timing-lstn01.json",
+    "../cases/camera/trigger-turnon-lstn01.json",
+    "../cases/camera/flasher-lsts01.json",
+    "../cases/camera/pedestal-lsts01.json",
+    "../cases/camera/timing-lsts01.json",
+    "../cases/camera/trigger-turnon-lsts01.json",
+    "../cases/camera/flasher-mstn02.json",
+    "../cases/camera/pedestal-mstn02.json",
+    "../cases/camera/timing-mstn02.json",
+    "../cases/camera/trigger-turnon-mstn02.json",
+    "../cases/camera/flasher-msts02.json",
+    "../cases/camera/pedestal-msts02.json",
+    "../cases/camera/timing-msts02.json",
+    "../cases/camera/trigger-turnon-msts02.json",
+    "../cases/camera/shower-lsts-release.json"
   ]
 }
