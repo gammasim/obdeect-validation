@@ -1,0 +1,46 @@
+{
+  "case": "laser-beam (pulse model) versus ls-beam: FoV entry, path, direction, photon number; exit and scattering not compared",
+  "pulse": {
+    "beam": [
+      -0.8660254037844386,
+      -1.0605752387249068e-16,
+      0.5000000000000001
+    ],
+    "s_enter_m": 800.1991549907401,
+    "s_exit_m": 931.8516525781373,
+    "path_length_m": 131.6524975873972,
+    "entry_point_m": [
+      307.0072036911778,
+      -8.48671409831773e-14,
+      400.09957749537017
+    ],
+    "start_height_m": 400.09957749537017,
+    "photons": 131652.4975873972,
+    "pulse_energy_j": 7.366776293402661e-14,
+    "wavelength_nm": 355.0,
+    "photons_per_m": 1000.0
+  },
+  "derivation": "old setup: photons = photons_per_m x L (L: FoV path, cone of 15 deg, telescope at origin pointing zenith 30 azimuth 0); the pulse starts at the FoV entry (--start-height), E = N h c / lambda with exact SI constants; divergence 0 (parallel beam as ls-beam); max tilt 60 deg (the upward beam is exactly at the limit).",
+  "not_represented": "The old line had an FoV exit; a pulse is one point, so the exit and the path are carried by the photon number only (checked as the path of ls-beam against the analytic path).",
+  "limit_setting": "Limits set before the first run: entry 0.1 m (ls-beam samples at 0.1 m), path 0.1 m, analytic entry 1 mm, direction 1e-6 rad, photon weight 1e-6 relative, off-line 1 cm.",
+  "ls_beam_entry_m": [
+    307.007,
+    8.48671e-14,
+    400.1
+  ],
+  "ls_beam_exit_m": [
+    192.993,
+    9.88299e-14,
+    465.926
+  ],
+  "native_start_m": [
+    307.0072021484375,
+    0.0,
+    400.0995788574219
+  ],
+  "obdeect_laser_m": [
+    1000.0,
+    0.0,
+    0.0
+  ]
+}

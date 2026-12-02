@@ -1,0 +1,17 @@
+{
+  "no_refraction_rows": 254,
+  "no_refraction_kept_mismatch": 0,
+  "no_refraction_below_ground_mismatch": 0,
+  "no_refraction_misses_mismatch": 0,
+  "no_refraction_budget_ratio_max": 0.5,
+  "no_refraction_inside_path_m": 0.0,
+  "refraction_kept_mismatch": 0,
+  "refraction_hybrid_position_m": 2.2390787975991742e-05,
+  "refraction_hybrid_time_gate_ratio": 0.40033136637928396,
+  "refraction_integrator_position_m": 5.594459337716094e-07,
+  "refraction_integrator_time_gate_ratio": 0.4232588361986576,
+  "turning_position_m": 0.0012960908584339517,
+  "turning_time_gate_ratio": 0.4319988728429262,
+  "turning_reached_sphere": 1,
+  "determinism_mismatch_count": 0
+}

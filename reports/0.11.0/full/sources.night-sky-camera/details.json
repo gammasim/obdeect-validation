@@ -1,0 +1,40 @@
+{
+  "case": "night-sky camera (analytic expectation, no nsbls)",
+  "expectation": {
+    "expected_pe_per_event": 8601.474914506456,
+    "expected_photons_on_camera_per_event": 40016.78693309168,
+    "efficiency_reflectivity": 0.92476,
+    "efficiency_mirror_degradation": 0.8,
+    "efficiency_lightguide": 0.8155533230685149,
+    "efficiency_lightguide_normal_incidence": 0.753495,
+    "efficiency_window": 0.912964563,
+    "efficiency_qe_high": 0.4027,
+    "efficiency_telescope_transmission": 0.969,
+    "efficiency_total": 0.21494666548036895,
+    "mirror_area_traced_m2": 377.71000000000004,
+    "mirror_area_projected_m2": 388.38,
+    "mirror_area_hexagon_sum_m2": 390.97565558744134,
+    "omega_eff_sr": 0.004414408202621465,
+    "focal_length_cm": 2930.565,
+    "funnel_area_cm2": 20.793269944864374,
+    "pixels_enabled": 1855,
+    "relative_qe_mean": 0.982898113207547
+  },
+  "photon_statistics": {
+    "All photons": 6453550.0,
+    "Used photons": 6453550.0,
+    "Not absorbed/max. Q.E.": 2053930.0,
+    "Reflected on mirror": 1088386.0,
+    "Camera hit": 51907.0,
+    "Pixel hit": 51907.0,
+    "Detected": 34568.0
+  },
+  "limit": "|sim/expected - 1| <= max(0.05, 5 se)",
+  "camera_pe_native": [
+    8626.0,
+    8606.0,
+    8731.0,
+    8605.0
+  ],
+  "status": "run"
+}

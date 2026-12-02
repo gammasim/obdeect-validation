@@ -1,0 +1,62 @@
+{
+  "obdeect_ray_tracing_version": "0.11.0",
+  "zenith_deg": 20.0,
+  "azimuth_deg": 0.0,
+  "fixture": {
+    "detected_plane": 6696,
+    "detected_sphere": 6696,
+    "set_mismatch": 0,
+    "max_position_difference_m": 5.122274160385132e-09,
+    "position_budget_ratio": 0.0107421875,
+    "max_time_difference_ns": 0.0009765625,
+    "time_budget_ratio": 0.5,
+    "max_direction_difference": 7.450580596923828e-08,
+    "zem_difference_m": 0.0,
+    "time_convention": {
+      "count": 6696,
+      "n_g": 1.0,
+      "input_plane_z_m": 9.132494134269008,
+      "path_difference_max_m": 1.5238476532316367,
+      "offset_max_ns": 0.0,
+      "measured_max_ns": 0.0009765625,
+      "residual_max_ns": 0.0009765625,
+      "residual_budget_ratio": 0.5
+    },
+    "photons": 20000
+  },
+  "horizontal": {
+    "sphere_rows": 1015,
+    "trace_summary": {
+      "events": 1,
+      "photons_in": 1015,
+      "photons_out": 1
+    }
+  },
+  "enclosure": {
+    "small_radius_m": 0.5,
+    "rejected": 1,
+    "message": "telescope 1: the sphere (telescope_r_m = 0.500 m) must enclose the optical model, but 'primary' lies 2.616 m from the sphere centre; raise telescope_r_m"
+  },
+  "lst": {
+    "detected_plane": 20732,
+    "detected_sphere": 20732,
+    "set_mismatch": 0,
+    "max_position_difference_m": 4.842877388000488e-08,
+    "position_budget_ratio": 0.1015625,
+    "max_time_difference_ns": 0.0068359375,
+    "time_budget_ratio": 3.5,
+    "max_direction_difference": 8.940696716308594e-08,
+    "zem_difference_m": 0.0,
+    "time_convention": {
+      "count": 20732,
+      "n_g": 1.0002257713007219,
+      "input_plane_z_m": 27.27674978713753,
+      "path_difference_max_m": 8.218631249057058,
+      "offset_max_ns": 0.006189385415603355,
+      "measured_max_ns": 0.0068359375,
+      "residual_max_ns": 0.0009148779009268363,
+      "residual_budget_ratio": 0.4684174852745402
+    },
+    "photons": 40000
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "telescope": "MSTS-02",
+  "model_version": "7.0.0",
+  "site": "South",
+  "config": "/scratch/camera.trigger-turnon-msts02/cfg/model/7.0.0/CTAO.cfg",
+  "candidate_binary": "/opt/mode3/sim_telarray",
+  "events": 200,
+  "photons_per_led": 100,
+  "pulse_mean_ns": 30.0,
+  "seed": 1,
+  "reference": "sim_telarray (Bypass_Optics=3, camera only)",
+  "candidate": "obdeect camera run (native model)",
+  "altitude_m": 2147,
+  "sim_defines": [
+    "-DCTA_SOUTH",
+    "-DNUM_TELESCOPES=1",
+    "-DTELESCOPE=1"
+  ],
+  "pedestal_samples": [
+    0,
+    4
+  ],
+  "window": [
+    0,
+    24
+  ],
+  "truth_reader": "pyeventio (sim_telarray MC photoelectrons; obdeect reader skips MC objects)",
+  "case": "trigger turn-on",
+  "intensities": [
+    5,
+    6,
+    7,
+    8,
+    10
+  ],
+  "points": [
+    {
+      "photons_per_led": 5,
+      "events": 200,
+      "triggered_sim": 0,
+      "triggered_native": 2,
+      "fraction_sim": 0.0,
+      "fraction_native": 0.01,
+      "z": 1.4213381090374029,
+      "only_native": 2,
+      "only_sim": 0,
+      "unexpected_reference_events": 0
+    },
+    {
+      "photons_per_led": 6,
+      "events": 200,
+      "triggered_sim": 33,
+      "triggered_native": 30,
+      "fraction_sim": 0.165,
+      "fraction_native": 0.15,
+      "z": -0.41186804214347733,
+      "only_native": 24,
+      "only_sim": 27,
+      "unexpected_reference_events": 0
+    },
+    {
+      "photons_per_led": 7,
+      "events": 200,
+      "triggered_sim": 129,
+      "triggered_native": 115,
+      "fraction_sim": 0.645,
+      "fraction_native": 0.575,
+      "z": -1.4388709586256219,
+      "only_native": 42,
+      "only_sim": 56,
+      "unexpected_reference_events": 0
+    },
+    {
+      "photons_per_led": 8,
+      "events": 200,
+      "triggered_sim": 191,
+      "triggered_native": 194,
+      "fraction_sim": 0.955,
+      "fraction_native": 0.97,
+      "z": 0.790157981542961,
+      "only_native": 9,
+      "only_sim": 6,
+      "unexpected_reference_events": 0
+    },
+    {
+      "photons_per_led": 10,
+      "events": 200,
+      "triggered_sim": 200,
+      "triggered_native": 200,
+      "fraction_sim": 1.0,
+      "fraction_native": 1.0,
+      "z": 0.0,
+      "only_native": 0,
+      "only_sim": 0,
+      "unexpected_reference_events": 0
+    }
+  ]
+}

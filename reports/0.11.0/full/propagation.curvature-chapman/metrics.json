@@ -1,0 +1,7 @@
+{
+  "sample_count": 30,
+  "max_transmission_relative_error_vs_reference": 4.122727546906901e-06,
+  "max_transmission_relative_error_vs_chapman": 0.002711215835115799,
+  "flat_limit_max_relative_error": 5.847939599235019e-08,
+  "curved_below_plane_violations": 0
+}

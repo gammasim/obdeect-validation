@@ -1,0 +1,11 @@
+{
+  "nesting_violations_accepted": 0,
+  "invalid_values_accepted": 0,
+  "missing_wavelength_accepted": 0,
+  "corsika_run_reopen_accepted": 0,
+  "write_failure_exit_zero": 0,
+  "efficiency_backward_accepted": 0,
+  "reader_first_call_accepted": 0,
+  "reader_continues_after_rejection": 0,
+  "control_rejected": 3
+}

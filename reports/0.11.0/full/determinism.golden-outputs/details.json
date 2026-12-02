@@ -1,0 +1,1259 @@
+{
+  "baseline": {
+    "command": [
+      "python",
+      "-m",
+      "obdeect_validation.adapters.golden_outputs",
+      "baseline"
+    ],
+    "date": "2026-11-24",
+    "inputs": {
+      "atmprof.dat": {
+        "sha256": "af51b6bb7419beb8cedd4000c62ae3102ee7fe73be2d1ada9331deccfb2d96a1",
+        "source": "fixtures/atmprof_ecmwf_north_winter_fixed.dat"
+      },
+      "cam-dual.txt": {
+        "sha256": "1d32333baf5d47afbdd52e95d73c479e8b683cfa6f5c1e17b85c7e74ea50f4fd",
+        "source": "written by golden_outputs"
+      },
+      "cam-single.txt": {
+        "sha256": "92a187a3a1803158e275707d2fc8e57b863b39fd9244c9b614a7036e53fc547e",
+        "source": "written by golden_outputs"
+      },
+      "corsika.eventio": {
+        "sha256": "287be6668e14c9da931fabf89b8573e2902cba1561b1e34ee1a6acab1efd0a0e",
+        "source": "fixtures/golden/gamma_100gev_1216.eventio"
+      },
+      "scattering.dat": {
+        "sha256": "6c7ba82cb21bca64aa322604abef4f082e82999fb8ea907243704c4fec190fea",
+        "source": "fixtures/scattering_exponential.dat"
+      },
+      "transmission-2156.dat": {
+        "sha256": "aff66f2c48d3c36d3e1bfe5a11761a04b957305ad7114f9e527701b4e16d8fa7",
+        "source": "$SIMTEL_REFERENCE_SOURCE/cfg/common/atm_trans_2156_1_3_2_0_0_0.1_0.1.dat, cut below 1000 nm"
+      },
+      "transmission-2200.dat": {
+        "sha256": "f93e594345e879eeed656d9ed4361aa06a314d9254cab4b59f298bcaf4701464",
+        "source": "$SIMTEL_REFERENCE_SOURCE/cfg/common/atm_trans_2200_1_10_0_0_2200.dat, cut below 1000 nm"
+      }
+    },
+    "note": "Written inside the validation container (obdeect-validation:local, built from obdeect c8fe43c; the image has no git metadata, so the commit is recorded here by hand). Models: the container mount /models (simulation-models-dev).",
+    "obdeect_commit": "c8fe43c3f481e036d8c64c632c559bb97ebd274d",
+    "obdeect_version": [
+      "obdeect-stream 0.10.2.dev44+gc8fe43c3f",
+      "obdeect-propagation 0.10.2.dev44+gc8fe43c3f",
+      "obdeect-sources 0.10.2.dev44+gc8fe43c3f",
+      "obdeect-ray-tracing 0.10.2.dev44+gc8fe43c3f",
+      "photon-stream format 1.2"
+    ],
+    "pipelines": {
+      "compile": {
+        "depends_on": [],
+        "stages": [
+          [
+            "obdeect",
+            "ray-tracing",
+            "compile",
+            "--simulation-models",
+            "{models}",
+            "--model",
+            "LSTN-01",
+            "--version",
+            "7.0.0",
+            "--seed",
+            "11",
+            "--zenith-deg",
+            "20",
+            "--output",
+            "LSTN-01.json"
+          ],
+          [
+            "obdeect",
+            "ray-tracing",
+            "compile",
+            "--simulation-models",
+            "{models}",
+            "--model",
+            "MSTN-01",
+            "--version",
+            "7.0.0",
+            "--seed",
+            "11",
+            "--zenith-deg",
+            "20",
+            "--output",
+            "MSTN-01.json"
+          ],
+          [
+            "obdeect",
+            "ray-tracing",
+            "compile",
+            "--simulation-models",
+            "{models}",
+            "--model",
+            "SSTS-01",
+            "--version",
+            "7.0.0",
+            "--seed",
+            "11",
+            "--zenith-deg",
+            "20",
+            "--output",
+            "SSTS-01.json"
+          ]
+        ]
+      },
+      "corsika": {
+        "depends_on": [],
+        "stages": [
+          [
+            "obdeect",
+            "stream",
+            "from-corsika",
+            "corsika.eventio"
+          ],
+          [
+            "obdeect",
+            "propagation",
+            "run",
+            "--transmission",
+            "transmission-2200.dat",
+            "--pathlen",
+            "0",
+            "--site-altitude",
+            "2200",
+            "--seed",
+            "3",
+            "--threads",
+            "1",
+            "-i",
+            "corsika.pst",
+            "-o",
+            "corsika-prop.pst"
+          ],
+          [
+            "obdeect",
+            "stream",
+            "to-grisu",
+            "-o",
+            "corsika.grisu",
+            "corsika-prop.pst"
+          ]
+        ]
+      },
+      "curvature-dispersion": {
+        "depends_on": [
+          "lst-chain"
+        ],
+        "stages": [
+          [
+            "obdeect",
+            "propagation",
+            "run",
+            "--transmission",
+            "transmission-2156.dat",
+            "--pathlen",
+            "0",
+            "--site-altitude",
+            "2156",
+            "--seed",
+            "3",
+            "--threads",
+            "1",
+            "--profile",
+            "atmprof.dat",
+            "--dispersion-reference-nm",
+            "500",
+            "--curvature",
+            "spherical",
+            "-i",
+            "point.pst",
+            "-o",
+            "curved.pst"
+          ],
+          [
+            "obdeect",
+            "propagation",
+            "run",
+            "--transmission",
+            "transmission-2156.dat",
+            "--pathlen",
+            "0",
+            "--site-altitude",
+            "2156",
+            "--seed",
+            "3",
+            "--threads",
+            "1",
+            "--profile",
+            "atmprof.dat",
+            "--dispersion-reference-nm",
+            "500",
+            "-i",
+            "point.pst",
+            "-o",
+            "flat-dispersion.pst"
+          ],
+          [
+            "obdeect",
+            "propagation",
+            "to-sky",
+            "--profile",
+            "atmprof.dat",
+            "-i",
+            "flat-dispersion.pst",
+            "-o",
+            "sky-from-ground.pst"
+          ]
+        ]
+      },
+      "events-1-2": {
+        "depends_on": [],
+        "stages": [
+          [
+            "obdeect",
+            "sources",
+            "run",
+            "point-source",
+            "--observation-level",
+            "2156",
+            "--spectrum",
+            "fixed:wavelength_nm=400",
+            "--position",
+            "0,0,2000",
+            "--photons",
+            "1e8",
+            "--events",
+            "2",
+            "--telescope-radius",
+            "12.5",
+            "--seed",
+            "9",
+            "-o",
+            "events12.pst"
+          ],
+          [
+            "obdeect",
+            "propagation",
+            "run",
+            "--no-extinction",
+            "--site-altitude",
+            "2156",
+            "--seed",
+            "9",
+            "--threads",
+            "1",
+            "-i",
+            "events12.pst",
+            "-o",
+            "events12-prop.pst"
+          ],
+          [
+            "obdeect",
+            "ray-tracing",
+            "trace-stream",
+            "--model",
+            "LSTN-01.json",
+            "--seed",
+            "7",
+            "--threads",
+            "1",
+            "--pointing-zenith-deg",
+            "20",
+            "--pointing-azimuth-deg",
+            "180",
+            "-i",
+            "events12-prop.pst",
+            "-o",
+            "events12-trace.pst"
+          ]
+        ]
+      },
+      "ground-sphere": {
+        "depends_on": [
+          "compile"
+        ],
+        "stages": [
+          [
+            "obdeect",
+            "sources",
+            "run",
+            "point-source",
+            "--observation-level",
+            "2156",
+            "--spectrum",
+            "fixed:wavelength_nm=400",
+            "--position",
+            "0,0,10",
+            "--photons",
+            "1e5",
+            "--events",
+            "2",
+            "--telescope-radius",
+            "30",
+            "--seed",
+            "2",
+            "--set",
+            "run.frame=ground",
+            "-o",
+            "ground-inside.pst"
+          ],
+          [
+            "obdeect",
+            "ray-tracing",
+            "trace-stream",
+            "--model",
+            "LSTN-01.json",
+            "--seed",
+            "7",
+            "--threads",
+            "1",
+            "--pointing-zenith-deg",
+            "20",
+            "--pointing-azimuth-deg",
+            "180",
+            "-i",
+            "ground-inside.pst",
+            "-o",
+            "ground-trace.pst"
+          ],
+          [
+            "obdeect",
+            "sources",
+            "run",
+            "point-source",
+            "--observation-level",
+            "2156",
+            "--spectrum",
+            "fixed:wavelength_nm=400",
+            "--position",
+            "0,0,2000",
+            "--photons",
+            "1e8",
+            "--events",
+            "2",
+            "--telescope-radius",
+            "30",
+            "--seed",
+            "4",
+            "--set",
+            "run.frame=ground",
+            "-o",
+            "ground-sphere.pst"
+          ]
+        ]
+      },
+      "lst-chain": {
+        "depends_on": [
+          "compile"
+        ],
+        "stages": [
+          [
+            "obdeect",
+            "sources",
+            "run",
+            "point-source",
+            "--observation-level",
+            "2156",
+            "--spectrum",
+            "fixed:wavelength_nm=400",
+            "--position",
+            "0,0,2000",
+            "--photons",
+            "1e9",
+            "--events",
+            "2",
+            "--telescope-radius",
+            "12.5",
+            "--seed",
+            "1",
+            "-o",
+            "point.pst"
+          ],
+          [
+            "obdeect",
+            "propagation",
+            "run",
+            "--transmission",
+            "transmission-2156.dat",
+            "--pathlen",
+            "0",
+            "--site-altitude",
+            "2156",
+            "--seed",
+            "3",
+            "--threads",
+            "1",
+            "--profile",
+            "atmprof.dat",
+            "--dispersion-reference-nm",
+            "500",
+            "--scattering",
+            "scattering.dat",
+            "-i",
+            "point.pst",
+            "-o",
+            "prop.pst"
+          ],
+          [
+            "obdeect",
+            "ray-tracing",
+            "trace-stream",
+            "--model",
+            "LSTN-01.json",
+            "--seed",
+            "7",
+            "--threads",
+            "1",
+            "--pointing-zenith-deg",
+            "20",
+            "--pointing-azimuth-deg",
+            "180",
+            "-i",
+            "prop.pst",
+            "-o",
+            "lst-trace.pst"
+          ],
+          [
+            "obdeect",
+            "stream",
+            "to-simtel",
+            "--camera-map",
+            "cam-single.txt",
+            "--atmprof",
+            "atmprof.dat",
+            "-o",
+            "lst.simtel",
+            "lst-trace.pst"
+          ]
+        ]
+      },
+      "mirror-models": {
+        "depends_on": [
+          "compile",
+          "lst-chain"
+        ],
+        "stages": [
+          [
+            "obdeect",
+            "ray-tracing",
+            "trace-stream",
+            "--model",
+            "MSTN-01.json",
+            "--seed",
+            "7",
+            "--threads",
+            "1",
+            "--pointing-zenith-deg",
+            "20",
+            "--pointing-azimuth-deg",
+            "180",
+            "-i",
+            "prop.pst",
+            "-o",
+            "mstn-trace.pst"
+          ],
+          [
+            "obdeect",
+            "stream",
+            "to-simtel",
+            "--camera-map",
+            "cam-single.txt",
+            "--atmprof",
+            "atmprof.dat",
+            "-o",
+            "mstn.simtel",
+            "mstn-trace.pst"
+          ],
+          [
+            "obdeect",
+            "ray-tracing",
+            "trace-stream",
+            "--model",
+            "SSTS-01.json",
+            "--seed",
+            "7",
+            "--threads",
+            "1",
+            "--pointing-zenith-deg",
+            "20",
+            "--pointing-azimuth-deg",
+            "180",
+            "-i",
+            "prop.pst",
+            "-o",
+            "ssts-trace.pst"
+          ],
+          [
+            "obdeect",
+            "stream",
+            "to-simtel",
+            "--camera-map",
+            "cam-dual.txt",
+            "--atmprof",
+            "atmprof.dat",
+            "-o",
+            "ssts.simtel",
+            "ssts-trace.pst"
+          ]
+        ]
+      }
+    },
+    "placeholders": {
+      "work directory": "stage commands run inside a fresh work directory",
+      "{models}": "$VALIDATION_MODELS (simulation-models checkout)"
+    },
+    "runtime_seconds": 6.388
+  },
+  "baseline_file": "/validation/fixtures/golden/linux-aarch64.json",
+  "current": {
+    "obdeect_commit": "unknown",
+    "obdeect_version": [
+      "obdeect-stream 0.11.0",
+      "obdeect-propagation 0.11.0",
+      "obdeect-sources 0.11.0",
+      "obdeect-shower 0.11.0",
+      "obdeect-ray-tracing 0.11.0",
+      "obdeect-camera 0.11.0",
+      "photon-stream format 1.2"
+    ]
+  },
+  "inputs": {
+    "atmprof.dat": {
+      "sha256": "af51b6bb7419beb8cedd4000c62ae3102ee7fe73be2d1ada9331deccfb2d96a1",
+      "source": "fixtures/atmprof_ecmwf_north_winter_fixed.dat"
+    },
+    "cam-dual.txt": {
+      "sha256": "1d32333baf5d47afbdd52e95d73c479e8b683cfa6f5c1e17b85c7e74ea50f4fd",
+      "source": "written by golden_outputs"
+    },
+    "cam-single.txt": {
+      "sha256": "92a187a3a1803158e275707d2fc8e57b863b39fd9244c9b614a7036e53fc547e",
+      "source": "written by golden_outputs"
+    },
+    "corsika.eventio": {
+      "sha256": "287be6668e14c9da931fabf89b8573e2902cba1561b1e34ee1a6acab1efd0a0e",
+      "source": "fixtures/golden/gamma_100gev_1216.eventio"
+    },
+    "scattering.dat": {
+      "sha256": "6c7ba82cb21bca64aa322604abef4f082e82999fb8ea907243704c4fec190fea",
+      "source": "fixtures/scattering_exponential.dat"
+    },
+    "transmission-2156.dat": {
+      "sha256": "aff66f2c48d3c36d3e1bfe5a11761a04b957305ad7114f9e527701b4e16d8fa7",
+      "source": "$SIMTEL_REFERENCE_SOURCE/cfg/common/atm_trans_2156_1_3_2_0_0_0.1_0.1.dat, cut below 1000 nm"
+    },
+    "transmission-2200.dat": {
+      "sha256": "f93e594345e879eeed656d9ed4361aa06a314d9254cab4b59f298bcaf4701464",
+      "source": "$SIMTEL_REFERENCE_SOURCE/cfg/common/atm_trans_2200_1_10_0_0_2200.dat, cut below 1000 nm"
+    }
+  },
+  "outputs": {
+    "LSTN-01.json": {
+      "baseline_rows": null,
+      "baseline_sha256": "e368761de9b28ac7fedc7136b7a29d939c12f7c307ccffbfb52e421200d1b19d",
+      "baseline_sum_weights": null,
+      "pipeline": "compile",
+      "rows": null,
+      "sha256": "e818fa7087a2d24c59a2a31491af9e536308159e4462b03d03c41d5b3352d359",
+      "sum_weights": null,
+      "verdict": "mismatch"
+    },
+    "MSTN-01.json": {
+      "baseline_rows": null,
+      "baseline_sha256": "84329ceb94c3bace460d6b990c11c01129b4c1e7cfa79a94ac323d6e0d95fe2a",
+      "baseline_sum_weights": null,
+      "pipeline": "compile",
+      "rows": null,
+      "sha256": "deed9d3c56416cf799c57ccac77b97fed98c67afc7fa071ea0e49c29aba6f7a1",
+      "sum_weights": null,
+      "verdict": "mismatch"
+    },
+    "SSTS-01.json": {
+      "baseline_rows": null,
+      "baseline_sha256": "cfceeab42f8ef2d4b8e1c873b4911099e7f502fb766b37d10b1d0fb9a0420486",
+      "baseline_sum_weights": null,
+      "pipeline": "compile",
+      "rows": null,
+      "sha256": "b059c8a7f3619ddf1d6ac4f03ad02443cdd4bb0bc789f228757c1aff1d619e22",
+      "sum_weights": null,
+      "verdict": "mismatch"
+    },
+    "corsika-prop.pst": {
+      "baseline_rows": 678,
+      "baseline_sha256": "a409f54fee699778025fcdf587b1b0c85312e8f11eae9154c6fc95b520527f55",
+      "baseline_sum_weights": 678.0,
+      "pipeline": "corsika",
+      "rows": 678,
+      "sha256": "a409f54fee699778025fcdf587b1b0c85312e8f11eae9154c6fc95b520527f55",
+      "sum_weights": 678.0,
+      "verdict": "match"
+    },
+    "corsika.grisu": {
+      "baseline_rows": null,
+      "baseline_sha256": "085710eefb1f47ada9d742f9f8a5cf69c24667ba3d3efe0d2e7430f56bad834d",
+      "baseline_sum_weights": null,
+      "pipeline": "corsika",
+      "rows": null,
+      "sha256": "4847796237cf616fbeadc8e9ede84569b2b7d1b9853c8a3b860dc228feb3c0b9",
+      "sum_weights": null,
+      "verdict": "mismatch"
+    },
+    "corsika.pst": {
+      "baseline_rows": 918,
+      "baseline_sha256": "c2db6fe698cd54f9172b33c72227d5b443cad5009bb8f32306f02e6e1df61d40",
+      "baseline_sum_weights": 914.723296880722,
+      "pipeline": "corsika",
+      "rows": 918,
+      "sha256": "018894294983983952030e5a9500928333f79d80c70db24061c7a0ce804b870c",
+      "sum_weights": 914.723296880722,
+      "verdict": "mismatch"
+    },
+    "curved.pst": {
+      "baseline_rows": 18008,
+      "baseline_sha256": "52e6ac086d36c0de5547c5346f81284a6b87330e6c95e1c13d99918eb29fbfcf",
+      "baseline_sum_weights": 18008.0,
+      "pipeline": "curvature-dispersion",
+      "rows": null,
+      "sha256": null,
+      "sum_weights": null,
+      "verdict": "missing"
+    },
+    "events12-prop.pst": {
+      "baseline_rows": 1953,
+      "baseline_sha256": "3b378dbe75a40b20f0a304dc76c7e6cbc0e7616bf12e82627d42946cc3fd988d",
+      "baseline_sum_weights": 1953.0,
+      "pipeline": "events-1-2",
+      "rows": 1953,
+      "sha256": "3b378dbe75a40b20f0a304dc76c7e6cbc0e7616bf12e82627d42946cc3fd988d",
+      "sum_weights": 1953.0,
+      "verdict": "match"
+    },
+    "events12-trace.pst": {
+      "baseline_rows": 981,
+      "baseline_sha256": "05f7f113bfafe6003c3ee806ba1fbd260a81c71615ebf5d4543c610d5f27540d",
+      "baseline_sum_weights": 981.0,
+      "pipeline": "events-1-2",
+      "rows": 981,
+      "sha256": "bf606612b56244c655820ac0b78a8dde5a948db32ab6eb1fc480eddb158c28ea",
+      "sum_weights": 981.0,
+      "verdict": "mismatch"
+    },
+    "events12.pst": {
+      "baseline_rows": 1953,
+      "baseline_sha256": "96b4f21c8d4f4b7720e4e183389e8b5564ecd1ba43e9cd42ad998c7587baad66",
+      "baseline_sum_weights": 1953.0,
+      "pipeline": "events-1-2",
+      "rows": 1953,
+      "sha256": "96b4f21c8d4f4b7720e4e183389e8b5564ecd1ba43e9cd42ad998c7587baad66",
+      "sum_weights": 1953.0,
+      "verdict": "match"
+    },
+    "flat-dispersion.pst": {
+      "baseline_rows": 18008,
+      "baseline_sha256": "2a3db3ca6af980232022ccd31bb3fbc78153d49256546511f777c20a5897c335",
+      "baseline_sum_weights": 18008.0,
+      "pipeline": "curvature-dispersion",
+      "rows": null,
+      "sha256": null,
+      "sum_weights": null,
+      "verdict": "missing"
+    },
+    "ground-inside.pst": {
+      "baseline_rows": 200000,
+      "baseline_sha256": "4943b989b7cd6fa16fa53f8da3e548380747eda431af5bfe5cbe68f4395d6631",
+      "baseline_sum_weights": 200000.0,
+      "pipeline": "ground-sphere",
+      "rows": 200000,
+      "sha256": "4943b989b7cd6fa16fa53f8da3e548380747eda431af5bfe5cbe68f4395d6631",
+      "sum_weights": 200000.0,
+      "verdict": "match"
+    },
+    "ground-sphere.pst": {
+      "baseline_rows": 11250,
+      "baseline_sha256": "29923a69939316a9bab3962fdca9569bcea966de8cef8fe459eb2a09641a5b09",
+      "baseline_sum_weights": 11250.0,
+      "pipeline": "ground-sphere",
+      "rows": 11250,
+      "sha256": "29923a69939316a9bab3962fdca9569bcea966de8cef8fe459eb2a09641a5b09",
+      "sum_weights": 11250.0,
+      "verdict": "match"
+    },
+    "ground-trace.pst": {
+      "baseline_rows": 23954,
+      "baseline_sha256": "ccde552057792f78e4cd063e7ec374b767880d2a9d4d160a0576e9bc1e026cb5",
+      "baseline_sum_weights": 23954.0,
+      "pipeline": "ground-sphere",
+      "rows": 23954,
+      "sha256": "73f36a7c02124f448fb3a38eac69ebef1db5eb26e8a8ef5778691a0565aab015",
+      "sum_weights": 23954.0,
+      "verdict": "mismatch"
+    },
+    "lst-trace.pst": {
+      "baseline_rows": 9167,
+      "baseline_sha256": "a7094a3323b44b0d3cba5952dc1286efbc944e224efc874bf9c87e4c1d72cdcd",
+      "baseline_sum_weights": 9167.0,
+      "pipeline": "lst-chain",
+      "rows": 9167,
+      "sha256": "c1b499b37ab6aa1833d25d35d91f6e6d906a40e8c173dda935024b17e266e6ed",
+      "sum_weights": 9167.0,
+      "verdict": "mismatch"
+    },
+    "lst.simtel": {
+      "baseline_rows": null,
+      "baseline_sha256": "d5d3e55d1acd2839fb0efdd07c98d62665ffa65959f7df87c796090df0bca65c",
+      "baseline_sum_weights": null,
+      "pipeline": "lst-chain",
+      "rows": null,
+      "sha256": null,
+      "sum_weights": null,
+      "verdict": "missing"
+    },
+    "mstn-trace.pst": {
+      "baseline_rows": 2339,
+      "baseline_sha256": "a312c2678c31fc21650a56fa99be13a299ed9e56573b4fbb211548b59e2347ae",
+      "baseline_sum_weights": 2339.0,
+      "pipeline": "mirror-models",
+      "rows": null,
+      "sha256": null,
+      "sum_weights": null,
+      "verdict": "missing"
+    },
+    "mstn.simtel": {
+      "baseline_rows": null,
+      "baseline_sha256": "59b5df74f45d034db87708e3302206994d2e24a05c1ac2e89cf94afa8ae5494d",
+      "baseline_sum_weights": null,
+      "pipeline": "mirror-models",
+      "rows": null,
+      "sha256": null,
+      "sum_weights": null,
+      "verdict": "missing"
+    },
+    "point.pst": {
+      "baseline_rows": 19532,
+      "baseline_sha256": "d04ff8282084e69ab3b1ccf9419f983fa374195694a4dfe8c6874c924609d8c3",
+      "baseline_sum_weights": 19532.0,
+      "pipeline": "lst-chain",
+      "rows": 19532,
+      "sha256": "d04ff8282084e69ab3b1ccf9419f983fa374195694a4dfe8c6874c924609d8c3",
+      "sum_weights": 19532.0,
+      "verdict": "match"
+    },
+    "prop.pst": {
+      "baseline_rows": 18014,
+      "baseline_sha256": "4221e3653623591d2768e8e8c1c4dcb8c00133991ea99e4d3c1b6780f187a797",
+      "baseline_sum_weights": 18014.0,
+      "pipeline": "lst-chain",
+      "rows": 18014,
+      "sha256": "4221e3653623591d2768e8e8c1c4dcb8c00133991ea99e4d3c1b6780f187a797",
+      "sum_weights": 18014.0,
+      "verdict": "match"
+    },
+    "sky-from-ground.pst": {
+      "baseline_rows": 18008,
+      "baseline_sha256": "ee4e0a1c8b2932a0f0aa1e5085030cfb7971df6b10e68da00a0c849ede5171ef",
+      "baseline_sum_weights": 18008.0,
+      "pipeline": "curvature-dispersion",
+      "rows": null,
+      "sha256": null,
+      "sum_weights": null,
+      "verdict": "missing"
+    },
+    "ssts-trace.pst": {
+      "baseline_rows": 35,
+      "baseline_sha256": "9b3a77cb529a4e7999e2f1696dd69e2aae4b6a0115f488448ce2a5a68a8d603c",
+      "baseline_sum_weights": 35.051318883895874,
+      "pipeline": "mirror-models",
+      "rows": null,
+      "sha256": null,
+      "sum_weights": null,
+      "verdict": "missing"
+    },
+    "ssts.simtel": {
+      "baseline_rows": null,
+      "baseline_sha256": "e7aa1781afda07a08d321de3c8c5d626caff0cfee25fd2efdddb6f89e16f5162",
+      "baseline_sum_weights": null,
+      "pipeline": "mirror-models",
+      "rows": null,
+      "sha256": null,
+      "sum_weights": null,
+      "verdict": "missing"
+    }
+  },
+  "pipelines": {
+    "compile": {
+      "depends_on": [],
+      "error": null,
+      "seconds": 1.142,
+      "stages": [
+        [
+          "obdeect",
+          "ray-tracing",
+          "compile",
+          "--simulation-models",
+          "{models}",
+          "--model",
+          "LSTN-01",
+          "--version",
+          "7.0.0",
+          "--seed",
+          "11",
+          "--zenith-deg",
+          "20",
+          "--output",
+          "LSTN-01.json"
+        ],
+        [
+          "obdeect",
+          "ray-tracing",
+          "compile",
+          "--simulation-models",
+          "{models}",
+          "--model",
+          "MSTN-01",
+          "--version",
+          "7.0.0",
+          "--seed",
+          "11",
+          "--zenith-deg",
+          "20",
+          "--output",
+          "MSTN-01.json"
+        ],
+        [
+          "obdeect",
+          "ray-tracing",
+          "compile",
+          "--simulation-models",
+          "{models}",
+          "--model",
+          "SSTS-01",
+          "--version",
+          "7.0.0",
+          "--seed",
+          "11",
+          "--zenith-deg",
+          "20",
+          "--output",
+          "SSTS-01.json"
+        ]
+      ],
+      "status": "OK"
+    },
+    "corsika": {
+      "depends_on": [],
+      "error": null,
+      "seconds": 0.18,
+      "stages": [
+        [
+          "obdeect",
+          "stream",
+          "from-corsika",
+          "corsika.eventio"
+        ],
+        [
+          "obdeect",
+          "propagation",
+          "run",
+          "--transmission",
+          "transmission-2200.dat",
+          "--pathlen",
+          "0",
+          "--site-altitude",
+          "2200",
+          "--seed",
+          "3",
+          "--threads",
+          "1",
+          "-i",
+          "corsika.pst",
+          "-o",
+          "corsika-prop.pst"
+        ],
+        [
+          "obdeect",
+          "stream",
+          "to-grisu",
+          "-o",
+          "corsika.grisu",
+          "corsika-prop.pst"
+        ]
+      ],
+      "status": "OK"
+    },
+    "curvature-dispersion": {
+      "depends_on": [
+        "lst-chain"
+      ],
+      "error": "dependency failed: lst-chain",
+      "seconds": 0.0,
+      "stages": [
+        [
+          "obdeect",
+          "propagation",
+          "run",
+          "--transmission",
+          "transmission-2156.dat",
+          "--pathlen",
+          "0",
+          "--site-altitude",
+          "2156",
+          "--seed",
+          "3",
+          "--threads",
+          "1",
+          "--profile",
+          "atmprof.dat",
+          "--dispersion-reference-nm",
+          "500",
+          "--curvature",
+          "spherical",
+          "-i",
+          "point.pst",
+          "-o",
+          "curved.pst"
+        ],
+        [
+          "obdeect",
+          "propagation",
+          "run",
+          "--transmission",
+          "transmission-2156.dat",
+          "--pathlen",
+          "0",
+          "--site-altitude",
+          "2156",
+          "--seed",
+          "3",
+          "--threads",
+          "1",
+          "--profile",
+          "atmprof.dat",
+          "--dispersion-reference-nm",
+          "500",
+          "-i",
+          "point.pst",
+          "-o",
+          "flat-dispersion.pst"
+        ],
+        [
+          "obdeect",
+          "propagation",
+          "to-sky",
+          "--profile",
+          "atmprof.dat",
+          "-i",
+          "flat-dispersion.pst",
+          "-o",
+          "sky-from-ground.pst"
+        ]
+      ],
+      "status": "FAILED"
+    },
+    "events-1-2": {
+      "depends_on": [],
+      "error": null,
+      "seconds": 0.405,
+      "stages": [
+        [
+          "obdeect",
+          "sources",
+          "run",
+          "point-source",
+          "--observation-level",
+          "2156",
+          "--spectrum",
+          "fixed:wavelength_nm=400",
+          "--position",
+          "0,0,2000",
+          "--photons",
+          "1e8",
+          "--events",
+          "2",
+          "--telescope-radius",
+          "12.5",
+          "--seed",
+          "9",
+          "-o",
+          "events12.pst"
+        ],
+        [
+          "obdeect",
+          "propagation",
+          "run",
+          "--no-extinction",
+          "--site-altitude",
+          "2156",
+          "--seed",
+          "9",
+          "--threads",
+          "1",
+          "-i",
+          "events12.pst",
+          "-o",
+          "events12-prop.pst"
+        ],
+        [
+          "obdeect",
+          "ray-tracing",
+          "trace-stream",
+          "--model",
+          "LSTN-01.json",
+          "--seed",
+          "7",
+          "--threads",
+          "1",
+          "--pointing-zenith-deg",
+          "20",
+          "--pointing-azimuth-deg",
+          "180",
+          "-i",
+          "events12-prop.pst",
+          "-o",
+          "events12-trace.pst"
+        ]
+      ],
+      "status": "OK"
+    },
+    "ground-sphere": {
+      "depends_on": [
+        "compile"
+      ],
+      "error": null,
+      "seconds": 0.602,
+      "stages": [
+        [
+          "obdeect",
+          "sources",
+          "run",
+          "point-source",
+          "--observation-level",
+          "2156",
+          "--spectrum",
+          "fixed:wavelength_nm=400",
+          "--position",
+          "0,0,10",
+          "--photons",
+          "1e5",
+          "--events",
+          "2",
+          "--telescope-radius",
+          "30",
+          "--seed",
+          "2",
+          "--set",
+          "run.frame=ground",
+          "-o",
+          "ground-inside.pst"
+        ],
+        [
+          "obdeect",
+          "ray-tracing",
+          "trace-stream",
+          "--model",
+          "LSTN-01.json",
+          "--seed",
+          "7",
+          "--threads",
+          "1",
+          "--pointing-zenith-deg",
+          "20",
+          "--pointing-azimuth-deg",
+          "180",
+          "-i",
+          "ground-inside.pst",
+          "-o",
+          "ground-trace.pst"
+        ],
+        [
+          "obdeect",
+          "sources",
+          "run",
+          "point-source",
+          "--observation-level",
+          "2156",
+          "--spectrum",
+          "fixed:wavelength_nm=400",
+          "--position",
+          "0,0,2000",
+          "--photons",
+          "1e8",
+          "--events",
+          "2",
+          "--telescope-radius",
+          "30",
+          "--seed",
+          "4",
+          "--set",
+          "run.frame=ground",
+          "-o",
+          "ground-sphere.pst"
+        ]
+      ],
+      "status": "OK"
+    },
+    "lst-chain": {
+      "depends_on": [
+        "compile"
+      ],
+      "error": "stage 3: /workdir/env/bin/obdeect exited 1; see /results/determinism.golden-outputs/golden-work/logs/lst-chain-3.log: obdeect stream to-simtel: warning: no CORSIKA TELPOS block in the stream; synthesised it from the run metadata | obdeect stream to-simtel: warning: no CORSIKA TELOFF block in the stream; synthesised it from the run metadata | obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)",
+      "seconds": 0.751,
+      "stages": [
+        [
+          "obdeect",
+          "sources",
+          "run",
+          "point-source",
+          "--observation-level",
+          "2156",
+          "--spectrum",
+          "fixed:wavelength_nm=400",
+          "--position",
+          "0,0,2000",
+          "--photons",
+          "1e9",
+          "--events",
+          "2",
+          "--telescope-radius",
+          "12.5",
+          "--seed",
+          "1",
+          "-o",
+          "point.pst"
+        ],
+        [
+          "obdeect",
+          "propagation",
+          "run",
+          "--transmission",
+          "transmission-2156.dat",
+          "--pathlen",
+          "0",
+          "--site-altitude",
+          "2156",
+          "--seed",
+          "3",
+          "--threads",
+          "1",
+          "--profile",
+          "atmprof.dat",
+          "--dispersion-reference-nm",
+          "500",
+          "--scattering",
+          "scattering.dat",
+          "-i",
+          "point.pst",
+          "-o",
+          "prop.pst"
+        ],
+        [
+          "obdeect",
+          "ray-tracing",
+          "trace-stream",
+          "--model",
+          "LSTN-01.json",
+          "--seed",
+          "7",
+          "--threads",
+          "1",
+          "--pointing-zenith-deg",
+          "20",
+          "--pointing-azimuth-deg",
+          "180",
+          "-i",
+          "prop.pst",
+          "-o",
+          "lst-trace.pst"
+        ],
+        [
+          "obdeect",
+          "stream",
+          "to-simtel",
+          "--camera-map",
+          "cam-single.txt",
+          "--atmprof",
+          "atmprof.dat",
+          "-o",
+          "lst.simtel",
+          "lst-trace.pst"
+        ]
+      ],
+      "status": "FAILED"
+    },
+    "mirror-models": {
+      "depends_on": [
+        "compile",
+        "lst-chain"
+      ],
+      "error": "dependency failed: lst-chain",
+      "seconds": 0.0,
+      "stages": [
+        [
+          "obdeect",
+          "ray-tracing",
+          "trace-stream",
+          "--model",
+          "MSTN-01.json",
+          "--seed",
+          "7",
+          "--threads",
+          "1",
+          "--pointing-zenith-deg",
+          "20",
+          "--pointing-azimuth-deg",
+          "180",
+          "-i",
+          "prop.pst",
+          "-o",
+          "mstn-trace.pst"
+        ],
+        [
+          "obdeect",
+          "stream",
+          "to-simtel",
+          "--camera-map",
+          "cam-single.txt",
+          "--atmprof",
+          "atmprof.dat",
+          "-o",
+          "mstn.simtel",
+          "mstn-trace.pst"
+        ],
+        [
+          "obdeect",
+          "ray-tracing",
+          "trace-stream",
+          "--model",
+          "SSTS-01.json",
+          "--seed",
+          "7",
+          "--threads",
+          "1",
+          "--pointing-zenith-deg",
+          "20",
+          "--pointing-azimuth-deg",
+          "180",
+          "-i",
+          "prop.pst",
+          "-o",
+          "ssts-trace.pst"
+        ],
+        [
+          "obdeect",
+          "stream",
+          "to-simtel",
+          "--camera-map",
+          "cam-dual.txt",
+          "--atmprof",
+          "atmprof.dat",
+          "-o",
+          "ssts.simtel",
+          "ssts-trace.pst"
+        ]
+      ],
+      "status": "FAILED"
+    }
+  },
+  "platform": "linux-aarch64",
+  "runtime_seconds": 3.307
+}

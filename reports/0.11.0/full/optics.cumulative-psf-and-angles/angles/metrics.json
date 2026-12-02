@@ -1,0 +1,12 @@
+{
+  "angle_focal_max_abs_delta_deg": 0.0005333184958757897,
+  "angle_focal_limit_exceeded": 0,
+  "angle_focal_underpowered": 0,
+  "angle_primary_max_abs_delta_deg": 0.0007583073291268505,
+  "angle_primary_limit_exceeded": 0,
+  "angle_primary_underpowered": 0,
+  "angle_secondary_max_abs_delta_deg": 5.428118533501447e-05,
+  "angle_secondary_limit_exceeded": 0,
+  "angle_secondary_underpowered": 0,
+  "angle_exceeded_limits": 0
+}

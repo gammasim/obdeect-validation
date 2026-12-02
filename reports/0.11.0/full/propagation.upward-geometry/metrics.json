@@ -1,0 +1,8 @@
+{
+  "sample_count": 140,
+  "dropped": 0,
+  "max_position_error_ulp": 0.4998491182923317,
+  "max_time_error_ulp": 0.4998910967260599,
+  "max_direction_error": 0.0,
+  "round_trip_max_error_over_budget": 0.31482904809361717
+}

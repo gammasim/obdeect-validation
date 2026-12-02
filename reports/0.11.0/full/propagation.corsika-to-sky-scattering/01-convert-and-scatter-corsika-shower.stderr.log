@@ -1,0 +1,22 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/validation/src/obdeect_validation/adapters/corsika_scattering.py", line 182, in <module>
+    main()
+    ~~~~^^
+  File "/validation/src/obdeect_validation/adapters/corsika_scattering.py", line 178, in main
+    common.results_main(analyse, "", add_arguments=_add_arguments)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/validation/src/obdeect_validation/adapters/common.py", line 326, in results_main
+    metrics, details = analyse(root) if add_arguments is None else analyse(root, args)
+                                                                   ~~~~~~~^^^^^^^^^^^^
+  File "/validation/src/obdeect_validation/adapters/corsika_scattering.py", line 173, in analyse
+    result = run(args.input, Path(root).resolve())
+  File "/validation/src/obdeect_validation/adapters/corsika_scattering.py", line 124, in run
+    common.command(propagation(sky, scattered, scattering=True), root / "scattered.log")
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/validation/src/obdeect_validation/adapters/common.py", line 200, in command
+    raise RuntimeError(
+    ...<2 lines>...
+    )
+RuntimeError: obdeect exited 1; see /results/propagation.corsika-to-sky-scattering/scattered.log: obdeect propagation run: single scattering needs one array_index per event; run CORSIKA without array reuse (CSCAT 1 ...)

@@ -1,0 +1,18 @@
+{
+  "candidate_pipeline_complete": 1,
+  "events_native": 200,
+  "events_reference": 200,
+  "events_matched": 200,
+  "event_count_delta": 0,
+  "photoelectron_relative_bias": -0.0017399697401923042,
+  "photoelectron_relative_bias_se": 0.00038230236250530924,
+  "photoelectron_bias_limit_exceeded": 0,
+  "pixel_zero_mismatch": 0,
+  "pixel_ratio_median": 0.9943242161790222,
+  "pixel_ratio_std": 0.08971258914439412,
+  "charge_relative_bias": 0.0007786662236763942,
+  "charge_relative_bias_se": 0.0004677012822128102,
+  "charge_bias_limit_exceeded": 0,
+  "adc_per_pe_native": 100.57691398366417,
+  "adc_per_pe_reference": 100.32379444660404
+}

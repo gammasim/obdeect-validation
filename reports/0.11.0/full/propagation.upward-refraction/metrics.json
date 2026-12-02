@@ -1,0 +1,15 @@
+{
+  "sample_count": 18,
+  "max_shift_error_m": 2.270957367045412e-06,
+  "max_shift_gate_ratio": 0.3962295997972376,
+  "max_direction_error": 2.9275733837152984e-08,
+  "max_time_error_ns_moderate": 3.0877345125190914e-08,
+  "max_time_error_ns_grazing": 3.7861937016714364e-06,
+  "turns_over_reported": 1,
+  "turns_over_other_drops": 0,
+  "reversed_max_shift_error_m": 5.183218320325977e-06,
+  "reversed_max_shift_gate_ratio": 0.4976147450506687,
+  "reversed_max_direction_error": 2.6612440584550257e-08,
+  "reversed_max_time_error_ns": 1.1292140698060393e-06,
+  "reversed_dropped": 0
+}

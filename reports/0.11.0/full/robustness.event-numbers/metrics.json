@@ -1,0 +1,7 @@
+{
+  "stage_failures": 10,
+  "events_identical_output": 0,
+  "detected_fraction_pull_max": 0.938497631260109,
+  "native_python_mismatch": 0,
+  "events_without_camera_photons": 0
+}

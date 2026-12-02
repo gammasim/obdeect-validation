@@ -1,0 +1,83 @@
+{
+  "telescope": "SCTS-design",
+  "model_version": "7.0.0",
+  "model_sha256": "f6f9ce8085e9801cef1bc2922277779cb53b59103838a1e87cf40f6ca351e37b",
+  "photons_per_offset": 200000,
+  "seed": 11,
+  "tolerance": 1e-06,
+  "rows": [
+    {
+      "off_x_deg": 0.0,
+      "off_y_deg": 0.0,
+      "angle_deg": 0.0,
+      "area_ratio": 0.6676148944314761,
+      "first_share": 0.33238510556852385,
+      "residual": 0.0
+    },
+    {
+      "off_x_deg": 0.0,
+      "off_y_deg": 1.0,
+      "angle_deg": 1.0,
+      "area_ratio": 0.6611524903984186,
+      "first_share": 0.33884750960158133,
+      "residual": -1.1102230246251565e-16
+    },
+    {
+      "off_x_deg": 1.0,
+      "off_y_deg": 0.0,
+      "angle_deg": 1.0,
+      "area_ratio": 0.6619932191157787,
+      "first_share": 0.3380067808842213,
+      "residual": 0.0
+    },
+    {
+      "off_x_deg": 0.0,
+      "off_y_deg": 2.0,
+      "angle_deg": 2.0,
+      "area_ratio": 0.6440759577477505,
+      "first_share": 0.35592404225224955,
+      "residual": 1.1102230246251565e-16
+    },
+    {
+      "off_x_deg": 2.0,
+      "off_y_deg": 0.0,
+      "angle_deg": 2.0,
+      "area_ratio": 0.6452218070037973,
+      "first_share": 0.3547781929962028,
+      "residual": 1.1102230246251565e-16
+    },
+    {
+      "off_x_deg": 0.0,
+      "off_y_deg": 3.0,
+      "angle_deg": 3.0,
+      "area_ratio": 0.6326019574611027,
+      "first_share": 0.3673980425388973,
+      "residual": 0.0
+    },
+    {
+      "off_x_deg": 3.0,
+      "off_y_deg": 0.0,
+      "angle_deg": 3.0,
+      "area_ratio": 0.633637210438713,
+      "first_share": 0.366362789561287,
+      "residual": 0.0
+    },
+    {
+      "off_x_deg": 0.0,
+      "off_y_deg": 4.0,
+      "angle_deg": 4.0,
+      "area_ratio": 0.6201169645879084,
+      "first_share": 0.37988303541209156,
+      "residual": 0.0
+    },
+    {
+      "off_x_deg": 4.0,
+      "off_y_deg": 0.0,
+      "angle_deg": 4.0,
+      "area_ratio": 0.6226227490096432,
+      "first_share": 0.37737725099035685,
+      "residual": 0.0
+    }
+  ],
+  "definition": "area_ratio = A(all obscurers) / A(obscurer-free copy), geometry only; first_share = sum of the first-obscurer weights / unobscured weight (OpticalModel.obscurer_hits)"
+}

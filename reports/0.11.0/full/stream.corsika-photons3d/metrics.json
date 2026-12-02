@@ -1,0 +1,18 @@
+{
+  "row_count_obdeect": 9,
+  "row_count_reference": 9,
+  "row_count_mismatch": 0,
+  "telescope_mismatch": 0,
+  "max_column_ulp": 0.0,
+  "ground_representation_sphere": 1,
+  "misses_sphere_obdeect": 2,
+  "misses_sphere_reference": 2,
+  "misses_sphere_mismatch": 0,
+  "inside_rows_reference": 2,
+  "to_simtel_full_refused": 1,
+  "to_simtel_subset_rows": 4,
+  "to_simtel_subset_row_mismatch": 0,
+  "to_simtel_max_position_error_m": 1.4210854715202004e-14,
+  "to_simtel_max_time_error_ns": 1.8537159235165745e-05,
+  "to_simtel_max_zem_error_m": 0.0
+}

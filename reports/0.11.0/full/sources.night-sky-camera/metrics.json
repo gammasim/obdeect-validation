@@ -1,0 +1,13 @@
+{
+  "camera_events": 4,
+  "photons_per_event_configured": 1619368,
+  "camera_pe_per_event_expected": 8601.474914506456,
+  "expected_photons_on_camera_per_event": 40016.78693309168,
+  "efficiency_total": 0.21494666548036895,
+  "mirror_area_hexagon_relative_difference": 0.006683288499514273,
+  "camera_pe_per_event_native": 8642.0,
+  "camera_pe_per_event_native_se": 30.058276730378275,
+  "camera_pe_ratio_to_expected": 1.0047114112284625,
+  "camera_pe_ratio_to_expected_se": 0.0034945491359493186,
+  "camera_pe_ratio_limit_exceeded": 0
+}

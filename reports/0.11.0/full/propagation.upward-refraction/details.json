@@ -1,0 +1,265 @@
+{
+  "seed": 0,
+  "obdeect_propagation_version": "0.11.0",
+  "profile": "/validation/fixtures/atmprof_ecmwf_north_winter_fixed.dat",
+  "zeniths_deg": [
+    30.0,
+    60.0,
+    75.0,
+    80.0,
+    85.0,
+    88.0
+  ],
+  "emission_z_m": [
+    0.0,
+    200.0,
+    400.0
+  ],
+  "plane_z_m": 500.0,
+  "downward_start_z_m": 1500.0,
+  "summary_upward": {
+    "photons_in": 19,
+    "photons_out": 18,
+    "dropped": 1,
+    "dropped_by_reason": {
+      "moving_away": 0,
+      "horizontal": 0,
+      "below_ground": 0,
+      "turns_over": 1,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "weight_out": 18.0,
+    "thinned_out": 0.0,
+    "scattered_dropped": 0,
+    "scattered_dropped_by_reason": {
+      "moving_away": 0,
+      "horizontal": 0,
+      "below_ground": 0,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "scattered_thinned_out": 0.0
+  },
+  "summary_reversed": {
+    "photons_in": 18,
+    "photons_out": 18,
+    "dropped": 0,
+    "dropped_by_reason": {
+      "moving_away": 0,
+      "horizontal": 0,
+      "below_ground": 0,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "weight_out": 18.0,
+    "thinned_out": 0.0,
+    "scattered_dropped": 0,
+    "scattered_dropped_by_reason": {
+      "moving_away": 0,
+      "horizontal": 0,
+      "below_ground": 0,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "scattered_thinned_out": 0.0
+  },
+  "turnover": {
+    "critical_sin": 0.9999905874492153,
+    "sin_turnover": 0.9999952937246077,
+    "turn_id": 19
+  },
+  "upward_shift_error_by_zenith_m": {
+    "30.0": 9.865796504401891e-11,
+    "60.0": 2.004781007869383e-09,
+    "75.0": 1.58867835831078e-08,
+    "80.0": 1.2925542525188405e-08,
+    "85.0": 1.2362398571497124e-07,
+    "88.0": 2.270957367045412e-06
+  },
+  "upward_shift_gate_ratio_by_zenith": {
+    "30.0": 9.865796504401891e-05,
+    "60.0": 0.002004781007869383,
+    "75.0": 0.0158867835831078,
+    "80.0": 0.012925542525188405,
+    "85.0": 0.12362398571497124,
+    "88.0": 0.3962295997972376
+  },
+  "upward_shift_error_stored_cz_informational_by_zenith_m": {
+    "30.0": 4.905886860188512e-06,
+    "60.0": 7.87974322816673e-05,
+    "75.0": 0.0004270066530310812,
+    "80.0": 0.0008767853689445326,
+    "85.0": 0.006174402919932653,
+    "88.0": 0.07912511058087546
+  },
+  "reversed_by_zenith": [
+    {
+      "zenith_deg": 30.0,
+      "z_m": 0.0,
+      "shift_m": 7.46319768138437e-11,
+      "shift_gate_ratio": 7.46319768138437e-05,
+      "shift_stored_cz_m": 3.763179295417432e-06,
+      "time_ns": 3.7198333302512765e-10
+    },
+    {
+      "zenith_deg": 30.0,
+      "z_m": 200.0,
+      "shift_m": 1.0944475187235625e-10,
+      "shift_gate_ratio": 0.00010944475187235625,
+      "shift_stored_cz_m": 1.6722322723208664e-05,
+      "time_ns": 3.701643436215818e-10
+    },
+    {
+      "zenith_deg": 30.0,
+      "z_m": 400.0,
+      "shift_m": 2.0192582588646202e-10,
+      "shift_gate_ratio": 0.00020192582588646202,
+      "shift_stored_cz_m": 1.0919716562770784e-05,
+      "time_ns": 3.701643436215818e-10
+    },
+    {
+      "zenith_deg": 60.0,
+      "z_m": 0.0,
+      "shift_m": 4.3586997899858204e-10,
+      "shift_gate_ratio": 0.00043586997899858204,
+      "shift_stored_cz_m": 0.00012321723597938372,
+      "time_ns": 1.9317667465656996e-09
+    },
+    {
+      "zenith_deg": 60.0,
+      "z_m": 200.0,
+      "shift_m": 2.127928833139947e-09,
+      "shift_gate_ratio": 0.002127928833139947,
+      "shift_stored_cz_m": 8.081281928060124e-05,
+      "time_ns": 1.9317667465656996e-09
+    },
+    {
+      "zenith_deg": 60.0,
+      "z_m": 400.0,
+      "shift_m": 3.5143195159514917e-09,
+      "shift_gate_ratio": 0.0035143195159514917,
+      "shift_stored_cz_m": 3.1146801660331125e-06,
+      "time_ns": 1.939042704179883e-09
+    },
+    {
+      "zenith_deg": 75.0,
+      "z_m": 0.0,
+      "shift_m": 8.87192763698863e-09,
+      "shift_gate_ratio": 0.00887192763698863,
+      "shift_stored_cz_m": 0.0010662141747952436,
+      "time_ns": 3.0377123039215803e-10
+    },
+    {
+      "zenith_deg": 75.0,
+      "z_m": 200.0,
+      "shift_m": 5.922743739894543e-09,
+      "shift_gate_ratio": 0.005922743739894543,
+      "shift_stored_cz_m": 0.00045763153813860313,
+      "time_ns": 3.1650415621697903e-10
+    },
+    {
+      "zenith_deg": 75.0,
+      "z_m": 400.0,
+      "shift_m": 5.9816347708352424e-09,
+      "shift_gate_ratio": 0.005981634770835242,
+      "shift_stored_cz_m": 0.0005933128801964838,
+      "time_ns": 3.255991032347083e-10
+    },
+    {
+      "zenith_deg": 80.0,
+      "z_m": 0.0,
+      "shift_m": 5.7916252238499055e-08,
+      "shift_gate_ratio": 0.057916252238499055,
+      "shift_stored_cz_m": 0.002974970275036126,
+      "time_ns": 1.153239281848073e-09
+    },
+    {
+      "zenith_deg": 80.0,
+      "z_m": 200.0,
+      "shift_m": 2.9058766726208773e-08,
+      "shift_gate_ratio": 0.029058766726208773,
+      "shift_stored_cz_m": 0.0017503092498947215,
+      "time_ns": 1.1350493878126144e-09
+    },
+    {
+      "zenith_deg": 80.0,
+      "z_m": 400.0,
+      "shift_m": 5.349471643434356e-08,
+      "shift_gate_ratio": 0.05349471643434356,
+      "shift_stored_cz_m": 0.0014132530359203255,
+      "time_ns": 1.1168594937771559e-09
+    },
+    {
+      "zenith_deg": 85.0,
+      "z_m": 0.0,
+      "shift_m": 2.0903651964943037e-07,
+      "shift_gate_ratio": 0.20903651964943037,
+      "shift_stored_cz_m": 0.01179249009238248,
+      "time_ns": 9.502400644123554e-09
+    },
+    {
+      "zenith_deg": 85.0,
+      "z_m": 200.0,
+      "shift_m": 2.1828974894333442e-07,
+      "shift_gate_ratio": 0.21828974894333442,
+      "shift_stored_cz_m": 0.016784086847446034,
+      "time_ns": 9.436917025595903e-09
+    },
+    {
+      "zenith_deg": 85.0,
+      "z_m": 400.0,
+      "shift_m": 1.9399336093073316e-07,
+      "shift_gate_ratio": 0.19399336093073316,
+      "shift_stored_cz_m": 0.03115450399771902,
+      "time_ns": 9.276845958083868e-09
+    },
+    {
+      "zenith_deg": 88.0,
+      "z_m": 0.0,
+      "shift_m": 3.796499214558935e-06,
+      "shift_gate_ratio": 0.4976147450506687,
+      "shift_stored_cz_m": 0.19123748652455674,
+      "time_ns": 1.1292140698060393e-06
+    },
+    {
+      "zenith_deg": 88.0,
+      "z_m": 200.0,
+      "shift_m": 5.183218320325977e-06,
+      "shift_gate_ratio": 0.33968739584088326,
+      "shift_stored_cz_m": 0.4788450084799649,
+      "time_ns": 1.115433406084776e-06
+    },
+    {
+      "zenith_deg": 88.0,
+      "z_m": 400.0,
+      "shift_m": 2.378305254069346e-06,
+      "shift_gate_ratio": 0.31172922626137733,
+      "shift_stored_cz_m": 0.5819698641464015,
+      "time_ns": 1.1022348189726472e-06
+    }
+  ],
+  "gates": {
+    "shift_m": "max(1e-6 m, float32 spacing of the stored output position), per component",
+    "time_ns_moderate": 1e-06,
+    "time_ns_grazing": 1.4e-05,
+    "direction": 1e-06
+  },
+  "time_error_ns_by_zenith": {
+    "30.0": 4.763478500535712e-10,
+    "60.0": 2.4706423573661596e-09,
+    "75.0": 3.0877345125190914e-08,
+    "80.0": 2.7107489586342126e-08,
+    "85.0": 2.2159656509757042e-07,
+    "88.0": 3.7861937016714364e-06
+  },
+  "reference": "scipy quad of n(h) sin(theta) = K, n from the atmprof table, ln(n-1) natural cubic spline",
+  "time_convention": "t_out - (t_in + integral of n / cos(theta) dh / c), t_in = -reference (float32)"
+}

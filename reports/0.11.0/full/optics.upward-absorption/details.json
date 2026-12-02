@@ -1,0 +1,786 @@
+{
+  "photons": 500000,
+  "determinism_photons": 100000,
+  "seed": 20261124,
+  "models": [
+    {
+      "name": "LSTN-01",
+      "label": "LST",
+      "sha256": "f3a08f7ccd359897ea8165c35ea6479b440977928daccf64040b989fb2748698",
+      "primary_kind": "facets",
+      "primary_surfaces": 198,
+      "obscurer_ids": [
+        199
+      ],
+      "beams": [
+        {
+          "inclination_deg": 0.0,
+          "disk_radius_m": 12.72317579703525,
+          "start_z_m": -1.9201482249107142,
+          "photons": 500000,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 0,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 382824,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 117176,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0,
+          "detected": 0,
+          "blocked_primary": 380484,
+          "blocked_obscurer": 2340,
+          "blocked_unknown_surface": 0,
+          "reference_fraction": 0.7609616975418731,
+          "reference_area_on_plane_m2": 386.9935492835641,
+          "shadow_sum_fraction": 0.7609616975418731,
+          "overlap_fraction": 0.0,
+          "obdeect_fraction": 0.760968,
+          "obdeect_fraction_error": 0.0006031566834845882,
+          "mirror_back_pull": 0.010449122590146093
+        },
+        {
+          "inclination_deg": 20.0,
+          "disk_radius_m": 13.57096163862395,
+          "start_z_m": -1.9201482249107142,
+          "photons": 500000,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 0,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 335993,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 164007,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0,
+          "detected": 0,
+          "blocked_primary": 335474,
+          "blocked_obscurer": 519,
+          "blocked_unknown_surface": 0,
+          "reference_fraction": 0.6699662282665614,
+          "reference_area_on_plane_m2": 387.6359341815597,
+          "shadow_sum_fraction": 0.6699662282665614,
+          "overlap_fraction": 0.0,
+          "obdeect_fraction": 0.670948,
+          "obdeect_fraction_error": 0.0006649984680416025,
+          "mirror_back_pull": 1.4763518724033753
+        },
+        {
+          "inclination_deg": 45.0,
+          "disk_radius_m": 15.05997628318693,
+          "start_z_m": -1.9201482249107142,
+          "photons": 500000,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 0,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 273014,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 226986,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0,
+          "detected": 0,
+          "blocked_primary": 273014,
+          "blocked_obscurer": 0,
+          "blocked_unknown_surface": 0,
+          "reference_fraction": 0.5456786600590436,
+          "reference_area_on_plane_m2": 388.80820266964804,
+          "shadow_sum_fraction": 0.5456786600590436,
+          "overlap_fraction": 0.0,
+          "obdeect_fraction": 0.546028,
+          "obdeect_fraction_error": 0.0007041497852235849,
+          "mirror_back_pull": 0.4961159518715241
+        }
+      ],
+      "downward": [
+        {
+          "inclination_deg": 0.0,
+          "downward_photons": 500000,
+          "downward_mismatch_rows": 0,
+          "status_counts": {
+            "detected": 371370,
+            "missed_primary": 116745,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 11885,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0
+        },
+        {
+          "inclination_deg": 20.0,
+          "downward_photons": 500000,
+          "downward_mismatch_rows": 0,
+          "status_counts": {
+            "detected": 184713,
+            "missed_primary": 304731,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 10556,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0
+        },
+        {
+          "inclination_deg": 45.0,
+          "downward_photons": 500000,
+          "downward_mismatch_rows": 0,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 491496,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 8504,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0
+        }
+      ],
+      "determinism": {
+        "photons": 100000,
+        "mismatch_rows": {
+          "threads_4": 0,
+          "pool_3": 0,
+          "chunks": 0,
+          "row_order": 0
+        },
+        "determinism_mismatch_count": 0,
+        "status_counts": {
+          "detected": 18661,
+          "missed_primary": 30341,
+          "missed_secondary": 0,
+          "missed_focal_surface": 0,
+          "blocked": 34503,
+          "invalid_input": 0,
+          "numerical_failure": 0,
+          "non_sequential": 0,
+          "direct_focal": 16495,
+          "bounce_limit": 0,
+          "blocked_camera_window": 0,
+          "camera_window_total_reflection": 0
+        }
+      }
+    },
+    {
+      "name": "MSTN-01",
+      "label": "MST",
+      "sha256": "917423c18837d0e8b518af1b7aa8e921f604238701050a2ab27b657492dd0f15",
+      "primary_kind": "facets",
+      "primary_surfaces": 86,
+      "obscurer_ids": [
+        87
+      ],
+      "beams": [
+        {
+          "inclination_deg": 0.0,
+          "disk_radius_m": 7.109236729488101,
+          "start_z_m": 0.801970404283473,
+          "photons": 500000,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 0,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 339674,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 160326,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0,
+          "detected": 0,
+          "blocked_primary": 334117,
+          "blocked_obscurer": 5557,
+          "blocked_unknown_surface": 0,
+          "reference_fraction": 0.6692346338612855,
+          "reference_area_on_plane_m2": 106.26108178229113,
+          "shadow_sum_fraction": 0.6692346338612855,
+          "overlap_fraction": 0.0,
+          "obdeect_fraction": 0.668234,
+          "obdeect_fraction_error": 0.0006653715333583736,
+          "mirror_back_pull": -1.503872364714547
+        },
+        {
+          "inclination_deg": 20.0,
+          "disk_radius_m": 7.901988135129606,
+          "start_z_m": 0.801970404283473,
+          "photons": 500000,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 0,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 276437,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 223563,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0,
+          "detected": 0,
+          "blocked_primary": 271152,
+          "blocked_obscurer": 5285,
+          "blocked_unknown_surface": 0,
+          "reference_fraction": 0.5415607853256126,
+          "reference_area_on_plane_m2": 106.23553969798195,
+          "shadow_sum_fraction": 0.5416527658670228,
+          "overlap_fraction": 9.198054141024148e-05,
+          "obdeect_fraction": 0.542304,
+          "obdeect_fraction_error": 0.0007046597776560236,
+          "mirror_back_pull": 1.054714201028618
+        },
+        {
+          "inclination_deg": 45.0,
+          "disk_radius_m": 9.287303315729051,
+          "start_z_m": 0.801970404283473,
+          "photons": 500000,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 0,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 194298,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 305702,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0,
+          "detected": 0,
+          "blocked_primary": 194298,
+          "blocked_obscurer": 0,
+          "blocked_unknown_surface": 0,
+          "reference_fraction": 0.38841804093589444,
+          "reference_area_on_plane_m2": 105.25155603098096,
+          "shadow_sum_fraction": 0.39211183376717995,
+          "overlap_fraction": 0.003693792831285514,
+          "obdeect_fraction": 0.388596,
+          "obdeect_fraction_error": 0.0006892742072809867,
+          "mirror_back_pull": 0.25818326324379315
+        }
+      ],
+      "downward": [
+        {
+          "inclination_deg": 0.0,
+          "downward_photons": 500000,
+          "downward_mismatch_rows": 0,
+          "status_counts": {
+            "detected": 313617,
+            "missed_primary": 159561,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 26822,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0
+        },
+        {
+          "inclination_deg": 20.0,
+          "downward_photons": 500000,
+          "downward_mismatch_rows": 0,
+          "status_counts": {
+            "detected": 149513,
+            "missed_primary": 328661,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 21826,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0
+        },
+        {
+          "inclination_deg": 45.0,
+          "downward_photons": 500000,
+          "downward_mismatch_rows": 0,
+          "status_counts": {
+            "detected": 341,
+            "missed_primary": 483878,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 15781,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0
+        }
+      ],
+      "determinism": {
+        "photons": 100000,
+        "mismatch_rows": {
+          "threads_4": 0,
+          "pool_3": 0,
+          "chunks": 0,
+          "row_order": 0
+        },
+        "determinism_mismatch_count": 0,
+        "status_counts": {
+          "detected": 14931,
+          "missed_primary": 32928,
+          "missed_secondary": 0,
+          "missed_focal_surface": 0,
+          "blocked": 29644,
+          "invalid_input": 0,
+          "numerical_failure": 0,
+          "non_sequential": 0,
+          "direct_focal": 22497,
+          "bounce_limit": 0,
+          "blocked_camera_window": 0,
+          "camera_window_total_reflection": 0
+        }
+      }
+    },
+    {
+      "name": "SSTS-01",
+      "label": "SST",
+      "sha256": "e721a28109fa89b8af7a7f2eab29221f5b843d827cd61612167dc6f3f4df6863",
+      "primary_kind": "asphere",
+      "primary_surfaces": 18,
+      "obscurer_ids": [
+        21,
+        22,
+        23,
+        24
+      ],
+      "beams": [
+        {
+          "inclination_deg": 0.0,
+          "disk_radius_m": 2.21291,
+          "start_z_m": -1.0,
+          "photons": 500000,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 119309,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 380691,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0,
+          "detected": 0,
+          "blocked_primary": 357738,
+          "blocked_obscurer": 22953,
+          "blocked_unknown_surface": 0,
+          "reference_fraction": 0.7160326637261253,
+          "reference_area_on_plane_m2": 11.015652054375,
+          "shadow_sum_fraction": 0.7160326637261253,
+          "overlap_fraction": 0.0,
+          "obdeect_fraction": 0.715476,
+          "obdeect_fraction_error": 0.0006376988132392828,
+          "mirror_back_pull": -0.87292576772663
+        },
+        {
+          "inclination_deg": 20.0,
+          "disk_radius_m": 2.678224543329588,
+          "start_z_m": -1.0,
+          "photons": 500000,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 242966,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 257034,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0,
+          "detected": 0,
+          "blocked_primary": 244617,
+          "blocked_obscurer": 12417,
+          "blocked_unknown_surface": 0,
+          "reference_fraction": 0.48883958385568793,
+          "reference_area_on_plane_m2": 11.015652054374998,
+          "shadow_sum_fraction": 0.48883958385568793,
+          "overlap_fraction": 0.0,
+          "obdeect_fraction": 0.489234,
+          "obdeect_fraction_error": 0.0007069306120284872,
+          "mirror_back_pull": 0.5579276630563772
+        },
+        {
+          "inclination_deg": 45.0,
+          "disk_radius_m": 3.4913512007418825,
+          "start_z_m": -1.0,
+          "photons": 500000,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 347225,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 152775,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0,
+          "detected": 0,
+          "blocked_primary": 144673,
+          "blocked_obscurer": 8102,
+          "blocked_unknown_surface": 0,
+          "reference_fraction": 0.287655884121736,
+          "reference_area_on_plane_m2": 11.015652054374998,
+          "shadow_sum_fraction": 0.287655884121736,
+          "overlap_fraction": 0.0,
+          "obdeect_fraction": 0.289346,
+          "obdeect_fraction_error": 0.0006401718151432135,
+          "mirror_back_pull": 2.640097296201512
+        }
+      ],
+      "downward": [
+        {
+          "inclination_deg": 0.0,
+          "downward_photons": 500000,
+          "downward_mismatch_rows": 0,
+          "status_counts": {
+            "detected": 253165,
+            "missed_primary": 119199,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 127636,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0
+        },
+        {
+          "inclination_deg": 20.0,
+          "downward_photons": 500000,
+          "downward_mismatch_rows": 0,
+          "status_counts": {
+            "detected": 6770,
+            "missed_primary": 284807,
+            "missed_secondary": 77904,
+            "missed_focal_surface": 0,
+            "blocked": 130519,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0
+        },
+        {
+          "inclination_deg": 45.0,
+          "downward_photons": 500000,
+          "downward_mismatch_rows": 0,
+          "status_counts": {
+            "detected": 9955,
+            "missed_primary": 396573,
+            "missed_secondary": 40664,
+            "missed_focal_surface": 0,
+            "blocked": 52808,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0
+        }
+      ],
+      "determinism": {
+        "photons": 100000,
+        "mismatch_rows": {
+          "threads_4": 0,
+          "pool_3": 0,
+          "chunks": 0,
+          "row_order": 0
+        },
+        "determinism_mismatch_count": 0,
+        "status_counts": {
+          "detected": 655,
+          "missed_primary": 52791,
+          "missed_secondary": 7896,
+          "missed_focal_surface": 0,
+          "blocked": 38658,
+          "invalid_input": 0,
+          "numerical_failure": 0,
+          "non_sequential": 0,
+          "direct_focal": 0,
+          "bounce_limit": 0,
+          "blocked_camera_window": 0,
+          "camera_window_total_reflection": 0
+        }
+      }
+    },
+    {
+      "name": "segmented-fixture",
+      "label": "fixture",
+      "sha256": "ebd56b8945f4bcf5e7d2bffc8c9cbb9374d35af13455b91ec6457784853e739c",
+      "primary_kind": "facets",
+      "primary_surfaces": 7,
+      "obscurer_ids": [
+        8
+      ],
+      "beams": [
+        {
+          "inclination_deg": 0.0,
+          "disk_radius_m": 1.8558136449011358,
+          "start_z_m": -0.5,
+          "photons": 500000,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 0,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 252991,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 247009,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0,
+          "detected": 0,
+          "blocked_primary": 252991,
+          "blocked_obscurer": 0,
+          "blocked_unknown_surface": 0,
+          "reference_fraction": 0.5067875871804017,
+          "reference_area_on_plane_m2": 5.483332340258289,
+          "shadow_sum_fraction": 0.5067875871804017,
+          "overlap_fraction": 0.0,
+          "obdeect_fraction": 0.505982,
+          "obdeect_fraction_error": 0.0007070416234710208,
+          "mirror_back_pull": -1.1393773063131984
+        },
+        {
+          "inclination_deg": 20.0,
+          "disk_radius_m": 2.280575574521329,
+          "start_z_m": -0.5,
+          "photons": 500000,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 0,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 167798,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 332202,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0,
+          "detected": 0,
+          "blocked_primary": 167798,
+          "blocked_obscurer": 0,
+          "blocked_unknown_surface": 0,
+          "reference_fraction": 0.3355875143245274,
+          "reference_area_on_plane_m2": 5.4833327868202435,
+          "shadow_sum_fraction": 0.3355875143245274,
+          "overlap_fraction": 0.0,
+          "obdeect_fraction": 0.335596,
+          "obdeect_fraction_error": 0.000667785196832054,
+          "mirror_back_pull": 0.012707193140619528
+        },
+        {
+          "inclination_deg": 45.0,
+          "disk_radius_m": 3.0235602903009973,
+          "start_z_m": -0.5,
+          "photons": 500000,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 0,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 95726,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 404274,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0,
+          "detected": 0,
+          "blocked_primary": 95726,
+          "blocked_obscurer": 0,
+          "blocked_unknown_surface": 0,
+          "reference_fraction": 0.19091669386113366,
+          "reference_area_on_plane_m2": 5.483161574047443,
+          "shadow_sum_fraction": 0.19091669386113366,
+          "overlap_fraction": 0.0,
+          "obdeect_fraction": 0.191452,
+          "obdeect_fraction_error": 0.0005558192329638618,
+          "mirror_back_pull": 0.9630939469508295
+        }
+      ],
+      "downward": [
+        {
+          "inclination_deg": 0.0,
+          "downward_photons": 500000,
+          "downward_mismatch_rows": 0,
+          "status_counts": {
+            "detected": 237146,
+            "missed_primary": 246191,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 16663,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0
+        },
+        {
+          "inclination_deg": 20.0,
+          "downward_photons": 500000,
+          "downward_mismatch_rows": 0,
+          "status_counts": {
+            "detected": 20297,
+            "missed_primary": 468648,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 11055,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0
+        },
+        {
+          "inclination_deg": 45.0,
+          "downward_photons": 500000,
+          "downward_mismatch_rows": 0,
+          "status_counts": {
+            "detected": 0,
+            "missed_primary": 493736,
+            "missed_secondary": 0,
+            "missed_focal_surface": 0,
+            "blocked": 6264,
+            "invalid_input": 0,
+            "numerical_failure": 0,
+            "non_sequential": 0,
+            "direct_focal": 0,
+            "bounce_limit": 0,
+            "blocked_camera_window": 0,
+            "camera_window_total_reflection": 0
+          },
+          "status_sum_error": 0
+        }
+      ],
+      "determinism": {
+        "photons": 100000,
+        "mismatch_rows": {
+          "threads_4": 0,
+          "pool_3": 0,
+          "chunks": 0,
+          "row_order": 0
+        },
+        "determinism_mismatch_count": 0,
+        "status_counts": {
+          "detected": 2022,
+          "missed_primary": 46955,
+          "missed_secondary": 0,
+          "missed_focal_surface": 0,
+          "blocked": 17695,
+          "invalid_input": 0,
+          "numerical_failure": 0,
+          "non_sequential": 0,
+          "direct_focal": 33328,
+          "bounce_limit": 0,
+          "blocked_camera_window": 0,
+          "camera_window_total_reflection": 0
+        }
+      }
+    }
+  ]
+}

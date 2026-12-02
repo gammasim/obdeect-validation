@@ -1,0 +1,20 @@
+{
+  "primary_start_spread_m": 0.0,
+  "primary_start_spread_m_limit_exceeded": 0,
+  "fov_entry_offset_m": 0.00046714565384962334,
+  "fov_entry_offset_m_limit_exceeded": 0,
+  "analytic_entry_offset_m": 2.057968030599364e-06,
+  "analytic_entry_offset_m_limit_exceeded": 0,
+  "fov_path_reference_offset_m": -0.00047720031770381865,
+  "fov_path_reference_offset_m_limit_exceeded": 0,
+  "primary_direction_error_rad": 1.5543624387603927e-08,
+  "primary_direction_error_rad_limit_exceeded": 0,
+  "photon_weight_relative_error": -9.490944704585705e-09,
+  "photon_weight_relative_error_limit_exceeded": 0,
+  "ls_beam_fov_points_off_primary_line_max_m": 0.00026364595254371487,
+  "ls_beam_fov_points_off_primary_line_max_m_limit_exceeded": 0,
+  "primary_rows": 1000,
+  "photon_weight_sum": 131652.49633789062,
+  "ls_beam_emission_count": 24,
+  "ls_beam_outside_segment_count": 0
+}
