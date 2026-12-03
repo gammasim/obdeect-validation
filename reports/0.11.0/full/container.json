@@ -1,10 +1,15 @@
 {
-  "base_image": "ghcr.io/gammasim/simtools-dev:latest@sha256:d7302522f5ff64a7b5a3c6e813860ee81654309790b991e9d7665f441d8804b0",
-  "derived_image_id": "b4bc09b19706da5918e96eef77220f3f12c3239aa07e1e1833a1bd7d9deee8ff",
-  "image": "obdeect-validation:release-0110-mode3",
-  "sim_telarray_commit": "b8f2494c1c6388ffad723106940315fbb9639022",
-  "hessio_rev": "604578331f4696703001e4af3b95a19cdcaa3852",
-  "host": "unknown CPU",
-  "obdeect_commit": "04062103929e1b9676b403d52b819d9bb5106fbc",
-  "provenance_note": "Source revisions recorded from the dedicated image build; SKIP_BUILD left reference fields empty."
+  "run": "apptainer exec (not podman); no container image was built",
+  "image": "/lustre/fs25/group/cta/users/maierg/apptainer/simtools-dev_latest.sif",
+  "obdeect": {"version": "0.11.0", "commit": "04062103929e1b9676b403d52b819d9bb5106fbc", "source": "git archive of the tag"},
+  "simtools": {"checkout": "simtools main 04ccef08f (version 0.39.0.dev282)", "note": "no native camera exporter (simtools.camera.backends) in this checkout"},
+  "sim_telarray": {
+    "reference_direct": {"revision": "master 7a57b358", "build": "built in the image, GSL 2.8 headers"},
+    "mode3_candidate": {"revision": "2D-table-reflectivity c89a5d45", "note": "contains Bypass_Optics=3 and the 2D-table reflectivity fix; master does not contain Bypass_Optics=3; camera-only array-trigger patch did not apply cleanly and was not applied"}
+  },
+  "hessio": {"revision": "master 6c132fd (commit 604578 is not in the local clone)", "build": "built in the image"},
+  "simulation_models": "simulation-models main, productions/7.0.0",
+  "corsika": "7.8010, corsika_qgs2_urqmd_flat (curved: corsika_*_curved via curved_showers adapter)",
+  "host": "64-core node, shared; performance timings not measured on a quiet host",
+  "unit_tests": "pytest: 882 passed, 4 skipped"
 }

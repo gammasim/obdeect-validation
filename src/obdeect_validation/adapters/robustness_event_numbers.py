@@ -243,7 +243,12 @@ def run_event(
         simtel = root / f"{name}.simtel.iact"
         stage = e2e.run_stage(
             cli.obdeect(
-                "stream", "to-simtel", camera_map=camera_map, o=simtel, extra=[native]
+                "stream",
+                "to-simtel",
+                camera_map=camera_map,
+                bypass_optics="1",  # camera-frame photons need a Bypass_Optics mode
+                o=simtel,
+                extra=[native],
             ),
             log=root / f"{name}.to-simtel.log",
         )

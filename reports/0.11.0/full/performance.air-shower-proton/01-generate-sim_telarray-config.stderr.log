@@ -1,4 +1,0 @@
-INFO: Log messages will be written to: cfg/generate_array_config_01a2374b-bfff-7290-aada-55ea70a7b541.log
-INFO: simtools application generate_array_config started with activity ID 01a2374b-bfff-7290-aada-55ea70a7b541
-INFO: simtools: 0.39.1.dev276+gef3be589b.d20261202 CORSIKA: 78010 sim_telarray: v2025-11-30-rc
-INFO: Writing array configuration file into /results/performance.air-shower-proton/cfg/model/7.0.0/CTAO.cfg

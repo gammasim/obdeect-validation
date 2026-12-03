@@ -49,12 +49,12 @@
       "below_ground": 12,
       "misses_sphere": 152
     },
-    "hybrid_position_m_max": 2.2390787975991742e-05,
-    "hybrid_time_ns_max": 0.0003128874704998452,
-    "integrator_position_m_max": 5.594459337716094e-07,
-    "integrator_time_ns_max": 0.00045566459084511735,
-    "integrator_time_gate_ratio_max": 0.4232588361986576,
-    "hybrid_time_gate_ratio_max": 0.40033136637928396,
+    "hybrid_position_m_max": 2.2246430876040922e-05,
+    "hybrid_time_ns_max": 0.00031289281650970224,
+    "integrator_position_m_max": 5.594459375609557e-07,
+    "integrator_time_ns_max": 0.0004556626663543284,
+    "integrator_time_gate_ratio_max": 0.42325704857296104,
+    "hybrid_time_gate_ratio_max": 0.400241850263094,
     "hybrid_count": 33,
     "integrator_count": 57,
     "compared_count": 90,
@@ -64,24 +64,24 @@
   },
   "turning": {
     "centre_m": [
-      559767.9870696542,
+      559767.978531164,
       0.0,
       20.0
     ],
-    "apex_m_above_emission": 869.2117017068769,
-    "path_m": 559759.0357564389,
+    "apex_m_above_emission": 869.2116969005423,
+    "path_m": 559759.0272179866,
     "reference_entry_position": [
       -12.49975591734983,
       0.0,
-      0.07811534774210926
+      0.07811534863791536
     ],
     "obdeect_entry_position": [
       -12.499747276306152,
       0.0,
-      0.07941140979528427
+      0.07946477085351944
     ],
-    "reference_time_ns": 1867558.3188401465,
-    "obdeect_time_ns": 1867558.375,
+    "reference_time_ns": 1867558.2903528335,
+    "obdeect_time_ns": 1867558.25,
     "time_float32_spacing_ns": 0.125,
     "obdeect_present": true
   },

@@ -1,8 +1,0 @@
-{
-  "candidate_pipeline_complete": 1,
-  "turnon_points": 5,
-  "turnon_points_outside_3sigma": 0,
-  "turnon_max_abs_z": 0.45607929171670764,
-  "turnon_discordant_triggers": 72,
-  "turnon_unexpected_reference_events": 0
-}

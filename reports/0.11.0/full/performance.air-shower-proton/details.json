@@ -1,12 +1,12 @@
 {
   "case": "air-shower",
   "host": {
-    "nproc": 6,
-    "cpu_model": "0x000",
-    "machine": "aarch64",
-    "platform": "Linux-7.1.3-200.fc44.aarch64-aarch64-with-glibc2.34",
+    "nproc": 64,
+    "cpu_model": "Intel(R) Xeon(R) Gold 6130 CPU @ 2.10GHz",
+    "machine": "x86_64",
+    "platform": "Linux-5.14.0-741.26.1.el9_9.x86_64-x86_64-with-glibc2.34",
     "obdeect_version": "obdeect-stream 0.11.0\nobdeect-propagation 0.11.0\nobdeect-sources 0.11.0\nobdeect-shower 0.11.0\nobdeect-ray-tracing 0.11.0\nobdeect-camera 0.11.0\nphoton-stream format 1.2",
-    "host": "unknown CPU"
+    "host": "Intel(R) Xeon(R) Gold 6130 CPU @ 2.10GHz, 64 cores (apptainer)"
   },
   "settings": {
     "reps": 3,
@@ -33,9 +33,9 @@
     "reference": {
       "sim_telarray": [
         {
-          "wall_s": 11.658098894055001,
-          "cpu_s": 11.049676000000002,
-          "peak_rss_mb": 108.703125,
+          "wall_s": 21.838535959017463,
+          "cpu_s": 21.715966,
+          "peak_rss_mb": 132.5625,
           "argv": [
             [
               "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
@@ -49,9 +49,9 @@
               "-W",
               "random_state=none",
               "-C",
-              "histogram_file=/tmp/perf-chain-kwtg2kru/reference/reference.hdata",
+              "histogram_file=/tmp/perf-chain-o1k2inic/reference/reference.hdata",
               "-C",
-              "output_file=/tmp/perf-chain-kwtg2kru/reference/reference.simtel",
+              "output_file=/tmp/perf-chain-o1k2inic/reference/reference.simtel",
               "-C",
               "random_seed=20261113",
               "-C",
@@ -85,9 +85,9 @@
           ]
         },
         {
-          "wall_s": 12.23227655806113,
-          "cpu_s": 11.256752,
-          "peak_rss_mb": 108.07421875,
+          "wall_s": 17.03539184597321,
+          "cpu_s": 16.960890000000003,
+          "peak_rss_mb": 133.05078125,
           "argv": [
             [
               "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
@@ -101,9 +101,9 @@
               "-W",
               "random_state=none",
               "-C",
-              "histogram_file=/tmp/perf-chain-kwtg2kru/reference/reference.hdata",
+              "histogram_file=/tmp/perf-chain-o1k2inic/reference/reference.hdata",
               "-C",
-              "output_file=/tmp/perf-chain-kwtg2kru/reference/reference.simtel",
+              "output_file=/tmp/perf-chain-o1k2inic/reference/reference.simtel",
               "-C",
               "random_seed=20261113",
               "-C",
@@ -137,9 +137,9 @@
           ]
         },
         {
-          "wall_s": 17.998800836969167,
-          "cpu_s": 15.557265999999998,
-          "peak_rss_mb": 108.6953125,
+          "wall_s": 20.3282517780317,
+          "cpu_s": 20.205304,
+          "peak_rss_mb": 133.0546875,
           "argv": [
             [
               "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
@@ -153,9 +153,9 @@
               "-W",
               "random_state=none",
               "-C",
-              "histogram_file=/tmp/perf-chain-kwtg2kru/reference/reference.hdata",
+              "histogram_file=/tmp/perf-chain-o1k2inic/reference/reference.hdata",
               "-C",
-              "output_file=/tmp/perf-chain-kwtg2kru/reference/reference.simtel",
+              "output_file=/tmp/perf-chain-o1k2inic/reference/reference.simtel",
               "-C",
               "random_seed=20261113",
               "-C",
@@ -193,34 +193,34 @@
     "candidate_threads1": {
       "from_corsika": [
         {
-          "wall_s": 3.6856200490146875,
-          "cpu_s": 3.337334,
-          "peak_rss_mb": 101.4921875,
+          "wall_s": 1.441621663980186,
+          "cpu_s": 1.434396,
+          "peak_rss_mb": 101.8046875,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
               "/validation/inputs/proton-20deg-300-10000GeV.iact"
             ]
           ]
         },
         {
-          "wall_s": 11.18328434904106,
-          "cpu_s": 10.580435,
-          "peak_rss_mb": 101.39453125,
+          "wall_s": 1.2184757719514892,
+          "cpu_s": 1.212432,
+          "peak_rss_mb": 102.703125,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
               "/validation/inputs/proton-20deg-300-10000GeV.iact"
             ]
           ]
         },
         {
-          "wall_s": 7.85562669695355,
-          "cpu_s": 7.16811,
-          "peak_rss_mb": 101.43359375,
+          "wall_s": 1.3747137619648129,
+          "cpu_s": 1.368754,
+          "peak_rss_mb": 103.03515625,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
               "/validation/inputs/proton-20deg-300-10000GeV.iact"
             ]
           ]
@@ -228,14 +228,14 @@
       ],
       "propagation": [
         {
-          "wall_s": 4.351683217915706,
-          "cpu_s": 4.21326,
-          "peak_rss_mb": 10.01953125,
+          "wall_s": 2.00648763589561,
+          "cpu_s": 1.9960239999999998,
+          "peak_rss_mb": 11.72265625,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
               "--transmission",
-              "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+              "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
               "--site-altitude",
               "2156",
               "--pathlen",
@@ -250,21 +250,21 @@
               "--telescopes",
               "1",
               "-i",
-              "/tmp/perf-chain-kwtg2kru/threads1/showers.gst",
+              "/tmp/perf-chain-o1k2inic/threads1/showers.gst",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threads1/propagated.gst"
+              "/tmp/perf-chain-o1k2inic/threads1/propagated.gst"
             ]
           ]
         },
         {
-          "wall_s": 5.973628966952674,
-          "cpu_s": 5.063861,
-          "peak_rss_mb": 10.1875,
+          "wall_s": 2.2152700959704816,
+          "cpu_s": 1.7108739999999998,
+          "peak_rss_mb": 11.8046875,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
               "--transmission",
-              "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+              "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
               "--site-altitude",
               "2156",
               "--pathlen",
@@ -279,21 +279,21 @@
               "--telescopes",
               "1",
               "-i",
-              "/tmp/perf-chain-kwtg2kru/threads1/showers.gst",
+              "/tmp/perf-chain-o1k2inic/threads1/showers.gst",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threads1/propagated.gst"
+              "/tmp/perf-chain-o1k2inic/threads1/propagated.gst"
             ]
           ]
         },
         {
-          "wall_s": 3.8102837540209293,
-          "cpu_s": 3.609272,
-          "peak_rss_mb": 10.03125,
+          "wall_s": 2.639604071038775,
+          "cpu_s": 2.110884,
+          "peak_rss_mb": 12.23046875,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
               "--transmission",
-              "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+              "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
               "--site-altitude",
               "2156",
               "--pathlen",
@@ -308,18 +308,18 @@
               "--telescopes",
               "1",
               "-i",
-              "/tmp/perf-chain-kwtg2kru/threads1/showers.gst",
+              "/tmp/perf-chain-o1k2inic/threads1/showers.gst",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threads1/propagated.gst"
+              "/tmp/perf-chain-o1k2inic/threads1/propagated.gst"
             ]
           ]
         }
       ],
       "compile_model": [
         {
-          "wall_s": 0.5036433839704841,
-          "cpu_s": 0.602201,
-          "peak_rss_mb": 38.84765625,
+          "wall_s": 0.41517004801426083,
+          "cpu_s": 4.63499,
+          "peak_rss_mb": 40.578125,
           "argv": [
             [
               "obdeect",
@@ -334,14 +334,14 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/threads1/lst.model"
+              "/tmp/perf-chain-o1k2inic/threads1/lst.model"
             ]
           ]
         },
         {
-          "wall_s": 0.7232513170456514,
-          "cpu_s": 0.8677349999999999,
-          "peak_rss_mb": 38.46875,
+          "wall_s": 0.46378222305793315,
+          "cpu_s": 6.866116,
+          "peak_rss_mb": 40.82421875,
           "argv": [
             [
               "obdeect",
@@ -356,14 +356,14 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/threads1/lst.model"
+              "/tmp/perf-chain-o1k2inic/threads1/lst.model"
             ]
           ]
         },
         {
-          "wall_s": 0.46014574996661395,
-          "cpu_s": 0.6606289999999999,
-          "peak_rss_mb": 38.5078125,
+          "wall_s": 0.4127983379876241,
+          "cpu_s": 4.719942,
+          "peak_rss_mb": 41.05078125,
           "argv": [
             [
               "obdeect",
@@ -378,21 +378,21 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/threads1/lst.model"
+              "/tmp/perf-chain-o1k2inic/threads1/lst.model"
             ]
           ]
         }
       ],
       "trace_stream": [
         {
-          "wall_s": 19.080944121000357,
-          "cpu_s": 18.525263,
-          "peak_rss_mb": 35.015625,
+          "wall_s": 22.862865027971566,
+          "cpu_s": 22.794325,
+          "peak_rss_mb": 34.91796875,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
               "--model",
-              "/tmp/perf-chain-kwtg2kru/threads1/lst.model",
+              "/tmp/perf-chain-o1k2inic/threads1/lst.model",
               "--seed",
               "20261113",
               "--threads",
@@ -406,21 +406,21 @@
               "--telescope-transmission",
               "full",
               "-i",
-              "/tmp/perf-chain-kwtg2kru/threads1/propagated.gst",
+              "/tmp/perf-chain-o1k2inic/threads1/propagated.gst",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threads1/traced.gst"
+              "/tmp/perf-chain-o1k2inic/threads1/traced.gst"
             ]
           ]
         },
         {
-          "wall_s": 15.898046073038131,
-          "cpu_s": 15.340288,
-          "peak_rss_mb": 35.0078125,
+          "wall_s": 22.49157719500363,
+          "cpu_s": 21.374202,
+          "peak_rss_mb": 34.9609375,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
               "--model",
-              "/tmp/perf-chain-kwtg2kru/threads1/lst.model",
+              "/tmp/perf-chain-o1k2inic/threads1/lst.model",
               "--seed",
               "20261113",
               "--threads",
@@ -434,21 +434,21 @@
               "--telescope-transmission",
               "full",
               "-i",
-              "/tmp/perf-chain-kwtg2kru/threads1/propagated.gst",
+              "/tmp/perf-chain-o1k2inic/threads1/propagated.gst",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threads1/traced.gst"
+              "/tmp/perf-chain-o1k2inic/threads1/traced.gst"
             ]
           ]
         },
         {
-          "wall_s": 35.72728582308628,
-          "cpu_s": 33.765497,
-          "peak_rss_mb": 34.69140625,
+          "wall_s": 27.00019006303046,
+          "cpu_s": 26.896335,
+          "peak_rss_mb": 34.98828125,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
               "--model",
-              "/tmp/perf-chain-kwtg2kru/threads1/lst.model",
+              "/tmp/perf-chain-o1k2inic/threads1/lst.model",
               "--seed",
               "20261113",
               "--threads",
@@ -462,71 +462,71 @@
               "--telescope-transmission",
               "full",
               "-i",
-              "/tmp/perf-chain-kwtg2kru/threads1/propagated.gst",
+              "/tmp/perf-chain-o1k2inic/threads1/propagated.gst",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threads1/traced.gst"
+              "/tmp/perf-chain-o1k2inic/threads1/traced.gst"
             ]
           ]
         }
       ],
       "to_simtel": [
         {
-          "wall_s": 7.288970839930698,
-          "cpu_s": 5.986314,
-          "peak_rss_mb": 121.9375,
+          "wall_s": 0.8235269420547411,
+          "cpu_s": 0.8186829999999999,
+          "peak_rss_mb": 96.08203125,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
               "--camera-map",
-              "/tmp/perf-chain-kwtg2kru/threads1/camera-map.txt",
+              "/tmp/perf-chain-o1k2inic/threads1/camera-map.txt",
               "--bypass-optics",
               "1",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threads1/candidate.iact",
-              "/tmp/perf-chain-kwtg2kru/threads1/traced.gst"
+              "/tmp/perf-chain-o1k2inic/threads1/candidate.iact",
+              "/tmp/perf-chain-o1k2inic/threads1/traced.gst"
             ]
           ]
         },
         {
-          "wall_s": 3.316848060931079,
-          "cpu_s": 3.204308,
-          "peak_rss_mb": 121.95703125,
+          "wall_s": 1.9769054129719734,
+          "cpu_s": 1.0259779999999998,
+          "peak_rss_mb": 101.2578125,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
               "--camera-map",
-              "/tmp/perf-chain-kwtg2kru/threads1/camera-map.txt",
+              "/tmp/perf-chain-o1k2inic/threads1/camera-map.txt",
               "--bypass-optics",
               "1",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threads1/candidate.iact",
-              "/tmp/perf-chain-kwtg2kru/threads1/traced.gst"
+              "/tmp/perf-chain-o1k2inic/threads1/candidate.iact",
+              "/tmp/perf-chain-o1k2inic/threads1/traced.gst"
             ]
           ]
         },
         {
-          "wall_s": 9.799341707024723,
-          "cpu_s": 8.497976,
-          "peak_rss_mb": 121.90625,
+          "wall_s": 2.1743139181053266,
+          "cpu_s": 1.155938,
+          "peak_rss_mb": 96.4921875,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
               "--camera-map",
-              "/tmp/perf-chain-kwtg2kru/threads1/camera-map.txt",
+              "/tmp/perf-chain-o1k2inic/threads1/camera-map.txt",
               "--bypass-optics",
               "1",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threads1/candidate.iact",
-              "/tmp/perf-chain-kwtg2kru/threads1/traced.gst"
+              "/tmp/perf-chain-o1k2inic/threads1/candidate.iact",
+              "/tmp/perf-chain-o1k2inic/threads1/traced.gst"
             ]
           ]
         }
       ],
       "sim_telarray": [
         {
-          "wall_s": 10.24413867900148,
-          "cpu_s": 9.561346,
-          "peak_rss_mb": 118.73046875,
+          "wall_s": 14.184205556055531,
+          "cpu_s": 14.017347000000001,
+          "peak_rss_mb": 144.265625,
           "argv": [
             [
               "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
@@ -540,9 +540,9 @@
               "-W",
               "random_state=none",
               "-C",
-              "histogram_file=/tmp/perf-chain-kwtg2kru/threads1/candidate.hdata",
+              "histogram_file=/tmp/perf-chain-o1k2inic/threads1/candidate.hdata",
               "-C",
-              "output_file=/tmp/perf-chain-kwtg2kru/threads1/candidate.simtel",
+              "output_file=/tmp/perf-chain-o1k2inic/threads1/candidate.simtel",
               "-C",
               "random_seed=20261113",
               "-C",
@@ -570,15 +570,15 @@
               "-C",
               "min_photons=0",
               "-C",
-              "atmospheric_transmission=/tmp/perf-chain-kwtg2kru/unit-atmosphere.dat",
-              "/tmp/perf-chain-kwtg2kru/threads1/candidate.iact"
+              "atmospheric_transmission=/tmp/perf-chain-o1k2inic/unit-atmosphere.dat",
+              "/tmp/perf-chain-o1k2inic/threads1/candidate.iact"
             ]
           ]
         },
         {
-          "wall_s": 8.744475638959557,
-          "cpu_s": 8.403387,
-          "peak_rss_mb": 118.63671875,
+          "wall_s": 14.858967685024254,
+          "cpu_s": 14.694982999999999,
+          "peak_rss_mb": 144.73046875,
           "argv": [
             [
               "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
@@ -592,9 +592,9 @@
               "-W",
               "random_state=none",
               "-C",
-              "histogram_file=/tmp/perf-chain-kwtg2kru/threads1/candidate.hdata",
+              "histogram_file=/tmp/perf-chain-o1k2inic/threads1/candidate.hdata",
               "-C",
-              "output_file=/tmp/perf-chain-kwtg2kru/threads1/candidate.simtel",
+              "output_file=/tmp/perf-chain-o1k2inic/threads1/candidate.simtel",
               "-C",
               "random_seed=20261113",
               "-C",
@@ -622,15 +622,15 @@
               "-C",
               "min_photons=0",
               "-C",
-              "atmospheric_transmission=/tmp/perf-chain-kwtg2kru/unit-atmosphere.dat",
-              "/tmp/perf-chain-kwtg2kru/threads1/candidate.iact"
+              "atmospheric_transmission=/tmp/perf-chain-o1k2inic/unit-atmosphere.dat",
+              "/tmp/perf-chain-o1k2inic/threads1/candidate.iact"
             ]
           ]
         },
         {
-          "wall_s": 9.82352794194594,
-          "cpu_s": 9.404609,
-          "peak_rss_mb": 118.84375,
+          "wall_s": 19.873098635929637,
+          "cpu_s": 19.661801999999998,
+          "peak_rss_mb": 142.015625,
           "argv": [
             [
               "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
@@ -644,9 +644,9 @@
               "-W",
               "random_state=none",
               "-C",
-              "histogram_file=/tmp/perf-chain-kwtg2kru/threads1/candidate.hdata",
+              "histogram_file=/tmp/perf-chain-o1k2inic/threads1/candidate.hdata",
               "-C",
-              "output_file=/tmp/perf-chain-kwtg2kru/threads1/candidate.simtel",
+              "output_file=/tmp/perf-chain-o1k2inic/threads1/candidate.simtel",
               "-C",
               "random_seed=20261113",
               "-C",
@@ -674,8 +674,8 @@
               "-C",
               "min_photons=0",
               "-C",
-              "atmospheric_transmission=/tmp/perf-chain-kwtg2kru/unit-atmosphere.dat",
-              "/tmp/perf-chain-kwtg2kru/threads1/candidate.iact"
+              "atmospheric_transmission=/tmp/perf-chain-o1k2inic/unit-atmosphere.dat",
+              "/tmp/perf-chain-o1k2inic/threads1/candidate.iact"
             ]
           ]
         }
@@ -684,34 +684,34 @@
     "candidate_threadsdefault": {
       "from_corsika": [
         {
-          "wall_s": 10.94798836694099,
-          "cpu_s": 10.192721,
-          "peak_rss_mb": 101.48828125,
+          "wall_s": 1.2065077479928732,
+          "cpu_s": 1.2008519999999998,
+          "peak_rss_mb": 102.8359375,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
               "/validation/inputs/proton-20deg-300-10000GeV.iact"
             ]
           ]
         },
         {
-          "wall_s": 10.076440044911578,
-          "cpu_s": 9.57524,
-          "peak_rss_mb": 101.4140625,
+          "wall_s": 1.2119489980395883,
+          "cpu_s": 1.206324,
+          "peak_rss_mb": 103.42578125,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
               "/validation/inputs/proton-20deg-300-10000GeV.iact"
             ]
           ]
         },
         {
-          "wall_s": 25.239569833036512,
-          "cpu_s": 24.321283,
-          "peak_rss_mb": 101.4375,
+          "wall_s": 1.4658422860084102,
+          "cpu_s": 1.45699,
+          "peak_rss_mb": 102.94921875,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
               "/validation/inputs/proton-20deg-300-10000GeV.iact"
             ]
           ]
@@ -719,14 +719,14 @@
       ],
       "propagation": [
         {
-          "wall_s": 3.4503267069812864,
-          "cpu_s": 3.3166199999999995,
-          "peak_rss_mb": 10.1875,
+          "wall_s": 1.579028933076188,
+          "cpu_s": 1.573518,
+          "peak_rss_mb": 11.4140625,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
               "--transmission",
-              "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+              "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
               "--site-altitude",
               "2156",
               "--pathlen",
@@ -741,21 +741,21 @@
               "--telescopes",
               "1",
               "-i",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/showers.gst",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/showers.gst",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/propagated.gst"
+              "/tmp/perf-chain-o1k2inic/threadsdefault/propagated.gst"
             ]
           ]
         },
         {
-          "wall_s": 2.7930632310453802,
-          "cpu_s": 2.69003,
-          "peak_rss_mb": 10.25,
+          "wall_s": 2.2159101750003174,
+          "cpu_s": 1.6954079999999998,
+          "peak_rss_mb": 11.8046875,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
               "--transmission",
-              "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+              "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
               "--site-altitude",
               "2156",
               "--pathlen",
@@ -770,21 +770,21 @@
               "--telescopes",
               "1",
               "-i",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/showers.gst",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/showers.gst",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/propagated.gst"
+              "/tmp/perf-chain-o1k2inic/threadsdefault/propagated.gst"
             ]
           ]
         },
         {
-          "wall_s": 5.2827343380777165,
-          "cpu_s": 5.081956,
-          "peak_rss_mb": 10.25390625,
+          "wall_s": 2.6387570870574564,
+          "cpu_s": 2.145196,
+          "peak_rss_mb": 11.57421875,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
               "--transmission",
-              "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+              "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
               "--site-altitude",
               "2156",
               "--pathlen",
@@ -799,18 +799,18 @@
               "--telescopes",
               "1",
               "-i",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/showers.gst",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/showers.gst",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/propagated.gst"
+              "/tmp/perf-chain-o1k2inic/threadsdefault/propagated.gst"
             ]
           ]
         }
       ],
       "compile_model": [
         {
-          "wall_s": 0.5066523359855637,
-          "cpu_s": 0.571978,
-          "peak_rss_mb": 38.55859375,
+          "wall_s": 0.41678614798001945,
+          "cpu_s": 7.689723,
+          "peak_rss_mb": 41.13671875,
           "argv": [
             [
               "obdeect",
@@ -825,14 +825,14 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/lst.model"
+              "/tmp/perf-chain-o1k2inic/threadsdefault/lst.model"
             ]
           ]
         },
         {
-          "wall_s": 0.6276531340554357,
-          "cpu_s": 0.681265,
-          "peak_rss_mb": 38.76171875,
+          "wall_s": 0.39181562804151326,
+          "cpu_s": 7.876899,
+          "peak_rss_mb": 40.58203125,
           "argv": [
             [
               "obdeect",
@@ -847,14 +847,14 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/lst.model"
+              "/tmp/perf-chain-o1k2inic/threadsdefault/lst.model"
             ]
           ]
         },
         {
-          "wall_s": 1.0221561279613525,
-          "cpu_s": 1.079753,
-          "peak_rss_mb": 38.7890625,
+          "wall_s": 0.3937262899708003,
+          "cpu_s": 4.364204,
+          "peak_rss_mb": 40.68359375,
           "argv": [
             [
               "obdeect",
@@ -869,21 +869,21 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/lst.model"
+              "/tmp/perf-chain-o1k2inic/threadsdefault/lst.model"
             ]
           ]
         }
       ],
       "trace_stream": [
         {
-          "wall_s": 10.74204268399626,
-          "cpu_s": 22.289460000000002,
-          "peak_rss_mb": 36.37109375,
+          "wall_s": 11.860601525986567,
+          "cpu_s": 79.56297699999999,
+          "peak_rss_mb": 48.4296875,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
               "--model",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/lst.model",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/lst.model",
               "--seed",
               "20261113",
               "--threads",
@@ -897,21 +897,21 @@
               "--telescope-transmission",
               "full",
               "-i",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/propagated.gst",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/propagated.gst",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/traced.gst"
+              "/tmp/perf-chain-o1k2inic/threadsdefault/traced.gst"
             ]
           ]
         },
         {
-          "wall_s": 8.650328921037726,
-          "cpu_s": 21.064123,
-          "peak_rss_mb": 34.796875,
+          "wall_s": 13.30904363899026,
+          "cpu_s": 80.579684,
+          "peak_rss_mb": 48.34765625,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
               "--model",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/lst.model",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/lst.model",
               "--seed",
               "20261113",
               "--threads",
@@ -925,21 +925,21 @@
               "--telescope-transmission",
               "full",
               "-i",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/propagated.gst",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/propagated.gst",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/traced.gst"
+              "/tmp/perf-chain-o1k2inic/threadsdefault/traced.gst"
             ]
           ]
         },
         {
-          "wall_s": 24.271318782004528,
-          "cpu_s": 36.591064,
-          "peak_rss_mb": 36.16015625,
+          "wall_s": 12.041087983059697,
+          "cpu_s": 61.8754,
+          "peak_rss_mb": 48.19140625,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
               "--model",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/lst.model",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/lst.model",
               "--seed",
               "20261113",
               "--threads",
@@ -953,71 +953,71 @@
               "--telescope-transmission",
               "full",
               "-i",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/propagated.gst",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/propagated.gst",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/traced.gst"
+              "/tmp/perf-chain-o1k2inic/threadsdefault/traced.gst"
             ]
           ]
         }
       ],
       "to_simtel": [
         {
-          "wall_s": 11.788494964013807,
-          "cpu_s": 11.579589,
-          "peak_rss_mb": 122.05078125,
+          "wall_s": 0.8195942479651421,
+          "cpu_s": 0.815366,
+          "peak_rss_mb": 97.80859375,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
               "--camera-map",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/camera-map.txt",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/camera-map.txt",
               "--bypass-optics",
               "1",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/candidate.iact",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/traced.gst"
+              "/tmp/perf-chain-o1k2inic/threadsdefault/candidate.iact",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/traced.gst"
             ]
           ]
         },
         {
-          "wall_s": 14.894433736917563,
-          "cpu_s": 14.638001,
-          "peak_rss_mb": 121.85546875,
+          "wall_s": 2.026729827048257,
+          "cpu_s": 1.022309,
+          "peak_rss_mb": 98.28125,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
               "--camera-map",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/camera-map.txt",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/camera-map.txt",
               "--bypass-optics",
               "1",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/candidate.iact",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/traced.gst"
+              "/tmp/perf-chain-o1k2inic/threadsdefault/candidate.iact",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/traced.gst"
             ]
           ]
         },
         {
-          "wall_s": 9.337757159024477,
-          "cpu_s": 8.539505,
-          "peak_rss_mb": 122.0078125,
+          "wall_s": 2.198605081066489,
+          "cpu_s": 1.156822,
+          "peak_rss_mb": 97.71875,
           "argv": [
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
               "--camera-map",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/camera-map.txt",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/camera-map.txt",
               "--bypass-optics",
               "1",
               "-o",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/candidate.iact",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/traced.gst"
+              "/tmp/perf-chain-o1k2inic/threadsdefault/candidate.iact",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/traced.gst"
             ]
           ]
         }
       ],
       "sim_telarray": [
         {
-          "wall_s": 10.688752442947589,
-          "cpu_s": 10.084190999999999,
-          "peak_rss_mb": 118.7890625,
+          "wall_s": 14.748773021041416,
+          "cpu_s": 14.580535,
+          "peak_rss_mb": 139.359375,
           "argv": [
             [
               "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
@@ -1031,9 +1031,9 @@
               "-W",
               "random_state=none",
               "-C",
-              "histogram_file=/tmp/perf-chain-kwtg2kru/threadsdefault/candidate.hdata",
+              "histogram_file=/tmp/perf-chain-o1k2inic/threadsdefault/candidate.hdata",
               "-C",
-              "output_file=/tmp/perf-chain-kwtg2kru/threadsdefault/candidate.simtel",
+              "output_file=/tmp/perf-chain-o1k2inic/threadsdefault/candidate.simtel",
               "-C",
               "random_seed=20261113",
               "-C",
@@ -1061,15 +1061,15 @@
               "-C",
               "min_photons=0",
               "-C",
-              "atmospheric_transmission=/tmp/perf-chain-kwtg2kru/unit-atmosphere.dat",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/candidate.iact"
+              "atmospheric_transmission=/tmp/perf-chain-o1k2inic/unit-atmosphere.dat",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/candidate.iact"
             ]
           ]
         },
         {
-          "wall_s": 9.055317962891422,
-          "cpu_s": 8.603703,
-          "peak_rss_mb": 118.875,
+          "wall_s": 15.48813000402879,
+          "cpu_s": 15.321854,
+          "peak_rss_mb": 141.7578125,
           "argv": [
             [
               "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
@@ -1083,9 +1083,9 @@
               "-W",
               "random_state=none",
               "-C",
-              "histogram_file=/tmp/perf-chain-kwtg2kru/threadsdefault/candidate.hdata",
+              "histogram_file=/tmp/perf-chain-o1k2inic/threadsdefault/candidate.hdata",
               "-C",
-              "output_file=/tmp/perf-chain-kwtg2kru/threadsdefault/candidate.simtel",
+              "output_file=/tmp/perf-chain-o1k2inic/threadsdefault/candidate.simtel",
               "-C",
               "random_seed=20261113",
               "-C",
@@ -1113,15 +1113,15 @@
               "-C",
               "min_photons=0",
               "-C",
-              "atmospheric_transmission=/tmp/perf-chain-kwtg2kru/unit-atmosphere.dat",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/candidate.iact"
+              "atmospheric_transmission=/tmp/perf-chain-o1k2inic/unit-atmosphere.dat",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/candidate.iact"
             ]
           ]
         },
         {
-          "wall_s": 11.626036645960994,
-          "cpu_s": 11.041481000000001,
-          "peak_rss_mb": 118.82421875,
+          "wall_s": 16.983782752067782,
+          "cpu_s": 16.814994000000002,
+          "peak_rss_mb": 144.7890625,
           "argv": [
             [
               "/workdir/simulation_software/sim_telarray/bin/sim_telarray",
@@ -1135,9 +1135,9 @@
               "-W",
               "random_state=none",
               "-C",
-              "histogram_file=/tmp/perf-chain-kwtg2kru/threadsdefault/candidate.hdata",
+              "histogram_file=/tmp/perf-chain-o1k2inic/threadsdefault/candidate.hdata",
               "-C",
-              "output_file=/tmp/perf-chain-kwtg2kru/threadsdefault/candidate.simtel",
+              "output_file=/tmp/perf-chain-o1k2inic/threadsdefault/candidate.simtel",
               "-C",
               "random_seed=20261113",
               "-C",
@@ -1165,8 +1165,8 @@
               "-C",
               "min_photons=0",
               "-C",
-              "atmospheric_transmission=/tmp/perf-chain-kwtg2kru/unit-atmosphere.dat",
-              "/tmp/perf-chain-kwtg2kru/threadsdefault/candidate.iact"
+              "atmospheric_transmission=/tmp/perf-chain-o1k2inic/unit-atmosphere.dat",
+              "/tmp/perf-chain-o1k2inic/threadsdefault/candidate.iact"
             ]
           ]
         }
@@ -1175,9 +1175,9 @@
     "candidate_envelope": {
       "compile_model": [
         {
-          "wall_s": 0.5388242740882561,
-          "cpu_s": 0.640439,
-          "peak_rss_mb": 38.49609375,
+          "wall_s": 0.45616941002663225,
+          "cpu_s": 7.212378999999999,
+          "peak_rss_mb": 41.015625,
           "argv": [
             [
               "obdeect",
@@ -1192,14 +1192,14 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/envelope/lst.model"
+              "/tmp/perf-chain-o1k2inic/envelope/lst.model"
             ]
           ]
         },
         {
-          "wall_s": 0.4315795380389318,
-          "cpu_s": 0.585882,
-          "peak_rss_mb": 38.7265625,
+          "wall_s": 0.4860154209891334,
+          "cpu_s": 7.545278,
+          "peak_rss_mb": 40.4609375,
           "argv": [
             [
               "obdeect",
@@ -1214,14 +1214,14 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/envelope/lst.model"
+              "/tmp/perf-chain-o1k2inic/envelope/lst.model"
             ]
           ]
         },
         {
-          "wall_s": 0.6258421669481322,
-          "cpu_s": 0.742945,
-          "peak_rss_mb": 38.43359375,
+          "wall_s": 0.4176857400452718,
+          "cpu_s": 6.973166000000001,
+          "peak_rss_mb": 40.72265625,
           "argv": [
             [
               "obdeect",
@@ -1236,26 +1236,26 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/envelope/lst.model"
+              "/tmp/perf-chain-o1k2inic/envelope/lst.model"
             ]
           ]
         }
       ],
       "pipeline": [
         {
-          "wall_s": 10.617582453996874,
-          "cpu_s": 15.006622,
-          "peak_rss_mb": 101.44140625,
+          "wall_s": 8.45920671406202,
+          "cpu_s": 29.842324999999995,
+          "peak_rss_mb": 103.359375,
           "argv": [
             [
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -1265,16 +1265,16 @@
                 "--telescopes",
                 "1",
                 "--envelope",
-                "qe=/tmp/perf-chain-kwtg2kru/envelope/qe-envelope.dat",
+                "qe=/tmp/perf-chain-o1k2inic/envelope/qe-envelope.dat",
                 "-i",
                 "-",
                 "-o",
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/envelope/lst.model",
+                "/tmp/perf-chain-o1k2inic/envelope/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -1293,9 +1293,9 @@
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/envelope/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/envelope/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "--scaled-factor",
@@ -1315,9 +1315,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/envelope/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/envelope/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/envelope/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/envelope/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -1336,7 +1336,7 @@
                 "telescope_phi=180",
                 "-C",
                 "Bypass_Optics=3",
-                "-I/tmp/perf-chain-kwtg2kru/envelope/qe-table",
+                "-I/tmp/perf-chain-o1k2inic/envelope/qe-table",
                 "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
                 "-DTELESCOPE=1",
                 "-C",
@@ -1355,20 +1355,20 @@
             {
               "name": "from_corsika",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
-              "wall_s": 10.544110288028605,
-              "cpu_s": 6.343251,
-              "peak_rss_mb": 101.44140625,
+              "wall_s": 8.370975094963796,
+              "cpu_s": 2.146402,
+              "peak_rss_mb": 103.359375,
               "returncode": 0
             },
             {
               "name": "propagation",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -1378,23 +1378,23 @@
                 "--telescopes",
                 "1",
                 "--envelope",
-                "qe=/tmp/perf-chain-kwtg2kru/envelope/qe-envelope.dat",
+                "qe=/tmp/perf-chain-o1k2inic/envelope/qe-envelope.dat",
                 "-i",
                 "-",
                 "-o",
                 "-"
               ],
-              "wall_s": 10.54065848106984,
-              "cpu_s": 2.5092470000000002,
-              "peak_rss_mb": 11.70703125,
+              "wall_s": 8.36988646897953,
+              "cpu_s": 4.2131,
+              "peak_rss_mb": 13.296875,
               "returncode": 0
             },
             {
               "name": "trace_stream",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/envelope/lst.model",
+                "/tmp/perf-chain-o1k2inic/envelope/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -1412,17 +1412,17 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 10.563011290039867,
-              "cpu_s": 2.762282,
-              "peak_rss_mb": 12.6875,
+              "wall_s": 8.374882293050177,
+              "cpu_s": 17.044784999999997,
+              "peak_rss_mb": 16.59375,
               "returncode": 0
             },
             {
               "name": "to_simtel",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/envelope/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/envelope/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "--scaled-factor",
@@ -1430,9 +1430,9 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 10.579584741033614,
-              "cpu_s": 0.174261,
-              "peak_rss_mb": 17.16015625,
+              "wall_s": 8.376827563974075,
+              "cpu_s": 0.254308,
+              "peak_rss_mb": 18.01953125,
               "returncode": 0
             },
             {
@@ -1449,9 +1449,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/envelope/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/envelope/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/envelope/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/envelope/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -1470,7 +1470,7 @@
                 "telescope_phi=180",
                 "-C",
                 "Bypass_Optics=3",
-                "-I/tmp/perf-chain-kwtg2kru/envelope/qe-table",
+                "-I/tmp/perf-chain-o1k2inic/envelope/qe-table",
                 "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
                 "-DTELESCOPE=1",
                 "-C",
@@ -1483,27 +1483,27 @@
                 "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
                 "-"
               ],
-              "wall_s": 10.617582453996874,
-              "cpu_s": 3.217581,
-              "peak_rss_mb": 50.328125,
+              "wall_s": 8.45920671406202,
+              "cpu_s": 6.18373,
+              "peak_rss_mb": 76.015625,
               "returncode": 0
             }
           ]
         },
         {
-          "wall_s": 7.882133566890843,
-          "cpu_s": 11.973153,
-          "peak_rss_mb": 101.3046875,
+          "wall_s": 8.53347155393567,
+          "cpu_s": 30.502969,
+          "peak_rss_mb": 100.91796875,
           "argv": [
             [
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -1513,16 +1513,16 @@
                 "--telescopes",
                 "1",
                 "--envelope",
-                "qe=/tmp/perf-chain-kwtg2kru/envelope/qe-envelope.dat",
+                "qe=/tmp/perf-chain-o1k2inic/envelope/qe-envelope.dat",
                 "-i",
                 "-",
                 "-o",
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/envelope/lst.model",
+                "/tmp/perf-chain-o1k2inic/envelope/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -1541,9 +1541,9 @@
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/envelope/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/envelope/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "--scaled-factor",
@@ -1563,9 +1563,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/envelope/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/envelope/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/envelope/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/envelope/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -1584,7 +1584,7 @@
                 "telescope_phi=180",
                 "-C",
                 "Bypass_Optics=3",
-                "-I/tmp/perf-chain-kwtg2kru/envelope/qe-table",
+                "-I/tmp/perf-chain-o1k2inic/envelope/qe-table",
                 "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
                 "-DTELESCOPE=1",
                 "-C",
@@ -1603,20 +1603,20 @@
             {
               "name": "from_corsika",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
-              "wall_s": 7.833615138893947,
-              "cpu_s": 3.8156369999999997,
-              "peak_rss_mb": 101.3046875,
+              "wall_s": 8.447166098980233,
+              "cpu_s": 2.169321,
+              "peak_rss_mb": 100.91796875,
               "returncode": 0
             },
             {
               "name": "propagation",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -1626,23 +1626,23 @@
                 "--telescopes",
                 "1",
                 "--envelope",
-                "qe=/tmp/perf-chain-kwtg2kru/envelope/qe-envelope.dat",
+                "qe=/tmp/perf-chain-o1k2inic/envelope/qe-envelope.dat",
                 "-i",
                 "-",
                 "-o",
                 "-"
               ],
-              "wall_s": 7.826987941982225,
-              "cpu_s": 2.141353,
-              "peak_rss_mb": 11.76171875,
+              "wall_s": 8.44687693391461,
+              "cpu_s": 4.292169,
+              "peak_rss_mb": 13.265625,
               "returncode": 0
             },
             {
               "name": "trace_stream",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/envelope/lst.model",
+                "/tmp/perf-chain-o1k2inic/envelope/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -1660,17 +1660,17 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 7.83981891698204,
-              "cpu_s": 2.692486,
-              "peak_rss_mb": 12.75,
+              "wall_s": 8.451293142978102,
+              "cpu_s": 17.586695,
+              "peak_rss_mb": 16.6484375,
               "returncode": 0
             },
             {
               "name": "to_simtel",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/envelope/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/envelope/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "--scaled-factor",
@@ -1678,9 +1678,9 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 7.855461070896126,
-              "cpu_s": 0.185936,
-              "peak_rss_mb": 17.1953125,
+              "wall_s": 8.452667792909779,
+              "cpu_s": 0.256724,
+              "peak_rss_mb": 17.125,
               "returncode": 0
             },
             {
@@ -1697,9 +1697,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/envelope/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/envelope/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/envelope/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/envelope/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -1718,7 +1718,7 @@
                 "telescope_phi=180",
                 "-C",
                 "Bypass_Optics=3",
-                "-I/tmp/perf-chain-kwtg2kru/envelope/qe-table",
+                "-I/tmp/perf-chain-o1k2inic/envelope/qe-table",
                 "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
                 "-DTELESCOPE=1",
                 "-C",
@@ -1731,27 +1731,27 @@
                 "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
                 "-"
               ],
-              "wall_s": 7.882133566890843,
-              "cpu_s": 3.1377409999999997,
-              "peak_rss_mb": 50.28515625,
+              "wall_s": 8.53347155393567,
+              "cpu_s": 6.19806,
+              "peak_rss_mb": 75.55078125,
               "returncode": 0
             }
           ]
         },
         {
-          "wall_s": 23.031892335042357,
-          "cpu_s": 28.443077999999996,
-          "peak_rss_mb": 101.35546875,
+          "wall_s": 8.442522405995987,
+          "cpu_s": 31.472607,
+          "peak_rss_mb": 103.08984375,
           "argv": [
             [
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -1761,16 +1761,16 @@
                 "--telescopes",
                 "1",
                 "--envelope",
-                "qe=/tmp/perf-chain-kwtg2kru/envelope/qe-envelope.dat",
+                "qe=/tmp/perf-chain-o1k2inic/envelope/qe-envelope.dat",
                 "-i",
                 "-",
                 "-o",
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/envelope/lst.model",
+                "/tmp/perf-chain-o1k2inic/envelope/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -1789,9 +1789,9 @@
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/envelope/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/envelope/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "--scaled-factor",
@@ -1811,9 +1811,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/envelope/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/envelope/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/envelope/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/envelope/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -1832,7 +1832,7 @@
                 "telescope_phi=180",
                 "-C",
                 "Bypass_Optics=3",
-                "-I/tmp/perf-chain-kwtg2kru/envelope/qe-table",
+                "-I/tmp/perf-chain-o1k2inic/envelope/qe-table",
                 "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
                 "-DTELESCOPE=1",
                 "-C",
@@ -1851,20 +1851,20 @@
             {
               "name": "from_corsika",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
-              "wall_s": 22.911556415027007,
-              "cpu_s": 18.203415999999997,
-              "peak_rss_mb": 101.35546875,
+              "wall_s": 8.365261666011065,
+              "cpu_s": 2.248668,
+              "peak_rss_mb": 103.08984375,
               "returncode": 0
             },
             {
               "name": "propagation",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -1874,23 +1874,23 @@
                 "--telescopes",
                 "1",
                 "--envelope",
-                "qe=/tmp/perf-chain-kwtg2kru/envelope/qe-envelope.dat",
+                "qe=/tmp/perf-chain-o1k2inic/envelope/qe-envelope.dat",
                 "-i",
                 "-",
                 "-o",
                 "-"
               ],
-              "wall_s": 22.91633852000814,
-              "cpu_s": 3.401225,
-              "peak_rss_mb": 11.7890625,
+              "wall_s": 8.365328388987109,
+              "cpu_s": 4.25135,
+              "peak_rss_mb": 13.3984375,
               "returncode": 0
             },
             {
               "name": "trace_stream",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/envelope/lst.model",
+                "/tmp/perf-chain-o1k2inic/envelope/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -1908,17 +1908,17 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 22.924067764077336,
-              "cpu_s": 2.698603,
-              "peak_rss_mb": 12.875,
+              "wall_s": 8.370035349042155,
+              "cpu_s": 18.748994,
+              "peak_rss_mb": 16.80859375,
               "returncode": 0
             },
             {
               "name": "to_simtel",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/envelope/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/envelope/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "--scaled-factor",
@@ -1926,9 +1926,9 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 22.93040037609171,
-              "cpu_s": 0.268452,
-              "peak_rss_mb": 17.0,
+              "wall_s": 8.371702339034528,
+              "cpu_s": 0.262011,
+              "peak_rss_mb": 17.98828125,
               "returncode": 0
             },
             {
@@ -1945,9 +1945,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/envelope/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/envelope/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/envelope/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/envelope/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -1966,7 +1966,7 @@
                 "telescope_phi=180",
                 "-C",
                 "Bypass_Optics=3",
-                "-I/tmp/perf-chain-kwtg2kru/envelope/qe-table",
+                "-I/tmp/perf-chain-o1k2inic/envelope/qe-table",
                 "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
                 "-DTELESCOPE=1",
                 "-C",
@@ -1979,9 +1979,9 @@
                 "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
                 "-"
               ],
-              "wall_s": 23.031892335042357,
-              "cpu_s": 3.8713819999999997,
-              "peak_rss_mb": 50.4609375,
+              "wall_s": 8.442522405995987,
+              "cpu_s": 5.961583999999999,
+              "peak_rss_mb": 75.9375,
               "returncode": 0
             }
           ]
@@ -1991,9 +1991,9 @@
     "candidate_envelope_threads1": {
       "compile_model": [
         {
-          "wall_s": 0.49868117494042963,
-          "cpu_s": 0.621945,
-          "peak_rss_mb": 38.53515625,
+          "wall_s": 0.43769421603064984,
+          "cpu_s": 7.127232,
+          "peak_rss_mb": 40.6640625,
           "argv": [
             [
               "obdeect",
@@ -2008,14 +2008,14 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/envelope_threads1/lst.model"
+              "/tmp/perf-chain-o1k2inic/envelope_threads1/lst.model"
             ]
           ]
         },
         {
-          "wall_s": 0.4877626249799505,
-          "cpu_s": 0.628172,
-          "peak_rss_mb": 38.9140625,
+          "wall_s": 0.4176378611009568,
+          "cpu_s": 7.002346,
+          "peak_rss_mb": 41.0078125,
           "argv": [
             [
               "obdeect",
@@ -2030,14 +2030,14 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/envelope_threads1/lst.model"
+              "/tmp/perf-chain-o1k2inic/envelope_threads1/lst.model"
             ]
           ]
         },
         {
-          "wall_s": 0.5163430470274761,
-          "cpu_s": 0.6703479999999999,
-          "peak_rss_mb": 38.90234375,
+          "wall_s": 0.4520219530677423,
+          "cpu_s": 7.185554000000001,
+          "peak_rss_mb": 42.97265625,
           "argv": [
             [
               "obdeect",
@@ -2052,26 +2052,26 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/envelope_threads1/lst.model"
+              "/tmp/perf-chain-o1k2inic/envelope_threads1/lst.model"
             ]
           ]
         }
       ],
       "pipeline": [
         {
-          "wall_s": 7.777015340980142,
-          "cpu_s": 10.73008,
-          "peak_rss_mb": 101.19140625,
+          "wall_s": 8.776243483065628,
+          "cpu_s": 16.727823,
+          "peak_rss_mb": 103.22265625,
           "argv": [
             [
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -2081,16 +2081,16 @@
                 "--telescopes",
                 "1",
                 "--envelope",
-                "qe=/tmp/perf-chain-kwtg2kru/envelope/qe-envelope.dat",
+                "qe=/tmp/perf-chain-o1k2inic/envelope/qe-envelope.dat",
                 "-i",
                 "-",
                 "-o",
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/envelope_threads1/lst.model",
+                "/tmp/perf-chain-o1k2inic/envelope_threads1/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -2109,9 +2109,9 @@
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/envelope_threads1/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/envelope_threads1/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "--scaled-factor",
@@ -2131,9 +2131,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/envelope_threads1/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/envelope_threads1/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/envelope_threads1/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/envelope_threads1/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -2152,7 +2152,7 @@
                 "telescope_phi=180",
                 "-C",
                 "Bypass_Optics=3",
-                "-I/tmp/perf-chain-kwtg2kru/envelope/qe-table",
+                "-I/tmp/perf-chain-o1k2inic/envelope/qe-table",
                 "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
                 "-DTELESCOPE=1",
                 "-C",
@@ -2171,20 +2171,20 @@
             {
               "name": "from_corsika",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
-              "wall_s": 7.706414479995146,
-              "cpu_s": 2.520762,
-              "peak_rss_mb": 101.19140625,
+              "wall_s": 8.69781652209349,
+              "cpu_s": 2.1689309999999997,
+              "peak_rss_mb": 103.22265625,
               "returncode": 0
             },
             {
               "name": "propagation",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -2194,23 +2194,23 @@
                 "--telescopes",
                 "1",
                 "--envelope",
-                "qe=/tmp/perf-chain-kwtg2kru/envelope/qe-envelope.dat",
+                "qe=/tmp/perf-chain-o1k2inic/envelope/qe-envelope.dat",
                 "-i",
                 "-",
                 "-o",
                 "-"
               ],
-              "wall_s": 7.705086806905456,
-              "cpu_s": 2.080698,
-              "peak_rss_mb": 11.79296875,
+              "wall_s": 8.697268624091521,
+              "cpu_s": 4.087465,
+              "peak_rss_mb": 13.15234375,
               "returncode": 0
             },
             {
               "name": "trace_stream",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/envelope_threads1/lst.model",
+                "/tmp/perf-chain-o1k2inic/envelope_threads1/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -2228,17 +2228,17 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 7.7203909599920735,
-              "cpu_s": 2.5017709999999997,
-              "peak_rss_mb": 11.8671875,
+              "wall_s": 8.698578005074523,
+              "cpu_s": 4.268617,
+              "peak_rss_mb": 12.23046875,
               "returncode": 0
             },
             {
               "name": "to_simtel",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/envelope_threads1/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/envelope_threads1/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "--scaled-factor",
@@ -2246,9 +2246,9 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 7.739125002990477,
-              "cpu_s": 0.135234,
-              "peak_rss_mb": 17.12109375,
+              "wall_s": 8.700652052066289,
+              "cpu_s": 0.243991,
+              "peak_rss_mb": 17.55859375,
               "returncode": 0
             },
             {
@@ -2265,9 +2265,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/envelope_threads1/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/envelope_threads1/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/envelope_threads1/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/envelope_threads1/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -2286,7 +2286,7 @@
                 "telescope_phi=180",
                 "-C",
                 "Bypass_Optics=3",
-                "-I/tmp/perf-chain-kwtg2kru/envelope/qe-table",
+                "-I/tmp/perf-chain-o1k2inic/envelope/qe-table",
                 "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
                 "-DTELESCOPE=1",
                 "-C",
@@ -2299,27 +2299,27 @@
                 "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
                 "-"
               ],
-              "wall_s": 7.777015340980142,
-              "cpu_s": 3.491615,
-              "peak_rss_mb": 50.4921875,
+              "wall_s": 8.776243483065628,
+              "cpu_s": 5.958819,
+              "peak_rss_mb": 75.4765625,
               "returncode": 0
             }
           ]
         },
         {
-          "wall_s": 8.2219636059599,
-          "cpu_s": 11.600520000000001,
-          "peak_rss_mb": 101.1640625,
+          "wall_s": 8.82246314000804,
+          "cpu_s": 16.866602,
+          "peak_rss_mb": 101.86328125,
           "argv": [
             [
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -2329,16 +2329,16 @@
                 "--telescopes",
                 "1",
                 "--envelope",
-                "qe=/tmp/perf-chain-kwtg2kru/envelope/qe-envelope.dat",
+                "qe=/tmp/perf-chain-o1k2inic/envelope/qe-envelope.dat",
                 "-i",
                 "-",
                 "-o",
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/envelope_threads1/lst.model",
+                "/tmp/perf-chain-o1k2inic/envelope_threads1/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -2357,9 +2357,9 @@
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/envelope_threads1/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/envelope_threads1/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "--scaled-factor",
@@ -2379,9 +2379,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/envelope_threads1/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/envelope_threads1/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/envelope_threads1/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/envelope_threads1/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -2400,7 +2400,7 @@
                 "telescope_phi=180",
                 "-C",
                 "Bypass_Optics=3",
-                "-I/tmp/perf-chain-kwtg2kru/envelope/qe-table",
+                "-I/tmp/perf-chain-o1k2inic/envelope/qe-table",
                 "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
                 "-DTELESCOPE=1",
                 "-C",
@@ -2419,20 +2419,20 @@
             {
               "name": "from_corsika",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
-              "wall_s": 8.10690341796726,
-              "cpu_s": 3.193484,
-              "peak_rss_mb": 101.1640625,
+              "wall_s": 8.744745164993219,
+              "cpu_s": 2.221573,
+              "peak_rss_mb": 101.86328125,
               "returncode": 0
             },
             {
               "name": "propagation",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -2442,23 +2442,23 @@
                 "--telescopes",
                 "1",
                 "--envelope",
-                "qe=/tmp/perf-chain-kwtg2kru/envelope/qe-envelope.dat",
+                "qe=/tmp/perf-chain-o1k2inic/envelope/qe-envelope.dat",
                 "-i",
                 "-",
                 "-o",
                 "-"
               ],
-              "wall_s": 8.107049084967002,
-              "cpu_s": 2.253289,
-              "peak_rss_mb": 11.9140625,
+              "wall_s": 8.744437779998407,
+              "cpu_s": 4.118287,
+              "peak_rss_mb": 12.81640625,
               "returncode": 0
             },
             {
               "name": "trace_stream",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/envelope_threads1/lst.model",
+                "/tmp/perf-chain-o1k2inic/envelope_threads1/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -2476,17 +2476,17 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 8.126390047953464,
-              "cpu_s": 2.5964590000000003,
-              "peak_rss_mb": 11.78515625,
+              "wall_s": 8.746143724070862,
+              "cpu_s": 4.291378,
+              "peak_rss_mb": 12.33203125,
               "returncode": 0
             },
             {
               "name": "to_simtel",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/envelope_threads1/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/envelope_threads1/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "--scaled-factor",
@@ -2494,9 +2494,9 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 8.13426800002344,
-              "cpu_s": 0.165136,
-              "peak_rss_mb": 17.00390625,
+              "wall_s": 8.747857492999174,
+              "cpu_s": 0.265733,
+              "peak_rss_mb": 16.98828125,
               "returncode": 0
             },
             {
@@ -2513,9 +2513,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/envelope_threads1/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/envelope_threads1/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/envelope_threads1/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/envelope_threads1/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -2534,7 +2534,7 @@
                 "telescope_phi=180",
                 "-C",
                 "Bypass_Optics=3",
-                "-I/tmp/perf-chain-kwtg2kru/envelope/qe-table",
+                "-I/tmp/perf-chain-o1k2inic/envelope/qe-table",
                 "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
                 "-DTELESCOPE=1",
                 "-C",
@@ -2547,27 +2547,27 @@
                 "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
                 "-"
               ],
-              "wall_s": 8.2219636059599,
-              "cpu_s": 3.392152,
-              "peak_rss_mb": 50.5546875,
+              "wall_s": 8.82246314000804,
+              "cpu_s": 5.969631000000001,
+              "peak_rss_mb": 76.17578125,
               "returncode": 0
             }
           ]
         },
         {
-          "wall_s": 7.124424219946377,
-          "cpu_s": 10.193401,
-          "peak_rss_mb": 101.34765625,
+          "wall_s": 8.706002480932511,
+          "cpu_s": 16.637867,
+          "peak_rss_mb": 103.47265625,
           "argv": [
             [
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -2577,16 +2577,16 @@
                 "--telescopes",
                 "1",
                 "--envelope",
-                "qe=/tmp/perf-chain-kwtg2kru/envelope/qe-envelope.dat",
+                "qe=/tmp/perf-chain-o1k2inic/envelope/qe-envelope.dat",
                 "-i",
                 "-",
                 "-o",
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/envelope_threads1/lst.model",
+                "/tmp/perf-chain-o1k2inic/envelope_threads1/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -2605,9 +2605,9 @@
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/envelope_threads1/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/envelope_threads1/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "--scaled-factor",
@@ -2627,9 +2627,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/envelope_threads1/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/envelope_threads1/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/envelope_threads1/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/envelope_threads1/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -2648,7 +2648,7 @@
                 "telescope_phi=180",
                 "-C",
                 "Bypass_Optics=3",
-                "-I/tmp/perf-chain-kwtg2kru/envelope/qe-table",
+                "-I/tmp/perf-chain-o1k2inic/envelope/qe-table",
                 "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
                 "-DTELESCOPE=1",
                 "-C",
@@ -2667,20 +2667,20 @@
             {
               "name": "from_corsika",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
-              "wall_s": 7.05549215793144,
-              "cpu_s": 3.206603,
-              "peak_rss_mb": 101.34765625,
+              "wall_s": 8.638380547985435,
+              "cpu_s": 2.171882,
+              "peak_rss_mb": 103.47265625,
               "returncode": 0
             },
             {
               "name": "propagation",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -2690,23 +2690,23 @@
                 "--telescopes",
                 "1",
                 "--envelope",
-                "qe=/tmp/perf-chain-kwtg2kru/envelope/qe-envelope.dat",
+                "qe=/tmp/perf-chain-o1k2inic/envelope/qe-envelope.dat",
                 "-i",
                 "-",
                 "-o",
                 "-"
               ],
-              "wall_s": 7.051577931968495,
-              "cpu_s": 1.890904,
-              "peak_rss_mb": 11.75,
+              "wall_s": 8.638166291988455,
+              "cpu_s": 4.130387,
+              "peak_rss_mb": 12.38671875,
               "returncode": 0
             },
             {
               "name": "trace_stream",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/envelope_threads1/lst.model",
+                "/tmp/perf-chain-o1k2inic/envelope_threads1/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -2724,17 +2724,17 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 7.061765686026774,
-              "cpu_s": 2.147651,
-              "peak_rss_mb": 11.7890625,
+              "wall_s": 8.640618502977304,
+              "cpu_s": 4.22501,
+              "peak_rss_mb": 12.0859375,
               "returncode": 0
             },
             {
               "name": "to_simtel",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/envelope_threads1/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/envelope_threads1/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "--scaled-factor",
@@ -2742,9 +2742,9 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 7.079249348957092,
-              "cpu_s": 0.12482199999999999,
-              "peak_rss_mb": 17.17578125,
+              "wall_s": 8.642346140928566,
+              "cpu_s": 0.25298699999999996,
+              "peak_rss_mb": 16.8984375,
               "returncode": 0
             },
             {
@@ -2761,9 +2761,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/envelope_threads1/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/envelope_threads1/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/envelope_threads1/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/envelope_threads1/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -2782,7 +2782,7 @@
                 "telescope_phi=180",
                 "-C",
                 "Bypass_Optics=3",
-                "-I/tmp/perf-chain-kwtg2kru/envelope/qe-table",
+                "-I/tmp/perf-chain-o1k2inic/envelope/qe-table",
                 "-I/results/performance.air-shower-proton/cfg/model/7.0.0",
                 "-DTELESCOPE=1",
                 "-C",
@@ -2795,9 +2795,9 @@
                 "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
                 "-"
               ],
-              "wall_s": 7.124424219946377,
-              "cpu_s": 2.8234209999999997,
-              "peak_rss_mb": 50.2109375,
+              "wall_s": 8.706002480932511,
+              "cpu_s": 5.857601,
+              "peak_rss_mb": 76.4453125,
               "returncode": 0
             }
           ]
@@ -2807,9 +2807,9 @@
     "candidate_unthinned_threads1": {
       "compile_model": [
         {
-          "wall_s": 0.8560565430670977,
-          "cpu_s": 0.55565,
-          "peak_rss_mb": 38.77734375,
+          "wall_s": 0.43506765190977603,
+          "cpu_s": 6.6984889999999995,
+          "peak_rss_mb": 40.57421875,
           "argv": [
             [
               "obdeect",
@@ -2824,14 +2824,14 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/unthinned/lst.model"
+              "/tmp/perf-chain-o1k2inic/unthinned/lst.model"
             ]
           ]
         },
         {
-          "wall_s": 0.7368672119919211,
-          "cpu_s": 0.7437239999999999,
-          "peak_rss_mb": 38.765625,
+          "wall_s": 0.4295137639855966,
+          "cpu_s": 7.502702,
+          "peak_rss_mb": 40.90234375,
           "argv": [
             [
               "obdeect",
@@ -2846,14 +2846,14 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/unthinned/lst.model"
+              "/tmp/perf-chain-o1k2inic/unthinned/lst.model"
             ]
           ]
         },
         {
-          "wall_s": 0.4500520379515365,
-          "cpu_s": 0.5406519999999999,
-          "peak_rss_mb": 38.48046875,
+          "wall_s": 0.4471911160508171,
+          "cpu_s": 7.315487999999999,
+          "peak_rss_mb": 40.6015625,
           "argv": [
             [
               "obdeect",
@@ -2868,26 +2868,26 @@
               "--seed",
               "20261113",
               "--output",
-              "/tmp/perf-chain-kwtg2kru/unthinned/lst.model"
+              "/tmp/perf-chain-o1k2inic/unthinned/lst.model"
             ]
           ]
         }
       ],
       "pipeline": [
         {
-          "wall_s": 11.817064928007312,
-          "cpu_s": 15.467758,
-          "peak_rss_mb": 101.37890625,
+          "wall_s": 12.836280454997905,
+          "cpu_s": 22.415848999999998,
+          "peak_rss_mb": 103.3125,
           "argv": [
             [
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -2904,9 +2904,9 @@
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/unthinned/lst.model",
+                "/tmp/perf-chain-o1k2inic/unthinned/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -2925,9 +2925,9 @@
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/unthinned/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/unthinned/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "-o",
@@ -2945,9 +2945,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/unthinned/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/unthinned/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/unthinned/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/unthinned/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -2984,20 +2984,20 @@
             {
               "name": "from_corsika",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
-              "wall_s": 11.737198941060342,
-              "cpu_s": 2.60907,
-              "peak_rss_mb": 101.37890625,
+              "wall_s": 12.724509968073107,
+              "cpu_s": 2.216502,
+              "peak_rss_mb": 103.3125,
               "returncode": 0
             },
             {
               "name": "propagation",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -3013,17 +3013,17 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 11.73371988395229,
-              "cpu_s": 1.6471900000000002,
-              "peak_rss_mb": 10.10546875,
+              "wall_s": 12.724777166033164,
+              "cpu_s": 3.8593089999999997,
+              "peak_rss_mb": 11.12109375,
               "returncode": 0
             },
             {
               "name": "trace_stream",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/unthinned/lst.model",
+                "/tmp/perf-chain-o1k2inic/unthinned/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -3041,25 +3041,25 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 11.750792960985564,
-              "cpu_s": 6.8070260000000005,
-              "peak_rss_mb": 21.9609375,
+              "wall_s": 12.726508839987218,
+              "cpu_s": 9.215100999999999,
+              "peak_rss_mb": 20.72265625,
               "returncode": 0
             },
             {
               "name": "to_simtel",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/unthinned/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/unthinned/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "-o",
                 "-"
               ],
-              "wall_s": 11.770324632991105,
-              "cpu_s": 0.396414,
-              "peak_rss_mb": 46.5078125,
+              "wall_s": 12.733981284080073,
+              "cpu_s": 0.632835,
+              "peak_rss_mb": 39.26953125,
               "returncode": 0
             },
             {
@@ -3076,9 +3076,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/unthinned/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/unthinned/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/unthinned/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/unthinned/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -3109,27 +3109,27 @@
                 "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
                 "-"
               ],
-              "wall_s": 11.817064928007312,
-              "cpu_s": 4.008058,
-              "peak_rss_mb": 65.85546875,
+              "wall_s": 12.836280454997905,
+              "cpu_s": 6.492102,
+              "peak_rss_mb": 88.2265625,
               "returncode": 0
             }
           ]
         },
         {
-          "wall_s": 13.620499219046906,
-          "cpu_s": 17.898160999999998,
-          "peak_rss_mb": 101.49609375,
+          "wall_s": 13.291301690973341,
+          "cpu_s": 23.288311,
+          "peak_rss_mb": 101.86328125,
           "argv": [
             [
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -3146,9 +3146,9 @@
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/unthinned/lst.model",
+                "/tmp/perf-chain-o1k2inic/unthinned/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -3167,9 +3167,9 @@
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/unthinned/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/unthinned/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "-o",
@@ -3187,9 +3187,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/unthinned/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/unthinned/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/unthinned/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/unthinned/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -3226,20 +3226,20 @@
             {
               "name": "from_corsika",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
-              "wall_s": 13.466402063029818,
-              "cpu_s": 5.309949,
-              "peak_rss_mb": 101.49609375,
+              "wall_s": 13.172567799920216,
+              "cpu_s": 2.194009,
+              "peak_rss_mb": 101.86328125,
               "returncode": 0
             },
             {
               "name": "propagation",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -3255,17 +3255,17 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 13.428646309068426,
-              "cpu_s": 1.6685539999999999,
-              "peak_rss_mb": 9.93359375,
+              "wall_s": 13.172441767994314,
+              "cpu_s": 4.079059,
+              "peak_rss_mb": 11.77734375,
               "returncode": 0
             },
             {
               "name": "trace_stream",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/unthinned/lst.model",
+                "/tmp/perf-chain-o1k2inic/unthinned/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -3283,25 +3283,25 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 13.474933643010445,
-              "cpu_s": 6.5266,
-              "peak_rss_mb": 21.953125,
+              "wall_s": 13.174127241945826,
+              "cpu_s": 9.778151999999999,
+              "peak_rss_mb": 20.68359375,
               "returncode": 0
             },
             {
               "name": "to_simtel",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/unthinned/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/unthinned/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "-o",
                 "-"
               ],
-              "wall_s": 13.500013672979549,
-              "cpu_s": 0.679916,
-              "peak_rss_mb": 46.515625,
+              "wall_s": 13.185194909921847,
+              "cpu_s": 0.620815,
+              "peak_rss_mb": 39.3671875,
               "returncode": 0
             },
             {
@@ -3318,9 +3318,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/unthinned/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/unthinned/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/unthinned/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/unthinned/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -3351,27 +3351,27 @@
                 "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
                 "-"
               ],
-              "wall_s": 13.620499219046906,
-              "cpu_s": 3.713142,
-              "peak_rss_mb": 65.81640625,
+              "wall_s": 13.291301690973341,
+              "cpu_s": 6.616276,
+              "peak_rss_mb": 89.66796875,
               "returncode": 0
             }
           ]
         },
         {
-          "wall_s": 10.09002031502314,
-          "cpu_s": 13.904292,
-          "peak_rss_mb": 101.453125,
+          "wall_s": 12.876707355957478,
+          "cpu_s": 22.289426,
+          "peak_rss_mb": 102.109375,
           "argv": [
             [
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -3388,9 +3388,9 @@
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/unthinned/lst.model",
+                "/tmp/perf-chain-o1k2inic/unthinned/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -3409,9 +3409,9 @@
                 "-"
               ],
               [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/unthinned/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/unthinned/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "-o",
@@ -3429,9 +3429,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/unthinned/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/unthinned/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/unthinned/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/unthinned/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -3468,20 +3468,20 @@
             {
               "name": "from_corsika",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-from-corsika",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-from-corsika",
                 "/validation/inputs/proton-20deg-300-10000GeV.iact"
               ],
-              "wall_s": 10.010561204981059,
-              "cpu_s": 2.596446,
-              "peak_rss_mb": 101.453125,
+              "wall_s": 12.757846178952605,
+              "cpu_s": 2.196624,
+              "peak_rss_mb": 102.109375,
               "returncode": 0
             },
             {
               "name": "propagation",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/propagation/bin/obdeect-propagation-run",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/propagation/bin/obdeect-propagation-run",
                 "--transmission",
-                "/tmp/perf-chain-kwtg2kru/atmosphere-below-1000nm.dat",
+                "/tmp/perf-chain-o1k2inic/atmosphere-below-1000nm.dat",
                 "--site-altitude",
                 "2156",
                 "--pathlen",
@@ -3497,17 +3497,17 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 10.009359574061818,
-              "cpu_s": 1.4299709999999999,
-              "peak_rss_mb": 9.95703125,
+              "wall_s": 12.75763491296675,
+              "cpu_s": 3.622464,
+              "peak_rss_mb": 10.6640625,
               "returncode": 0
             },
             {
               "name": "trace_stream",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream",
                 "--model",
-                "/tmp/perf-chain-kwtg2kru/unthinned/lst.model",
+                "/tmp/perf-chain-o1k2inic/unthinned/lst.model",
                 "--seed",
                 "20261113",
                 "--threads",
@@ -3525,25 +3525,25 @@
                 "-o",
                 "-"
               ],
-              "wall_s": 10.026158359018154,
-              "cpu_s": 6.11033,
-              "peak_rss_mb": 22.2578125,
+              "wall_s": 12.759190940996632,
+              "cpu_s": 9.38945,
+              "peak_rss_mb": 20.9140625,
               "returncode": 0
             },
             {
               "name": "to_simtel",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "--camera-map",
-                "/tmp/perf-chain-kwtg2kru/unthinned/camera-map.txt",
+                "/tmp/perf-chain-o1k2inic/unthinned/camera-map.txt",
                 "--bypass-optics",
                 "3",
                 "-o",
                 "-"
               ],
-              "wall_s": 10.043911271961406,
-              "cpu_s": 0.350166,
-              "peak_rss_mb": 46.515625,
+              "wall_s": 12.768781292950734,
+              "cpu_s": 0.617532,
+              "peak_rss_mb": 39.6953125,
               "returncode": 0
             },
             {
@@ -3560,9 +3560,9 @@
                 "-W",
                 "random_state=none",
                 "-C",
-                "histogram_file=/tmp/perf-chain-kwtg2kru/unthinned/candidate.hdata",
+                "histogram_file=/tmp/perf-chain-o1k2inic/unthinned/candidate.hdata",
                 "-C",
-                "output_file=/tmp/perf-chain-kwtg2kru/unthinned/candidate.simtel",
+                "output_file=/tmp/perf-chain-o1k2inic/unthinned/candidate.simtel",
                 "-C",
                 "random_seed=20261113",
                 "-C",
@@ -3593,9 +3593,9 @@
                 "atmospheric_transmission=/results/performance.air-shower-proton/cfg/model/7.0.0/atmospheric_transmission-2.0.0-OBS-North.dat",
                 "-"
               ],
-              "wall_s": 10.09002031502314,
-              "cpu_s": 3.417379,
-              "peak_rss_mb": 65.71875,
+              "wall_s": 12.876707355957478,
+              "cpu_s": 6.463356,
+              "peak_rss_mb": 87.5078125,
               "returncode": 0
             }
           ]
@@ -3606,153 +3606,155 @@
   "pipelines": {
     "reference": [
       {
-        "wall_s": 11.658098894055001,
-        "cpu_s": 11.049676000000002,
-        "peak_rss_mb": 108.703125
+        "wall_s": 21.838535959017463,
+        "cpu_s": 21.715966,
+        "peak_rss_mb": 132.5625
       },
       {
-        "wall_s": 12.23227655806113,
-        "cpu_s": 11.256752,
-        "peak_rss_mb": 108.07421875
+        "wall_s": 17.03539184597321,
+        "cpu_s": 16.960890000000003,
+        "peak_rss_mb": 133.05078125
       },
       {
-        "wall_s": 17.998800836969167,
-        "cpu_s": 15.557265999999998,
-        "peak_rss_mb": 108.6953125
+        "wall_s": 20.3282517780317,
+        "cpu_s": 20.205304,
+        "peak_rss_mb": 133.0546875
       }
     ],
     "candidate_threads1": [
       {
-        "wall_s": 45.155000290833414,
-        "cpu_s": 42.225718,
-        "peak_rss_mb": 121.9375
+        "wall_s": 41.733876873971894,
+        "cpu_s": 45.695765,
+        "peak_rss_mb": 144.265625
       },
       {
-        "wall_s": 45.83953440596815,
-        "cpu_s": 43.460014,
-        "peak_rss_mb": 121.95703125
+        "wall_s": 43.22497838397976,
+        "cpu_s": 46.884585,
+        "peak_rss_mb": 144.73046875
       },
       {
-        "wall_s": 67.47621167299803,
-        "cpu_s": 63.106093,
-        "peak_rss_mb": 121.90625
+        "wall_s": 53.474718788056634,
+        "cpu_s": 55.913655,
+        "peak_rss_mb": 142.015625
       }
     ],
     "candidate_threadsdefault": [
       {
-        "wall_s": 48.1242575008655,
-        "cpu_s": 58.034559,
-        "peak_rss_mb": 122.05078125
+        "wall_s": 30.631291624042206,
+        "cpu_s": 105.42297099999999,
+        "peak_rss_mb": 139.359375
       },
       {
-        "wall_s": 46.097237030859105,
-        "cpu_s": 57.252362,
-        "peak_rss_mb": 121.85546875
+        "wall_s": 34.643578271148726,
+        "cpu_s": 107.702478,
+        "peak_rss_mb": 141.7578125
       },
       {
-        "wall_s": 76.77957288606558,
-        "cpu_s": 86.65504200000001,
-        "peak_rss_mb": 122.0078125
+        "wall_s": 35.721801479230635,
+        "cpu_s": 87.81360600000001,
+        "peak_rss_mb": 144.7890625
       }
     ],
     "candidate_envelope": [
       {
-        "wall_s": 11.15640672808513,
-        "cpu_s": 15.647061,
-        "peak_rss_mb": 101.44140625
+        "wall_s": 8.915376124088652,
+        "cpu_s": 37.054703999999994,
+        "peak_rss_mb": 103.359375
       },
       {
-        "wall_s": 8.313713104929775,
-        "cpu_s": 12.559035,
-        "peak_rss_mb": 101.3046875
+        "wall_s": 9.019486974924803,
+        "cpu_s": 38.048247,
+        "peak_rss_mb": 100.91796875
       },
       {
-        "wall_s": 23.65773450199049,
-        "cpu_s": 29.186022999999995,
-        "peak_rss_mb": 101.35546875
+        "wall_s": 8.86020814604126,
+        "cpu_s": 38.445773,
+        "peak_rss_mb": 103.08984375
       }
     ],
     "candidate_envelope_threads1": [
       {
-        "wall_s": 8.275696515920572,
-        "cpu_s": 11.352025,
-        "peak_rss_mb": 101.19140625
+        "wall_s": 9.213937699096277,
+        "cpu_s": 23.855055,
+        "peak_rss_mb": 103.22265625
       },
       {
-        "wall_s": 8.70972623093985,
-        "cpu_s": 12.228692,
-        "peak_rss_mb": 101.1640625
+        "wall_s": 9.240101001108997,
+        "cpu_s": 23.868948,
+        "peak_rss_mb": 101.86328125
       },
       {
-        "wall_s": 7.640767266973853,
-        "cpu_s": 10.863749,
-        "peak_rss_mb": 101.34765625
+        "wall_s": 9.158024434000254,
+        "cpu_s": 23.823421,
+        "peak_rss_mb": 103.47265625
       }
     ],
     "candidate_unthinned_threads1": [
       {
-        "wall_s": 12.67312147107441,
-        "cpu_s": 16.023408,
-        "peak_rss_mb": 101.37890625
+        "wall_s": 13.27134810690768,
+        "cpu_s": 29.114337999999996,
+        "peak_rss_mb": 103.3125
       },
       {
-        "wall_s": 14.357366431038827,
-        "cpu_s": 18.641885,
-        "peak_rss_mb": 101.49609375
+        "wall_s": 13.720815454958938,
+        "cpu_s": 30.791013,
+        "peak_rss_mb": 101.86328125
       },
       {
-        "wall_s": 10.540072352974676,
-        "cpu_s": 14.444944,
-        "peak_rss_mb": 101.453125
+        "wall_s": 13.323898472008295,
+        "cpu_s": 29.604913999999997,
+        "peak_rss_mb": 102.109375
       }
     ]
   },
   "counts": {
     "candidate_threads1": {
-      "into_simtel_weight": 20633733.0,
-      "into_trace_photons": 10560352,
-      "out_of_trace_photons": 20633733
+      "into_simtel_weight": 17344016.0,
+      "into_trace_photons": 9023658,
+      "out_of_trace_photons": 17344016
     },
     "candidate_threadsdefault": {
-      "into_simtel_weight": 20633733.0,
-      "into_trace_photons": 10560352,
-      "out_of_trace_photons": 20633733
+      "into_simtel_weight": 17344016.0,
+      "into_trace_photons": 9023658,
+      "out_of_trace_photons": 17344016
     },
     "reference": {
-      "into_simtel_weight": 52439003.07778695
+      "into_simtel_weight": 44872193.30104536
     },
     "candidate_envelope": {
-      "into_trace_photons": 3922101,
-      "out_of_trace_photons": 2214737,
-      "into_simtel_photons": 2214737
+      "into_trace_photons": 3287629,
+      "out_of_trace_photons": 1857612,
+      "into_simtel_photons": 1857612
     },
     "candidate_envelope_threads1": {
-      "into_trace_photons": 3922101,
-      "out_of_trace_photons": 2214737,
-      "into_simtel_photons": 2214737
+      "into_trace_photons": 3287629,
+      "out_of_trace_photons": 1857612,
+      "into_simtel_photons": 1857612
     },
     "candidate_unthinned_threads1": {
-      "into_trace_photons": 5432782,
-      "out_of_trace_photons": 6745015,
-      "into_simtel_photons": 6745015
+      "into_trace_photons": 4435121,
+      "out_of_trace_photons": 5659435,
+      "into_simtel_photons": 5659435
     },
     "physics_envelope": {
-      "into_trace_photons": 3922101,
-      "out_of_trace_photons": 2214737,
-      "into_simtel_photons": 2214737
+      "into_trace_photons": 3287629,
+      "out_of_trace_photons": 1857612,
+      "into_simtel_photons": 1857612
     }
   },
-  "failures": {},
+  "failures": {
+    "physics": "camera comparison needs at least two matched samples"
+  },
   "physics": {
     "unthinned": {
       "triggers": {
         "1": {
-          "difference": -0.8933333333333333,
-          "se": 0.020579265604960397,
-          "mcnemar_p": 6.223015277861142e-61,
+          "difference": -0.9422222222222222,
+          "se": 0.015554850072185709,
+          "mcnemar_p": 3.0385816786431356e-64,
           "flag": 1,
           "both": 3,
-          "reference_only": 201,
+          "reference_only": 212,
           "candidate_only": 0
         }
       }
@@ -3760,26 +3762,13 @@
     "envelope": {
       "triggers": {
         "1": {
-          "difference": -0.8844444444444445,
-          "se": 0.021312747269160826,
-          "mcnemar_p": 2.4892061111444567e-60,
+          "difference": -0.9466666666666667,
+          "se": 0.014979821818980202,
+          "mcnemar_p": 1.5192908393215678e-64,
           "flag": 1,
-          "both": 5,
-          "reference_only": 199,
-          "candidate_only": 0
-        }
-      }
-    },
-    "envelope_vs_unthinned": {
-      "triggers": {
-        "1": {
-          "difference": 0.008888888888888889,
-          "se": 0.00886911380568638,
-          "mcnemar_p": 0.625,
-          "flag": 0,
           "both": 2,
-          "reference_only": 1,
-          "candidate_only": 3
+          "reference_only": 213,
+          "candidate_only": 0
         }
       }
     }
@@ -3789,13 +3778,10 @@
     "spread_limit": 0.05,
     "load_limit": 1.0,
     "reasons": [
-      "reference wall spread 0.518 > 0.05",
-      "candidate_threads1 wall spread 0.487 > 0.05",
-      "candidate_threadsdefault wall spread 0.638 > 0.05",
-      "candidate_envelope wall spread 1.375 > 0.05",
-      "candidate_envelope_threads1 wall spread 0.129 > 0.05",
-      "candidate_unthinned_threads1 wall spread 0.301 > 0.05",
-      "host_loadavg_before 3.46 > 1.0"
+      "reference wall spread 0.236 > 0.05",
+      "candidate_threads1 wall spread 0.272 > 0.05",
+      "candidate_threadsdefault wall spread 0.147 > 0.05",
+      "host_loadavg_before 26.35 > 1.0"
     ]
   }
 }

@@ -43,13 +43,13 @@
   "model_version": "7.0.0",
   "input": "/validation/inputs/proton-20deg-300-10000GeV.iact",
   "pointing": {
-    "zenith_deg": 20.1101,
+    "zenith_deg": 19.9712,
     "azimuth_deg": 180.0,
     "azimuth_convention": "N->E = header azimuth (CORSIKA PHIP) + 180 deg",
     "shower_header": {
-      "zenith_min_deg": 19.192466735839844,
-      "zenith_max_deg": 20.999858856201172,
-      "zenith_mean_deg": 20.110143915812174,
+      "zenith_min_deg": 19.017189025878906,
+      "zenith_max_deg": 20.929061889648438,
+      "zenith_mean_deg": 19.971195856730144,
       "n_showers": 225,
       "telescope_azimuth_deg": 180.0,
       "header_azimuth_deg": 0.0
@@ -66,7 +66,7 @@
       "se": 0.006257396172427519,
       "mcnemar_p": 0.5,
       "flag": 0,
-      "both": 210,
+      "both": 216,
       "reference_only": 0,
       "candidate_only": 2
     }

@@ -61,6 +61,36 @@ def telescope_totals(path: Path) -> tuple[dict[int, int], dict[int, float]]:
     return rows, weights
 
 
+#: Observation level of the shower inputs of this case (OBSLEV 215600 cm in the North cards).
+OBSERVATION_LEVEL_M = 2156.0
+
+
+def expected_to_sky_drops(ground: Path, observation_level_m: float = OBSERVATION_LEVEL_M) -> int:
+    """Rows that to-sky must drop, recounted from the input stream (propagation.md rule).
+
+    obdeect's ground_to_sky removes a downward row whose emission lies below the telescope plane
+    (zem < h_t = h_obs + z_t), and rows with cz = 0 or non-finite values. The input rows of this case
+    are all downward (no cz column is stored; the sign is taken as downward, as in CORSIKA ground
+    photons), so the recount is the count of zem < h_t per telescope.
+    """
+    from obdeect.stream import Reader
+
+    from obdeect_validation.adapters import endtoend_common as e2e
+
+    heights = {}
+    for record in Reader(str(ground)):
+        if record["type"] == "telescope":
+            heights[record["metadata"]["telescope_id"]] = (
+                observation_level_m + float(record["metadata"]["z_m"])
+            )
+    rows = e2e.photon_rows(ground)
+    total = 0
+    for telescope, plane in heights.items():
+        zem = rows["zem"][rows["telescope"] == telescope]
+        total += int(np.count_nonzero(zem < plane))
+    return total
+
+
 def run(source: Path, root: Path) -> dict:
     from obdeect_validation.adapters.endtoend_common import rewrite
 
@@ -86,6 +116,7 @@ def run(source: Path, root: Path) -> dict:
         TO_SKY_SUMMARY, root / "to-sky.log"
     )
 
+    expected_drops = expected_to_sky_drops(ground)
     table = write_rayleigh_table(root / "rayleigh-scattering.dat")
     base, scattered = root / "base.pst", root / "scattered.pst"
     chunked_sky = root / "shower-sky-rechunked.pst"
@@ -149,6 +180,8 @@ def run(source: Path, root: Path) -> dict:
         "to_sky_photons_in": int(to_sky_in),
         "to_sky_photons_out": int(to_sky_out),
         "to_sky_dropped": int(to_sky_dropped),
+        "to_sky_expected_drops": expected_drops,
+        "to_sky_drop_rule_mismatch": int(abs(int(to_sky_dropped) - expected_drops)),
         "primary_photons_in": int(in_count),
         "primary_photons_out_without_scattering": int(base_out),
         "photons_out_with_scattering": int(out_count),

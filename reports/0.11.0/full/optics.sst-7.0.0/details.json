@@ -344,7 +344,7 @@
   },
   "underpowered_rule": "3 * rel_se > limit per offset",
   "versions": {
-    "gammasimtools": "0.39.1.dev276+gef3be589b.d20261202",
+    "gammasimtools": "0.39.0.dev282",
     "obdeect": "0.11.0"
   }
 }

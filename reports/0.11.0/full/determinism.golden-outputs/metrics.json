@@ -1,6 +1,6 @@
 {
-  "baseline_missing": 0,
-  "outputs_mismatch": 8,
-  "outputs_missing": 8,
+  "baseline_missing": 1,
+  "outputs_mismatch": 0,
+  "outputs_missing": 0,
   "pipeline_failures": 3
 }

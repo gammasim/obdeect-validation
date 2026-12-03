@@ -65,7 +65,7 @@
   },
   "output_definition": "scattered photons = rows of scatter() (Python API); CLI weighted run with minus without scattering gives the same weight sum; the primaries are passed through by propagation run (they are not scattered photons) and are excluded",
   "ls_beam_recorded": {
-    "photon_weight": 5.0,
+    "photon_weight": 2.0,
     "events": 1,
     "judged": false,
     "reason": "ls-beam scales a brightness per metre with exp(-z/7.5 km), no optical depth or phase function: a different physical model, not compared quantitatively"

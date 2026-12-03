@@ -97,9 +97,9 @@ if [[ "${BUILD_ONLY:-0}" == 1 ]]; then
 fi
 if [[ "$mode3" == 1 ]]; then
   run_image=$mode3_image
-  if [[ "$suite" != full ]]; then
-    extra_env=(--env SIMTEL_CANDIDATE_BINARY=/opt/mode3/sim_telarray)
-  fi
+  # Every mode-3 run uses the mode-3 candidate (the performance cases otherwise fall back to the
+  # production sim_telarray, which has no camera-only mode).
+  extra_env=(--env SIMTEL_CANDIDATE_BINARY=/opt/mode3/sim_telarray)
 fi
 image_id=$(podman image inspect --format '{{.Id}}' "$run_image")
 host=$(host_description)

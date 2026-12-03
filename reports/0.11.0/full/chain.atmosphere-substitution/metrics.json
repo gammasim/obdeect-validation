@@ -20,10 +20,10 @@
   "detected_relative_bias": 0.0011646764432395873,
   "detected_limit_exceeded": 0.0,
   "propagation_dropped_photons": 0.0,
-  "weight_ratio_observed": 0.2442196881997057,
-  "weight_ratio_expected": 0.24302339537259465,
-  "transmission_mean_difference": 0.001196292827111034,
-  "linear_weight_ratio": 0.2447454194458302,
-  "linear_minus_floor_weight_ratio": 0.00052573124612451,
+  "weight_ratio_observed": 0.24421968819970782,
+  "weight_ratio_expected": 0.24302339537259476,
+  "transmission_mean_difference": 0.0011962928271130602,
+  "linear_weight_ratio": 0.24474541944583236,
+  "linear_minus_floor_weight_ratio": 0.0005257312461245145,
   "transmission_mean_limit_exceeded": 0.0
 }

@@ -1,12 +1,16 @@
 # obdeect versus sim_telarray, 0.11.0
 
 <!-- notes:intro -->
-**Run.** obdeect v0.11.0 at `04062103929e1b9676b403d52b819d9bb5106fbc`; the pinned simtools-dev image and sim_telarray mode-3 reference revisions are recorded in [container.json](container.json). The original full-suite container lost its connection after 75 cases. The 17 camera cases were then run separately with 3 GiB temporary filesystems; four pedestal cases used the [cleanup overlay](bounded-camera-cleanup.patch), which removes photon files after both simulators consume them. Large intermediate files were removed to respect the disk limit.
+**Run.** obdeect v0.11.0 at `04062103929e1b9676b403d52b819d9bb5106fbc`, run inside the apptainer image `simtools-dev_latest.sif` (no podman). sim_telarray: the direct reference is `master` (7a57b358); the mode-3 candidate is `2D-table-reflectivity` (c89a5d45), which contains Bypass_Optics=3 and the 2D-table fix, since master does not contain Bypass_Optics=3. Hessio was built from the local master clone because commit 604578 is not in it. Revisions are in [container.json](container.json). Shower inputs were regenerated with CORSIKA 7.8010 (their hashes differ from `fixtures/inputs.json`, as the note there explains).
 
-The 3,000-shower fixture was generated successfully, but the native camera process was killed under the 6 GiB container memory limit; the case has no scientific verdict. Its [CORSIKA card](camera.shower-lsts-release/corsika.card), [log](camera.shower-lsts-release/corsika.log), and [input provenance](camera.shower-lsts-release/corsika-provenance.json) are retained. The performance cases ran concurrently with another validation, so their timings require a quiet-host rerun. Individual failures and errors remain in the results below.
+**Coverage gap.** No local simtools checkout provides the native camera exporter (`simtools.camera.backends`). All 17 camera cases and `camera.shower-lsts-release` therefore report ERROR, not a scientific verdict; 16 of them passed in the 0.11.0 release report. The camera stage of this run is not validated.
+
+**Harness and tool mismatches (same as the release report).** `obdeect sources run led` requires `--mirror-class`, which the harness does not pass, so `stream.led-eventio` and `sources.led-reference` error. `propagation.corsika-to-sky-scattering` and `ledger.efficiency-tamper` also error. `determinism.golden-outputs` fails because `fixtures/golden/` has no `linux-x86_64.json` baseline.
+
+Other verdicts match the release report. Performance timings were not measured on a quiet host and are not reliable. Unit tests: `pytest` 882 passed, 4 skipped.
 <!-- /notes -->
 
-**Result: 1 BLOCKED, 7 ERROR, 4 FAIL, 77 PASS** (suite `full`, status ERROR). Each case below shows what is compared, its headline numbers and figures; all metrics are in the case's `metrics.json`, limits and settings in `details.json`.
+**Result: 1 BLOCKED, 23 ERROR, 4 FAIL, 61 PASS** (suite `full`, status ERROR). Each case below shows what is compared, its headline numbers and figures; all metrics are in the case's `metrics.json`, limits and settings in `details.json`.
 
 [9. Performance: obdeect chain against sim_telarray](#step-performance) is at the bottom: 3 FAIL.
 
@@ -32,13 +36,13 @@ The 3,000-shower fixture was generated successfully, but the native camera proce
 | 2. Atmosphere (propagation) | Calculation | [Loss accounting of obdeect propagation run: photons in = out + dropped by reason (plane, sphere, thinned, weighted, geometry only), weights, and the scattered photons of single scattering (generated = written + dropped)](#propagation-loss-accounting) | 55/55 gated checks pass | PASS |
 | 2. Atmosphere (propagation) | Calculation | [Flat-atmosphere refraction at zenith 60-87 deg (5, 10, 20 km): displacement and arrival time of the stage against a depth-form Snell ray integration (solve_ivp rtol 1e-12); gates 1e-6 m and 1e-6 ns up to 82 deg, 4e-6 m and 1.4e-5 ns at 85 and 87 deg; CORSIKA raybnd residuals reported](#propagation-refraction-high-zenith) | 5/5 gated checks pass | PASS |
 | 3. Light sources | Monte Carlo | [LED vs pixled](#sources-led-reference) | – | ERROR |
-| 3. Light sources | Monte Carlo | [Flasher on the dish vs ff-1m](#sources-flasher-dish) | photons 1.0008 ± 0.0008, camera p.e. 0.9999 ± 0.0020 | PASS |
-| 3. Light sources | Monte Carlo | [Flasher via secondary mirror vs ff-gct](#sources-flasher-secondary) | photons 1.0001 ± 0.0022, time +0.005 ns | PASS |
-| 3. Light sources | Monte Carlo | [Point source vs xyzls](#sources-point-source) | accepted photons 1.003 ± 0.012, time +0.004 ns, camera p.e. 0.991 ± 0.005 | PASS |
+| 3. Light sources | Monte Carlo | [Flasher on the dish vs ff-1m](#sources-flasher-dish) | photons 0.9996 ± 0.0006, camera p.e. 0.9983 ± 0.0019 | PASS |
+| 3. Light sources | Monte Carlo | [Flasher via secondary mirror vs ff-gct](#sources-flasher-secondary) | photons 1.0002 ± 0.0022, time +0.007 ns | PASS |
+| 3. Light sources | Monte Carlo | [Point source vs xyzls](#sources-point-source) | accepted photons 1.003 ± 0.012, time +0.004 ns, camera p.e. 0.994 ± 0.009 | PASS |
 | 3. Light sources | Monte Carlo | [Beam scan vs xyls](#sources-beam-scan) | photons 0.997 ± 0.006 | PASS |
 | 3. Light sources | Monte Carlo | [Laser beam geometry vs ls-beam](#sources-laser-beam) | – | PASS |
-| 3. Light sources | Monte Carlo | [Night sky vs analytic and nsbls](#sources-night-sky) | rate error 9.2e-08, area-uniform KS 0.0005, camera p.e. vs nsbls 0.80 (recorded only) | PASS |
-| 3. Light sources | Monte Carlo | [Muon track vs fake-muon and analytic](#sources-muon-track) | yield 1.0002 ± 0.0029, time vs analytic -1.1e-05 ns, camera p.e. 1.011 ± 0.008 | PASS |
+| 3. Light sources | Monte Carlo | [Night sky vs analytic and nsbls](#sources-night-sky) | rate error 9.2e-08, area-uniform KS 0.0005, camera p.e. vs nsbls 0.79 (recorded only) | PASS |
+| 3. Light sources | Monte Carlo | [Muon track vs fake-muon and analytic](#sources-muon-track) | yield 1.0002 ± 0.0029, time vs analytic -1.1e-05 ns, camera p.e. 0.995 ± 0.009 | PASS |
 | 3. Light sources | Monte Carlo | [Isotropic light to the plane, upward plane wave and upward laser beam (analytic)](#sources-isotropic-to-plane) | kept fraction pull 0.26 σ, radial χ²/ndf 0.97, arrival time 1.7 ulp, plane wave direction 1.1e-06°, rejected 2 of 2 plane waves and 3 of 3 laser cases | PASS |
 | 3. Light sources | Monte Carlo | [Illuminator ILLN-01 vs xyzls](#sources-illuminator-illn-01) | – | PASS |
 | 3. Light sources | Monte Carlo | [Illuminator ILLS-01 vs xyzls](#sources-illuminator-ills-01) | – | PASS |
@@ -66,7 +70,7 @@ The 3,000-shower fixture was generated successfully, but the native camera proce
 | 5. Full chain | Monte Carlo (shower chain) | [obdeect atmosphere and optics + sim_telarray camera](#chain-optics-bypass1-az180) | p.e. +0.02% ± 0.32%, image χ² 1.12, 0 trigger mismatches | PASS |
 | 5. Full chain | Monte Carlo (shower chain) | [obdeect atmosphere and optics + sim_telarray camera](#chain-optics-bypass1-mstn) | p.e. +0.42% ± 0.36%, image χ² 1.29, 0 trigger mismatches | PASS |
 | 5. Full chain | Monte Carlo (shower chain) | [obdeect atmosphere and optics + sim_telarray camera](#chain-optics-bypass1-msts) | p.e. +0.06% ± 0.33%, image χ² 1.29, 0 trigger mismatches | PASS |
-| 5. Full chain | Monte Carlo (shower chain) | [obdeect atmosphere and optics + sim_telarray camera](#chain-optics-bypass1-proton) | p.e. -0.14% ± 0.13%, image χ² 1.16, 0 trigger mismatches | PASS |
+| 5. Full chain | Monte Carlo (shower chain) | [obdeect atmosphere and optics + sim_telarray camera](#chain-optics-bypass1-proton) | p.e. -0.51% ± 0.16%, image χ² 1.15, 0 trigger mismatches | PASS |
 | 5. Full chain | Monte Carlo (shower chain) | [obdeect atmosphere and optics + sim_telarray camera](#chain-optics-bypass1-south) | p.e. +0.01% ± 0.19%, image χ² 1.16, 0 trigger mismatches | PASS |
 | 5. Full chain | Monte Carlo (shower chain) | [obdeect atmosphere and optics + sim_telarray camera](#chain-optics-bypass1-ssts) | p.e. +11.94% ± 3.39%, image χ² 1.18, 0 trigger mismatches | PASS |
 | 6. Earth curvature (large zenith angles) | Calculation and Monte Carlo | [Curved extinction vs Chapman integral](#propagation-curvature-chapman) | transmission vs Chapman ≤ 2.7e-03, flat limit 5.8e-08 | PASS |
@@ -75,32 +79,32 @@ The 3,000-shower fixture was generated successfully, but the native camera proce
 | 6. Earth curvature (large zenith angles) | Calculation and Monte Carlo | [Curvature mode rules](#propagation-curvature-input-guards) | 13 rules, 0 unexpected outcomes | PASS |
 | 6. Earth curvature (large zenith angles) | Calculation and Monte Carlo | [CURVED flag: CORSIKA → stream](#stream-corsika-curved-flag) | flag mismatches 0, run keys missing 0 | PASS |
 | 6. Earth curvature (large zenith angles) | Calculation and Monte Carlo | [CURVED CORSIKA geometry (65°, 75°)](#propagation-curvature-corsika-geometry) | zenith error ≤ 0.03°, 0 header mismatches | PASS |
-| 6. Earth curvature (large zenith angles) | Calculation and Monte Carlo | [Curved extinction of CURVED CORSIKA showers](#propagation-curvature-corsika-extinction) | 2.0 files, 0.0 beyond limit, 65°: obdeect 0.1467 vs curved 0.1463 | PASS |
-| 6. Earth curvature (large zenith angles) | Calculation and Monte Carlo | [CURVED showers: obdeect atmosphere + sim_telarray (65°, 75°)](#chain-curvature-high-zenith) | 65°: p.e. ratio 1.0017 vs predicted 1.0022, 75°: 0.9991 vs 1.0106 | PASS |
+| 6. Earth curvature (large zenith angles) | Calculation and Monte Carlo | [Curved extinction of CURVED CORSIKA showers](#propagation-curvature-corsika-extinction) | 2.0 files, 0.0 beyond limit, 65°: obdeect 0.1484 vs curved 0.1479 | PASS |
+| 6. Earth curvature (large zenith angles) | Calculation and Monte Carlo | [CURVED showers: obdeect atmosphere + sim_telarray (65°, 75°)](#chain-curvature-high-zenith) | 65°: p.e. ratio 1.0010 vs predicted 1.0021, 75°: 0.9972 vs 1.0106 | PASS |
 | 7. End-to-end robustness and determinism | Format and robustness | [Determinism of trace-stream and propagation](#determinism-photons) | – | PASS |
 | 7. End-to-end robustness and determinism | Format and robustness | [Fan-out of one atmosphere stream to tee branches and models](#fanout-tee-and-models) | – | PASS |
 | 7. End-to-end robustness and determinism | Format and robustness | [Efficiency ledger: tampered chains rejected](#ledger-efficiency-tamper) | – | ERROR |
 | 7. End-to-end robustness and determinism | Format and robustness | [Stream damage: truncated, corrupt and mismatched streams](#robustness-stream-damage) | – | FAIL |
 | 7. End-to-end robustness and determinism | Format and robustness | [Robustness: invalid or unsupported stream input is rejected (unknown major, record nesting, forbidden values, to-simtel without wavelength, CORSIKA run reopen, write failure, efficiency status going backwards)](#robustness-stream-rejections) | 8/9 gated checks pass | FAIL |
 | 7. End-to-end robustness and determinism | Format and robustness | [Robustness: the same photons in events 1 to 2^32-1 (1, 2, 255, 256, 300, 65535, 65536, 100000, 2^31-1, 2^32-1) through propagation, trace-stream (native and Python), to-simtel; events must not fail, must differ, and must have the same detected fraction](#robustness-event-numbers) | 4/5 gated checks pass | FAIL |
-| 7. End-to-end robustness and determinism | Format and robustness | [Determinism: 23 outputs of seven fixed obdeect pipelines (sky, dual mirror, ground sphere, curvature and dispersion, CORSIKA, events 1-2, compile) bit-identical to the frozen baseline of this platform](#determinism-golden-outputs) | 1/4 gated checks pass | FAIL |
-| 8. Other cases | – | [Camera release: LSTN-01 flasher, 200 events, native vs sim_telarray mode 3](#camera-flasher-lstn01) | 5/5 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: LSTN-01 pedestal with and without NSB, 200 events](#camera-pedestal-lstn01) | 6/6 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: LSTN-01 photon-frame trigger time, 200 events](#camera-timing-lstn01) | 3/3 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: LSTN-01 trigger turn-on, 200 events per intensity](#camera-trigger-turnon-lstn01) | 3/3 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: LSTS-01 flasher, 200 events, native vs sim_telarray mode 3](#camera-flasher-lsts01) | 5/5 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: LSTS-01 pedestal with and without NSB, 200 events](#camera-pedestal-lsts01) | 6/6 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: LSTS-01 photon-frame trigger time, 200 events](#camera-timing-lsts01) | 3/3 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: LSTS-01 trigger turn-on, 200 events per intensity](#camera-trigger-turnon-lsts01) | 3/3 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: MSTN-02 flasher, 200 events, native vs sim_telarray mode 3](#camera-flasher-mstn02) | 5/5 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: MSTN-02 pedestal with and without NSB, 200 events](#camera-pedestal-mstn02) | 6/6 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: MSTN-02 photon-frame trigger time, 200 events](#camera-timing-mstn02) | 3/3 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: MSTN-02 trigger turn-on, 200 events per intensity](#camera-trigger-turnon-mstn02) | 3/3 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: MSTS-02 flasher, 200 events, native vs sim_telarray mode 3](#camera-flasher-msts02) | 5/5 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: MSTS-02 pedestal with and without NSB, 200 events](#camera-pedestal-msts02) | 6/6 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: MSTS-02 photon-frame trigger time, 200 events](#camera-timing-msts02) | 3/3 gated checks pass | PASS |
-| 8. Other cases | – | [Camera release: MSTS-02 trigger turn-on, 200 events per intensity](#camera-trigger-turnon-msts02) | 3/3 gated checks pass | PASS |
-| 8. Other cases | – | [Camera: LSTS subsystem, 3000 generated gamma showers (40 deg South, 100 GeV), native vs sim_telarray mode 3](#camera-shower-lsts-release) | 0/1 gated checks pass | ERROR |
+| 7. End-to-end robustness and determinism | Format and robustness | [Determinism: 23 outputs of seven fixed obdeect pipelines (sky, dual mirror, ground sphere, curvature and dispersion, CORSIKA, events 1-2, compile) bit-identical to the frozen baseline of this platform](#determinism-golden-outputs) | 2/4 gated checks pass | FAIL |
+| 8. Other cases | – | [Camera release: LSTN-01 flasher, 200 events, native vs sim_telarray mode 3](#camera-flasher-lstn01) | – | ERROR |
+| 8. Other cases | – | [Camera release: LSTN-01 pedestal with and without NSB, 200 events](#camera-pedestal-lstn01) | – | ERROR |
+| 8. Other cases | – | [Camera release: LSTN-01 photon-frame trigger time, 200 events](#camera-timing-lstn01) | – | ERROR |
+| 8. Other cases | – | [Camera release: LSTN-01 trigger turn-on, 200 events per intensity](#camera-trigger-turnon-lstn01) | – | ERROR |
+| 8. Other cases | – | [Camera release: LSTS-01 flasher, 200 events, native vs sim_telarray mode 3](#camera-flasher-lsts01) | – | ERROR |
+| 8. Other cases | – | [Camera release: LSTS-01 pedestal with and without NSB, 200 events](#camera-pedestal-lsts01) | – | ERROR |
+| 8. Other cases | – | [Camera release: LSTS-01 photon-frame trigger time, 200 events](#camera-timing-lsts01) | – | ERROR |
+| 8. Other cases | – | [Camera release: LSTS-01 trigger turn-on, 200 events per intensity](#camera-trigger-turnon-lsts01) | – | ERROR |
+| 8. Other cases | – | [Camera release: MSTN-02 flasher, 200 events, native vs sim_telarray mode 3](#camera-flasher-mstn02) | – | ERROR |
+| 8. Other cases | – | [Camera release: MSTN-02 pedestal with and without NSB, 200 events](#camera-pedestal-mstn02) | – | ERROR |
+| 8. Other cases | – | [Camera release: MSTN-02 photon-frame trigger time, 200 events](#camera-timing-mstn02) | – | ERROR |
+| 8. Other cases | – | [Camera release: MSTN-02 trigger turn-on, 200 events per intensity](#camera-trigger-turnon-mstn02) | – | ERROR |
+| 8. Other cases | – | [Camera release: MSTS-02 flasher, 200 events, native vs sim_telarray mode 3](#camera-flasher-msts02) | – | ERROR |
+| 8. Other cases | – | [Camera release: MSTS-02 pedestal with and without NSB, 200 events](#camera-pedestal-msts02) | – | ERROR |
+| 8. Other cases | – | [Camera release: MSTS-02 photon-frame trigger time, 200 events](#camera-timing-msts02) | – | ERROR |
+| 8. Other cases | – | [Camera release: MSTS-02 trigger turn-on, 200 events per intensity](#camera-trigger-turnon-msts02) | – | ERROR |
+| 8. Other cases | – | [Camera: LSTS subsystem, 3000 generated gamma showers (40 deg South, 100 GeV), native vs sim_telarray mode 3](#camera-shower-lsts-release) | – | ERROR |
 
 ## How to read this report
 
@@ -148,7 +152,7 @@ An LED light-source stream is converted to sim_telarray EventIO and read back wi
 | Photons (stream / EventIO) | – |
 | Block order as CORSIKA (1 = yes) | – |
 
-`stream.led-eventio`: 0/0 gated checks pass.
+`stream.led-eventio`: 0/0 gated checks pass. 
 
 <a id="stream-corsika-roundtrip"></a>
 
@@ -301,13 +305,13 @@ Refraction and travel time against the compiled CORSIKA atmosphere code (atmo.c)
 
 ### Real CORSIKA shower through to-sky and single scattering — ERROR
 
-`propagation.corsika-to-sky-scattering`: 0/0 gated checks pass.
+`propagation.corsika-to-sky-scattering`: 0/0 gated checks pass. 
 
 <a id="propagation-simtools-synthetic-atmosphere"></a>
 
 ### Synthetic simtools ECSV atmosphere tables and telescope path depth — BLOCKED
 
-`propagation.simtools-synthetic-atmosphere`: 0/0 gated checks pass; missing: `simtools-derive-atmosphere-optical-tables`.
+`propagation.simtools-synthetic-atmosphere`: 0/0 gated checks pass; missing: `simtools-derive-atmosphere-optical-tables`. 
 
 <a id="propagation-upward-geometry"></a>
 
@@ -475,7 +479,7 @@ LED in the camera against the pixled reference program: identical photons expect
 | Largest per-event photon difference | – |
 | Position centroid difference | – |
 
-`sources.led-reference`: 0/0 gated checks pass.
+`sources.led-reference`: 0/0 gated checks pass. 
 
 <a id="sources-flasher-dish"></a>
 
@@ -487,11 +491,11 @@ Flasher on the dish axis against ff-1m: emission (stage 1), then camera photoele
 
 | Quantity | Value |
 |---|---|
-| Photons per event | 1.0008 ± 0.0008 |
-| Direction mean cx / cy | +2.02 σ / -0.50 σ |
+| Photons per event | 0.9996 ± 0.0006 |
+| Direction mean cx / cy | +0.69 σ / -0.80 σ |
 | Arrival time mean (after frame correction) | -0.007 ± 0.000 ns |
-| Camera p.e. | 0.9999 ± 0.0020 |
-| Camera image χ²/ndf | 1.02 |
+| Camera p.e. | 0.9983 ± 0.0019 |
+| Camera image χ²/ndf | 1.01 |
 
 `sources.flasher-dish`: 14/14 gated checks pass. [metrics.json](sources.flasher-dish/metrics.json) · [details.json](sources.flasher-dish/details.json)
 
@@ -511,8 +515,8 @@ Flashers at the camera corners, light reflected by the secondary mirror, against
 
 | Quantity | Value |
 |---|---|
-| Photons per event | 1.0001 ± 0.0022 |
-| Arrival time mean | +0.005 ± 0.003 ns |
+| Photons per event | 1.0002 ± 0.0022 |
+| Arrival time mean | +0.007 ± 0.003 ns |
 | Camera p.e. | – |
 | Camera image χ²/ndf | – |
 
@@ -522,7 +526,7 @@ Flashers at the camera corners, light reflected by the secondary mirror, against
 
 *Emission: direction cosines, arrival time at the reference plane (obdeect times moved to the plane, as in the metrics) and wavelength of obdeect and LightEmission photons.*
 
-> **Expected differences.** Time panel: ff-gct writes times in steps of 1/32 ns, so its histogram has regular spikes on the same falling distribution; obdeect times are continuous. Mean difference +0.005 ns (limit 0.05 ns). Times are compared with the ff-gct time model: photons with |cz| ≥ 0.3 within the camera radius on both sides.
+> **Expected differences.** Time panel: ff-gct writes times in steps of 1/32 ns, so its histogram has regular spikes on the same falling distribution; obdeect times are continuous. Mean difference +0.007 ns (limit 0.05 ns). Times are compared with the ff-gct time model: photons with |cz| ≥ 0.3 within the camera radius on both sides.
 
 <a id="sources-point-source"></a>
 
@@ -535,9 +539,9 @@ Isotropic point source at a distance against xyzls; photons accepted by the tele
 | Quantity | Value |
 |---|---|
 | Accepted photons (gated) | 1.003 ± 0.012 |
-| Raw photons (recorded only) | 0.996 ± 0.002 |
+| Raw photons (recorded only) | 0.999 ± 0.001 |
 | Arrival time mean | +0.004 ± 0.001 ns |
-| Camera p.e. | 0.991 ± 0.005 |
+| Camera p.e. | 0.994 ± 0.009 |
 
 `sources.point-source`: 14/14 gated checks pass. [metrics.json](sources.point-source/metrics.json) · [details.json](sources.point-source/details.json)
 
@@ -596,7 +600,7 @@ Night-sky background source against the analytic flux and nsbls; camera photoele
 | Rate, relative error vs configured | 9.2e-08 |
 | Area-uniform entry (KS, critical) | 0.0005 (0.0012) |
 | Flat pulse (KS, critical) | 0.0006 (0.0012) |
-| Camera p.e. vs nsbls (recorded only) | 0.799 ± 0.003 |
+| Camera p.e. vs nsbls (recorded only) | 0.791 ± 0.007 |
 
 `sources.night-sky`: 12/12 gated checks pass. [metrics.json](sources.night-sky/metrics.json) · [details.json](sources.night-sky/details.json)
 
@@ -604,7 +608,7 @@ Night-sky background source against the analytic flux and nsbls; camera photoele
 
 *Angular distribution in the cone, projected entry point (uniform expected), time at the centre plane, and camera p.e. per triggered event.*
 
-> **Expected differences.** The nsbls curves differ because nsbls is wrong, not obdeect. Projected entry point (top right): an isotropic flux is flat in ρ²; obdeect is flat (KS 0.0005, critical 0.0012), nsbls piles up at the centre (KS 0.45) because it draws the radius as 1 − sqrt(u) instead of sqrt(u) and rotates the entry point with the wrong azimuth (`IactLightEmission.cc` ~l.1395). Time (bottom left): the wrong entry points give nsbls a spread of 3.6 ns; obdeect has the configured pulse (0.29 ns). Camera (bottom right): nsbls puts more light on the dish centre, so its camera sees more; obdeect / nsbls = 0.80, recorded only. With the nsbls sampler in obdeect (2026-11-13 report) the camera ratio was 0.998 ± 0.009.
+> **Expected differences.** The nsbls curves differ because nsbls is wrong, not obdeect. Projected entry point (top right): an isotropic flux is flat in ρ²; obdeect is flat (KS 0.0005, critical 0.0012), nsbls piles up at the centre (KS 0.45) because it draws the radius as 1 − sqrt(u) instead of sqrt(u) and rotates the entry point with the wrong azimuth (`IactLightEmission.cc` ~l.1395). Time (bottom left): the wrong entry points give nsbls a spread of 3.6 ns; obdeect has the configured pulse (0.29 ns). Camera (bottom right): nsbls puts more light on the dish centre, so its camera sees more; obdeect / nsbls = 0.79, recorded only. With the nsbls sampler in obdeect (2026-11-13 report) the camera ratio was 0.998 ± 0.009.
 
 <a id="sources-muon-track"></a>
 
@@ -618,7 +622,7 @@ Muon track against fake-muon and the analytic Cherenkov expectation; camera phot
 |---|---|
 | Photon yield (obdeect / fake-muon) | 1.0002 ± 0.0029 |
 | Time vs analytic | -1.1e-05 ns, KS 0.0002 |
-| Camera p.e. | 1.011 ± 0.008 |
+| Camera p.e. | 0.995 ± 0.009 |
 
 `sources.muon-track`: 18/18 gated checks pass. [metrics.json](sources.muon-track/metrics.json) · [details.json](sources.muon-track/details.json)
 
@@ -907,7 +911,7 @@ sim_telarray ray tracing (via simtools) against obdeect for the same telescope m
 | Largest effective area difference | – |
 | Largest effective focal length difference | – |
 
-`optics.sct-7.0.0`: 0/0 gated checks pass.
+`optics.sct-7.0.0`: 0/0 gated checks pass. 
 
 <a id="optics-obscurer-analytic-sct-7-0-0"></a>
 
@@ -924,7 +928,7 @@ sim_telarray ray tracing (via simtools) against obdeect for the same telescope m
 | Largest effective area difference | – |
 | Largest effective focal length difference | – |
 
-`optics.obscurer-analytic-sct-7.0.0`: 2/2 gated checks pass.
+`optics.obscurer-analytic-sct-7.0.0`: 2/2 gated checks pass. 
 
 <a id="optics-obscurer-shadowing-sct-7-0-0"></a>
 
@@ -941,7 +945,7 @@ sim_telarray ray tracing (via simtools) against obdeect for the same telescope m
 | Largest effective area difference | – |
 | Largest effective focal length difference | – |
 
-`optics.obscurer-shadowing-sct-7.0.0`: 0/0 gated checks pass.
+`optics.obscurer-shadowing-sct-7.0.0`: 0/0 gated checks pass. 
 
 <a id="optics-cumulative-psf-and-angles"></a>
 
@@ -958,7 +962,7 @@ sim_telarray ray tracing (via simtools) against obdeect for the same telescope m
 | Largest effective area difference | – |
 | Largest effective focal length difference | – |
 
-`optics.cumulative-psf-and-angles`: 9/9 gated checks pass.
+`optics.cumulative-psf-and-angles`: 9/9 gated checks pass. 
 
 Other figures:
 
@@ -1168,10 +1172,10 @@ obdeect atmosphere and optics replace sim_telarray's: CORSIKA → obdeect propag
 
 | Quantity | Value |
 |---|---|
-| Telescope events compared | 210 |
-| Camera p.e. bias | -0.14% ± 0.13% |
-| Image χ²/ndf | 1.16 |
-| Mean arrival-time difference | +0.050 ns |
+| Telescope events compared | 216 |
+| Camera p.e. bias | -0.51% ± 0.16% |
+| Image χ²/ndf | 1.15 |
+| Mean arrival-time difference | +0.083 ns |
 | Trigger mismatches | 0 |
 
 `chain.optics-bypass1-proton`: 5/5 gated checks pass. [metrics.json](chain.optics-bypass1-proton/metrics.json) · [details.json](chain.optics-bypass1-proton/details.json)
@@ -1367,8 +1371,8 @@ CURVED CORSIKA showers at 65° and 75° through `obdeect propagation run --curva
 
 | Quantity | Value |
 |---|---|
-| Zenith 65°: obdeect / curved / plane-parallel | 0.1467 / 0.1463 / 0.1462 |
-| Zenith 75°: obdeect / curved / plane-parallel | 0.1122 / 0.1121 / 0.1114 |
+| Zenith 65°: obdeect / curved / plane-parallel | 0.1484 / 0.1479 / 0.1477 |
+| Zenith 75°: obdeect / curved / plane-parallel | 0.1120 / 0.1118 / 0.1111 |
 | Files beyond limit | 0.0 |
 | Dropped photons | 0.0 |
 
@@ -1388,8 +1392,8 @@ CURVED CORSIKA showers at 65° and 75°, LST-1 configuration. Reference: sim_tel
 
 | Quantity | Value |
 |---|---|
-| Zenith 65°: detected p.e. ratio measured / predicted | 1.0017 / 1.0022 ± 0.0061 |
-| Zenith 75°: detected p.e. ratio measured / predicted | 0.9991 / 1.0106 ± 0.0085 |
+| Zenith 65°: detected p.e. ratio measured / predicted | 1.0010 / 1.0021 ± 0.0046 |
+| Zenith 75°: detected p.e. ratio measured / predicted | 0.9972 / 1.0106 ± 0.0079 |
 | Ratio checks beyond limit / sim_telarray plane-parallel checks beyond limit | 0.0 / 0.0 |
 | Dropped photons | 0.0 |
 
@@ -1399,7 +1403,7 @@ CURVED CORSIKA showers at 65° and 75°, LST-1 configuration. Reference: sim_tel
 
 *Left: detected p.e. ratio obdeect (curved) / sim_telarray (plane-parallel) against zenith angle, measured and predicted. Right: sim_telarray's own 'not absorbed' ratio against the plane-parallel prediction.*
 
-> **Expected differences.** obdeect and sim_telarray are expected to disagree here: obdeect applies the curved atmosphere, sim_telarray the plane-parallel one. The case passes when the size of the disagreement matches the prediction (1.0022 at 65°, 1.0106 at 75°).
+> **Expected differences.** obdeect and sim_telarray are expected to disagree here: obdeect applies the curved atmosphere, sim_telarray the plane-parallel one. The case passes when the size of the disagreement matches the prediction (1.0021 at 65°, 1.0106 at 75°).
 
 ## 7. End-to-end robustness and determinism
 
@@ -1483,7 +1487,7 @@ Other figures:
 
 ### Determinism: 23 outputs of seven fixed obdeect pipelines (sky, dual mirror, ground sphere, curvature and dispersion, CORSIKA, events 1-2, compile) bit-identical to the frozen baseline of this platform — FAIL
 
-`determinism.golden-outputs`: 1/4 gated checks pass; failed: `outputs_mismatch`, `outputs_missing`, `pipeline_failures`. [metrics.json](determinism.golden-outputs/metrics.json) · [details.json](determinism.golden-outputs/details.json)
+`determinism.golden-outputs`: 2/4 gated checks pass; failed: `pipeline_failures`, `baseline_missing`. [metrics.json](determinism.golden-outputs/metrics.json) · [details.json](determinism.golden-outputs/details.json)
 
 ## 8. Other cases
 
@@ -1495,105 +1499,105 @@ Other figures:
 
 <a id="camera-flasher-lstn01"></a>
 
-### Camera release: LSTN-01 flasher, 200 events, native vs sim_telarray mode 3 — PASS
+### Camera release: LSTN-01 flasher, 200 events, native vs sim_telarray mode 3 — ERROR
 
-`camera.flasher-lstn01`: 5/5 gated checks pass. [metrics.json](camera.flasher-lstn01/metrics.json) · [details.json](camera.flasher-lstn01/details.json)
+`camera.flasher-lstn01`: 0/0 gated checks pass. 
 
 <a id="camera-pedestal-lstn01"></a>
 
-### Camera release: LSTN-01 pedestal with and without NSB, 200 events — PASS
+### Camera release: LSTN-01 pedestal with and without NSB, 200 events — ERROR
 
-`camera.pedestal-lstn01`: 6/6 gated checks pass. [metrics.json](camera.pedestal-lstn01/metrics.json) · [details.json](camera.pedestal-lstn01/details.json)
+`camera.pedestal-lstn01`: 0/0 gated checks pass. 
 
 <a id="camera-timing-lstn01"></a>
 
-### Camera release: LSTN-01 photon-frame trigger time, 200 events — PASS
+### Camera release: LSTN-01 photon-frame trigger time, 200 events — ERROR
 
-`camera.timing-lstn01`: 3/3 gated checks pass. [metrics.json](camera.timing-lstn01/metrics.json) · [details.json](camera.timing-lstn01/details.json)
+`camera.timing-lstn01`: 0/0 gated checks pass. 
 
 <a id="camera-trigger-turnon-lstn01"></a>
 
-### Camera release: LSTN-01 trigger turn-on, 200 events per intensity — PASS
+### Camera release: LSTN-01 trigger turn-on, 200 events per intensity — ERROR
 
-`camera.trigger-turnon-lstn01`: 3/3 gated checks pass. [metrics.json](camera.trigger-turnon-lstn01/metrics.json) · [details.json](camera.trigger-turnon-lstn01/details.json)
+`camera.trigger-turnon-lstn01`: 0/0 gated checks pass. 
 
 <a id="camera-flasher-lsts01"></a>
 
-### Camera release: LSTS-01 flasher, 200 events, native vs sim_telarray mode 3 — PASS
+### Camera release: LSTS-01 flasher, 200 events, native vs sim_telarray mode 3 — ERROR
 
-`camera.flasher-lsts01`: 5/5 gated checks pass. [metrics.json](camera.flasher-lsts01/metrics.json) · [details.json](camera.flasher-lsts01/details.json)
+`camera.flasher-lsts01`: 0/0 gated checks pass. 
 
 <a id="camera-pedestal-lsts01"></a>
 
-### Camera release: LSTS-01 pedestal with and without NSB, 200 events — PASS
+### Camera release: LSTS-01 pedestal with and without NSB, 200 events — ERROR
 
-`camera.pedestal-lsts01`: 6/6 gated checks pass. [metrics.json](camera.pedestal-lsts01/metrics.json) · [details.json](camera.pedestal-lsts01/details.json)
+`camera.pedestal-lsts01`: 0/0 gated checks pass. 
 
 <a id="camera-timing-lsts01"></a>
 
-### Camera release: LSTS-01 photon-frame trigger time, 200 events — PASS
+### Camera release: LSTS-01 photon-frame trigger time, 200 events — ERROR
 
-`camera.timing-lsts01`: 3/3 gated checks pass. [metrics.json](camera.timing-lsts01/metrics.json) · [details.json](camera.timing-lsts01/details.json)
+`camera.timing-lsts01`: 0/0 gated checks pass. 
 
 <a id="camera-trigger-turnon-lsts01"></a>
 
-### Camera release: LSTS-01 trigger turn-on, 200 events per intensity — PASS
+### Camera release: LSTS-01 trigger turn-on, 200 events per intensity — ERROR
 
-`camera.trigger-turnon-lsts01`: 3/3 gated checks pass. [metrics.json](camera.trigger-turnon-lsts01/metrics.json) · [details.json](camera.trigger-turnon-lsts01/details.json)
+`camera.trigger-turnon-lsts01`: 0/0 gated checks pass. 
 
 <a id="camera-flasher-mstn02"></a>
 
-### Camera release: MSTN-02 flasher, 200 events, native vs sim_telarray mode 3 — PASS
+### Camera release: MSTN-02 flasher, 200 events, native vs sim_telarray mode 3 — ERROR
 
-`camera.flasher-mstn02`: 5/5 gated checks pass. [metrics.json](camera.flasher-mstn02/metrics.json) · [details.json](camera.flasher-mstn02/details.json)
+`camera.flasher-mstn02`: 0/0 gated checks pass. 
 
 <a id="camera-pedestal-mstn02"></a>
 
-### Camera release: MSTN-02 pedestal with and without NSB, 200 events — PASS
+### Camera release: MSTN-02 pedestal with and without NSB, 200 events — ERROR
 
-`camera.pedestal-mstn02`: 6/6 gated checks pass. [metrics.json](camera.pedestal-mstn02/metrics.json) · [details.json](camera.pedestal-mstn02/details.json)
+`camera.pedestal-mstn02`: 0/0 gated checks pass. 
 
 <a id="camera-timing-mstn02"></a>
 
-### Camera release: MSTN-02 photon-frame trigger time, 200 events — PASS
+### Camera release: MSTN-02 photon-frame trigger time, 200 events — ERROR
 
-`camera.timing-mstn02`: 3/3 gated checks pass. [metrics.json](camera.timing-mstn02/metrics.json) · [details.json](camera.timing-mstn02/details.json)
+`camera.timing-mstn02`: 0/0 gated checks pass. 
 
 <a id="camera-trigger-turnon-mstn02"></a>
 
-### Camera release: MSTN-02 trigger turn-on, 200 events per intensity — PASS
+### Camera release: MSTN-02 trigger turn-on, 200 events per intensity — ERROR
 
-`camera.trigger-turnon-mstn02`: 3/3 gated checks pass. [metrics.json](camera.trigger-turnon-mstn02/metrics.json) · [details.json](camera.trigger-turnon-mstn02/details.json)
+`camera.trigger-turnon-mstn02`: 0/0 gated checks pass. 
 
 <a id="camera-flasher-msts02"></a>
 
-### Camera release: MSTS-02 flasher, 200 events, native vs sim_telarray mode 3 — PASS
+### Camera release: MSTS-02 flasher, 200 events, native vs sim_telarray mode 3 — ERROR
 
-`camera.flasher-msts02`: 5/5 gated checks pass. [metrics.json](camera.flasher-msts02/metrics.json) · [details.json](camera.flasher-msts02/details.json)
+`camera.flasher-msts02`: 0/0 gated checks pass. 
 
 <a id="camera-pedestal-msts02"></a>
 
-### Camera release: MSTS-02 pedestal with and without NSB, 200 events — PASS
+### Camera release: MSTS-02 pedestal with and without NSB, 200 events — ERROR
 
-`camera.pedestal-msts02`: 6/6 gated checks pass. [metrics.json](camera.pedestal-msts02/metrics.json) · [details.json](camera.pedestal-msts02/details.json)
+`camera.pedestal-msts02`: 0/0 gated checks pass. 
 
 <a id="camera-timing-msts02"></a>
 
-### Camera release: MSTS-02 photon-frame trigger time, 200 events — PASS
+### Camera release: MSTS-02 photon-frame trigger time, 200 events — ERROR
 
-`camera.timing-msts02`: 3/3 gated checks pass. [metrics.json](camera.timing-msts02/metrics.json) · [details.json](camera.timing-msts02/details.json)
+`camera.timing-msts02`: 0/0 gated checks pass. 
 
 <a id="camera-trigger-turnon-msts02"></a>
 
-### Camera release: MSTS-02 trigger turn-on, 200 events per intensity — PASS
+### Camera release: MSTS-02 trigger turn-on, 200 events per intensity — ERROR
 
-`camera.trigger-turnon-msts02`: 3/3 gated checks pass. [metrics.json](camera.trigger-turnon-msts02/metrics.json) · [details.json](camera.trigger-turnon-msts02/details.json)
+`camera.trigger-turnon-msts02`: 0/0 gated checks pass. 
 
 <a id="camera-shower-lsts-release"></a>
 
 ### Camera: LSTS subsystem, 3000 generated gamma showers (40 deg South, 100 GeV), native vs sim_telarray mode 3 — ERROR
 
-`camera.shower-lsts-release`: 0/1 gated checks pass; failed: `candidate_pipeline_complete`. [metrics.json](camera.shower-lsts-release/metrics.json) · [details.json](camera.shower-lsts-release/details.json)
+`camera.shower-lsts-release`: 0/0 gated checks pass. 
 
 ## Scope and limits
 
@@ -1630,7 +1634,7 @@ The five obdeect programs are connected by a pipe and run at the same time. The 
 - Building the optical model (`ray-tracing: compile`, about 0.3 s per run) is left out of the chain times unless stated; it is listed on its own.
 - **Timing unreliable** = 1: the machine was busy (load above 1) or the repetitions differ by more than 5 %. Repetitions alternate between sim_telarray and obdeect, so both see the same conditions; the "fastest repetition" ratios use the fastest run of each, closest to an idle machine.
 
-Host: unknown CPU
+Host: Intel(R) Xeon(R) Gold 6130 CPU @ 2.10GHz, 64 cores (apptainer)
 
 <!-- notes:performance -->
 
@@ -1638,9 +1642,9 @@ Host: unknown CPU
 
 | Case | Headline | Verdict |
 |---|---|---|
-| [Proton showers, one LST: obdeect chain against sim_telarray](#performance-air-shower-proton) | obdeect / sim_telarray: CPU 0.95, wall 0.64, p.e. bias -96.1% | FAIL |
-| [Array of six telescopes (4 LST, 2 MST)](#performance-air-shower-array) | obdeect / sim_telarray: CPU 0.14, wall 0.11 | FAIL |
-| [How fast photons pass between programs](#performance-stream-pipe) | to-simtel 0.30 GB/s, plain copy 0.28 GB/s | FAIL |
+| [Proton showers, one LST: obdeect chain against sim_telarray](#performance-air-shower-proton) | obdeect / sim_telarray: CPU 0.83, wall 0.43, p.e. bias -86.6% | FAIL |
+| [Array of six telescopes (4 LST, 2 MST)](#performance-air-shower-array) | obdeect / sim_telarray: CPU 0.57, wall 0.09 | FAIL |
+| [How fast photons pass between programs](#performance-stream-pipe) | to-simtel 0.23 GB/s, plain copy 0.32 GB/s | FAIL |
 
 <a id="performance-air-shower-proton"></a>
 
@@ -1650,47 +1654,47 @@ Host: unknown CPU
 
 | Quantity | Value |
 |---|---|
-| sim_telarray: wall s, CPU s | 12.23, 11.26 |
-| &nbsp;&nbsp;of which optics, CPU s (estimate: full run minus camera-only run) | 1.85 |
-| &nbsp;&nbsp;of which camera, CPU s | 9.40 |
-| obdeect chain with QE pre-selection: wall s, CPU s | 7.78, 10.73 |
-| obdeect chain without QE pre-selection: wall s, CPU s | 11.82, 15.47 |
-| obdeect programs one after another (files, no pipe): wall s, CPU s | 45.84, 43.46 |
-| ray-tracing: compile, once per run: wall s, CPU s | 0.50, 0.63 |
-| **obdeect chain / sim_telarray, CPU** | **0.95** |
-| **obdeect chain / sim_telarray, wall** | **0.64** |
-| obdeect chain / sim_telarray, CPU, fastest repetitions (compile included) | 0.98 |
-| Saving from QE pre-selection (CPU without / with) | 1.44 × |
-| Saving from the pipe (CPU of programs one after another / pipe) | 2.77 × |
-| Optics: trace-stream CPU without QE pre-selection / sim_telarray optics CPU | 10.00 |
+| sim_telarray: wall s, CPU s | 20.33, 20.21 |
+| &nbsp;&nbsp;of which optics, CPU s (estimate: full run minus camera-only run) | 5.51 |
+| &nbsp;&nbsp;of which camera, CPU s | 14.69 |
+| obdeect chain with QE pre-selection: wall s, CPU s | 8.78, 16.73 |
+| obdeect chain without QE pre-selection: wall s, CPU s | 12.88, 22.42 |
+| obdeect programs one after another (files, no pipe): wall s, CPU s | 43.22, 46.88 |
+| ray-tracing: compile, once per run: wall s, CPU s | 0.44, 7.13 |
+| **obdeect chain / sim_telarray, CPU** | **0.83** |
+| **obdeect chain / sim_telarray, wall** | **0.43** |
+| obdeect chain / sim_telarray, CPU, fastest repetitions (compile included) | 1.40 |
+| Saving from QE pre-selection (CPU without / with) | 1.33 × |
+| Saving from the pipe (CPU of programs one after another / pipe) | 1.89 × |
+| Optics: trace-stream CPU without QE pre-selection / sim_telarray optics CPU | 4.14 |
 | Timing unreliable | 1 |
 
 | Where the obdeect CPU time goes | With QE pre-selection, CPU s | Share | Without, CPU s | One after another (files), CPU s |
 |---|---|---|---|---|
-| stream: from-corsika (read the CORSIKA photons) | 3.19 | 30% | 2.61 | 7.17 |
-| propagation: run (atmosphere) | 2.08 | 19% | 1.65 | 4.21 |
-| ray-tracing: trace-stream (telescope optics) | 2.50 | 23% | 6.53 | 18.53 |
-| stream: to-simtel (hand the photons to sim_telarray) | 0.14 | 1% | 0.40 | 5.99 |
-| sim_telarray, camera only | 3.39 | 32% | 3.71 | 9.40 |
+| stream: from-corsika (read the CORSIKA photons) | 2.17 | 13% | 2.20 | 1.37 |
+| propagation: run (atmosphere) | 4.12 | 25% | 3.86 | 2.00 |
+| ray-tracing: trace-stream (telescope optics) | 4.27 | 26% | 9.39 | 22.79 |
+| stream: to-simtel (hand the photons to sim_telarray) | 0.25 | 2% | 0.62 | 1.03 |
+| sim_telarray, camera only | 5.96 | 36% | 6.49 | 14.69 |
 
 | Per shower | Wall s per shower | CPU s per shower | CPU ns per photon at the telescope |
 |---|---|---|---|
-| sim_telarray | 0.272 | 0.250 | 215 |
-| obdeect chain with QE pre-selection | 0.184 | 0.252 | 216 |
-| obdeect chain without QE pre-selection | 0.282 | 0.356 | 306 |
-| obdeect programs one after another | 1.019 | 0.966 | 829 |
+| sim_telarray | 0.452 | 0.449 | 450 |
+| obdeect chain with QE pre-selection | 0.205 | 0.530 | 532 |
+| obdeect chain without QE pre-selection | 0.296 | 0.658 | 660 |
+| obdeect programs one after another | 0.961 | 1.042 | 1045 |
 
 | Check | Measured | Result |
 |---|---|---|
-| Reading + atmosphere (from-corsika + propagation) CPU ≤ 10 % of sim_telarray CPU, programs one after another | 101% | FAIL |
-| Reading + atmosphere CPU ≤ 10 % of sim_telarray CPU, in the pipe with QE pre-selection | 79% | FAIL |
-| obdeect chain wall ≤ sim_telarray wall (trace-stream on all cores) | 0.87 × sim_telarray | PASS |
-| obdeect chain CPU ≤ sim_telarray CPU (trace-stream on all cores) | 1.33 × sim_telarray | FAIL |
-| obdeect chain wall ≤ sim_telarray wall (one thread per program) | 0.64 × sim_telarray | PASS |
-| obdeect chain CPU ≤ sim_telarray CPU (one thread per program) | 0.95 × sim_telarray | PASS |
-| Same physics: photoelectron bias of the obdeect chain within its limit | -96.13% ± 23.09% | PASS |
+| Reading + atmosphere (from-corsika + propagation) CPU ≤ 10 % of sim_telarray CPU, programs one after another | 17% | FAIL |
+| Reading + atmosphere CPU ≤ 10 % of sim_telarray CPU, in the pipe with QE pre-selection | 32% | FAIL |
+| obdeect chain wall ≤ sim_telarray wall (trace-stream on all cores) | 0.42 × sim_telarray | PASS |
+| obdeect chain CPU ≤ sim_telarray CPU (trace-stream on all cores) | 1.53 × sim_telarray | FAIL |
+| obdeect chain wall ≤ sim_telarray wall (one thread per program) | 0.43 × sim_telarray | PASS |
+| obdeect chain CPU ≤ sim_telarray CPU (one thread per program) | 0.83 × sim_telarray | PASS |
+| Same physics: photoelectron bias of the obdeect chain within its limit | -86.63% ± 25.77% | PASS |
 
-Runs that did not complete: `candidate_envelope_camera_only_missing`, `candidate_envelope_threads1_camera_only_missing`.
+Runs that did not complete: `physics_completed`, `candidate_envelope_camera_only_missing`, `candidate_envelope_threads1_camera_only_missing`.
 
 <!-- notes:performance-air-shower-proton -->
 
@@ -1705,7 +1709,6 @@ Data: `performance.air-shower-proton` · [metrics.json](performance.air-shower-p
 Other figures:
 
 ![camera-comparison](performance.air-shower-proton/physics/envelope/camera-comparison.png)
-![camera-comparison](performance.air-shower-proton/physics/envelope_vs_unthinned/camera-comparison.png)
 ![camera-comparison](performance.air-shower-proton/physics/unthinned/camera-comparison.png)
 
 <a id="performance-air-shower-array"></a>
@@ -1716,27 +1719,27 @@ Other figures:
 
 | Quantity | Value |
 |---|---|
-| sim_telarray, all six telescopes: wall s, CPU s | 226.8, 218.2 |
-| obdeect chain with tee: wall s, CPU s | 24.5, 31.2 |
-| **obdeect chain / sim_telarray, CPU** | **0.14** |
-| **obdeect chain / sim_telarray, wall** | **0.11** |
-| obdeect chain / sim_telarray, CPU, fastest repetitions | 0.13 |
-| Shared propagation (tee) / one full pipe per telescope, CPU | 0.64 |
+| sim_telarray, all six telescopes: wall s, CPU s | 321.8, 321.0 |
+| obdeect chain with tee: wall s, CPU s | 30.3, 184.2 |
+| **obdeect chain / sim_telarray, CPU** | **0.57** |
+| **obdeect chain / sim_telarray, wall** | **0.09** |
+| obdeect chain / sim_telarray, CPU, fastest repetitions | 0.43 |
+| Shared propagation (tee) / one full pipe per telescope, CPU | 0.99 |
 | Timing unreliable | 1 |
 
 | Telescope | sim_telarray camera CPU s | trace-stream CPU s |
 |---|---|---|
-| LSTN-01 | 0.41 | 1.81 |
-| LSTN-02 | 0.50 | 1.91 |
-| LSTN-03 | 0.45 | 1.91 |
-| LSTN-04 | 0.42 | 1.84 |
-| MSTN-03 | 0.52 | 0.61 |
-| MSTN-15 | 0.30 | 0.79 |
+| LSTN-01 | 1.11 | 21.24 |
+| LSTN-02 | 1.20 | 25.45 |
+| LSTN-03 | 1.14 | 25.46 |
+| LSTN-04 | 1.04 | 24.56 |
+| MSTN-03 | 1.03 | 19.86 |
+| MSTN-15 | 0.63 | 20.31 |
 
 | Check | Measured | Result |
 |---|---|---|
-| obdeect chain wall ≤ sim_telarray wall | 0.11 × sim_telarray | PASS |
-| obdeect chain CPU ≤ sim_telarray CPU | 0.14 × sim_telarray | PASS |
+| obdeect chain wall ≤ sim_telarray wall | 0.09 × sim_telarray | PASS |
+| obdeect chain CPU ≤ sim_telarray CPU | 0.57 × sim_telarray | PASS |
 | Same physics: photoelectron bias within its limit in all six telescopes | 1 | FAIL |
 | Photon counts consistent through the chain in all six telescopes | 0 | PASS |
 
@@ -1760,13 +1763,13 @@ The photon stream of the 100 gamma showers (about 1.3 GB) read with `cat` and wr
 
 | Quantity | Value |
 |---|---|
-| Plain copy (cat → tee), GB/s | 0.28 |
-| cat → stream: to-simtel, GB/s | 0.30 |
+| Plain copy (cat → tee), GB/s | 0.32 |
+| cat → stream: to-simtel, GB/s | 0.23 |
 
 | Check | Measured | Result |
 |---|---|---|
-| Plain copy ≥ 1 GB/s | 0.28 GB/s | FAIL |
-| stream: to-simtel ≥ 1 GB/s | 0.30 GB/s | FAIL |
+| Plain copy ≥ 1 GB/s | 0.32 GB/s | FAIL |
+| stream: to-simtel ≥ 1 GB/s | 0.23 GB/s | FAIL |
 
 All runs completed with their repetitions (2 checks).
 

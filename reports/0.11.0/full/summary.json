@@ -1,7 +1,7 @@
 {
   "cases": [
     {
-      "fingerprint": "788dc9a4ed9b991b37cd80e5053a40af762cf01f478129f299357aca2e7faf46",
+      "fingerprint": "7d8271e3dba8399e6811e65def3ac89e646992ec4268e7398efd1e837bfee64b",
       "id": "stream.led-eventio",
       "metrics": [],
       "missing": [],
@@ -12,12 +12,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.stream_eventio"
           ],
           "cwd": "/results/stream.led-eventio",
-          "duration_seconds": 0.371016,
+          "duration_seconds": 0.868817,
           "name": "convert-and-read-eventio",
           "returncode": 1,
           "status": "ERROR",
@@ -27,7 +27,7 @@
       ]
     },
     {
-      "fingerprint": "06e34ea43b1ec66922d5fbbf254e8683152f163fdedd428ccb33ca6a28ff8b04",
+      "fingerprint": "21e7f6f80b07f5b60a25416ccdf1bb262f480c689b95e1605218a40710f16b9b",
       "id": "stream.corsika-roundtrip",
       "metrics": [
         {
@@ -137,14 +137,14 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.stream_chain",
             "--input",
             "/validation/inputs/gamma-20deg-100-3000GeV.iact"
           ],
           "cwd": "/results/stream.corsika-roundtrip",
-          "duration_seconds": 74.899398,
+          "duration_seconds": 104.730559,
           "name": "roundtrip-and-variants",
           "returncode": 0,
           "status": "PASS",
@@ -154,7 +154,7 @@
       ]
     },
     {
-      "fingerprint": "ea39d028c6dc007542337f789d4320328cef445bc14ac04f5bbae7137480f3cd",
+      "fingerprint": "19d1ed44316650111ec43049b96ecfae5fa130a5cf4856187834670c7621f6d5",
       "id": "stream.direction-roundtrip",
       "metrics": [
         {
@@ -243,12 +243,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.stream_directions"
           ],
           "cwd": "/results/stream.direction-roundtrip",
-          "duration_seconds": 1.330333,
+          "duration_seconds": 2.322978,
           "name": "round-trip-and-rejection",
           "returncode": 0,
           "status": "PASS",
@@ -258,7 +258,7 @@
       ]
     },
     {
-      "fingerprint": "7ea6eff5857840e0455464f87af9bdd3a298f280a8f2c573737d7c5c07a7fe3d",
+      "fingerprint": "c8a56e2bc34e67b748edfe0d7c0b1b74534410b92e20a15ad993aed107a79097",
       "id": "propagation.extinction-analytic",
       "metrics": [
         {
@@ -284,12 +284,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.extinction_analytic"
           ],
           "cwd": "/results/propagation.extinction-analytic",
-          "duration_seconds": 1.075456,
+          "duration_seconds": 1.018855,
           "name": "beer-lambert",
           "returncode": 0,
           "status": "PASS",
@@ -299,7 +299,7 @@
       ]
     },
     {
-      "fingerprint": "411f95b17b910689c4f9fd599bad4d37b5088985b0701567a9a10863401fb400",
+      "fingerprint": "e2d6909539647ace5e3654e93e15ffde056fed0439a59f1ce44f207d17352b40",
       "id": "propagation.extinction-simtel-table",
       "metrics": [
         {
@@ -381,12 +381,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.extinction_reference"
           ],
           "cwd": "/results/propagation.extinction-simtel-table",
-          "duration_seconds": 2.93513,
+          "duration_seconds": 5.232913,
           "name": "table-interpolation-weighting-and-thinning",
           "returncode": 0,
           "status": "PASS",
@@ -396,7 +396,7 @@
       ]
     },
     {
-      "fingerprint": "9f624b7828a01e7fedb971649d222587fb72b3791ba0e5b37351951c9b4f5e8a",
+      "fingerprint": "3bfc4d163807bb0c06cb02fd413eb4dbd32c588f95b50fdccb2eb6998fac3f89",
       "id": "propagation.atmosphere-corsika",
       "metrics": [
         {
@@ -443,12 +443,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.atmosphere_reference"
           ],
           "cwd": "/results/propagation.atmosphere-corsika",
-          "duration_seconds": 1.977243,
+          "duration_seconds": 4.378934,
           "name": "corsika-reference-and-obdeect",
           "returncode": 0,
           "status": "PASS",
@@ -458,7 +458,7 @@
       ]
     },
     {
-      "fingerprint": "8cc5763ba10ac928c5f55734351362d60332a24e053e6433ca1fbbf4840273c6",
+      "fingerprint": "55bbc9a43d4549d019ef906d9b7a7732dff1bee9ba54bcf3001744ea6b204a3f",
       "id": "sources.led-reference",
       "metrics": [],
       "missing": [],
@@ -469,12 +469,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.led_reference"
           ],
           "cwd": "/results/sources.led-reference",
-          "duration_seconds": 0.41959,
+          "duration_seconds": 0.717855,
           "name": "compare-led-reference",
           "returncode": 1,
           "status": "ERROR",
@@ -484,7 +484,7 @@
       ]
     },
     {
-      "fingerprint": "cbeacc767fbd57b1b418e23f3a3c5c18fa33f47a2c37278f181d674c013a5f8b",
+      "fingerprint": "50236f13e3d17f0121b4510e1b84f8a981d61331390c8921d40519f2a073f78f",
       "id": "sources.flasher-dish",
       "metrics": [
         {
@@ -594,13 +594,13 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.source_camera",
             "flasher-dish"
           ],
           "cwd": "/results/sources.flasher-dish",
-          "duration_seconds": 4.89123,
+          "duration_seconds": 7.48836,
           "name": "compare-flasher-dish",
           "returncode": 0,
           "status": "PASS",
@@ -610,7 +610,7 @@
       ]
     },
     {
-      "fingerprint": "a717e0b1ed52ed0624a6d2550c4aea0cb3e28906f038bcea9723f2d2d2e3aec4",
+      "fingerprint": "98d1b056783a959fecbbec7faa78039992263e647f9bd799f4157d1df36d9070",
       "id": "sources.flasher-secondary",
       "metrics": [
         {
@@ -706,13 +706,13 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.source_camera",
             "flasher-secondary"
           ],
           "cwd": "/results/sources.flasher-secondary",
-          "duration_seconds": 9.61989,
+          "duration_seconds": 10.848615,
           "name": "compare-flasher-secondary",
           "returncode": 0,
           "status": "PASS",
@@ -722,7 +722,7 @@
       ]
     },
     {
-      "fingerprint": "b3db41b16752bd872d051f5f0b993a6cf24001244e17e4c82848ed2ad6d5b315",
+      "fingerprint": "e20ba3a11d9e07111a916f598a49e97f8e62d97096bedf281986d3984a5daaa3",
       "id": "sources.point-source",
       "metrics": [
         {
@@ -832,13 +832,13 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.source_camera",
             "point-source"
           ],
           "cwd": "/results/sources.point-source",
-          "duration_seconds": 3.28472,
+          "duration_seconds": 5.381961,
           "name": "compare-point-source",
           "returncode": 0,
           "status": "PASS",
@@ -848,7 +848,7 @@
       ]
     },
     {
-      "fingerprint": "f63d57fa70ed9c1a923e4d0a75125a933ecbcdca003f742df899a237f7e8e950",
+      "fingerprint": "e68174064c66eec31298314c995c6e2b5ac56e453a7c936a77059b57a46dd345",
       "id": "sources.beam-scan",
       "metrics": [
         {
@@ -944,13 +944,13 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.source_camera",
             "beam-scan"
           ],
           "cwd": "/results/sources.beam-scan",
-          "duration_seconds": 1.377421,
+          "duration_seconds": 3.074713,
           "name": "compare-beam-scan",
           "returncode": 0,
           "status": "PASS",
@@ -960,7 +960,7 @@
       ]
     },
     {
-      "fingerprint": "e02343f47e7e2fb42f906590738c364500fd4bb17d708ea1bf9c45a58dc1a389",
+      "fingerprint": "d014bb7da879302a9a1adff0849add5b5b7951b18b6d5eb560abb2e89ab51289",
       "id": "sources.laser-beam",
       "metrics": [
         {
@@ -1028,13 +1028,13 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.source_comparison",
             "laser-beam"
           ],
           "cwd": "/results/sources.laser-beam",
-          "duration_seconds": 0.769753,
+          "duration_seconds": 1.771409,
           "name": "compare-laser-beam",
           "returncode": 0,
           "status": "PASS",
@@ -1044,7 +1044,7 @@
       ]
     },
     {
-      "fingerprint": "7bb95691b75c9bfcde0c4b76a03cd7d1bb61cd3384642f0b6942412169fedef2",
+      "fingerprint": "78b21311888cd0fac9598f484f16cb141d0241aec7eacef525e0c8247a61af10",
       "id": "sources.night-sky",
       "metrics": [
         {
@@ -1140,13 +1140,13 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.source_comparison",
             "night-sky"
           ],
           "cwd": "/results/sources.night-sky",
-          "duration_seconds": 16.892918,
+          "duration_seconds": 21.782315,
           "name": "compare-night-sky",
           "returncode": 0,
           "status": "PASS",
@@ -1156,7 +1156,7 @@
       ]
     },
     {
-      "fingerprint": "bb677e1f64d2635171ff900c6700fe306aefb15f72d86f86ce7100008a1cc478",
+      "fingerprint": "a98668a2d160f6570e56bc1845f0dc8695c142d24685eb1b6fbde634c6f22c63",
       "id": "sources.muon-track",
       "metrics": [
         {
@@ -1294,13 +1294,13 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.source_comparison",
             "muon-track"
           ],
           "cwd": "/results/sources.muon-track",
-          "duration_seconds": 7.701543,
+          "duration_seconds": 11.349778,
           "name": "compare-muon-track",
           "returncode": 0,
           "status": "PASS",
@@ -1310,7 +1310,7 @@
       ]
     },
     {
-      "fingerprint": "075bc921e26d6b49ad69a1a25f75ada4f3779d0d450643d8f61dedd0b8ec580f",
+      "fingerprint": "891401c24da97f94b6b2cc5e845dbb69aa194e0301063bf1c5a76421d3ea3d71",
       "id": "sources.isotropic-to-plane",
       "metrics": [
         {
@@ -1476,12 +1476,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.sources_directions"
           ],
           "cwd": "/results/sources.isotropic-to-plane",
-          "duration_seconds": 2.329665,
+          "duration_seconds": 5.480465,
           "name": "isotropic-plane-and-upward-beams",
           "returncode": 0,
           "status": "PASS",
@@ -1491,7 +1491,7 @@
       ]
     },
     {
-      "fingerprint": "ecba6c127963d4154b7b6fae84ba3e952f1f1c70fefe30db9e76a5498dc8b346",
+      "fingerprint": "57a136afb2be9a2865e54b0d0f5dc169057daae1ecdd42a44c0b3e365fb02bca",
       "id": "optics.lst-7.0.0",
       "metrics": [
         {
@@ -1559,14 +1559,14 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.simtools_validate_optics",
             "--config",
             "/validation/fixtures/optics-inputs/optics-lst.json"
           ],
           "cwd": "/results/optics.lst-7.0.0",
-          "duration_seconds": 171.522338,
+          "duration_seconds": 249.55999,
           "name": "matched-backends",
           "returncode": 0,
           "status": "PASS",
@@ -1576,7 +1576,7 @@
       ]
     },
     {
-      "fingerprint": "89a94737dc9abfce3e89392ee49a0c13d6fe7c221833a75895f119ba9704c59d",
+      "fingerprint": "53b62f3ec6dec31b8cb834b94c2c1f0512ba9ca7e45909015ad4270a86837d75",
       "id": "optics.mst-7.0.0",
       "metrics": [
         {
@@ -1644,14 +1644,14 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.simtools_validate_optics",
             "--config",
             "/validation/fixtures/optics-inputs/optics-mst.json"
           ],
           "cwd": "/results/optics.mst-7.0.0",
-          "duration_seconds": 210.684402,
+          "duration_seconds": 212.502217,
           "name": "matched-backends",
           "returncode": 0,
           "status": "PASS",
@@ -1661,7 +1661,7 @@
       ]
     },
     {
-      "fingerprint": "4d0e24ee37c6ba9bcb58c5509e46e82461f8cb2dd7702c8146228310d19480f5",
+      "fingerprint": "75c46ca80d3e6a566917a4c60e1af6817800a23e1a2ee3eb02f1bc1cb8838623",
       "id": "optics.sst-7.0.0",
       "metrics": [
         {
@@ -1729,14 +1729,14 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.simtools_validate_optics",
             "--config",
             "/validation/fixtures/optics-inputs/optics-sst.json"
           ],
           "cwd": "/results/optics.sst-7.0.0",
-          "duration_seconds": 198.618701,
+          "duration_seconds": 208.732547,
           "name": "matched-backends",
           "returncode": 0,
           "status": "PASS",
@@ -1746,7 +1746,7 @@
       ]
     },
     {
-      "fingerprint": "2af22a5c2bf2ea595be5a2ab58c628da8859d15f3341a935fb35113c6c811b21",
+      "fingerprint": "46a0428910b2b4caa1322f34158227a16f968fa698b83a7cd536479b1061eeff",
       "id": "optics.upward-absorption",
       "metrics": [
         {
@@ -1821,12 +1821,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.optics_directions"
           ],
           "cwd": "/results/optics.upward-absorption",
-          "duration_seconds": 18.039961,
+          "duration_seconds": 19.825329,
           "name": "upward-absorption",
           "returncode": 0,
           "status": "PASS",
@@ -1836,7 +1836,7 @@
       ]
     },
     {
-      "fingerprint": "0cdd17fbc0af6248d29fbcadbed4f9daa2d1ecfa8cf77d10de35fe252eae78f8",
+      "fingerprint": "13c176d5c43d7d104cacc7ba69176f5e4d15bac783a3418427fd5ac4d15b4120",
       "id": "chain.stream-roundtrip-threshold",
       "metrics": [
         {
@@ -1890,14 +1890,14 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.chain_showers",
             "--input",
             "/validation/inputs/gamma-20deg-20-100GeV.iact"
           ],
           "cwd": "/results/chain.stream-roundtrip-threshold",
-          "duration_seconds": 19.599621,
+          "duration_seconds": 33.67118,
           "name": "roundtrip-and-camera-threshold",
           "returncode": 0,
           "status": "PASS",
@@ -1907,7 +1907,7 @@
       ]
     },
     {
-      "fingerprint": "1bca679a0b1e7df7ce46a600c3581536ac23435f1359f042ac0bf564633dc56a",
+      "fingerprint": "e934923536f16d1a33dceaf7d4d4e13d85ebcd4f71655e10384abad1ab5d2ca5",
       "id": "chain.atmosphere-substitution",
       "metrics": [
         {
@@ -2003,14 +2003,14 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.atmosphere_chain",
             "--showers",
             "/validation/inputs/gamma-20deg-100-3000GeV.iact"
           ],
           "cwd": "/results/chain.atmosphere-substitution",
-          "duration_seconds": 36.472,
+          "duration_seconds": 49.971569,
           "name": "zenith-20-substitution",
           "returncode": 0,
           "status": "PASS",
@@ -2020,7 +2020,7 @@
       ]
     },
     {
-      "fingerprint": "e9e54868477155eb060fcb56419440bb2a58aca9ec9ad81174055d50226a6c37",
+      "fingerprint": "f7e2dfe44e7261a6b53ad702027471440d8007534002a3dedac84abc9156e10f",
       "id": "chain.optics-bypass1",
       "metrics": [
         {
@@ -2080,7 +2080,7 @@
             "cfg"
           ],
           "cwd": "/results/chain.optics-bypass1",
-          "duration_seconds": 7.881816,
+          "duration_seconds": 4.37929,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -2089,14 +2089,14 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.chain_optics",
             "--config",
             "cfg/model/7.0.0/CTAO.cfg"
           ],
           "cwd": "/results/chain.optics-bypass1",
-          "duration_seconds": 23.136087,
+          "duration_seconds": 22.989599,
           "name": "chain-optics-bypass1",
           "returncode": 0,
           "status": "PASS",
@@ -2106,7 +2106,7 @@
       ]
     },
     {
-      "fingerprint": "47823aabc94b5314cfa412fa02f3baefc218cdabe1db34030f0c11732158d3c7",
+      "fingerprint": "5f0561a72e5730f3b7f68128e0ddedffc6032d0fd1e7659bb3ccde0ae0f962df",
       "id": "propagation.curvature-chapman",
       "metrics": [
         {
@@ -2153,12 +2153,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.curvature_chapman"
           ],
           "cwd": "/results/propagation.curvature-chapman",
-          "duration_seconds": 5.107016,
+          "duration_seconds": 6.28715,
           "name": "curvature-chapman",
           "returncode": 0,
           "status": "PASS",
@@ -2168,7 +2168,7 @@
       ]
     },
     {
-      "fingerprint": "2b6ee529e351896c7d5a5ecf277c27017fcfbaa97b200ad6815e2c88887a9366",
+      "fingerprint": "2881730f1755c2157686ba50f6c25d566399f50805639bb679af24eb116d9a50",
       "id": "propagation.curvature-geometry",
       "metrics": [
         {
@@ -2229,12 +2229,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.curvature_geometry"
           ],
           "cwd": "/results/propagation.curvature-geometry",
-          "duration_seconds": 0.77452,
+          "duration_seconds": 0.969127,
           "name": "curvature-geometry",
           "returncode": 0,
           "status": "PASS",
@@ -2244,7 +2244,7 @@
       ]
     },
     {
-      "fingerprint": "cec52b91f07774eea0dd35dbfce1a0ba09e86e0878af25a93d216b111e0c1e2c",
+      "fingerprint": "7601a6cbb67035c7fb4c9b49ab16b3a263f7fc6fcb137e0b4c448746acfc65ea",
       "id": "propagation.refraction-curved-ray",
       "metrics": [
         {
@@ -2333,12 +2333,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.refraction_curved_reference"
           ],
           "cwd": "/results/propagation.refraction-curved-ray",
-          "duration_seconds": 123.814782,
+          "duration_seconds": 308.479034,
           "name": "independent-tracer-and-obdeect",
           "returncode": 0,
           "status": "PASS",
@@ -2348,7 +2348,7 @@
       ]
     },
     {
-      "fingerprint": "50bf29e36e8907b777f37934bb46c56ea6dcdf262557ee5ac31e230f350881b9",
+      "fingerprint": "1289b6e5c6bd8370355e643ea2f87f5ebed0d950c55f8510ef40878e012a4b86",
       "id": "propagation.curvature-input-guards",
       "metrics": [
         {
@@ -2381,12 +2381,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.curvature_guards"
           ],
           "cwd": "/results/propagation.curvature-input-guards",
-          "duration_seconds": 8.822083,
+          "duration_seconds": 22.131598,
           "name": "guards",
           "returncode": 0,
           "status": "PASS",
@@ -2396,7 +2396,7 @@
       ]
     },
     {
-      "fingerprint": "c1ab9c82c505a37cba066f645767db658c5d7c022917cf8eb6c433aa5a1472bb",
+      "fingerprint": "b2c8534f6a7ba10c1e905a9ed34a211ca0a21faddf441d7901cdf0d41ffbd55d",
       "id": "stream.corsika-curved-flag",
       "metrics": [
         {
@@ -2457,7 +2457,7 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.stream_curved_flag",
             "--curved",
@@ -2466,7 +2466,7 @@
             "/validation/inputs/gamma-65deg-300-5000GeV-flat.iact"
           ],
           "cwd": "/results/stream.corsika-curved-flag",
-          "duration_seconds": 4.192109,
+          "duration_seconds": 1.470668,
           "name": "curved-flag",
           "returncode": 0,
           "status": "PASS",
@@ -2476,7 +2476,7 @@
       ]
     },
     {
-      "fingerprint": "ebbebe55be16ae1d570269c9cc38e8d02b225629bd33d94ca1f0d90560cf3a54",
+      "fingerprint": "ca765812306a6ebe1df54e93be60d719170a2ad99285d34e883298c3af7a0030",
       "id": "propagation.curvature-corsika-geometry",
       "metrics": [
         {
@@ -2530,12 +2530,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.curvature_corsika_geometry"
           ],
           "cwd": "/results/propagation.curvature-corsika-geometry",
-          "duration_seconds": 2.19082,
+          "duration_seconds": 2.724405,
           "name": "curved-corsika-files",
           "returncode": 0,
           "status": "PASS",
@@ -2545,7 +2545,7 @@
       ]
     },
     {
-      "fingerprint": "84a79c42b74101373b9b6717af4d408122159a1301df4672b8b324e5e4342c7d",
+      "fingerprint": "71b212d81e6d36eab0a8b5fa68c66551c51e4f8ee29d0f18f3c718133a3e842b",
       "id": "propagation.curvature-corsika-extinction",
       "metrics": [
         {
@@ -2585,12 +2585,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.curvature_corsika_extinction"
           ],
           "cwd": "/results/propagation.curvature-corsika-extinction",
-          "duration_seconds": 586.649045,
+          "duration_seconds": 1199.532099,
           "name": "curved-showers-corsika-extinction",
           "returncode": 0,
           "status": "PASS",
@@ -2600,7 +2600,7 @@
       ]
     },
     {
-      "fingerprint": "070f1c9e07339c1a5dce24d0501fa3d9b7c7138c7ff40566a4fc1bd9a5796dcd",
+      "fingerprint": "dc91dbb53e791e910a354199f30c24ed91dba4e70ef82e8c7c75d00a6fc2a5f0",
       "id": "chain.curvature-high-zenith",
       "metrics": [
         {
@@ -2640,12 +2640,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.chain_curvature"
           ],
           "cwd": "/results/chain.curvature-high-zenith",
-          "duration_seconds": 1220.003996,
+          "duration_seconds": 2616.777127,
           "name": "curved-zenith-substitution",
           "returncode": 0,
           "status": "PASS",
@@ -2655,7 +2655,7 @@
       ]
     },
     {
-      "fingerprint": "2f72ba11b74a1c5de6dca71b3f28d43a1afc8e93257ea5af464a8bf341588d48",
+      "fingerprint": "6974a4cd8861315451b4cc4be79b30423656e2bfeb1a574a2ea259449ea95793",
       "id": "stream.matrix-inputs-headers",
       "metrics": [
         {
@@ -2947,7 +2947,7 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.shower_matrix",
             "check",
@@ -2961,7 +2961,7 @@
             "/validation/inputs/gamma-20deg-100-3000GeV-array-north.iact"
           ],
           "cwd": "/results/stream.matrix-inputs-headers",
-          "duration_seconds": 9.330038,
+          "duration_seconds": 1.822913,
           "name": "check-headers",
           "returncode": 0,
           "status": "PASS",
@@ -2971,7 +2971,7 @@
       ]
     },
     {
-      "fingerprint": "9bb3570cc9cb55e4fe648894551f8b1b55949c4394c35697af1d19f05deb6d3d",
+      "fingerprint": "d86fdeeee53c0d9a8645e58b4c81d5daaadd48011390459b41d58539f4262aa8",
       "id": "sources.illuminator-illn-01",
       "metrics": [
         {
@@ -3235,13 +3235,13 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.illuminator",
             "ILLN-01"
           ],
           "cwd": "/results/sources.illuminator-illn-01",
-          "duration_seconds": 172.090656,
+          "duration_seconds": 150.924283,
           "name": "compare-illuminator-illn-01",
           "returncode": 0,
           "status": "PASS",
@@ -3251,7 +3251,7 @@
       ]
     },
     {
-      "fingerprint": "bb677e27ba9751c7faf6b3757d3f33121d1b26265b6107ea1dbca326b5230b91",
+      "fingerprint": "e7e1ed4318dba4167171fa22b5a65e2606c382064df2f25bfebf149e1497980e",
       "id": "sources.illuminator-ills-01",
       "metrics": [
         {
@@ -3515,13 +3515,13 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.illuminator",
             "ILLS-01"
           ],
           "cwd": "/results/sources.illuminator-ills-01",
-          "duration_seconds": 66.545373,
+          "duration_seconds": 86.577194,
           "name": "compare-illuminator-ills-01",
           "returncode": 0,
           "status": "PASS",
@@ -3531,7 +3531,7 @@
       ]
     },
     {
-      "fingerprint": "8228a7c8c178bb793a508b2c6510e535ef0308fda7eae63cb3726e82f1806d70",
+      "fingerprint": "fe6ebbb79e44ab8851abe2c020e8bb7cc8b69d924a7d7df030cd3f2df4da4f8d",
       "id": "sources.night-sky-camera",
       "metrics": [
         {
@@ -3557,12 +3557,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.night_sky_camera"
           ],
           "cwd": "/results/sources.night-sky-camera",
-          "duration_seconds": 6.275757,
+          "duration_seconds": 5.281963,
           "name": "compare-night-sky-camera",
           "returncode": 0,
           "status": "PASS",
@@ -3572,7 +3572,7 @@
       ]
     },
     {
-      "fingerprint": "7fa201e79bbfd4d0d9feb2ac5d672e14a53ab04fb3c9e49babe82853e2a7c1f2",
+      "fingerprint": "72be524c0f5818a3ee22596a26433de5206339a6222159f53895ade52b59cd52",
       "id": "chain.optics-bypass1-40deg",
       "metrics": [
         {
@@ -3632,7 +3632,7 @@
             "cfg"
           ],
           "cwd": "/results/chain.optics-bypass1-40deg",
-          "duration_seconds": 8.022037,
+          "duration_seconds": 4.580321,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -3641,7 +3641,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.chain_optics",
             "--config",
@@ -3658,7 +3658,7 @@
             "180"
           ],
           "cwd": "/results/chain.optics-bypass1-40deg",
-          "duration_seconds": 21.816237,
+          "duration_seconds": 19.475676,
           "name": "chain-optics-40deg",
           "returncode": 0,
           "status": "PASS",
@@ -3668,7 +3668,7 @@
       ]
     },
     {
-      "fingerprint": "9c87ea33a1958fbdfcbbf73bf2d754e70f76af9d4a1508e1c0d638ebc51a83fc",
+      "fingerprint": "9a67cc29de016598860d7118293e710d68c6dae535aa89b47ef85fdcb5ed2bab",
       "id": "chain.optics-bypass1-60deg",
       "metrics": [
         {
@@ -3728,7 +3728,7 @@
             "cfg"
           ],
           "cwd": "/results/chain.optics-bypass1-60deg",
-          "duration_seconds": 7.858963,
+          "duration_seconds": 4.381958,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -3737,7 +3737,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.chain_optics",
             "--config",
@@ -3754,7 +3754,7 @@
             "180"
           ],
           "cwd": "/results/chain.optics-bypass1-60deg",
-          "duration_seconds": 15.389469,
+          "duration_seconds": 16.516605,
           "name": "chain-optics-60deg",
           "returncode": 0,
           "status": "PASS",
@@ -3764,7 +3764,7 @@
       ]
     },
     {
-      "fingerprint": "a1612dfbc01112d636c61f7a7879b08bee1f022b056ac89ccdeb822574ca5b5e",
+      "fingerprint": "7e0216cce068847334b53eb1f2418412d35cbdb612bb749b1a6649a47b3976bf",
       "id": "chain.optics-bypass1-az180",
       "metrics": [
         {
@@ -3824,7 +3824,7 @@
             "cfg"
           ],
           "cwd": "/results/chain.optics-bypass1-az180",
-          "duration_seconds": 8.36748,
+          "duration_seconds": 4.429569,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -3833,7 +3833,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.chain_optics",
             "--config",
@@ -3850,7 +3850,7 @@
             "0"
           ],
           "cwd": "/results/chain.optics-bypass1-az180",
-          "duration_seconds": 17.4694,
+          "duration_seconds": 17.371333,
           "name": "chain-optics-az180",
           "returncode": 0,
           "status": "PASS",
@@ -3860,7 +3860,7 @@
       ]
     },
     {
-      "fingerprint": "fad29e52854d0e4f153305c2de17b1a6d8651f6c1ee2f6d0dad1676deab8ffcf",
+      "fingerprint": "22336abaadfb40658627715e2e2e66641799a52bb3c0aca738cfd8c44ab76676",
       "id": "chain.optics-bypass1-mstn",
       "metrics": [
         {
@@ -3920,7 +3920,7 @@
             "cfg"
           ],
           "cwd": "/results/chain.optics-bypass1-mstn",
-          "duration_seconds": 5.647423,
+          "duration_seconds": 4.479491,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -3929,7 +3929,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.chain_optics",
             "--config",
@@ -3946,7 +3946,7 @@
             "180"
           ],
           "cwd": "/results/chain.optics-bypass1-mstn",
-          "duration_seconds": 20.515047,
+          "duration_seconds": 23.940233,
           "name": "chain-optics-mstn",
           "returncode": 0,
           "status": "PASS",
@@ -3956,7 +3956,7 @@
       ]
     },
     {
-      "fingerprint": "06d1af0464e41070b62afe20fc1f919562e925811c75b96b64eec86778726aa6",
+      "fingerprint": "cc19dc66d692488eabf33a8fa21e9f7a15a044a17f43605e9e3d6bbf385a3a7b",
       "id": "chain.optics-bypass1-msts",
       "metrics": [
         {
@@ -4016,7 +4016,7 @@
             "cfg"
           ],
           "cwd": "/results/chain.optics-bypass1-msts",
-          "duration_seconds": 6.901465,
+          "duration_seconds": 4.479611,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -4025,7 +4025,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.chain_optics",
             "--config",
@@ -4042,7 +4042,7 @@
             "180"
           ],
           "cwd": "/results/chain.optics-bypass1-msts",
-          "duration_seconds": 20.127772,
+          "duration_seconds": 18.612463,
           "name": "chain-optics-msts",
           "returncode": 0,
           "status": "PASS",
@@ -4052,7 +4052,7 @@
       ]
     },
     {
-      "fingerprint": "02c3e7ecbc55b9fd94a88fad3a3f05ada0119995dbdff4ba262ce0fcc2ffa25c",
+      "fingerprint": "3b79d31ea0d9305f643758dd955018140e43e2f915144f5c93026ad6055a4f7a",
       "id": "chain.optics-bypass1-proton",
       "metrics": [
         {
@@ -4112,7 +4112,7 @@
             "cfg"
           ],
           "cwd": "/results/chain.optics-bypass1-proton",
-          "duration_seconds": 6.661174,
+          "duration_seconds": 4.478518,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -4121,7 +4121,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.chain_optics",
             "--config",
@@ -4138,7 +4138,7 @@
             "180"
           ],
           "cwd": "/results/chain.optics-bypass1-proton",
-          "duration_seconds": 66.774426,
+          "duration_seconds": 48.216778,
           "name": "chain-optics-proton",
           "returncode": 0,
           "status": "PASS",
@@ -4148,7 +4148,7 @@
       ]
     },
     {
-      "fingerprint": "fd5a22d72324dee4924d59ff05c7a46a1e9e4e2c2f33cca849125d8998051ff1",
+      "fingerprint": "5fafee30d32376d21f5a01a9d48d4eee95d427856fd2ba05e9d2ffb9a05112fd",
       "id": "chain.optics-bypass1-south",
       "metrics": [
         {
@@ -4208,7 +4208,7 @@
             "cfg"
           ],
           "cwd": "/results/chain.optics-bypass1-south",
-          "duration_seconds": 6.603424,
+          "duration_seconds": 4.529741,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -4217,7 +4217,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.chain_optics",
             "--config",
@@ -4234,7 +4234,7 @@
             "180"
           ],
           "cwd": "/results/chain.optics-bypass1-south",
-          "duration_seconds": 22.57917,
+          "duration_seconds": 23.539936,
           "name": "chain-optics-south",
           "returncode": 0,
           "status": "PASS",
@@ -4244,7 +4244,7 @@
       ]
     },
     {
-      "fingerprint": "1776b08988054eb279b0eaabed4b33552cc99aca5388a01826fba12502e98465",
+      "fingerprint": "50af3f4c3998f5e23868848d085388a76852d51dc49871beed604b3bbafcab46",
       "id": "chain.optics-bypass1-ssts",
       "metrics": [
         {
@@ -4304,7 +4304,7 @@
             "cfg"
           ],
           "cwd": "/results/chain.optics-bypass1-ssts",
-          "duration_seconds": 6.249628,
+          "duration_seconds": 4.880403,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -4313,7 +4313,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.chain_optics",
             "--config",
@@ -4330,7 +4330,7 @@
             "180"
           ],
           "cwd": "/results/chain.optics-bypass1-ssts",
-          "duration_seconds": 21.32427,
+          "duration_seconds": 26.195013,
           "name": "chain-optics-ssts",
           "returncode": 0,
           "status": "PASS",
@@ -4340,7 +4340,7 @@
       ]
     },
     {
-      "fingerprint": "7acf5d3cb21eb98cadb77a809e6bf775e98973aeb749e3270571afbb8abe8b22",
+      "fingerprint": "6c81289845e6b51cb4d31ce306be70736dc7fc10e443de93d43466d8e4be6d5a",
       "id": "determinism.photons",
       "metrics": [
         {
@@ -4583,12 +4583,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.determinism_chain"
           ],
           "cwd": "/results/determinism.photons",
-          "duration_seconds": 15.045774,
+          "duration_seconds": 14.753718,
           "name": "determinism-chain",
           "returncode": 0,
           "status": "PASS",
@@ -4598,7 +4598,7 @@
       ]
     },
     {
-      "fingerprint": "0fe94909a9e7062db8446f087d0f926426ab9dfc53bce53c7a5e7a2e974d371f",
+      "fingerprint": "9b7f399dfdd216dbcd5489891bd4b84f17c9900e955d4d0516defa0a14726d3b",
       "id": "fanout.tee-and-models",
       "metrics": [
         {
@@ -4721,7 +4721,7 @@
             "cfg"
           ],
           "cwd": "/results/fanout.tee-and-models",
-          "duration_seconds": 6.147648,
+          "duration_seconds": 4.528741,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -4730,14 +4730,14 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.fanout_chain",
             "--config",
             "cfg/model/7.0.0/CTAO.cfg"
           ],
           "cwd": "/results/fanout.tee-and-models",
-          "duration_seconds": 16.016345,
+          "duration_seconds": 16.765851,
           "name": "fanout-chain",
           "returncode": 0,
           "status": "PASS",
@@ -4747,7 +4747,7 @@
       ]
     },
     {
-      "fingerprint": "d418ac50eef68345ac00b6f2da759f34def4165be186e87478dc37b891545dea",
+      "fingerprint": "15ef08cc1f1cf74c2ac9a8eb5b21e0e2cb80bb1dce4f3dfc3bb03a121311547c",
       "id": "ledger.efficiency-tamper",
       "metric_error": "missing or non-numeric metric 'writer_backward_not_refused_with_transition'",
       "metrics": [
@@ -4767,12 +4767,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.ledger_tamper"
           ],
           "cwd": "/results/ledger.efficiency-tamper",
-          "duration_seconds": 10.7266,
+          "duration_seconds": 10.543865,
           "name": "ledger-tamper",
           "returncode": 0,
           "status": "PASS",
@@ -4782,7 +4782,7 @@
       ]
     },
     {
-      "fingerprint": "2d15155540b89fd2345278a1f724a324a460bcb39d5c66597708ca6aab9d96a1",
+      "fingerprint": "a9ab71711bcf9d114aa5d7579ac69c858003d7256dffe87858469fcf4f993252",
       "id": "robustness.stream-damage",
       "metrics": [
         {
@@ -4955,12 +4955,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.robustness_stream"
           ],
           "cwd": "/results/robustness.stream-damage",
-          "duration_seconds": 8.275777,
+          "duration_seconds": 7.68659,
           "name": "robustness-stream",
           "returncode": 0,
           "status": "PASS",
@@ -4970,7 +4970,7 @@
       ]
     },
     {
-      "fingerprint": "325c243e15cf5c8ecbaa3643559ef7425bf4aa7be9843ea49aeb9c15a42110a7",
+      "fingerprint": "513226a3c35862df05a93ccc7aa0daa59b72257bb66351682b70d1d99337dad3",
       "id": "sources.laser-beam-scattered",
       "metrics": [
         {
@@ -5024,12 +5024,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.scattered_light"
           ],
           "cwd": "/results/sources.laser-beam-scattered",
-          "duration_seconds": 52.240353,
+          "duration_seconds": 59.192818,
           "name": "compare-laser-beam-scattered",
           "returncode": 0,
           "status": "PASS",
@@ -5039,7 +5039,7 @@
       ]
     },
     {
-      "fingerprint": "d2e7af31c21fd41e83595d7ee86b81d8f2cacce3d0bdb4f3ff5511ebb73ab7fa",
+      "fingerprint": "a400b0f439d3cb3438b2ffc3e47c2c948aba98ac8d062298ec888e8fbd2a000b",
       "id": "performance.air-shower-array",
       "metrics": [
         {
@@ -5160,7 +5160,7 @@
             "cfg"
           ],
           "cwd": "/results/performance.air-shower-array",
-          "duration_seconds": 8.022991,
+          "duration_seconds": 5.633305,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -5169,7 +5169,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.performance_array",
             "air-shower-array",
@@ -5177,7 +5177,7 @@
             "cfg/model/7.0.0/CTAO.cfg"
           ],
           "cwd": "/results/performance.air-shower-array",
-          "duration_seconds": 929.378637,
+          "duration_seconds": 1213.684513,
           "name": "measure-air-shower-array",
           "returncode": 0,
           "status": "PASS",
@@ -5187,7 +5187,7 @@
       ]
     },
     {
-      "fingerprint": "b22de0d9ae68e71117513f004bc2413247de8cb7243326df115e5e5e7e35c359",
+      "fingerprint": "a4be3a39c3d0372d496cc73b92d72006b35b075aaef524d410af01dfad268ccb",
       "id": "performance.air-shower-proton",
       "metrics": [
         {
@@ -5233,11 +5233,11 @@
           "status": "PASS"
         },
         {
-          "actual": 1,
+          "actual": 0,
           "atol": 0,
           "expected": 1,
           "metric": "physics_completed",
-          "status": "PASS"
+          "status": "FAIL"
         },
         {
           "actual": 1,
@@ -5324,7 +5324,7 @@
             "cfg"
           ],
           "cwd": "/results/performance.air-shower-proton",
-          "duration_seconds": 8.591093,
+          "duration_seconds": 5.72755,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -5333,7 +5333,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.performance_chain",
             "air-shower",
@@ -5343,7 +5343,7 @@
             "/validation/inputs/proton-20deg-300-10000GeV.iact"
           ],
           "cwd": "/results/performance.air-shower-proton",
-          "duration_seconds": 535.407826,
+          "duration_seconds": 442.576438,
           "name": "measure-air-shower",
           "returncode": 0,
           "status": "PASS",
@@ -5353,7 +5353,7 @@
       ]
     },
     {
-      "fingerprint": "59cec556309ba8bf1b3907c5822eebd6ecbd45d393d374972d21eb925b221bdd",
+      "fingerprint": "ae288d1750d77d0673db2076cf288a010152815f3331eecaf268621d00ee30e5",
       "id": "performance.stream-pipe",
       "metrics": [
         {
@@ -5393,12 +5393,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.performance_pipe"
           ],
           "cwd": "/results/performance.stream-pipe",
-          "duration_seconds": 52.76737,
+          "duration_seconds": 24.825123,
           "name": "measure-pipes",
           "returncode": 0,
           "status": "PASS",
@@ -5408,7 +5408,7 @@
       ]
     },
     {
-      "fingerprint": "764866dde40b89e848b1ca40aa0b635b8cbdfd73cc329c46903edef3368596c0",
+      "fingerprint": "89ae8b69a4bd80721292ac389ea69dd5438f941941f7a674958ff264ba28f938",
       "id": "propagation.corsika-to-sky-scattering",
       "metrics": [],
       "missing": [],
@@ -5419,14 +5419,14 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.corsika_scattering",
             "--input",
             "/validation/inputs/gamma-20deg-100-3000GeV.iact"
           ],
           "cwd": "/results/propagation.corsika-to-sky-scattering",
-          "duration_seconds": 53.348343,
+          "duration_seconds": 9.537134,
           "name": "convert-and-scatter-corsika-shower",
           "returncode": 1,
           "status": "ERROR",
@@ -5436,7 +5436,7 @@
       ]
     },
     {
-      "fingerprint": "f52ea2d13f20ce3235bcaea75bcfe4a54c6844e57085db2fef1d722dc4e11f0b",
+      "fingerprint": "ba07791d4210b90f16da5e882aa066888b84eaa81a2748d82bf9d949d3ea8ce9",
       "id": "propagation.simtools-synthetic-atmosphere",
       "metrics": [],
       "missing": [
@@ -5449,7 +5449,7 @@
       "steps": []
     },
     {
-      "fingerprint": "ac007ea11e5eda0c87d72dd301cf6c7a333343bf9c2f684918b994e357db5418",
+      "fingerprint": "40e541b15504b4f6bdf682cb34d4f6dd2be86a79e98415b2db6013387799b979",
       "id": "propagation.upward-geometry",
       "metrics": [
         {
@@ -5503,12 +5503,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.upward_geometry"
           ],
           "cwd": "/results/propagation.upward-geometry",
-          "duration_seconds": 1.12278,
+          "duration_seconds": 1.921917,
           "name": "upward-geometry",
           "returncode": 0,
           "status": "PASS",
@@ -5518,7 +5518,7 @@
       ]
     },
     {
-      "fingerprint": "50267dc29642851d5ee3ff608eb65b6053787f5b48c7b86c065b523f4739c739",
+      "fingerprint": "cac0ddf3bf939ef39bae63f45c7c3a612d5d2eff16962a037ca4a965c39a5e28",
       "id": "propagation.upward-refraction",
       "metrics": [
         {
@@ -5607,12 +5607,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.upward_refraction"
           ],
           "cwd": "/results/propagation.upward-refraction",
-          "duration_seconds": 1.089203,
+          "duration_seconds": 2.220713,
           "name": "upward-refraction",
           "returncode": 0,
           "status": "PASS",
@@ -5622,7 +5622,7 @@
       ]
     },
     {
-      "fingerprint": "7a2420e5f6092283fcd6dddd158d3e228370008a26e426d2cb4d0975cfb8f921",
+      "fingerprint": "889a774572419f9151809c5cd8a51df279e95ab7d34d845829ef7030d3d7dc21",
       "id": "propagation.upward-extinction",
       "metrics": [
         {
@@ -5683,12 +5683,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.upward_extinction"
           ],
           "cwd": "/results/propagation.upward-extinction",
-          "duration_seconds": 1.172268,
+          "duration_seconds": 2.671181,
           "name": "upward-extinction",
           "returncode": 0,
           "status": "PASS",
@@ -5698,7 +5698,7 @@
       ]
     },
     {
-      "fingerprint": "7b18c4837597c501ec16a6330d2535707cfaddebe0905559f632bdfbb49e01d0",
+      "fingerprint": "40f311ef4470d65f22b0391e0ad7d18ee3d854d3e5c40045b9104914122d71a0",
       "id": "propagation.upward-lidar",
       "metrics": [
         {
@@ -5709,14 +5709,14 @@
           "status": "PASS"
         },
         {
-          "actual": -0.7125088485930229,
+          "actual": -0.7125088487283853,
           "atol": 4,
           "expected": 0,
           "metric": "up_100m_total_yield_pull",
           "status": "PASS"
         },
         {
-          "actual": -0.1833927685427068,
+          "actual": -0.1833927732014138,
           "atol": 4,
           "expected": 0,
           "metric": "up_1km_total_yield_pull",
@@ -5758,7 +5758,7 @@
           "status": "PASS"
         },
         {
-          "actual": 1.7422941368163571,
+          "actual": 1.7422941368155191,
           "atol": 4,
           "expected": 0,
           "metric": "up_1km_time_max_abs_pull",
@@ -5842,7 +5842,7 @@
           "status": "PASS"
         },
         {
-          "actual": 8.559012115754239e-06,
+          "actual": 8.559012168846421e-06,
           "atol": 0.0001,
           "expected": 0,
           "metric": "reference_quadrature_relative",
@@ -5857,12 +5857,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.upward_lidar"
           ],
           "cwd": "/results/propagation.upward-lidar",
-          "duration_seconds": 21.100992,
+          "duration_seconds": 74.858244,
           "name": "upward-lidar",
           "returncode": 0,
           "status": "PASS",
@@ -5872,7 +5872,7 @@
       ]
     },
     {
-      "fingerprint": "a8536a38c520be90e4fa2c100eb51ad8de851cc6dd5f061ca589aeb6b7e57e8e",
+      "fingerprint": "70299794a0a6be36f7a4fba87c71f2afb387b5e2535843405c6bda54af97c6c0",
       "id": "propagation.direction-losses",
       "metrics": [
         {
@@ -5940,12 +5940,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.direction_losses"
           ],
           "cwd": "/results/propagation.direction-losses",
-          "duration_seconds": 0.570483,
+          "duration_seconds": 1.067943,
           "name": "direction-losses",
           "returncode": 0,
           "status": "PASS",
@@ -5955,7 +5955,7 @@
       ]
     },
     {
-      "fingerprint": "d7a763ffe7b32f51b27ecdc039e0d9369d7189b75140e992ec1a637a89001449",
+      "fingerprint": "076382a4a9f2432fce1dca6f30f7059cd94309f658f966018b3236352d331f55",
       "id": "stream.corsika-photons3d",
       "metrics": [
         {
@@ -6079,12 +6079,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.sphere_corsika"
           ],
           "cwd": "/results/stream.corsika-photons3d",
-          "duration_seconds": 0.775624,
+          "duration_seconds": 1.618986,
           "name": "corsika-photons3d",
           "returncode": 0,
           "status": "PASS",
@@ -6094,7 +6094,7 @@
       ]
     },
     {
-      "fingerprint": "9c308b2ce2322beda88cfcd1eaeedfeec975eb903f1db65bb5585508ee2b53f7",
+      "fingerprint": "dc8ab491ba1d3a15f7a3b1d9dcda656d72ecf41afdc0c961de94c9af0ea31a84",
       "id": "propagation.sphere-geometry",
       "metrics": [
         {
@@ -6147,42 +6147,42 @@
           "status": "PASS"
         },
         {
-          "actual": 2.2390787975991742e-05,
+          "actual": 2.2246430876040922e-05,
           "atol": 0.0001,
           "expected": 0,
           "metric": "refraction_hybrid_position_m",
           "status": "PASS"
         },
         {
-          "actual": 0.40033136637928396,
+          "actual": 0.400241850263094,
           "atol": 1,
           "expected": 0,
           "metric": "refraction_hybrid_time_gate_ratio",
           "status": "PASS"
         },
         {
-          "actual": 5.594459337716094e-07,
+          "actual": 5.594459375609557e-07,
           "atol": 0.0001,
           "expected": 0,
           "metric": "refraction_integrator_position_m",
           "status": "PASS"
         },
         {
-          "actual": 0.4232588361986576,
+          "actual": 0.42325704857296104,
           "atol": 1,
           "expected": 0,
           "metric": "refraction_integrator_time_gate_ratio",
           "status": "PASS"
         },
         {
-          "actual": 0.0012960908584339517,
+          "actual": 0.001349449881841362,
           "atol": 0.005,
           "expected": 0,
           "metric": "turning_position_m",
           "status": "PASS"
         },
         {
-          "actual": 0.4319988728429262,
+          "actual": 0.31040641120993173,
           "atol": 1,
           "expected": 0,
           "metric": "turning_time_gate_ratio",
@@ -6211,12 +6211,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.sphere_geometry"
           ],
           "cwd": "/results/propagation.sphere-geometry",
-          "duration_seconds": 163.505374,
+          "duration_seconds": 418.258559,
           "name": "sphere-geometry",
           "returncode": 0,
           "status": "PASS",
@@ -6226,7 +6226,7 @@
       ]
     },
     {
-      "fingerprint": "42bf74866c04b7f303c72001b119d4f885ca5c3ea85119a71024b53b9ad46eb3",
+      "fingerprint": "8e732a4fb4a10ad02f357a929a0b9d0e7fc41c866346c6091a50796001da233b",
       "id": "sources.ground-muon",
       "metrics": [
         {
@@ -6343,12 +6343,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.sphere_sources"
           ],
           "cwd": "/results/sources.ground-muon",
-          "duration_seconds": 1.140232,
+          "duration_seconds": 0.919805,
           "name": "ground-muon",
           "returncode": 0,
           "status": "PASS",
@@ -6358,7 +6358,7 @@
       ]
     },
     {
-      "fingerprint": "0a7af9b357d735c88a949bc0fe304daa47e3c5dcf028ae983c49c9f4c4307825",
+      "fingerprint": "4a02103b1e337888aafd1768a35ff8560da92664ae9ee2bf89b36f2b226849ab",
       "id": "optics.sphere-vs-plane",
       "metrics": [
         {
@@ -6440,12 +6440,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.sphere_optics"
           ],
           "cwd": "/results/optics.sphere-vs-plane",
-          "duration_seconds": 1.639733,
+          "duration_seconds": 1.821114,
           "name": "sphere-vs-plane",
           "returncode": 0,
           "status": "PASS",
@@ -6455,7 +6455,7 @@
       ]
     },
     {
-      "fingerprint": "8c1f9bdeae91523f5a5e7a4966123e44c3d102287930fe17cac5a013c933ce4c",
+      "fingerprint": "439794671951576605f152115550f53fbcbac2c4ab407c81c0c452ceb3cc2563",
       "id": "propagation.sphere-extinction",
       "metrics": [
         {
@@ -6572,12 +6572,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.sphere_extinction"
           ],
           "cwd": "/results/propagation.sphere-extinction",
-          "duration_seconds": 0.569083,
+          "duration_seconds": 1.018751,
           "name": "sphere-extinction",
           "returncode": 0,
           "status": "PASS",
@@ -6587,7 +6587,7 @@
       ]
     },
     {
-      "fingerprint": "827385d47510f5bbde6d194524bb0dedb8722c26af9b75be776319188612a1a6",
+      "fingerprint": "6f4b7ea2cf6812825ec31e9e4a582a0600856c4cae3721ae7ac5d25957a59f7d",
       "id": "robustness.stream-rejections",
       "metrics": [
         {
@@ -6662,12 +6662,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.robustness_rejections"
           ],
           "cwd": "/results/robustness.stream-rejections",
-          "duration_seconds": 6.403631,
+          "duration_seconds": 13.702495,
           "name": "robustness-rejections",
           "returncode": 0,
           "status": "PASS",
@@ -6677,7 +6677,7 @@
       ]
     },
     {
-      "fingerprint": "31e6ec1afbd2ef7f80091d0deda9ca14342e55f29e457499d9952d90e562d711",
+      "fingerprint": "766dfd4ab88d15bedc0027e08731d6ec6ed16c9e514190aba7cc25557877b1ac",
       "id": "robustness.event-numbers",
       "metrics": [
         {
@@ -6724,12 +6724,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.robustness_event_numbers"
           ],
           "cwd": "/results/robustness.event-numbers",
-          "duration_seconds": 9.323516,
+          "duration_seconds": 17.064343,
           "name": "robustness-event-numbers",
           "returncode": 0,
           "status": "PASS",
@@ -6739,7 +6739,7 @@
       ]
     },
     {
-      "fingerprint": "5f00ae7d84bb78c570dbabf9b703735959dfe2a2f4ce5ff15cef0dde7c573a7d",
+      "fingerprint": "29ed072380e6aca0949ddd122c4147120ef25dfbbb441b4827722d8255b11593",
       "id": "propagation.loss-accounting",
       "metrics": [
         {
@@ -7136,12 +7136,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.loss_accounting"
           ],
           "cwd": "/results/propagation.loss-accounting",
-          "duration_seconds": 0.77169,
+          "duration_seconds": 1.219183,
           "name": "loss-accounting",
           "returncode": 0,
           "status": "PASS",
@@ -7151,7 +7151,7 @@
       ]
     },
     {
-      "fingerprint": "d486ee5e144d4384535cceaebb0e91b38860ff734c5c656b625d83e760114847",
+      "fingerprint": "b7b5f7d4b55879751b2687e101b26418001466c6c38a62be0af99b0a2fbd1555",
       "id": "propagation.refraction-high-zenith",
       "metrics": [
         {
@@ -7198,12 +7198,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.refraction_high_zenith"
           ],
           "cwd": "/results/propagation.refraction-high-zenith",
-          "duration_seconds": 28.098018,
+          "duration_seconds": 66.661091,
           "name": "high-zenith-refraction",
           "returncode": 0,
           "status": "PASS",
@@ -7213,7 +7213,7 @@
       ]
     },
     {
-      "fingerprint": "a65005d362997768bd707e774935024d24c8e411cb8e41f012f3295c3308f515",
+      "fingerprint": "fcb0b71b2ff5ad914b1e19e3e382e2a9f48dbec54cf1ce3a95c33ef9e56e3966",
       "id": "sources.emission-profiles",
       "metrics": [
         {
@@ -7344,12 +7344,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.emission_profiles"
           ],
           "cwd": "/results/sources.emission-profiles",
-          "duration_seconds": 7.065608,
+          "duration_seconds": 12.806917,
           "name": "emission-profiles",
           "returncode": 0,
           "status": "PASS",
@@ -7359,7 +7359,7 @@
       ]
     },
     {
-      "fingerprint": "049be50a29d0236cc5a7a1bc61650b60e0993a46e61f11c49854d9543512d86f",
+      "fingerprint": "be25dca8f776e7945d7de6aa7fea67d5b11373abfc2ab0131d934fa2b1a288cb",
       "id": "sources.targets",
       "metrics": [
         {
@@ -7420,12 +7420,12 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.sources_targets"
           ],
           "cwd": "/results/sources.targets",
-          "duration_seconds": 1.022577,
+          "duration_seconds": 1.620972,
           "name": "targets",
           "returncode": 0,
           "status": "PASS",
@@ -7435,7 +7435,7 @@
       ]
     },
     {
-      "fingerprint": "6f1b533033602b7c5d0ab8b1731c51a4e45fac0c44e35956576bce2254d9ce4c",
+      "fingerprint": "4211329f69b510b5a0919266a7199f82d61f57c1ba16d92c9be16f930d80f784",
       "id": "sources.azimuth-convention",
       "metrics": [
         {
@@ -7468,13 +7468,13 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.azimuth_convention",
             "presets"
           ],
           "cwd": "/results/sources.azimuth-convention",
-          "duration_seconds": 6.863021,
+          "duration_seconds": 13.650907,
           "name": "presets-azimuth",
           "returncode": 0,
           "status": "PASS",
@@ -7484,7 +7484,7 @@
       ]
     },
     {
-      "fingerprint": "4482179e56edd4646970acdf09b1f7b6baefc9de5f604eb7ae4b889ea2a0817d",
+      "fingerprint": "a56efa9807c21fccd54755017298d908a5c76137d6fcd40f6c27b639d5e44dc3",
       "id": "sources.azimuth-convention-corsika",
       "metrics": [
         {
@@ -7509,7 +7509,7 @@
           "status": "PASS"
         },
         {
-          "actual": 0.004523815377116145,
+          "actual": 0.004523815377116242,
           "atol": 0.05,
           "expected": 0,
           "metric": "direction_error_rad_max",
@@ -7531,7 +7531,7 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.azimuth_convention",
             "corsika",
@@ -7539,7 +7539,7 @@
             "/validation/inputs/gamma-20deg-20-100GeV.iact"
           ],
           "cwd": "/results/sources.azimuth-convention-corsika",
-          "duration_seconds": 9.471322,
+          "duration_seconds": 3.12691,
           "name": "corsika-azimuth",
           "returncode": 0,
           "status": "PASS",
@@ -7549,7 +7549,7 @@
       ]
     },
     {
-      "fingerprint": "2b964a01e50c2658c09a04d67d1cc51bc730bfaa245554a02622639c549862e6",
+      "fingerprint": "601b05a27cca87826bdc948f8cc6885503851bda7628a4a78490e25c91ffee59",
       "id": "optics.sct-7.0.0",
       "metrics": [],
       "missing": [],
@@ -7560,14 +7560,14 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.simtools_validate_optics",
             "--config",
             "/validation/fixtures/optics-inputs/optics-sct.json"
           ],
           "cwd": "/results/optics.sct-7.0.0",
-          "duration_seconds": 39.968354,
+          "duration_seconds": 68.821118,
           "name": "matched-backends",
           "returncode": 2,
           "status": "ERROR",
@@ -7577,7 +7577,7 @@
       ]
     },
     {
-      "fingerprint": "0c33b688614e14b70e86136bbab6b9726fd4d6e7ce0928992fdb2c59f8a04317",
+      "fingerprint": "962b7c3ee7c7fef3c67a387406cfc6bf3772e92ad0601e9fc383bb99a055f102",
       "id": "optics.obscurer-analytic-sct-7.0.0",
       "metrics": [
         {
@@ -7603,7 +7603,7 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.optics_obscurers",
             "analytic",
@@ -7611,7 +7611,7 @@
             "/validation/fixtures/optics-inputs/optics-obscurer-shadowing.json"
           ],
           "cwd": "/results/optics.obscurer-analytic-sct-7.0.0/analytic",
-          "duration_seconds": 6.10452,
+          "duration_seconds": 4.877046,
           "name": "obdeect-census",
           "returncode": 0,
           "status": "PASS",
@@ -7621,7 +7621,7 @@
       ]
     },
     {
-      "fingerprint": "a74c21f659cad23f94a9f87ba31529530854aa847b3c757bbf2731f3576e9c6c",
+      "fingerprint": "7a9d5b66b8b4a4a65e582a10f1f7404e1005f45dd3494e6ac3e9da3c0991f224",
       "id": "optics.obscurer-shadowing-sct-7.0.0",
       "metrics": [],
       "missing": [],
@@ -7632,7 +7632,7 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.optics_obscurers",
             "compare",
@@ -7640,7 +7640,7 @@
             "/validation/fixtures/optics-inputs/optics-obscurer-shadowing.json"
           ],
           "cwd": "/results/optics.obscurer-shadowing-sct-7.0.0/compare",
-          "duration_seconds": 38.814548,
+          "duration_seconds": 68.769724,
           "name": "matched-backends-variants",
           "returncode": 2,
           "status": "ERROR",
@@ -7650,7 +7650,7 @@
       ]
     },
     {
-      "fingerprint": "318a3075189ba84f4fa8b0a3613542ab9c9ec81466ae8fd46cc387bd8de86ca0",
+      "fingerprint": "e324306c8c3c206d1d53b1774bbdc6844d3d51699362dc04495eb43ab413dec8",
       "id": "optics.cumulative-psf-and-angles",
       "metrics": [
         {
@@ -7725,7 +7725,7 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.optics_psf_angles",
             "psf",
@@ -7733,7 +7733,7 @@
             "/validation/fixtures/optics-inputs/optics-cumulative-psf-angles.json"
           ],
           "cwd": "/results/optics.cumulative-psf-and-angles/psf",
-          "duration_seconds": 126.008429,
+          "duration_seconds": 166.094347,
           "name": "cumulative-psf",
           "returncode": 0,
           "status": "PASS",
@@ -7742,7 +7742,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.optics_psf_angles",
             "angles",
@@ -7750,7 +7750,7 @@
             "/validation/fixtures/optics-inputs/optics-cumulative-psf-angles.json"
           ],
           "cwd": "/results/optics.cumulative-psf-and-angles/angles",
-          "duration_seconds": 72.019126,
+          "duration_seconds": 50.46413,
           "name": "incidence-angles",
           "returncode": 0,
           "status": "PASS",
@@ -7760,22 +7760,22 @@
       ]
     },
     {
-      "fingerprint": "d0f01dfd82ab68ae9717fe44c2c02841b8b1c0f30cef8f08bca76c7c7c580eca",
+      "fingerprint": "51d2c40ceecc66564fa3d752bb1bb4535bf3b26bd66f0d1e89ccac734215f09f",
       "id": "determinism.golden-outputs",
       "metrics": [
         {
-          "actual": 8,
+          "actual": 0,
           "atol": 0,
           "expected": 0,
           "metric": "outputs_mismatch",
-          "status": "FAIL"
+          "status": "PASS"
         },
         {
-          "actual": 8,
+          "actual": 0,
           "atol": 0,
           "expected": 0,
           "metric": "outputs_missing",
-          "status": "FAIL"
+          "status": "PASS"
         },
         {
           "actual": 3,
@@ -7785,11 +7785,11 @@
           "status": "FAIL"
         },
         {
-          "actual": 0,
+          "actual": 1,
           "atol": 0,
           "expected": 0,
           "metric": "baseline_missing",
-          "status": "PASS"
+          "status": "FAIL"
         }
       ],
       "missing": [],
@@ -7800,13 +7800,13 @@
       "steps": [
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.golden_outputs",
             "run"
           ],
           "cwd": "/results/determinism.golden-outputs",
-          "duration_seconds": 3.589023,
+          "duration_seconds": 6.834026,
           "name": "golden-outputs",
           "returncode": 0,
           "status": "PASS",
@@ -7816,50 +7816,14 @@
       ]
     },
     {
-      "fingerprint": "ef6924f87a063f5055e76e873f16469cd111e6f1f239259d4bec6d009d8d7751",
+      "fingerprint": "86e90e6f7002aecfd292423f3f197be9eeaf78063a90d93d09d37f363e3a5ee8",
       "id": "camera.flasher-lstn01",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "event_count_delta",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "photoelectron_bias_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "charge_bias_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pixel_zero_mismatch",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: LSTN-01 flasher, 200 events, native vs sim_telarray mode 3",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -7875,8 +7839,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.flasher-lstn01",
-          "duration_seconds": 4.737007,
+          "cwd": "/results/camera.flasher-lstn01",
+          "duration_seconds": 4.479793,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -7885,7 +7849,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_flasher",
             "--telescope",
@@ -7905,68 +7869,25 @@
             "--candidate-binary",
             "/opt/mode3/sim_telarray"
           ],
-          "cwd": "/scratch/camera.flasher-lstn01",
-          "duration_seconds": 78.980748,
+          "cwd": "/results/camera.flasher-lstn01",
+          "duration_seconds": 0.368175,
           "name": "camera-flasher",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.flasher-lstn01/02-camera-flasher.stderr.log",
           "stdout_log": "camera.flasher-lstn01/02-camera-flasher.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "0eb3fa6dbf6401ea44144ad9a0d7114e2afe53cfb02ed787cd9dec178271c8c9",
+      "fingerprint": "e6423a38b0108c4e6c6eaa2d34ab9e3999caeb5faca6e0fef453c9ce1f95bfd7",
       "id": "camera.pedestal-lstn01",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_off_event_count_delta",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_off_mean_difference_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_off_rms_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_nsb_mean_difference_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_nsb_rms_limit_exceeded",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: LSTN-01 pedestal with and without NSB, 200 events",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -7982,8 +7903,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.pedestal-lstn01",
-          "duration_seconds": 4.385996,
+          "cwd": "/results/camera.pedestal-lstn01",
+          "duration_seconds": 4.529799,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -7992,7 +7913,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_pedestal",
             "--telescope",
@@ -8012,47 +7933,25 @@
             "--candidate-binary",
             "/opt/mode3/sim_telarray"
           ],
-          "cwd": "/scratch/camera.pedestal-lstn01",
-          "duration_seconds": 195.883564,
+          "cwd": "/results/camera.pedestal-lstn01",
+          "duration_seconds": 0.370238,
           "name": "camera-pedestal",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.pedestal-lstn01/02-camera-pedestal.stderr.log",
           "stdout_log": "camera.pedestal-lstn01/02-camera-pedestal.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "92b6ca64143cd724a3644fe0657f211146cf93e7e2bdc53fb4a0e373c80300c6",
+      "fingerprint": "5dcd11db4a14bb5883b10fd7c5bef12df0ac4332f6329e5c18349ee94496916e",
       "id": "camera.timing-lstn01",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "trigger_time_bias_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "trigger_time_count_delta",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: LSTN-01 photon-frame trigger time, 200 events",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -8068,8 +7967,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.timing-lstn01",
-          "duration_seconds": 4.284093,
+          "cwd": "/results/camera.timing-lstn01",
+          "duration_seconds": 4.479703,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -8078,7 +7977,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_timing",
             "--telescope",
@@ -8098,47 +7997,25 @@
             "--candidate-binary",
             "/opt/mode3/sim_telarray"
           ],
-          "cwd": "/scratch/camera.timing-lstn01",
-          "duration_seconds": 82.045954,
+          "cwd": "/results/camera.timing-lstn01",
+          "duration_seconds": 0.369619,
           "name": "camera-timing",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.timing-lstn01/02-camera-timing.stderr.log",
           "stdout_log": "camera.timing-lstn01/02-camera-timing.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "e0a86775a3ee59cfae7da35b258809207d023a24f0b14b76ec5be9e751b1fc95",
+      "fingerprint": "9548a80269c2a9cee617575e62069a13d2a87b7dca99897b43e3a62d1554e665",
       "id": "camera.trigger-turnon-lstn01",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "turnon_points_outside_3sigma",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "turnon_unexpected_reference_events",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: LSTN-01 trigger turn-on, 200 events per intensity",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -8154,8 +8031,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.trigger-turnon-lstn01",
-          "duration_seconds": 4.737116,
+          "cwd": "/results/camera.trigger-turnon-lstn01",
+          "duration_seconds": 4.428925,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -8164,7 +8041,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_trigger",
             "--telescope",
@@ -8186,61 +8063,25 @@
             "--intensities",
             "1,2,4,8,16"
           ],
-          "cwd": "/scratch/camera.trigger-turnon-lstn01",
-          "duration_seconds": 72.692714,
+          "cwd": "/results/camera.trigger-turnon-lstn01",
+          "duration_seconds": 0.369854,
           "name": "camera-trigger",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.trigger-turnon-lstn01/02-camera-trigger.stderr.log",
           "stdout_log": "camera.trigger-turnon-lstn01/02-camera-trigger.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "315277bd42e93fd3f32599126e2c57462a6e5567c9cec57899c1f6212086095a",
+      "fingerprint": "3a76436c603f28757ab759f7bd85912a5f7789ce28ecc013333b1e0aea0f46e3",
       "id": "camera.flasher-lsts01",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "event_count_delta",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "photoelectron_bias_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "charge_bias_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pixel_zero_mismatch",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: LSTS-01 flasher, 200 events, native vs sim_telarray mode 3",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -8256,8 +8097,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.flasher-lsts01",
-          "duration_seconds": 4.58478,
+          "cwd": "/results/camera.flasher-lsts01",
+          "duration_seconds": 4.429137,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -8266,7 +8107,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_flasher",
             "--telescope",
@@ -8286,68 +8127,25 @@
             "--candidate-binary",
             "/opt/mode3/sim_telarray"
           ],
-          "cwd": "/scratch/camera.flasher-lsts01",
-          "duration_seconds": 100.842219,
+          "cwd": "/results/camera.flasher-lsts01",
+          "duration_seconds": 0.369001,
           "name": "camera-flasher",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.flasher-lsts01/02-camera-flasher.stderr.log",
           "stdout_log": "camera.flasher-lsts01/02-camera-flasher.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "6f263f67e4f25333843e8fea08c7ed2804575c04a46ba46a9816cf1971eabbbe",
+      "fingerprint": "4cb5736205795e91aeba744e1d11e4d038fa27ed93d6f1cb0be97f8b1bb7c175",
       "id": "camera.pedestal-lsts01",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_off_event_count_delta",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_off_mean_difference_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_off_rms_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_nsb_mean_difference_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_nsb_rms_limit_exceeded",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: LSTS-01 pedestal with and without NSB, 200 events",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -8363,8 +8161,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.pedestal-lsts01",
-          "duration_seconds": 3.831062,
+          "cwd": "/results/camera.pedestal-lsts01",
+          "duration_seconds": 4.529879,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -8373,7 +8171,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_pedestal",
             "--telescope",
@@ -8393,47 +8191,25 @@
             "--candidate-binary",
             "/opt/mode3/sim_telarray"
           ],
-          "cwd": "/scratch/camera.pedestal-lsts01",
-          "duration_seconds": 184.653895,
+          "cwd": "/results/camera.pedestal-lsts01",
+          "duration_seconds": 0.369657,
           "name": "camera-pedestal",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.pedestal-lsts01/02-camera-pedestal.stderr.log",
           "stdout_log": "camera.pedestal-lsts01/02-camera-pedestal.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "b4cae047fd9b9e1faf871368979af40942c4bfafe9d1ac8ee1c19a23b23719fe",
+      "fingerprint": "f3cb203bb62b60186233cac45ad306423b55e90c59b568fbe0d6b4da5500b3d8",
       "id": "camera.timing-lsts01",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "trigger_time_bias_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "trigger_time_count_delta",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: LSTS-01 photon-frame trigger time, 200 events",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -8449,8 +8225,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.timing-lsts01",
-          "duration_seconds": 14.597422,
+          "cwd": "/results/camera.timing-lsts01",
+          "duration_seconds": 4.579501,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -8459,7 +8235,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_timing",
             "--telescope",
@@ -8479,47 +8255,25 @@
             "--candidate-binary",
             "/opt/mode3/sim_telarray"
           ],
-          "cwd": "/scratch/camera.timing-lsts01",
-          "duration_seconds": 82.892905,
+          "cwd": "/results/camera.timing-lsts01",
+          "duration_seconds": 0.369536,
           "name": "camera-timing",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.timing-lsts01/02-camera-timing.stderr.log",
           "stdout_log": "camera.timing-lsts01/02-camera-timing.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "abafa71d702ffe5a325628e6d9d8bb71a56c998b1d640daeefe0ef09ad861962",
+      "fingerprint": "37308e8252f86cc52132588daaaa4c4cf3cac6b7e61c5f8d0b1ef9e4f89651f2",
       "id": "camera.trigger-turnon-lsts01",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "turnon_points_outside_3sigma",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "turnon_unexpected_reference_events",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: LSTS-01 trigger turn-on, 200 events per intensity",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -8535,8 +8289,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.trigger-turnon-lsts01",
-          "duration_seconds": 3.931819,
+          "cwd": "/results/camera.trigger-turnon-lsts01",
+          "duration_seconds": 4.528995,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -8545,7 +8299,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_trigger",
             "--telescope",
@@ -8567,61 +8321,25 @@
             "--intensities",
             "1,2,4,8,16"
           ],
-          "cwd": "/scratch/camera.trigger-turnon-lsts01",
-          "duration_seconds": 67.112434,
+          "cwd": "/results/camera.trigger-turnon-lsts01",
+          "duration_seconds": 0.369573,
           "name": "camera-trigger",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.trigger-turnon-lsts01/02-camera-trigger.stderr.log",
           "stdout_log": "camera.trigger-turnon-lsts01/02-camera-trigger.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "f41e42685fd1225171f450b91e6a351a8b5fa1c5e734c285144e83f4f937941f",
+      "fingerprint": "6622a6f8e5edf8ef03d53c2bbcb03bf88a3dee79bd487637aefcc66ad0ab8f49",
       "id": "camera.flasher-mstn02",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "event_count_delta",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "photoelectron_bias_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "charge_bias_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pixel_zero_mismatch",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: MSTN-02 flasher, 200 events, native vs sim_telarray mode 3",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -8637,8 +8355,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.flasher-mstn02",
-          "duration_seconds": 3.984106,
+          "cwd": "/results/camera.flasher-mstn02",
+          "duration_seconds": 4.529706,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -8647,7 +8365,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_flasher",
             "--telescope",
@@ -8667,68 +8385,25 @@
             "--candidate-binary",
             "/opt/mode3/sim_telarray"
           ],
-          "cwd": "/scratch/camera.flasher-mstn02",
-          "duration_seconds": 91.292166,
+          "cwd": "/results/camera.flasher-mstn02",
+          "duration_seconds": 0.417876,
           "name": "camera-flasher",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.flasher-mstn02/02-camera-flasher.stderr.log",
           "stdout_log": "camera.flasher-mstn02/02-camera-flasher.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "1250ad3d73a2b0eb0ff53612190b74f89fa7cdbcda60d32d2794e245d0b82cd8",
+      "fingerprint": "220cd9724871a12653c5dc22da16bb7fbe00c1c15e795f28630d48ff6d2d5d86",
       "id": "camera.pedestal-mstn02",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_off_event_count_delta",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_off_mean_difference_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_off_rms_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_nsb_mean_difference_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_nsb_rms_limit_exceeded",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: MSTN-02 pedestal with and without NSB, 200 events",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -8744,8 +8419,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.pedestal-mstn02",
-          "duration_seconds": 3.931175,
+          "cwd": "/results/camera.pedestal-mstn02",
+          "duration_seconds": 4.630007,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -8754,7 +8429,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_pedestal",
             "--telescope",
@@ -8774,47 +8449,25 @@
             "--candidate-binary",
             "/opt/mode3/sim_telarray"
           ],
-          "cwd": "/scratch/camera.pedestal-mstn02",
-          "duration_seconds": 233.054288,
+          "cwd": "/results/camera.pedestal-mstn02",
+          "duration_seconds": 0.369454,
           "name": "camera-pedestal",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.pedestal-mstn02/02-camera-pedestal.stderr.log",
           "stdout_log": "camera.pedestal-mstn02/02-camera-pedestal.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "1edd634cb02d9002e11b04b92288c7058417562bb8444420bd07236aae548856",
+      "fingerprint": "6451fc5355e442a202ce7f03dac1065411f50d386c247415abae181493138668",
       "id": "camera.timing-mstn02",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "trigger_time_bias_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "trigger_time_count_delta",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: MSTN-02 photon-frame trigger time, 200 events",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -8830,8 +8483,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.timing-mstn02",
-          "duration_seconds": 4.14046,
+          "cwd": "/results/camera.timing-mstn02",
+          "duration_seconds": 4.628503,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -8840,7 +8493,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_timing",
             "--telescope",
@@ -8860,47 +8513,25 @@
             "--candidate-binary",
             "/opt/mode3/sim_telarray"
           ],
-          "cwd": "/scratch/camera.timing-mstn02",
-          "duration_seconds": 89.443611,
+          "cwd": "/results/camera.timing-mstn02",
+          "duration_seconds": 0.418283,
           "name": "camera-timing",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.timing-mstn02/02-camera-timing.stderr.log",
           "stdout_log": "camera.timing-mstn02/02-camera-timing.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "240036725a670eda587adbdc646ce8f3f4f9e9022ba1f86089f15b99877d2e15",
+      "fingerprint": "d9b7baeda755f4ce261230eea600375bef658fb7d217c2b5765156412d20c58f",
       "id": "camera.trigger-turnon-mstn02",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "turnon_points_outside_3sigma",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "turnon_unexpected_reference_events",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: MSTN-02 trigger turn-on, 200 events per intensity",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -8916,8 +8547,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.trigger-turnon-mstn02",
-          "duration_seconds": 4.037066,
+          "cwd": "/results/camera.trigger-turnon-mstn02",
+          "duration_seconds": 4.629689,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -8926,7 +8557,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_trigger",
             "--telescope",
@@ -8948,61 +8579,25 @@
             "--intensities",
             "4,5,6,7,8"
           ],
-          "cwd": "/scratch/camera.trigger-turnon-mstn02",
-          "duration_seconds": 81.271016,
+          "cwd": "/results/camera.trigger-turnon-mstn02",
+          "duration_seconds": 0.42017,
           "name": "camera-trigger",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.trigger-turnon-mstn02/02-camera-trigger.stderr.log",
           "stdout_log": "camera.trigger-turnon-mstn02/02-camera-trigger.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "afea12c53b320153d06a8c0b1efcc6c1a6244d655f495bf7c2674a7c8f9f93c2",
+      "fingerprint": "7c2b0409ad90a3e38f2e6ffafbe57465e6a395f8a8b131bf5a441b2917547803",
       "id": "camera.flasher-msts02",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "event_count_delta",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "photoelectron_bias_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "charge_bias_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pixel_zero_mismatch",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: MSTS-02 flasher, 200 events, native vs sim_telarray mode 3",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -9018,8 +8613,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.flasher-msts02",
-          "duration_seconds": 4.037513,
+          "cwd": "/results/camera.flasher-msts02",
+          "duration_seconds": 4.328409,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -9028,7 +8623,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_flasher",
             "--telescope",
@@ -9048,68 +8643,25 @@
             "--candidate-binary",
             "/opt/mode3/sim_telarray"
           ],
-          "cwd": "/scratch/camera.flasher-msts02",
-          "duration_seconds": 37.472783,
+          "cwd": "/results/camera.flasher-msts02",
+          "duration_seconds": 0.369471,
           "name": "camera-flasher",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.flasher-msts02/02-camera-flasher.stderr.log",
           "stdout_log": "camera.flasher-msts02/02-camera-flasher.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "80bcb5444f9d0641c1e51f3d4fb8f11e43f7eec637aab16b57690c218eb1654f",
+      "fingerprint": "d9388e95318fa1cd691ae82790728063ed2e58b3288fe43b36e3091a23cb4025",
       "id": "camera.pedestal-msts02",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_off_event_count_delta",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_off_mean_difference_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_off_rms_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_nsb_mean_difference_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "pedestal_nsb_rms_limit_exceeded",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: MSTS-02 pedestal with and without NSB, 200 events",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -9125,8 +8677,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.pedestal-msts02",
-          "duration_seconds": 3.88242,
+          "cwd": "/results/camera.pedestal-msts02",
+          "duration_seconds": 4.378897,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -9135,7 +8687,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_pedestal",
             "--telescope",
@@ -9155,47 +8707,25 @@
             "--candidate-binary",
             "/opt/mode3/sim_telarray"
           ],
-          "cwd": "/scratch/camera.pedestal-msts02",
-          "duration_seconds": 92.489297,
+          "cwd": "/results/camera.pedestal-msts02",
+          "duration_seconds": 0.369778,
           "name": "camera-pedestal",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.pedestal-msts02/02-camera-pedestal.stderr.log",
           "stdout_log": "camera.pedestal-msts02/02-camera-pedestal.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "499b142e25a5efcafa621a7f9f24a019011ee83f8cf1b30b8afb7ace5c101b6f",
+      "fingerprint": "73bdce09a10af0f49844c0e4e6dcd7d2cb8a758a774f536fa002068d9d52cce2",
       "id": "camera.timing-msts02",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "trigger_time_bias_limit_exceeded",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "trigger_time_count_delta",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: MSTS-02 photon-frame trigger time, 200 events",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -9211,8 +8741,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.timing-msts02",
-          "duration_seconds": 4.087425,
+          "cwd": "/results/camera.timing-msts02",
+          "duration_seconds": 4.279627,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -9221,7 +8751,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_timing",
             "--telescope",
@@ -9241,47 +8771,25 @@
             "--candidate-binary",
             "/opt/mode3/sim_telarray"
           ],
-          "cwd": "/scratch/camera.timing-msts02",
-          "duration_seconds": 37.815322,
+          "cwd": "/results/camera.timing-msts02",
+          "duration_seconds": 0.417706,
           "name": "camera-timing",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.timing-msts02/02-camera-timing.stderr.log",
           "stdout_log": "camera.timing-msts02/02-camera-timing.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "86e884e19a8d4daf1ede252934ce5854f2174022469e143157b791c8ce3b60d8",
+      "fingerprint": "97233a30c2162c3d9f4720ee73222501fa3557376f6d187a249250b3f6bf0ee5",
       "id": "camera.trigger-turnon-msts02",
-      "metrics": [
-        {
-          "actual": 1,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "turnon_points_outside_3sigma",
-          "status": "PASS"
-        },
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 0,
-          "metric": "turnon_unexpected_reference_events",
-          "status": "PASS"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
       "name": "Camera release: MSTS-02 trigger turn-on, 200 events per intensity",
-      "status": "PASS",
+      "status": "ERROR",
       "steps": [
         {
           "argv": [
@@ -9297,8 +8805,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.trigger-turnon-msts02",
-          "duration_seconds": 3.984496,
+          "cwd": "/results/camera.trigger-turnon-msts02",
+          "duration_seconds": 4.429055,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -9307,7 +8815,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_trigger",
             "--telescope",
@@ -9329,29 +8837,20 @@
             "--intensities",
             "5,6,7,8,10"
           ],
-          "cwd": "/scratch/camera.trigger-turnon-msts02",
-          "duration_seconds": 40.895101,
+          "cwd": "/results/camera.trigger-turnon-msts02",
+          "duration_seconds": 0.368865,
           "name": "camera-trigger",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.trigger-turnon-msts02/02-camera-trigger.stderr.log",
           "stdout_log": "camera.trigger-turnon-msts02/02-camera-trigger.stdout.log"
         }
       ]
     },
     {
-      "fingerprint": "f9780dad02592cc8f11cbd0281afcbe4679137dea8a6917337f3d8aaa247e973",
+      "fingerprint": "4745730b974e6abd403c4f6782b674c7029e61d186e9a47d41e8011cdfbd2d60",
       "id": "camera.shower-lsts-release",
-      "metric_error": "missing or non-numeric metric 'showers'",
-      "metrics": [
-        {
-          "actual": 0,
-          "atol": 0,
-          "expected": 1,
-          "metric": "candidate_pipeline_complete",
-          "status": "FAIL"
-        }
-      ],
+      "metrics": [],
       "missing": [],
       "missing_inputs": [],
       "missing_modules": [],
@@ -9372,8 +8871,8 @@
             "--output_path",
             "cfg"
           ],
-          "cwd": "/scratch/camera.shower-lsts-release",
-          "duration_seconds": 4.238439,
+          "cwd": "/results/camera.shower-lsts-release",
+          "duration_seconds": 4.683295,
           "name": "generate-sim_telarray-config",
           "returncode": 0,
           "status": "PASS",
@@ -9382,7 +8881,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_shower_input",
             "--array-config",
@@ -9390,8 +8889,8 @@
             "--profile",
             "/reference/cfg/CTA/atmprof_ecmwf_south_winter_fixed.dat"
           ],
-          "cwd": "/scratch/camera.shower-lsts-release",
-          "duration_seconds": 482.831007,
+          "cwd": "/results/camera.shower-lsts-release",
+          "duration_seconds": 821.915612,
           "name": "generate-corsika-showers",
           "returncode": 0,
           "status": "PASS",
@@ -9400,7 +8899,7 @@
         },
         {
           "argv": [
-            "/workdir/env/bin/python",
+            "/workdir/env/bin/python3",
             "-m",
             "obdeect_validation.adapters.camera_shower",
             "--corsika",
@@ -9422,18 +8921,17 @@
             "--site-altitude",
             "2147"
           ],
-          "cwd": "/scratch/camera.shower-lsts-release",
-          "duration_seconds": 2010.961657,
+          "cwd": "/results/camera.shower-lsts-release",
+          "duration_seconds": 32.404957,
           "name": "camera-shower",
-          "returncode": 0,
-          "status": "PASS",
+          "returncode": 1,
+          "status": "ERROR",
           "stderr_log": "camera.shower-lsts-release/03-camera-shower.stderr.log",
           "stdout_log": "camera.shower-lsts-release/03-camera-shower.stdout.log"
         }
       ]
     }
   ],
-  "execution_note": "First 75 cases ran in the full suite; 17 camera cases ran separately in size-limited scratch. Four pedestal cases used the documented cleanup overlay.",
   "interrupted": false,
   "provenance": {
     "distributions": {
@@ -9449,26 +8947,26 @@
           "../../../bin/showtable-astropy": "52ddac13fc37cbc894ddebe0978a64a0bbf190a78016b2db797659fe00d403d3",
           "../../../bin/volint": "e94ab2f08144adc82c6f07983fc34030107add567d2c568b3e57433131e4f6b3",
           "../../../bin/wcslint": "11167389a1cf1cf0b147431934a6bccccae32003d9f72e43bf4454320059112e",
-          "astropy/compiler_version.abi3.so": "186f7801abe179ef871e084e534974e683cecc63522e5f2edd1dee4a694c369f",
-          "astropy/convolution/_convolve.abi3.so": "2d93570f186e536e7e45637f3795ad671caa334bc883072547a10efd0c21199b",
-          "astropy/cosmology/_src/flrw/scalar_inv_efuncs.abi3.so": "c028f7eacb6c30f57b775b23e397eab4fbe4193e2fa0fd32408521d09be36603",
-          "astropy/cosmology/_src/signature_deprecations.abi3.so": "ccbe1b082e9bea6759cdd9194e4a5781116884ce40943a2f7f78847cb76f4ea9",
-          "astropy/io/ascii/cparser.abi3.so": "7e9f2b3b449f85596ac382b057e7f4cbafdcc508a1a5170b6c39606660d5707f",
-          "astropy/io/fits/_utils.abi3.so": "9d49b522d5c9ab8a1e81c572d3e2290fde23d73880bfcf823d792d3762b204d7",
-          "astropy/io/fits/hdu/compressed/_compression.abi3.so": "6c581305b8132c58fa7eb993fe5cc1ed5e25f1b9f9026de0d007985c8a751dd1",
-          "astropy/io/votable/fast_converters.abi3.so": "dedf325f158c202ec1b9f0623135339e2017fb13cefb374352e46e930c055ed8",
-          "astropy/io/votable/tablewriter.abi3.so": "a6514319e9050ca0672359f93f953cb4e22ef025ff9a047b30695c6a71e3a5ae",
-          "astropy/stats/_fast_sigma_clip.abi3.so": "b078c7c6a6e6fac0d567defbf8bb9c26bec5bc611e884ebb89753c0d1707810b",
-          "astropy/stats/_stats.abi3.so": "815253a86359161d4407fdeef5827646a324f41c2f619322dc1db6e54eb8d9c0",
-          "astropy/table/_column_mixins.abi3.so": "da667b042f69c409d40336e34ff8c51abff0d4aac0bafc8aad5d4374e289211a",
-          "astropy/table/_np_utils.abi3.so": "fc6df1e86c3ead3cd1071e3697b3c29f5571a487b9186d07babd1db43404bb56",
-          "astropy/time/_parse_times.abi3.so": "f7d72f46a628c96bfb154efb525155f3f43d6a1c1fad847a98b49e9f1d04c553",
-          "astropy/timeseries/periodograms/bls/_impl.abi3.so": "64ef7050bb253d3d5e04e3d8589cfb6d6dbe3a977d76f2795c1ddfdbfa4420e4",
-          "astropy/timeseries/periodograms/lombscargle/implementations/cython_impl.abi3.so": "0e410beb4fe22362040ecbcdacafe19994f783a2c6d8003f64b12890463ad9d0",
-          "astropy/utils/xml/_iterparser.abi3.so": "c2c6171e7ae2fd27c5e6dc8080b0d9e5d4b1e989062148e5a303225240724dcb",
-          "astropy/wcs/_wcs.abi3.so": "8eb7446938a1f71f8a4acc02f81a217173af3c8b118338de90ed1cc1e83b71cd"
+          "astropy/compiler_version.abi3.so": "97a66f48c2bcbf7792ad65de11e47fba669da3007852b13e32b1c4f07550091a",
+          "astropy/convolution/_convolve.abi3.so": "8c003987bb4ea5a16fd3f4daf0808e40a1c458d4984e5d0c0ca765561fc0fa18",
+          "astropy/cosmology/_src/flrw/scalar_inv_efuncs.abi3.so": "c04650a37220bf362e80729e3adb57b542b5d7639b903110b68cd2c5b3e654e3",
+          "astropy/cosmology/_src/signature_deprecations.abi3.so": "12c815e16099ad04544758e0544bb09b54fc44344c320cfb28f88c7b07692efb",
+          "astropy/io/ascii/cparser.abi3.so": "631e623e85c9230eb28ecba6346b297c76e1c4b90814b3f4b1f9543f1d890052",
+          "astropy/io/fits/_utils.abi3.so": "1c03d69b269169f888304763e088581c125dc10ab04da732f8edec2a112f1da8",
+          "astropy/io/fits/hdu/compressed/_compression.abi3.so": "64105121ac4d95893bf606bfd55696b4652cc5905f085c7abd3c2a04420ebd32",
+          "astropy/io/votable/fast_converters.abi3.so": "74b29a65ed2337fe2fe7aa3ebe9dc924440260b567b7df26b2f791a394e1e65b",
+          "astropy/io/votable/tablewriter.abi3.so": "7cb84386a4ffb343cd8f8fdcf770765ea50c1457d11f7246ba62f5e9872da580",
+          "astropy/stats/_fast_sigma_clip.abi3.so": "7f58a6d5c7e7bf79b2637be81f7677f2bf3bd3b535f034a3a22059b04c3eca4d",
+          "astropy/stats/_stats.abi3.so": "ce8179f9eb4ed625544d78b96256856c586ea027da37b8deaca2ee5153b01226",
+          "astropy/table/_column_mixins.abi3.so": "41aa23a4f4297afd61f04d94b11990d51c574b16f5d1ac401d7ee74aba3d310d",
+          "astropy/table/_np_utils.abi3.so": "733ad6cfe5410793e0f700d3d9962d0b31858b0f0635928fa7ad37959dbf760e",
+          "astropy/time/_parse_times.abi3.so": "3ccc598db9ce4e341e21ea925a32362c8277722b2c9a7d8ec86b141452fe7f48",
+          "astropy/timeseries/periodograms/bls/_impl.abi3.so": "fb6dfbb80251e37ddbd55f0d617df54a8fa82977c73200dc32ae99db0092a54e",
+          "astropy/timeseries/periodograms/lombscargle/implementations/cython_impl.abi3.so": "25dc4ee942614ed89cb680def6b044b791b70f67a618af259b71d48e5486134b",
+          "astropy/utils/xml/_iterparser.abi3.so": "129f7c2a2fbf1e6e56323875492724c5abf474270311ee186a43e26244aa9feb",
+          "astropy/wcs/_wcs.abi3.so": "e1823530f71216c3d8973b77e9dd33d61bfb97eac674a3c168c1f15655fb61da"
         },
-        "version": "8.0.3"
+        "version": "8.0.2"
       },
       "eventio": {
         "native_sha256": {
@@ -9478,109 +8976,42 @@
           "../../../bin/eventio_print_simtel_history": "9309251809a628a0973ac317e12d7b1b0b5bcdb8a8d00754abba769be9643f58",
           "../../../bin/eventio_print_simtel_metaparams": "3dd67cbee04bd0e59329102b0adab2c7e0feba17bcea2309130e961dd40c5f4f",
           "../../../bin/eventio_print_structure": "e3440b14549f33ba7d6f48ec3b0d0da93c22cdd91abf6ae96866a44a6d97a1c8",
-          "eventio/header.cpython-314-aarch64-linux-gnu.so": "e757132855abcfd2fe96e77d4a3caae532ce4b2c1b334b3dcb2ca3378ea7431b",
-          "eventio/simtel/parsing.cpython-314-aarch64-linux-gnu.so": "a2639168e7b6535d3b1b6234205abe86a98d17656396526c443c690d3e357891",
-          "eventio/var_int.cpython-314-aarch64-linux-gnu.so": "4cbb99676731b2d4cec65aee400810f1532df79fb3d32e429031da01fe4d5923"
+          "eventio/header.cpython-314-x86_64-linux-gnu.so": "11c47f6f0f17ca67757e6b5d79c9bf2ed7166719f7c6557270f2ee652e6c4ea7",
+          "eventio/simtel/parsing.cpython-314-x86_64-linux-gnu.so": "cb5565510e5b36285cb0dac901bc823bbcd50e1d56d273d1fdfca1e27f1c7c44",
+          "eventio/var_int.cpython-314-x86_64-linux-gnu.so": "c00a4c486135925ab4d04aba29864261fdc8b1df136a0b94dd7557aa087b2704"
         },
         "version": "2.2.0"
       },
       "gammasimtools": {
-        "native_sha256": {
-          "../../../bin/simtools-analyze-flasher-response": "0f30d1cb41d33c889bf687767d41203310bca6059728b27e6e4f57284dcc9e87",
-          "../../../bin/simtools-compare-atmospheres": "5ad0427781e5ffb08c223703777aae092efbb05564a14902c7cbf7aeab27597d",
-          "../../../bin/simtools-compare-productions": "5595ab6df65d746cd232996452389a9a254abff0735cd86316b6fad7c4986e32",
-          "../../../bin/simtools-compare-science-results": "bdbdc8e0cc824c5635eaa05b66f96dccadce3ef26afa44689354622731e59c1b",
-          "../../../bin/simtools-convert-geo-coordinates-of-array-elements": "0c077d67e2ee12e2fd1e44be2b8f8b63bade789ef4a2fe4d65af8d15e23c965b",
-          "../../../bin/simtools-create-setting-workflow": "661f91d5c56294c5f1528ea646584bc30b55b5666b796b1eebe9e3cd02b7a839",
-          "../../../bin/simtools-dependency-manifest": "15f001249cbb187e38ad2bf6e97c1d100e39b85e5da070dabae1fd5a8926916b",
-          "../../../bin/simtools-dependency-versions": "e7b4ec90833542159ec77974d7ab81fb9b50406c164353be404c5c9b78149073",
-          "../../../bin/simtools-derive-bias-curves": "cc696ee7507ef58be83f0eace49061a3f3b93629c016eed2b1096f7312700e98",
-          "../../../bin/simtools-derive-ctao-array-layouts": "648fb9eef057ead169bba0fae9706fc4520e8b1f5671eb3b5a04f725bad3459a",
-          "../../../bin/simtools-derive-incident-angle": "76fe092d76d5c9488fe9f3786eb0e6356288dafa2e4d255c50a6536cba0bb02c",
-          "../../../bin/simtools-derive-mirror-rnda": "2addef839cfb732f280ef4eccfc6c97d9eb6201db8642660895a636ddfa8ed2e",
-          "../../../bin/simtools-derive-photon-electron-spectrum": "6da2cf02d709bb9cd844492f13915282e1e7672b9a3698991834d835014c5259",
-          "../../../bin/simtools-derive-psf-parameters": "b27470f94b5ba2ea55034c2af26f1dc27032a515faf56823dde84cfe4e27f1b7",
-          "../../../bin/simtools-derive-pulse-shape-parameters": "8f5f93a08bc751a89ff93c0b15ad13e4ac01e8af14b05a27c8d6fc9c96450985",
-          "../../../bin/simtools-derive-telescope-sphere-radius": "17f156801eb6c6b77f0eb1bebe3aabd6982b29c65b5756aa6ff6bd19e68f06d3",
-          "../../../bin/simtools-derive-trigger-rates": "dc6f434af049620f380acb5c9bf8ff088d1f87cf64a111ad7116ff43c38ae0f5",
-          "../../../bin/simtools-docs-assemble-pages": "15bb3b97057bb63b0adcad753ab8200276cf54397d1baa91379f27a5fcc840c7",
-          "../../../bin/simtools-docs-generate-toctree": "ba21d18d9cdd8c95c5ec32d869239856072d8c40e59db8bdb856e5efe8f7f247",
-          "../../../bin/simtools-docs-produce-production-summary": "8dac99dbf190f8c7959ac9b79c1b9cd390db5c1570874e60efc6c0f8ab13d80a",
-          "../../../bin/simtools-docs-produce-reports": "c6b110f45dcfb3a1f43ba3551af651339a832503618f9e59182af37773f5253a",
-          "../../../bin/simtools-export-sim-telarray-metadata-schema": "53b433e961780454fc91ec71a0dc44440d00a9ffd50c571e8469c5a6dae08db7",
-          "../../../bin/simtools-generate-array-config": "0ccdf474dcbee185255d9e3e9812663482db670828d1fa48553540fd63fbf548",
-          "../../../bin/simtools-generate-bias-curve-submissions": "45f3a948a484b6ea5742cc5cc888fb56e7dadacb63bd1feda751926ac3203268",
-          "../../../bin/simtools-generate-corsika-histograms": "0b0160ea01474b57e01d307a6f68d449f05c0e8f076a4c4a4a85428c4191503c",
-          "../../../bin/simtools-generate-default-metadata": "d1042348a04584b55f9263056e74cab9b110e47e0682380eb13ec968b831c2b4",
-          "../../../bin/simtools-generate-regular-arrays": "4d3dd9aec15e858c0ea476161c810dbae11fb5078b52dfd78df76c9400a81aa5",
-          "../../../bin/simtools-generate-simtel-event-data": "10de5a30f9316cd0d773c6b7326d0e6a102b5567e1cbd953e6eda682248e17fa",
-          "../../../bin/simtools-generate-test-resources": "5ba58a4f53a47e1933cac3b4afc47e95f17e3e7c000bdf2b7b77dd34b3604424",
-          "../../../bin/simtools-get-array-layout": "d4071fbf5ec27845931835db4570c9ed4d3ee62de56e7e1e3a964c6f9ce0edc3",
-          "../../../bin/simtools-get-model-parameter": "b63fc4df203deabbe109ca4fb1737aa6ed56ce9538f8a50627824ebd75c986c4",
-          "../../../bin/simtools-inspect-file": "79eb5f39b0bd6ce4caf87781b6b2637103a5cdba26bc5ea47eea6b2c1133f285",
-          "../../../bin/simtools-maintain-simulation-model-add-production": "f6e50ea0bca6bfe19cbd26e4156219e13e2dd1ba3719189a9e3539124e2a42e7",
-          "../../../bin/simtools-maintain-simulation-model-compare-production-tables": "f3df26dc1f963255a07b206e815c9873f7cce16fdd1b1ecdbf5d40690d066d57",
-          "../../../bin/simtools-maintain-simulation-model-verify-production-tables": "0d34e41fac9c9c6226e7a5ba7cd9b7715fd2f5b497888127578fb4e41f56bf47",
-          "../../../bin/simtools-maintain-simulation-model-write-array-element-positions": "ed32d55c6684b688d1473e0296b6a02bb646233a0452a1cbbd7481a412c7a2f4",
-          "../../../bin/simtools-plot-array-layout": "5f00521725d4b4923aa066c574dc62cdc2ed1fe33429d08de342746026a1c971",
-          "../../../bin/simtools-plot-camera": "6777df6bf61c3d9cc346418a108f85d0b87b7cede98127ec7873d6a6034f4798",
-          "../../../bin/simtools-plot-corsika-limits": "298f4d08c211535baf580da4d0ff05e8250a9a5fdf489f5c81f4e05a3abbd16d",
-          "../../../bin/simtools-plot-production-grid": "22f7713f0cff9f28a3dd283ea8cc4109cfd1c09dde5e3095af33a3b2e8354b6d",
-          "../../../bin/simtools-plot-simtel-events": "339c3d45018e987b80e84b99f1b79cae6675700a5adb4863099293dee190d914",
-          "../../../bin/simtools-plot-simulated-event-distributions": "093c911e6371faaf8f625aa7a49607fe3839a292cc71d1ac9b7b95965d26e0ea",
-          "../../../bin/simtools-plot-tabular-data": "ea412382cc3884939bf9e00fbb6aac21ae6d25024298ac7e88763fe013bb16c1",
-          "../../../bin/simtools-plot-telescope-structure": "9b3142c01372fa489a88ce2af057f64d1969dba5eb11bc5791551c3ab7783e92",
-          "../../../bin/simtools-plot-trigger-patches": "14d78032ce6aea3810fe91e3b102d67fe3300cab1d375f4bc94911b946a309c3",
-          "../../../bin/simtools-production-derive-corsika-limits": "a718e5a230c19b9ee1dfb1a92eab3a44b5a22b3299f24f61687d3f726bf60680",
-          "../../../bin/simtools-production-derive-monte-carlo-statistics": "2ae38b557864c0cbe6e34fd48415e3bcd4d90c8e5996e34ea16642d923815f73",
-          "../../../bin/simtools-production-generate-grid": "84852f8a6d08ca86222d4e16c3992460fd4862f29c064ac0998adddf59e351a3",
-          "../../../bin/simtools-production-select-files": "9c9eae9d7018d60a5b4bc3c03e9308632eb50329eb78e5a840d5405a58b95695",
-          "../../../bin/simtools-run-application": "64b901b474a6fd18c8021e66b4f0b0ef2fffca4863863fed44d8ba1ddfc13814",
-          "../../../bin/simtools-run-science-tests": "3d0dc394286b4a3989dcc4d2b709bfaee98e73ba08ae7d4c829d0edfa2604106",
-          "../../../bin/simtools-simulate-flasher": "f753c14781782d49926555af673b837e7594dc7d2171722d104c02defbbb9d0b",
-          "../../../bin/simtools-simulate-illuminator": "a9e1992922312b90f2e5d4fba7d0b129c4eb0d0ca4d9e6299208c7ba987f9be5",
-          "../../../bin/simtools-simulate-pedestals": "5e83808e86d96f0494123d4abdd70cce7054b76b1a0cfef4fb0124ee9a4eedfd",
-          "../../../bin/simtools-simulate-prod": "79dee4604562701d18a1d00baf85a67d244bbc31b44deb1b4b22262df749e54b",
-          "../../../bin/simtools-submit-array-layouts": "e417e4b32644c7f9ef5a3445991fd5395254fe96d3b00b37ddad7bcdcb28e558",
-          "../../../bin/simtools-submit-data-from-external": "f567d769cb4eb93287718e80cae1e4e283c3a269aabb567101c941e1b99d3c76",
-          "../../../bin/simtools-submit-model-parameter-from-external": "5056c29dd06296d8dc9e03b38f42e6ab3a359ef41efff364fb329421ecb961a5",
-          "../../../bin/simtools-validate-file-using-schema": "40810fa61c0a6e328f8efafb3e769f47f779b319bf10f401d6e1e76aa164c07c",
-          "../../../bin/simtools-validate-optics": "393900b5173419f904aa8df850376645d086c059edd9bfda47f190dc06dd96f5",
-          "../../../bin/simtools-validate-pulse-response": "7005671d6a195959479823d18a52f60902b643dfef7ed7961626ad033e58d3ff",
-          "../../../bin/simtools-validate-repository-consistency": "f7d28660cd94b31271cf1ec816bc5a7a33cba02e5ef7af58029c7d7f78a16d25",
-          "../../../bin/simtools-validate-telescope-throughput": "71f984d96c5fdfc0937f70e38ee5eb6830384800ee53108c730f0233a4632922",
-          "../../../bin/simtools-write-production-metadata": "e285156cad0dd97f8470003909246116ebda8adf4876110cc2f3602ced5e92fe",
-          "../../../bin/simtools-write-reduced-event-lists": "be278ed521b228c89c31b9663a1913f022466cf811ba4c0686f892f67b063cc2",
-          "../../../bin/simtools-write-trigger-histograms": "331ae106422d2c5e6be342d28224abac3d9c42b475ad6e9beb658a505c63ec61"
-        },
-        "version": "0.39.1.dev276+gef3be589b.d20261202"
+        "native_sha256": {},
+        "version": "0.39.0.dev282"
       },
       "numpy": {
         "native_sha256": {
           "../../../bin/f2py": "90f4552c2cadd7845c07973a8eadd3ad5ab9a1eb44b37a1c1b2f6351b83896dd",
           "../../../bin/numpy-config": "9c4c30595972ddc3a1dff889bf95d06859f1b57b473c8ca05425462846432da8",
-          "numpy.libs/libscipy_openblas64_-1b7162d6.so": "c962048ac62c54f6d3ff043ac8d1ab5cab40f47d6da5695c6845af6e2e5a3756",
-          "numpy/_core/_multiarray_tests.cpython-314-aarch64-linux-gnu.so": "2cbdb7ee6d3f072044e52bab67d96003e3eb081cf616318bfb30c7cb89e3577e",
-          "numpy/_core/_multiarray_umath.cpython-314-aarch64-linux-gnu.so": "46d900baf7e19ed465bb58a8d8cc51b1b54f13acff8299d7609c32a45d619358",
-          "numpy/_core/_operand_flag_tests.cpython-314-aarch64-linux-gnu.so": "915e2cc877dbca54cf1ab42b9cfda7d73b4d2e2170827a698af06e045cb8e443",
-          "numpy/_core/_rational_tests.cpython-314-aarch64-linux-gnu.so": "8598b7bc123be68c1d1211ffb63ad810eb1b5928eca5161b385eb595c9cf7c09",
-          "numpy/_core/_simd.cpython-314-aarch64-linux-gnu.so": "7c09c3ef583d09b17d9bd933b043945d251fe0f5a872d6ffe2b40a12ff70b48f",
-          "numpy/_core/_struct_ufunc_tests.cpython-314-aarch64-linux-gnu.so": "8788404afa2be979cc4648414d4a1e48356b424f3f8fbd1d142dc567264083ba",
-          "numpy/_core/_umath_tests.cpython-314-aarch64-linux-gnu.so": "7add3036108a9e9e5a48c88c03646f7a9f297d1b12894fc1eaa1e3956ad41af2",
-          "numpy/fft/_pocketfft_umath.cpython-314-aarch64-linux-gnu.so": "1369b5b1f7ff5ce29b127aebba982b36343dbd79c55ba27412e3ca0dcdc97ffb",
-          "numpy/linalg/_umath_linalg.cpython-314-aarch64-linux-gnu.so": "7ebbabe317404718f089571169f7017e90de568dd09536b33273653ddb355115",
-          "numpy/linalg/lapack_lite.cpython-314-aarch64-linux-gnu.so": "cddb14b747b4c6e506130cf087c290edfba904d4c7ee0a35bea0de8b32208661",
-          "numpy/random/_bounded_integers.cpython-314-aarch64-linux-gnu.so": "e02a96b45cd59c44ae1ad0541aac6578aa02b6ba8ac7a00ce9ae2ed741c364c1",
-          "numpy/random/_common.cpython-314-aarch64-linux-gnu.so": "83ccb94c90b3ad3d06b1266a79fb70fcd723228be364a0ef0f0f9cbc9b42b57a",
-          "numpy/random/_generator.cpython-314-aarch64-linux-gnu.so": "e8f90cc244a52bc1ec699cba549a0047d9befc02f587734c615e281265f944e8",
-          "numpy/random/_mt19937.cpython-314-aarch64-linux-gnu.so": "8f088d02f0a4d073d9c23295242a421042030236ee5ce59ef0655e9c4b63c7b9",
-          "numpy/random/_pcg64.cpython-314-aarch64-linux-gnu.so": "46cfe207db2db0522f3336ed76cc7d1f33ad087b81a79f432aa9cb4d55fd60f9",
-          "numpy/random/_philox.cpython-314-aarch64-linux-gnu.so": "98ce5741dde360e2d1ae02236da544858c408d999665f4a244a1dbcf14d68ae4",
-          "numpy/random/_sfc64.cpython-314-aarch64-linux-gnu.so": "95f772d625cc01391db6b7a60989e6b9f570782a76ce99c12d71b7f78a20790a",
-          "numpy/random/bit_generator.cpython-314-aarch64-linux-gnu.so": "2dd92f75dfb56b255d7a2c0bc0eacc5c94141c32eaf16deede37dcc06e8b81cb",
-          "numpy/random/mtrand.cpython-314-aarch64-linux-gnu.so": "bf9d0c61389679a6325f3a3e6b813d3acd33d403bdfe1edb96b7b0b332e516d4"
+          "numpy.libs/libscipy_openblas64_-f48b354e.so": "432e1c1739731468ba305771af96773939e43016643e2d630f58cb45b6670e96",
+          "numpy/_core/_multiarray_tests.cpython-314-x86_64-linux-gnu.so": "8dcd0250fa75f7bd789b8fb77502b3bbc0df85058ef78e3cf4c95f9e3cbb8eb2",
+          "numpy/_core/_multiarray_umath.cpython-314-x86_64-linux-gnu.so": "ffdecbe5382f6499d77fbb3fd034fbf3c0ac5a5516be76044610bb41f9934e04",
+          "numpy/_core/_operand_flag_tests.cpython-314-x86_64-linux-gnu.so": "d85a607996dfc3d9122e744fbaa9158c8599250c62a822ef682b7df546932918",
+          "numpy/_core/_rational_tests.cpython-314-x86_64-linux-gnu.so": "1f91e9fc732ea6fed2993dcd2341c171ad2c050197ff94a093bcc156398eb327",
+          "numpy/_core/_simd.cpython-314-x86_64-linux-gnu.so": "960099423675044f8294150315f1c134181c7c6dfc4e6e71c27dbde8e5532fbc",
+          "numpy/_core/_struct_ufunc_tests.cpython-314-x86_64-linux-gnu.so": "d88d9d823659e514409efedd99b84015254368bf0f866618b6f8739ef2e56f9a",
+          "numpy/_core/_umath_tests.cpython-314-x86_64-linux-gnu.so": "7a82aba0d604c531d616669d365c90fdaf1190e16b984608a2b37d86cd11ecfb",
+          "numpy/fft/_pocketfft_umath.cpython-314-x86_64-linux-gnu.so": "8532d109d939ca5e9d500f7b0d051728aa3d18266dd14cf925b42ab561da7e20",
+          "numpy/linalg/_umath_linalg.cpython-314-x86_64-linux-gnu.so": "8b8bafe494052e3d5bb20138ee3dcbc1328dff386c1f23695c89b16722689e53",
+          "numpy/linalg/lapack_lite.cpython-314-x86_64-linux-gnu.so": "ea8d8022488a99999001d07a41ab2454f83447d90d0c0e793faa085a96eb1e27",
+          "numpy/random/_bounded_integers.cpython-314-x86_64-linux-gnu.so": "8f0322bdccc58afcd2b717a6132c705f37e161c6aa307caec3f912464f48d333",
+          "numpy/random/_common.cpython-314-x86_64-linux-gnu.so": "e3afa045b076a8361024614ffc819b473b526cc091cb6ca34a33b6e490bf71bf",
+          "numpy/random/_generator.cpython-314-x86_64-linux-gnu.so": "0a20c1b0def1050ebec07eee0675f234221bfec211109a1f7d66999581617fe6",
+          "numpy/random/_mt19937.cpython-314-x86_64-linux-gnu.so": "525251b5627c23560bbf0579f7ecd931ab19d750d71a2b1c5a23c80c7177de1e",
+          "numpy/random/_pcg64.cpython-314-x86_64-linux-gnu.so": "75254268e5ecbfceb82294f57a0beb7224e5eebd0165ae17899c43da49928170",
+          "numpy/random/_philox.cpython-314-x86_64-linux-gnu.so": "03093df45c60396e2cdce6103512f79737714688a08452613f1db515aca78c63",
+          "numpy/random/_sfc64.cpython-314-x86_64-linux-gnu.so": "94d8cbf5a5f94ed4bcc4e90958afcf1c2dc8f910593fe30a5050ed5c903460fb",
+          "numpy/random/bit_generator.cpython-314-x86_64-linux-gnu.so": "1fd2d54df7d9db2f61adfba4822ce17ef6e2e0c731825343e577ec5aa4c33e44",
+          "numpy/random/mtrand.cpython-314-x86_64-linux-gnu.so": "70ff2c6a24bad502c9a8a9cb3fb641147c472b4a60362b85a8184df4796b1d00"
         },
-        "version": "2.5.5"
+        "version": "2.5.4"
       },
       "obdeect": {
         "native_sha256": {},
@@ -9588,47 +9019,59 @@
       },
       "obdeect-camera": {
         "native_sha256": {
-          "obdeect/camera/_core.cpython-314-aarch64-linux-gnu.so": "56c3487f1739554bcd01dd4e1d8e87c02f580fa99b14981b1bdbfe9b4b27c041"
+          "obdeect/camera/_core.cpython-314-x86_64-linux-gnu.so": "bcb700582226e379daaed26ced7515abf067482b30169254c1f8c79be0743ab3"
         },
         "version": "0.11.0"
       },
       "obdeect-propagation": {
         "native_sha256": {
-          "obdeect/propagation/_core.cpython-314-aarch64-linux-gnu.so": "55937c07ebe70d85be293ca43d63d9698589bd9b1a1c80390cf515851e8f0090",
-          "obdeect/propagation/bin/obdeect-propagation-run": "4ba94e034b45b589e6913c9ad401e246fd94ccb2fea0d1db7171a9cd937e776d",
-          "obdeect/propagation/bin/obdeect-propagation-to-sky": "b73f254b9dabb79005f9a5421ec0459f473b1b70c3344f87e6bb2b7c143ea672"
+          "obdeect/propagation/_core.cpython-314-x86_64-linux-gnu.so": "7cb0f8b88dbc963a6f929a5e8277df8368ef52a3073c2da93244f1877700d742",
+          "obdeect/propagation/bin/obdeect-propagation-run": "9202d520dd80630322e1deb06e4e62ba880f3132052478eecc89cd6dad6baeaf",
+          "obdeect/propagation/bin/obdeect-propagation-to-sky": "ec888cd7c31b7e11ebd553565fa1b0e584666bbb6079cc86ae629cadff673231"
         },
         "version": "0.11.0"
       },
       "obdeect-ray-tracing": {
         "native_sha256": {
-          "obdeect/ray_tracing/_core.cpython-314-aarch64-linux-gnu.so": "8d116ba37e52023d82acc95f6ee270bdc366867fab81339a7b9ab4c9a6e56085",
-          "obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream": "bdb16bcb0087ce1922b6e287d690d3dd8bcc8ffa12c582549773e4afa3447797"
+          "obdeect/ray_tracing/_core.cpython-314-x86_64-linux-gnu.so": "d032056e805ffe6ccfdd16599fdc0607bf0be263677bc4029aa84772c734053f",
+          "obdeect/ray_tracing/bin/obdeect-ray-tracing-trace-stream": "56b464c9b49dd383fa3ed5f2b8f70b14bac9614601503560c2de21fdf7744878"
         },
         "version": "0.11.0"
       },
       "obdeect-sources": {
         "native_sha256": {
-          "obdeect/sources/_core.cpython-314-aarch64-linux-gnu.so": "8b3d89bd2d80f4042acb83f6bfe727ea481770cca89709ea97326f2c80af8ba0"
+          "obdeect/sources/_core.cpython-314-x86_64-linux-gnu.so": "08e9c4e3d89b899b335eff30efed95c229617b260a3e66e021886228e5f21761"
         },
         "version": "0.11.0"
       },
       "obdeect-stream": {
         "native_sha256": {
-          "../../../bin/obdeect": "100a3c873ae6bb87c2ea419e986ef4b15b523d203a2794beac08f43cf5a9fa61",
-          "obdeect/stream/_core.cpython-314-aarch64-linux-gnu.so": "2c2963d7ad757ddb83bf23d6d2a200981424292076e0c21d11486ee499640190",
-          "obdeect/stream/bin/obdeect-stream-cat": "e2e1767c67ac49a263525e00a153b817630e161ca002e05392c8cbe0a6b1e1f6",
-          "obdeect/stream/bin/obdeect-stream-from-corsika": "3582506761dc873ad9def7bc489a7670b7f1a79af0b8c5a413e7857cea3ee19c",
-          "obdeect/stream/bin/obdeect-stream-tee": "1e9db47f49148882a3a936f32389d27c0ef246068aff3588bcdb03f633a2a9d3",
-          "obdeect/stream/bin/obdeect-stream-to-grisu": "18ebcc61e828bfa0169aee644e8f16d10e107eefd565c153375887c6c22125e0",
-          "obdeect/stream/bin/obdeect-stream-to-simtel": "c0c3180ea1e1006be153bec250e28ac4c506fffda27e6e64e883fa4f06fe40d1",
-          "obdeect/stream/lib/libobdeect_stream_c.so": "881e8b72c79d8ea8ddd25e0a24d857c42c34951431c6a333bac52e619ea910ff"
+          "obdeect/stream/_core.cpython-314-x86_64-linux-gnu.so": "cbd27b42dece2f3a8236cd57afa4cffdb6ec81bdf9edd06c0a456d18d4ea9eb7",
+          "obdeect/stream/bin/obdeect-stream-cat": "3657648edc9705f2a8090f85a763e554a3108766a60b8f8e118ed542de4d28a8",
+          "obdeect/stream/bin/obdeect-stream-from-corsika": "245632585e643b7fc96e0f850235ae960bb63f62bbb947d6e5965b928eab6aa0",
+          "obdeect/stream/bin/obdeect-stream-tee": "ce6d5a8fba8d3f091e922169377930d9c9bc834a235ec6be84ad7f27accf2cc7",
+          "obdeect/stream/bin/obdeect-stream-to-grisu": "6bdfbbe0248a37216a5a54de88753374b6903c2b00282b9f1f710668c267de9d",
+          "obdeect/stream/bin/obdeect-stream-to-simtel": "6aee118e944bfafe7c58967ccfca067d7aea2bf92b89e9ae3eec32f2456d0f90",
+          "obdeect/stream/lib/libobdeect_stream_c.so": "3f8522f64222c7a7233a5e69623c3509bb3fb1849b5da7b7ae0fa38cb776377d"
         },
         "version": "0.11.0"
       }
     },
-    "environment_sha256": "2b89de4df7b4c46d7179f9714fddf7ff53ac22d3638ff8cfad9805fbfbcee2d4",
-    "git": [],
+    "environment_sha256": "7ca5b63bfc2f414a6b5718b13f065e96573a1a2725a3047bd250efbc67eb2b44",
+    "git": [
+      {
+        "diff_sha256": null,
+        "dirty": false,
+        "head": "66f14d2d911c7e9cb72dcfc87f81dd3be2ae7c3d",
+        "path": "/models"
+      },
+      {
+        "diff_sha256": null,
+        "dirty": false,
+        "head": "fadb287f1ad7eee364c608673f484b5f63d9e1c8",
+        "path": "/validation"
+      }
+    ],
     "inputs": {
       "/reference/cfg/CTA/CTA-PROD6-LST.cfg": "b87c0a01775c430b3564578ebeeba231852fe7d9fc0ade9372fd92d2338f9587",
       "/reference/cfg/common/atm_profile_model_1.dat": "e45f3b9ef051e79accb6715b0521d09be6e306417456135be8476e8b71b93ebd",
@@ -9639,39 +9082,39 @@
       "/validation/fixtures/optics-inputs/optics-mst.json": "f57232d9539fb30c189fada255332a7d43c65a823b39c3420a4bd82649c31a5e",
       "/validation/fixtures/optics-inputs/optics-sst.json": "cd98acbe2d9e5c94d2979410bf8022ba44363d722c906eb7c8ce87fcf6a9a8dc",
       "/validation/fixtures/unit-transmission.dat": "14ec8979c4135deb2daf5ec3601f2574241b0f282f0cde3b5b5d5501d1f4a17f",
-      "/validation/inputs/gamma-20deg-100-3000GeV-array-north.corsika.log": "aac8454c9733176635b1d4bfd54af766db8dd5774903df25b8332782ae31f378",
-      "/validation/inputs/gamma-20deg-100-3000GeV-array-north.iact": "9471635596f5684443fc8474a0088e42eb3c3a78f266382a1f3b99c238c127a5",
-      "/validation/inputs/gamma-20deg-100-3000GeV-r1300.corsika.log": "f2979aae6106cf818fd458f4da3b2c0e3a95416a60981f9e9ad4ab2c08c37c2d",
-      "/validation/inputs/gamma-20deg-100-3000GeV-r1300.iact": "fdcd5a2bda8477f648e98a3c8d2ed488a4afd189da5fa49db29e6dd50cd3cde4",
-      "/validation/inputs/gamma-20deg-100-3000GeV.corsika.log": "232973527cfb27752099fc5812a7ef758a4343f6604dd4dec5a471a4d886d693",
-      "/validation/inputs/gamma-20deg-100-3000GeV.iact": "bead8101ece814f11b7a882d177ed72d5b8dc3a3354888f84523c69b91dea1fe",
-      "/validation/inputs/gamma-20deg-20-100GeV.corsika.log": "8283ba8781897909e1c0ead268a856552a2ee3ee4df96aa9105181e5f49dca30",
-      "/validation/inputs/gamma-20deg-20-100GeV.iact": "f6a079ddd43866184cf3bf8448d893a04560f53f2f40480fc14fdc46b657a915",
-      "/validation/inputs/gamma-20deg-South-100-3000GeV.corsika.log": "8ed3ce5bb231eb172e444ae80b18bd8aee8ca1b410f8a60821d69171de45e2af",
-      "/validation/inputs/gamma-20deg-South-100-3000GeV.iact": "463173b25b3a5f846ed8f1f0e4df4b9bda2cc6640eb9f483cb3389b2764e0f69",
-      "/validation/inputs/gamma-20deg-az180-100-3000GeV.corsika.log": "237057296859b762205d5fa31b7d1f6b43c954156ee82b0adf362ffda7b352c7",
-      "/validation/inputs/gamma-20deg-az180-100-3000GeV.iact": "d3f8d48cb4d8e24f80d442a57425d8b2e902c281ec51e8a953886afadb5e19f6",
-      "/validation/inputs/gamma-40deg-100-3000GeV.corsika.log": "78f5efe4edf639b885458c2bee6842cf1556b753ffd7fdbf3f86172c32234c57",
-      "/validation/inputs/gamma-40deg-100-3000GeV.iact": "bc3012bd81f5bba258070f1c34830d3cc95b1739500a1f7fcbdf665649fcfb37",
-      "/validation/inputs/gamma-60deg-300-5000GeV.corsika.log": "875b80d96359f034a118b10f702b9053934dbac20b22b8c4b541f35b0fb607b5",
-      "/validation/inputs/gamma-60deg-300-5000GeV.iact": "93963c9b13dd89b3bd9d02f012ae59959fc769377416f24ae4f0e50b1d8af88f",
-      "/validation/inputs/gamma-65deg-300-5000GeV-curved.corsika.log": "5e9192bc7c71bc886ece810ebf10b995e099e3ec38b89de950c3b0c6cea42aba",
-      "/validation/inputs/gamma-65deg-300-5000GeV-curved.iact": "51af9cba10ebee97113eb9eb1907fc0ec2689f1f9eb13c3a7934a16f709b9d8e",
-      "/validation/inputs/gamma-65deg-300-5000GeV-flat.corsika.log": "2bbf9de380ca6fb39d82d0ac1c3a7cd2ec5e63e2ea722a1de9aa708bab3d8df5",
-      "/validation/inputs/gamma-65deg-300-5000GeV-flat.iact": "fe8bddf52fb8aef3420e252072ed5ae61d5943142b0766516654f69fa4a89c99",
-      "/validation/inputs/gamma-75deg-1000-10000GeV-curved.corsika.log": "d9c5defeb39ae0588691c28a8e04428acfe3b1ba2d204e8c49f20ca5032739c0",
-      "/validation/inputs/gamma-75deg-1000-10000GeV-curved.iact": "5835da521095f267870c178c51ed87a90402b95bd4fd0adc64f7d587d0f58194",
-      "/validation/inputs/proton-20deg-300-10000GeV.corsika.log": "ee90a40440bacf8336c3135b7dcd93b5ae0e3dc77aae8456d2675fc0ba4f3ab2",
-      "/validation/inputs/proton-20deg-300-10000GeV.iact": "e82a912b6931e2c534136c855242cd94e09a741dda87a8491f885cfa5dfc7bca",
+      "/validation/inputs/gamma-20deg-100-3000GeV-array-north.corsika.log": "d7352857c4f5f9cb4b077f855f606f82ead71a8b864d8f39ec2e26c6ff856998",
+      "/validation/inputs/gamma-20deg-100-3000GeV-array-north.iact": "1bd1ad74ecd57822a50680a3c3603ffe297b028be1683b493d9d15970676babd",
+      "/validation/inputs/gamma-20deg-100-3000GeV-r1300.corsika.log": "a205e14b502d1217b4ec18cbd94c1c64db22765406a695ce2660e02f5eb885cd",
+      "/validation/inputs/gamma-20deg-100-3000GeV-r1300.iact": "ce4331c28c5f45ee2022d1850ae3af2fbc82ced33d4e2ec8cbad0210ef4fb6ed",
+      "/validation/inputs/gamma-20deg-100-3000GeV.corsika.log": "7f89b57e92c9d072f04cf6e217d3ae50aa147c5c1d2c02e279f3d9b294e3e015",
+      "/validation/inputs/gamma-20deg-100-3000GeV.iact": "a702a358e0ebfb61855c651c4733d2945737c23b853929ee76b48b7c0ef45294",
+      "/validation/inputs/gamma-20deg-20-100GeV.corsika.log": "013ad6c35cf404dd8a3ddea2be77fa5ab33eb6746fefeed11df9159518ca0090",
+      "/validation/inputs/gamma-20deg-20-100GeV.iact": "8f4620bff9b0a8d3ea95338671795c95fbac3eb11c9cb926675137a087b9343b",
+      "/validation/inputs/gamma-20deg-South-100-3000GeV.corsika.log": "3875ebb56e9caf2dd3fc931e54509d464a06b9b302f5024429c0f4ab135f4e07",
+      "/validation/inputs/gamma-20deg-South-100-3000GeV.iact": "66b0b4b7871bc8299bd47336d895509f8d24468be886c7d7f1e8f30f7c56f2e6",
+      "/validation/inputs/gamma-20deg-az180-100-3000GeV.corsika.log": "5463aaebee82ec7172c216676ae3973430ab36347d132d652f9721d533c5945f",
+      "/validation/inputs/gamma-20deg-az180-100-3000GeV.iact": "93522da0b6bcf24d00efc39d0d48ada48b937f9df7094ed3fd0ad0da65910c32",
+      "/validation/inputs/gamma-40deg-100-3000GeV.corsika.log": "b9f6e7e86c71f1297125fffebeace9acc0091e822c1bf72c8b0f210f1db26c04",
+      "/validation/inputs/gamma-40deg-100-3000GeV.iact": "fd05d2fe30bdc425dfab269780768bcf823c08f65feca039bdc31b99433dbdaa",
+      "/validation/inputs/gamma-60deg-300-5000GeV.corsika.log": "8f2faccdb15b56077114dea3fb831a7882ad30d70bfde42dd892ab77da580d24",
+      "/validation/inputs/gamma-60deg-300-5000GeV.iact": "5812bf61dc5755da0b7076722272546450ed6f507545717815a743d7588ad029",
+      "/validation/inputs/gamma-65deg-300-5000GeV-curved.corsika.log": "f0c78fa4178adca4a2302f41aad5b5d5d172c3a6d74fe81ae03a4f5154eba0ca",
+      "/validation/inputs/gamma-65deg-300-5000GeV-curved.iact": "848b56eda4e4b52d7a4caf0d4a8f85708be297f7a1f221e526c4b450c60a9e47",
+      "/validation/inputs/gamma-65deg-300-5000GeV-flat.corsika.log": "b5e1290ea16662df3e24854eee3d66c3d05621e1368052e9edd8dfc56db79777",
+      "/validation/inputs/gamma-65deg-300-5000GeV-flat.iact": "7728d5ea044334987d410812a783bebcd894bc871b71f1bcccddc3443cf21efa",
+      "/validation/inputs/gamma-75deg-1000-10000GeV-curved.corsika.log": "5b8da9681a1b67893e2f7f076caf9a15ecc69abcce430b328e9b4bd39d1beb8e",
+      "/validation/inputs/gamma-75deg-1000-10000GeV-curved.iact": "2324a1647ff3e97af2b2fadef955b90213fdfe4b15abf5df89d07c9d4211fd50",
+      "/validation/inputs/proton-20deg-300-10000GeV.corsika.log": "ef885f44757b8e5e8af7ee55dea3dd5beea044de60ee3787dde0df4fac3694ed",
+      "/validation/inputs/proton-20deg-300-10000GeV.iact": "26d091b2fc3a4e2bc0f6ec09a5798fa877bb675142a54da0a647108c09a20b66",
       "/validation/src/obdeect_validation/adapters/compare-led-camera.txt": "b658af7886389a66f8be55034dad07030041fa02de0ba07c8d96c7c62c3f0280",
       "/workdir/simulation_software/hessioxxx/src/fileopen.c": "6f923efa354bcace42b210bc86770a79955c3f0976f16715bf1754ebdb18c533",
       "/workdir/simulation_software/hessioxxx/src/straux.c": "c52a93da3df0adbd85cba04933d429fd092e278d324e9d23b28cc8ce23e0820f",
-      "/workdir/simulation_software/sim_telarray/bin/sim_telarray": "33d82a59c0c2117a9458e1e7b5f4a47be9480991a07eae8aabc3fd8b612eb478",
+      "/workdir/simulation_software/sim_telarray/bin/sim_telarray": "dd7d9e2b2fd47ba68db933127ea75c210b43aba4622f848c05d98decdd68d89a",
       "/workdir/simulation_software/sim_telarray/corsika/atmo.c": "8826326d0380f2ba4526e4dd91df1f914c644cb8baa697bd7d694f9dec33a23e",
       "/workdir/simulation_software/sim_telarray/corsika/atmo.h": "587d1601c3e829ee605a7fcde0701886e1f994963389d4c0ddb26778d743a337"
     },
-    "platform": "Linux-7.1.3-200.fc44.aarch64-aarch64-with-glibc2.34",
-    "python": "3.14.10 (main, Oct 26 2026, 00:00:00) [GCC 11.5.0 20240719 (Red Hat 11.5.0-16)]",
+    "platform": "Linux-5.14.0-741.26.1.el9_9.x86_64-x86_64-with-glibc2.34",
+    "python": "3.14.8 (main, Oct  1 2026, 00:00:00) [GCC 11.5.0 20240719 (Red Hat 11.5.0-14)]",
     "runner_version": "0.1.0",
     "sources": {
       "__init__.py": "1ad1a13da439720fd1e585c8fc7b3ee39874976e6b299ce132cca957a0ecb773",
@@ -9693,6 +9136,7 @@
       "adapters/chain_showers.py": "0a0a18200c17fd1450945451fc353f49df2a6e4ee302d283a4fc5f1ad12bb97e",
       "adapters/common.py": "9b2564391e8bdc92ddc55e707af47c566322ca7664371d946fdfc4f7dfef84c8",
       "adapters/compare-led-camera.txt": "b658af7886389a66f8be55034dad07030041fa02de0ba07c8d96c7c62c3f0280",
+      "adapters/corsika_atmosphere_reference.c": "8f18863614020b633201f333bd6269dd1a5ab3b9bcfdecfc9b26ef7d173be281",
       "adapters/corsika_reference_summary.py": "a32c2268dbe626b02b9bd3e5dc3a827c538adc7f3f6bee55013ca3de05e32d65",
       "adapters/corsika_scattering.py": "8daba560a6d7d42344509f0b5fe1741834670abb8f27707ca5a4955483802156",
       "adapters/curvature_chapman.py": "537089ff96eff6105ea1bd963b2369a6d96ec0cfcb23738f6340fa3c3b5e0500",
@@ -9738,6 +9182,7 @@
       "adapters/readers.py": "03413e2d219aa6ea509b7da6770cfaa567a83a8fd971f9ba46da1c68309472d0",
       "adapters/refraction_curved_reference.py": "37b8358d9f402e71cec7c695e0a76bc27dc2c96469bed3f8441ee54217fbbad2",
       "adapters/refraction_high_zenith.py": "ee47652467e1f287598f78c3a9e12d6ba960391d44cb2a181d57909aba526a54",
+      "adapters/refraction_high_zenith_corsika.c": "557fffd9ac3ba99809b9e457815eaf33dc2be6d907561d291c9235019a587f2a",
       "adapters/robustness_event_numbers.py": "50dd53032e7af7b34c772617fb1761322a437508b93be1b9ae1a86901f2252b1",
       "adapters/robustness_rejections.py": "22c845a2119a54e262d6b3e7b1c6fe2a0a4950831da8394f3b186dab0bb9bb08",
       "adapters/robustness_stream.py": "add28b03ab4ba513cad248721895541cf2a0cc45f60fe4491b5e1f130e9a5084",

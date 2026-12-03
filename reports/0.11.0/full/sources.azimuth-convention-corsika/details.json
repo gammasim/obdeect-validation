@@ -12,22 +12,22 @@
       "zenith_error_deg": 5.8181415951708e-07,
       "mean_direction_stream": [
         -0.33995280705232955,
-        0.003954880599198762,
+        0.003954880599198873,
         -0.9404341805233833
       ],
       "mean_direction_eventio": [
         -0.33995280705232955,
-        0.003954880599198762,
+        0.003954880599198873,
         -0.9404341805233833
       ],
-      "se_eventio_rad": 7.763878973821637e-06,
+      "se_eventio_rad": 7.763878973821616e-06,
       "stream_vs_eventio_delta_rad": 0.0,
       "rows_stream": 5000653,
       "rows_eventio": 5000653,
       "tolerance_rad": 0.05,
-      "angle_to_travel_rad": 0.004523815377116145,
-      "angle_to_arrival_rad": 3.1370688382126772,
-      "direction_error_rad": 0.004523815377116145,
+      "angle_to_travel_rad": 0.004523815377116242,
+      "angle_to_arrival_rad": 3.137068838212677,
+      "direction_error_rad": 0.004523815377116242,
       "arrival_closer": false,
       "violation": false
     },
@@ -41,22 +41,22 @@
       "zenith_error_deg": 5.8181415951708e-07,
       "mean_direction_stream": [
         0.3432542296522887,
-        0.0014276332766875158,
-        -0.9392414469608127
+        0.0014276332766549502,
+        -0.9392414469608128
       ],
       "mean_direction_eventio": [
         0.3432542296522887,
-        0.0014276332766875158,
-        -0.9392414469608127
+        0.0014276332766549502,
+        -0.9392414469608128
       ],
-      "se_eventio_rad": 1.646901807395079e-05,
+      "se_eventio_rad": 1.6469018073929988e-05,
       "stream_vs_eventio_delta_rad": 0.0,
       "rows_stream": 525938,
       "rows_eventio": 525938,
       "tolerance_rad": 0.05,
-      "angle_to_travel_rad": 0.0019402744227984179,
-      "angle_to_arrival_rad": 3.139652379166995,
-      "direction_error_rad": 0.0019402744227984179,
+      "angle_to_travel_rad": 0.0019402744227744561,
+      "angle_to_arrival_rad": 3.139652379167019,
+      "direction_error_rad": 0.0019402744227744561,
       "arrival_closer": false,
       "violation": false
     }

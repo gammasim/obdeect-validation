@@ -15,6 +15,6 @@
   "ls_beam_fov_points_off_primary_line_max_m_limit_exceeded": 0,
   "primary_rows": 1000,
   "photon_weight_sum": 131652.49633789062,
-  "ls_beam_emission_count": 24,
+  "ls_beam_emission_count": 16,
   "ls_beam_outside_segment_count": 0
 }

@@ -7,17 +7,17 @@
   "telescope_altitude_m": 2156.0,
   "pathlen_m": 28.0,
   "seed": 123,
-  "input_photon_weight": 54210207.6110011,
+  "input_photon_weight": 54210207.61100062,
   "propagation": {
     "photons_in": 10888516,
     "photons_out": 5391964,
     "weight_out": 13239200.0,
     "dropped": 0
   },
-  "expected_transmission_standard_error": 0.0008112030292125146,
+  "expected_transmission_standard_error": 0.0008112030292125145,
   "camera_comparison_wavelength_interpolation": "floor (sim_telarray convention)",
-  "linear_mode_weight_ratio": 0.2447454194458302,
-  "linear_minus_floor_weight_ratio": 0.00052573124612451,
+  "linear_mode_weight_ratio": 0.24474541944583236,
+  "linear_minus_floor_weight_ratio": 0.0005257312461245145,
   "sample_bunches": 217680,
   "limits": {
     "photoelectron_bias": [

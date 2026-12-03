@@ -70,7 +70,7 @@
     "ok rc=0 obdeect propagation run: photons in 525938, out 172335 (weight 523135), dropped 0, thinned out 2.09262e+06, scattered dropped 0, scattered thinned out 0",
     "ok rc=0 trace-stream: 20 events, 172335 photons in, 279657 out"
   ],
-  "all_cores": 6,
+  "all_cores": 64,
   "fused_vs_pipe_bytes_equal": true,
   "stage_verdicts": {
     "from-corsika": "ok rc=0",

@@ -1,11 +1,11 @@
 {
   "host": {
-    "nproc": 6,
-    "cpu_model": "0x000",
-    "machine": "aarch64",
-    "platform": "Linux-7.1.3-200.fc44.aarch64-aarch64-with-glibc2.34",
+    "nproc": 64,
+    "cpu_model": "Intel(R) Xeon(R) Gold 6130 CPU @ 2.10GHz",
+    "machine": "x86_64",
+    "platform": "Linux-5.14.0-741.26.1.el9_9.x86_64-x86_64-with-glibc2.34",
     "obdeect_version": "obdeect-stream 0.11.0\nobdeect-propagation 0.11.0\nobdeect-sources 0.11.0\nobdeect-shower 0.11.0\nobdeect-ray-tracing 0.11.0\nobdeect-camera 0.11.0\nphoton-stream format 1.2",
-    "host": "unknown CPU"
+    "host": "Intel(R) Xeon(R) Gold 6130 CPU @ 2.10GHz, 64 cores (apptainer)"
   },
   "pipes": {
     "cat_tee": {
@@ -18,37 +18,37 @@
           "argv": [
             [
               "cat",
-              "/tmp/perf-pipe-ss8df2lc/showers.gst"
+              "/tmp/perf-pipe-09i0p3yk/showers.gst"
             ],
             [
               "tee",
-              "/tmp/perf-pipe-ss8df2lc/tee-copy.gst"
+              "/tmp/perf-pipe-09i0p3yk/tee-copy.gst"
             ]
           ],
-          "wall_s": 4.660391687066294,
-          "cpu_s": 5.143195,
-          "peak_rss_mb": 2.2421875,
+          "wall_s": 1.1560220289975405,
+          "cpu_s": 1.6287059999999998,
+          "peak_rss_mb": 2.4921875,
           "children": [
             {
               "name": "cat",
               "argv": [
                 "cat",
-                "/tmp/perf-pipe-ss8df2lc/showers.gst"
+                "/tmp/perf-pipe-09i0p3yk/showers.gst"
               ],
-              "wall_s": 4.660342728020623,
-              "cpu_s": 1.338458,
-              "peak_rss_mb": 2.23046875,
+              "wall_s": 1.1559727010317147,
+              "cpu_s": 0.503373,
+              "peak_rss_mb": 2.4921875,
               "returncode": 0
             },
             {
               "name": "tee",
               "argv": [
                 "tee",
-                "/tmp/perf-pipe-ss8df2lc/tee-copy.gst"
+                "/tmp/perf-pipe-09i0p3yk/tee-copy.gst"
               ],
-              "wall_s": 4.660391687066294,
-              "cpu_s": 3.8047370000000003,
-              "peak_rss_mb": 2.2421875,
+              "wall_s": 1.1560220289975405,
+              "cpu_s": 1.125333,
+              "peak_rss_mb": 2.4765625,
               "returncode": 0
             }
           ]
@@ -57,85 +57,85 @@
           "argv": [
             [
               "cat",
-              "/tmp/perf-pipe-ss8df2lc/showers.gst"
+              "/tmp/perf-pipe-09i0p3yk/showers.gst"
             ],
             [
               "tee",
-              "/tmp/perf-pipe-ss8df2lc/tee-copy.gst"
+              "/tmp/perf-pipe-09i0p3yk/tee-copy.gst"
             ]
           ],
-          "wall_s": 3.8876743130385876,
-          "cpu_s": 4.256173,
-          "peak_rss_mb": 2.28125,
+          "wall_s": 3.6334221160504967,
+          "cpu_s": 2.038268,
+          "peak_rss_mb": 2.484375,
           "children": [
             {
               "name": "cat",
               "argv": [
                 "cat",
-                "/tmp/perf-pipe-ss8df2lc/showers.gst"
+                "/tmp/perf-pipe-09i0p3yk/showers.gst"
               ],
-              "wall_s": 3.887524062069133,
-              "cpu_s": 1.142318,
-              "peak_rss_mb": 2.28125,
-              "returncode": 0
-            },
-            {
-              "name": "tee",
-              "argv": [
-                "tee",
-                "/tmp/perf-pipe-ss8df2lc/tee-copy.gst"
-              ],
-              "wall_s": 3.8876743130385876,
-              "cpu_s": 3.113855,
-              "peak_rss_mb": 2.22265625,
-              "returncode": 0
-            }
-          ]
-        },
-        {
-          "argv": [
-            [
-              "cat",
-              "/tmp/perf-pipe-ss8df2lc/showers.gst"
-            ],
-            [
-              "tee",
-              "/tmp/perf-pipe-ss8df2lc/tee-copy.gst"
-            ]
-          ],
-          "wall_s": 7.266984782065265,
-          "cpu_s": 3.033417,
-          "peak_rss_mb": 2.390625,
-          "children": [
-            {
-              "name": "cat",
-              "argv": [
-                "cat",
-                "/tmp/perf-pipe-ss8df2lc/showers.gst"
-              ],
-              "wall_s": 7.266929698060267,
-              "cpu_s": 1.250171,
-              "peak_rss_mb": 2.390625,
-              "returncode": 0
-            },
-            {
-              "name": "tee",
-              "argv": [
-                "tee",
-                "/tmp/perf-pipe-ss8df2lc/tee-copy.gst"
-              ],
-              "wall_s": 7.266984782065265,
-              "cpu_s": 1.783246,
+              "wall_s": 1.2403004760853946,
+              "cpu_s": 0.483939,
               "peak_rss_mb": 2.33984375,
+              "returncode": 0
+            },
+            {
+              "name": "tee",
+              "argv": [
+                "tee",
+                "/tmp/perf-pipe-09i0p3yk/tee-copy.gst"
+              ],
+              "wall_s": 3.6334221160504967,
+              "cpu_s": 1.554329,
+              "peak_rss_mb": 2.484375,
+              "returncode": 0
+            }
+          ]
+        },
+        {
+          "argv": [
+            [
+              "cat",
+              "/tmp/perf-pipe-09i0p3yk/showers.gst"
+            ],
+            [
+              "tee",
+              "/tmp/perf-pipe-09i0p3yk/tee-copy.gst"
+            ]
+          ],
+          "wall_s": 4.021209083031863,
+          "cpu_s": 2.375559,
+          "peak_rss_mb": 2.5546875,
+          "children": [
+            {
+              "name": "cat",
+              "argv": [
+                "cat",
+                "/tmp/perf-pipe-09i0p3yk/showers.gst"
+              ],
+              "wall_s": 1.5286457060137764,
+              "cpu_s": 0.6039699999999999,
+              "peak_rss_mb": 2.51171875,
+              "returncode": 0
+            },
+            {
+              "name": "tee",
+              "argv": [
+                "tee",
+                "/tmp/perf-pipe-09i0p3yk/tee-copy.gst"
+              ],
+              "wall_s": 4.021209083031863,
+              "cpu_s": 1.7715889999999999,
+              "peak_rss_mb": 2.5546875,
               "returncode": 0
             }
           ]
         }
       ],
       "gb_per_s_per_rep": [
-        0.2750923800156034,
-        0.32976996985068047,
-        0.17641955769111256
+        1.0147443314875584,
+        0.32285453314604556,
+        0.2917199222368077
       ]
     },
     "to_simtel": {
@@ -148,39 +148,39 @@
           "argv": [
             [
               "cat",
-              "/tmp/perf-pipe-ss8df2lc/showers.gst"
+              "/tmp/perf-pipe-09i0p3yk/showers.gst"
             ],
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
               "-o",
-              "/tmp/perf-pipe-ss8df2lc/roundtrip.iact"
+              "/tmp/perf-pipe-09i0p3yk/roundtrip.iact"
             ]
           ],
-          "wall_s": 14.874411396915093,
-          "cpu_s": 14.360901,
-          "peak_rss_mb": 58.7890625,
+          "wall_s": 2.7393437139689922,
+          "cpu_s": 3.0636399999999995,
+          "peak_rss_mb": 42.828125,
           "children": [
             {
               "name": "cat",
               "argv": [
                 "cat",
-                "/tmp/perf-pipe-ss8df2lc/showers.gst"
+                "/tmp/perf-pipe-09i0p3yk/showers.gst"
               ],
-              "wall_s": 14.814786584931426,
-              "cpu_s": 1.252513,
-              "peak_rss_mb": 2.28125,
+              "wall_s": 2.736511214985512,
+              "cpu_s": 0.747914,
+              "peak_rss_mb": 2.5859375,
               "returncode": 0
             },
             {
               "name": "to_simtel",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "-o",
-                "/tmp/perf-pipe-ss8df2lc/roundtrip.iact"
+                "/tmp/perf-pipe-09i0p3yk/roundtrip.iact"
               ],
-              "wall_s": 14.874411396915093,
-              "cpu_s": 13.108388,
-              "peak_rss_mb": 58.7890625,
+              "wall_s": 2.7393437139689922,
+              "cpu_s": 2.3157259999999997,
+              "peak_rss_mb": 42.828125,
               "returncode": 0
             }
           ]
@@ -189,39 +189,39 @@
           "argv": [
             [
               "cat",
-              "/tmp/perf-pipe-ss8df2lc/showers.gst"
+              "/tmp/perf-pipe-09i0p3yk/showers.gst"
             ],
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
               "-o",
-              "/tmp/perf-pipe-ss8df2lc/roundtrip.iact"
+              "/tmp/perf-pipe-09i0p3yk/roundtrip.iact"
             ]
           ],
-          "wall_s": 3.590973968966864,
-          "cpu_s": 3.338826,
-          "peak_rss_mb": 58.8671875,
+          "wall_s": 5.219277826021425,
+          "cpu_s": 3.4602019999999998,
+          "peak_rss_mb": 41.91796875,
           "children": [
             {
               "name": "cat",
               "argv": [
                 "cat",
-                "/tmp/perf-pipe-ss8df2lc/showers.gst"
+                "/tmp/perf-pipe-09i0p3yk/showers.gst"
               ],
-              "wall_s": 3.5681669489713386,
-              "cpu_s": 1.187688,
-              "peak_rss_mb": 2.3203125,
+              "wall_s": 2.8136366540566087,
+              "cpu_s": 0.761139,
+              "peak_rss_mb": 2.44140625,
               "returncode": 0
             },
             {
               "name": "to_simtel",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "-o",
-                "/tmp/perf-pipe-ss8df2lc/roundtrip.iact"
+                "/tmp/perf-pipe-09i0p3yk/roundtrip.iact"
               ],
-              "wall_s": 3.590973968966864,
-              "cpu_s": 2.151138,
-              "peak_rss_mb": 58.8671875,
+              "wall_s": 5.219277826021425,
+              "cpu_s": 2.6990629999999998,
+              "peak_rss_mb": 41.91796875,
               "returncode": 0
             }
           ]
@@ -230,48 +230,48 @@
           "argv": [
             [
               "cat",
-              "/tmp/perf-pipe-ss8df2lc/showers.gst"
+              "/tmp/perf-pipe-09i0p3yk/showers.gst"
             ],
             [
-              "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+              "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
               "-o",
-              "/tmp/perf-pipe-ss8df2lc/roundtrip.iact"
+              "/tmp/perf-pipe-09i0p3yk/roundtrip.iact"
             ]
           ],
-          "wall_s": 4.335250047966838,
-          "cpu_s": 2.960933,
-          "peak_rss_mb": 58.8984375,
+          "wall_s": 5.020202854997478,
+          "cpu_s": 3.208888,
+          "peak_rss_mb": 41.22265625,
           "children": [
             {
               "name": "cat",
               "argv": [
                 "cat",
-                "/tmp/perf-pipe-ss8df2lc/showers.gst"
+                "/tmp/perf-pipe-09i0p3yk/showers.gst"
               ],
-              "wall_s": 4.305248162010685,
-              "cpu_s": 1.101297,
-              "peak_rss_mb": 2.30078125,
+              "wall_s": 2.595871136058122,
+              "cpu_s": 0.646243,
+              "peak_rss_mb": 2.58203125,
               "returncode": 0
             },
             {
               "name": "to_simtel",
               "argv": [
-                "/workdir/env/lib64/python3.14/site-packages/obdeect/stream/bin/obdeect-stream-to-simtel",
+                "/cephfs/users/maierg/CTA/simpipe/validation-work-0.11.0/pylib-obdeect/obdeect/stream/bin/obdeect-stream-to-simtel",
                 "-o",
-                "/tmp/perf-pipe-ss8df2lc/roundtrip.iact"
+                "/tmp/perf-pipe-09i0p3yk/roundtrip.iact"
               ],
-              "wall_s": 4.335250047966838,
-              "cpu_s": 1.859636,
-              "peak_rss_mb": 58.8984375,
+              "wall_s": 5.020202854997478,
+              "cpu_s": 2.562645,
+              "peak_rss_mb": 41.22265625,
               "returncode": 0
             }
           ]
         }
       ],
       "gb_per_s_per_rep": [
-        0.08619085534140132,
-        0.357016857287007,
-        0.2957241743417442
+        0.4282291393438766,
+        0.22475653531059692,
+        0.23366920319409865
       ]
     }
   },
@@ -280,8 +280,8 @@
     "reps": 3,
     "input": "/validation/inputs/gamma-20deg-100-3000GeV-100showers.iact",
     "events": 100,
-    "work_dir": "/tmp/perf-pipe-ss8df2lc",
-    "native_stream_bytes": 1282038241,
+    "work_dir": "/tmp/perf-pipe-09i0p3yk",
+    "native_stream_bytes": 1173066801,
     "limit_gb_per_s": 1.0,
     "gigabyte": "decimal, 1e9 bytes",
     "timing": "pipe wall from start to last exit; CPU and RSS per member (wait4, sampled VmHWM)"
