@@ -152,7 +152,7 @@ An LED light-source stream is converted to sim_telarray EventIO and read back wi
 | Photons (stream / EventIO) | – |
 | Block order as CORSIKA (1 = yes) | – |
 
-`stream.led-eventio`: 0/0 gated checks pass. 
+`stream.led-eventio`: 0/0 gated checks pass.
 
 <a id="stream-corsika-roundtrip"></a>
 
@@ -305,13 +305,13 @@ Refraction and travel time against the compiled CORSIKA atmosphere code (atmo.c)
 
 ### Real CORSIKA shower through to-sky and single scattering — ERROR
 
-`propagation.corsika-to-sky-scattering`: 0/0 gated checks pass. 
+`propagation.corsika-to-sky-scattering`: 0/0 gated checks pass.
 
 <a id="propagation-simtools-synthetic-atmosphere"></a>
 
 ### Synthetic simtools ECSV atmosphere tables and telescope path depth — BLOCKED
 
-`propagation.simtools-synthetic-atmosphere`: 0/0 gated checks pass; missing: `simtools-derive-atmosphere-optical-tables`. 
+`propagation.simtools-synthetic-atmosphere`: 0/0 gated checks pass; missing: `simtools-derive-atmosphere-optical-tables`.
 
 <a id="propagation-upward-geometry"></a>
 
@@ -479,7 +479,7 @@ LED in the camera against the pixled reference program: identical photons expect
 | Largest per-event photon difference | – |
 | Position centroid difference | – |
 
-`sources.led-reference`: 0/0 gated checks pass. 
+`sources.led-reference`: 0/0 gated checks pass.
 
 <a id="sources-flasher-dish"></a>
 
@@ -911,7 +911,7 @@ sim_telarray ray tracing (via simtools) against obdeect for the same telescope m
 | Largest effective area difference | – |
 | Largest effective focal length difference | – |
 
-`optics.sct-7.0.0`: 0/0 gated checks pass. 
+`optics.sct-7.0.0`: 0/0 gated checks pass.
 
 <a id="optics-obscurer-analytic-sct-7-0-0"></a>
 
@@ -928,7 +928,7 @@ sim_telarray ray tracing (via simtools) against obdeect for the same telescope m
 | Largest effective area difference | – |
 | Largest effective focal length difference | – |
 
-`optics.obscurer-analytic-sct-7.0.0`: 2/2 gated checks pass. 
+`optics.obscurer-analytic-sct-7.0.0`: 2/2 gated checks pass.
 
 <a id="optics-obscurer-shadowing-sct-7-0-0"></a>
 
@@ -945,7 +945,7 @@ sim_telarray ray tracing (via simtools) against obdeect for the same telescope m
 | Largest effective area difference | – |
 | Largest effective focal length difference | – |
 
-`optics.obscurer-shadowing-sct-7.0.0`: 0/0 gated checks pass. 
+`optics.obscurer-shadowing-sct-7.0.0`: 0/0 gated checks pass.
 
 <a id="optics-cumulative-psf-and-angles"></a>
 
@@ -962,7 +962,7 @@ sim_telarray ray tracing (via simtools) against obdeect for the same telescope m
 | Largest effective area difference | – |
 | Largest effective focal length difference | – |
 
-`optics.cumulative-psf-and-angles`: 9/9 gated checks pass. 
+`optics.cumulative-psf-and-angles`: 9/9 gated checks pass.
 
 Other figures:
 
@@ -1501,103 +1501,103 @@ Other figures:
 
 ### Camera release: LSTN-01 flasher, 200 events, native vs sim_telarray mode 3 — ERROR
 
-`camera.flasher-lstn01`: 0/0 gated checks pass. 
+`camera.flasher-lstn01`: 0/0 gated checks pass.
 
 <a id="camera-pedestal-lstn01"></a>
 
 ### Camera release: LSTN-01 pedestal with and without NSB, 200 events — ERROR
 
-`camera.pedestal-lstn01`: 0/0 gated checks pass. 
+`camera.pedestal-lstn01`: 0/0 gated checks pass.
 
 <a id="camera-timing-lstn01"></a>
 
 ### Camera release: LSTN-01 photon-frame trigger time, 200 events — ERROR
 
-`camera.timing-lstn01`: 0/0 gated checks pass. 
+`camera.timing-lstn01`: 0/0 gated checks pass.
 
 <a id="camera-trigger-turnon-lstn01"></a>
 
 ### Camera release: LSTN-01 trigger turn-on, 200 events per intensity — ERROR
 
-`camera.trigger-turnon-lstn01`: 0/0 gated checks pass. 
+`camera.trigger-turnon-lstn01`: 0/0 gated checks pass.
 
 <a id="camera-flasher-lsts01"></a>
 
 ### Camera release: LSTS-01 flasher, 200 events, native vs sim_telarray mode 3 — ERROR
 
-`camera.flasher-lsts01`: 0/0 gated checks pass. 
+`camera.flasher-lsts01`: 0/0 gated checks pass.
 
 <a id="camera-pedestal-lsts01"></a>
 
 ### Camera release: LSTS-01 pedestal with and without NSB, 200 events — ERROR
 
-`camera.pedestal-lsts01`: 0/0 gated checks pass. 
+`camera.pedestal-lsts01`: 0/0 gated checks pass.
 
 <a id="camera-timing-lsts01"></a>
 
 ### Camera release: LSTS-01 photon-frame trigger time, 200 events — ERROR
 
-`camera.timing-lsts01`: 0/0 gated checks pass. 
+`camera.timing-lsts01`: 0/0 gated checks pass.
 
 <a id="camera-trigger-turnon-lsts01"></a>
 
 ### Camera release: LSTS-01 trigger turn-on, 200 events per intensity — ERROR
 
-`camera.trigger-turnon-lsts01`: 0/0 gated checks pass. 
+`camera.trigger-turnon-lsts01`: 0/0 gated checks pass.
 
 <a id="camera-flasher-mstn02"></a>
 
 ### Camera release: MSTN-02 flasher, 200 events, native vs sim_telarray mode 3 — ERROR
 
-`camera.flasher-mstn02`: 0/0 gated checks pass. 
+`camera.flasher-mstn02`: 0/0 gated checks pass.
 
 <a id="camera-pedestal-mstn02"></a>
 
 ### Camera release: MSTN-02 pedestal with and without NSB, 200 events — ERROR
 
-`camera.pedestal-mstn02`: 0/0 gated checks pass. 
+`camera.pedestal-mstn02`: 0/0 gated checks pass.
 
 <a id="camera-timing-mstn02"></a>
 
 ### Camera release: MSTN-02 photon-frame trigger time, 200 events — ERROR
 
-`camera.timing-mstn02`: 0/0 gated checks pass. 
+`camera.timing-mstn02`: 0/0 gated checks pass.
 
 <a id="camera-trigger-turnon-mstn02"></a>
 
 ### Camera release: MSTN-02 trigger turn-on, 200 events per intensity — ERROR
 
-`camera.trigger-turnon-mstn02`: 0/0 gated checks pass. 
+`camera.trigger-turnon-mstn02`: 0/0 gated checks pass.
 
 <a id="camera-flasher-msts02"></a>
 
 ### Camera release: MSTS-02 flasher, 200 events, native vs sim_telarray mode 3 — ERROR
 
-`camera.flasher-msts02`: 0/0 gated checks pass. 
+`camera.flasher-msts02`: 0/0 gated checks pass.
 
 <a id="camera-pedestal-msts02"></a>
 
 ### Camera release: MSTS-02 pedestal with and without NSB, 200 events — ERROR
 
-`camera.pedestal-msts02`: 0/0 gated checks pass. 
+`camera.pedestal-msts02`: 0/0 gated checks pass.
 
 <a id="camera-timing-msts02"></a>
 
 ### Camera release: MSTS-02 photon-frame trigger time, 200 events — ERROR
 
-`camera.timing-msts02`: 0/0 gated checks pass. 
+`camera.timing-msts02`: 0/0 gated checks pass.
 
 <a id="camera-trigger-turnon-msts02"></a>
 
 ### Camera release: MSTS-02 trigger turn-on, 200 events per intensity — ERROR
 
-`camera.trigger-turnon-msts02`: 0/0 gated checks pass. 
+`camera.trigger-turnon-msts02`: 0/0 gated checks pass.
 
 <a id="camera-shower-lsts-release"></a>
 
 ### Camera: LSTS subsystem, 3000 generated gamma showers (40 deg South, 100 GeV), native vs sim_telarray mode 3 — ERROR
 
-`camera.shower-lsts-release`: 0/0 gated checks pass. 
+`camera.shower-lsts-release`: 0/0 gated checks pass.
 
 ## Scope and limits
 

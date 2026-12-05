@@ -65,7 +65,9 @@ def telescope_totals(path: Path) -> tuple[dict[int, int], dict[int, float]]:
 OBSERVATION_LEVEL_M = 2156.0
 
 
-def expected_to_sky_drops(ground: Path, observation_level_m: float = OBSERVATION_LEVEL_M) -> int:
+def expected_to_sky_drops(
+    ground: Path, observation_level_m: float = OBSERVATION_LEVEL_M
+) -> int:
     """Rows that to-sky must drop, recounted from the input stream (propagation.md rule).
 
     obdeect's ground_to_sky removes a downward row whose emission lies below the telescope plane
@@ -80,8 +82,8 @@ def expected_to_sky_drops(ground: Path, observation_level_m: float = OBSERVATION
     heights = {}
     for record in Reader(str(ground)):
         if record["type"] == "telescope":
-            heights[record["metadata"]["telescope_id"]] = (
-                observation_level_m + float(record["metadata"]["z_m"])
+            heights[record["metadata"]["telescope_id"]] = observation_level_m + float(
+                record["metadata"]["z_m"]
             )
     rows = e2e.photon_rows(ground)
     total = 0
