@@ -17,9 +17,9 @@ from obdeect_validation.adapters import common
 from obdeect_validation.adapters import optics_directions as oa
 
 try:
-    from obdeect.ray_tracing import OpticalModel
+    from obdeect.ray_tracing import OpticalModel, optical_model_from_simulation_models
 except ImportError:
-    OpticalModel = None
+    OpticalModel = optical_model_from_simulation_models = None
 needs_obdeect = pytest.mark.skipif(
     OpticalModel is None, reason="obdeect.ray_tracing is not installed"
 )
@@ -291,7 +291,7 @@ def test_summary_flags_detected_and_unknown_surfaces():
     reason="simulation models not available (set VALIDATION_MODELS)",
 )
 def test_lst_blocked_fraction_matches_the_reference():
-    model = OpticalModel.from_simulation_models(
+    model = optical_model_from_simulation_models(
         common.models_root(),
         "LSTN-01",
         oa.MODEL_VERSION,
