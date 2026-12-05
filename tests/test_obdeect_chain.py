@@ -17,7 +17,9 @@ from pathlib import Path
 import pytest
 
 obdeect_stream = pytest.importorskip("obdeect.stream")
-OpticalModel = pytest.importorskip("obdeect.ray_tracing").OpticalModel
+optical_model_from_records = pytest.importorskip(
+    "obdeect.ray_tracing"
+).optical_model_from_records
 for _module in ("obdeect.propagation", "obdeect.sources"):
     pytest.importorskip(_module)
 
@@ -125,7 +127,7 @@ def obdeect(*args, stdin=None):
 def model(tmp_path_factory):
     records, files = single_mirror_model_inputs()
     path = tmp_path_factory.mktemp("model") / "model.json"
-    OpticalModel.from_records(
+    optical_model_from_records(
         records, files.__getitem__, configuration_seed=1, propagation_group_index=1.0
     ).save(path)
     return path

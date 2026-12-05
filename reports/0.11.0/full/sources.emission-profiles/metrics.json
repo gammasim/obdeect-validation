@@ -1,0 +1,19 @@
+{
+  "ks_fail_count": 0,
+  "moment_pull_max": 3.2605669932150043,
+  "fixed_value_max_dev": 1.554362449862623e-08,
+  "control_fail_detected": 1,
+  "level_row_count_delta": 0,
+  "frame_codes_mismatch": 0,
+  "frame_position_max_dev_m": 0.0,
+  "frame_direction_max_dev": 0.0,
+  "frame_time_wavelength_max_dev": 0.0,
+  "sky_zem_max_dev_m": 0.0,
+  "ground_count_delta": 0,
+  "ground_direction_max_dev": 0.0,
+  "ground_entry_max_dev_m": 4.768251784526001e-07,
+  "ground_radius_max_dev_m": 6.687328664156666e-07,
+  "ground_time_max_ulp": 0.49991978891193867,
+  "ground_zem_max_dev_m": 0.0,
+  "ground_wavelength_max_dev": 0.0
+}

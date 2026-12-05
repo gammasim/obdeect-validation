@@ -1,0 +1,7 @@
+{
+  "azimuth_error_deg_max": 5.008956321717051e-06,
+  "zenith_error_deg_max": 5.8181415951708e-07,
+  "stream_vs_eventio_delta_rad_max": 0.0,
+  "direction_error_rad_max": 0.004523815377116242,
+  "arrival_closer_files": 0
+}

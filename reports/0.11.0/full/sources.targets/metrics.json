@@ -1,0 +1,9 @@
+{
+  "weight_sum_pull_max": 1.8477648359548766,
+  "zero_weight_rows": 0,
+  "rows_per_hit_photon_max": 1.0018746098624978,
+  "nonfinite_weights": 0,
+  "sphere_threshold_jump": 0,
+  "expected_count_pull_max": 1.8477648359548766,
+  "sphere_nonisotropic_accepted": 0
+}

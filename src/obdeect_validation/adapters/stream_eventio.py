@@ -123,6 +123,7 @@ def main():
             atmosphere_id="1",
             spectrum="fixed:wavelength_nm=400",
             camera_radius="1.23",
+            mirror_class="1",  # single-mirror camera (camera.map "1 1 0")
             o=str(source),
         ),
         check=True,
@@ -134,6 +135,7 @@ def main():
             "to-simtel",
             executable=obdeect,
             camera_map=str(camera_map),
+            bypass_optics="1",  # camera-frame photons from the LED source
             atmprof=str(profile),
             o=str(converted),
             extra=[str(prepared)],

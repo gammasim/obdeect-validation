@@ -1,0 +1,197 @@
+{
+  "cases": [
+    {
+      "id": "none-rejects-curvature-applied",
+      "frame": "ground",
+      "curvature_applied": 1,
+      "curvature": null,
+      "extra": {},
+      "expect": "error",
+      "substring": "curvature_applied",
+      "cli_exit_status": 1,
+      "cli_outcome": "error",
+      "cli_stderr": "obdeect propagation run: input photons were produced with CORSIKA CURVED (curvature_applied = 1): select curvature mode 'corsika'",
+      "api_outcome": "error",
+      "api_message": "input photons were produced with CORSIKA CURVED (curvature_applied = 1): select curvature mode 'corsika'"
+    },
+    {
+      "id": "corsika-requires-key",
+      "frame": "ground",
+      "curvature_applied": null,
+      "curvature": "corsika",
+      "extra": {},
+      "expect": "error",
+      "substring": "curvature_applied",
+      "cli_exit_status": 1,
+      "cli_outcome": "error",
+      "cli_stderr": "obdeect propagation run: curvature mode 'corsika' needs a run with curvature_applied = 1 (CORSIKA CURVED option)",
+      "api_outcome": "error",
+      "api_message": "curvature mode 'corsika' needs a run with curvature_applied = 1 (CORSIKA CURVED option)"
+    },
+    {
+      "id": "corsika-rejects-zero",
+      "frame": "ground",
+      "curvature_applied": 0,
+      "curvature": "corsika",
+      "extra": {},
+      "expect": "error",
+      "substring": "curvature_applied",
+      "cli_exit_status": 1,
+      "cli_outcome": "error",
+      "cli_stderr": "obdeect propagation run: curvature mode 'corsika' needs a run with curvature_applied = 1 (CORSIKA CURVED option)",
+      "api_outcome": "error",
+      "api_message": "curvature mode 'corsika' needs a run with curvature_applied = 1 (CORSIKA CURVED option)"
+    },
+    {
+      "id": "corsika-accepts-one",
+      "frame": "ground",
+      "curvature_applied": 1,
+      "curvature": "corsika",
+      "extra": {},
+      "expect": "ok",
+      "substring": null,
+      "cli_exit_status": 0,
+      "cli_outcome": "ok",
+      "cli_stderr": "obdeect propagation run: photons in 40, out 28 (weight 28), dropped 0, thinned out 12, scattered dropped 0, scattered thinned out 0",
+      "api_outcome": "ok",
+      "api_message": ""
+    },
+    {
+      "id": "spherical-rejects-one",
+      "frame": "sky",
+      "curvature_applied": 1,
+      "curvature": "spherical",
+      "extra": {},
+      "expect": "error",
+      "substring": "curvature_applied",
+      "cli_exit_status": 1,
+      "cli_outcome": "error",
+      "cli_stderr": "obdeect propagation run: curvature is already applied in the input (curvature_applied = 1)",
+      "api_outcome": "error",
+      "api_message": "curvature is already applied in the input (curvature_applied = 1)"
+    },
+    {
+      "id": "spherical-accepts-zero",
+      "frame": "sky",
+      "curvature_applied": 0,
+      "curvature": "spherical",
+      "extra": {},
+      "expect": "ok",
+      "substring": null,
+      "cli_exit_status": 0,
+      "cli_outcome": "ok",
+      "cli_stderr": "obdeect propagation run: photons in 40, out 22 (weight 22), dropped 0, thinned out 18, scattered dropped 0, scattered thinned out 0",
+      "api_outcome": "ok",
+      "api_message": ""
+    },
+    {
+      "id": "spherical-accepts-profile",
+      "frame": "sky",
+      "curvature_applied": 0,
+      "curvature": "spherical",
+      "extra": {
+        "profile": true
+      },
+      "expect": "ok",
+      "substring": null,
+      "cli_exit_status": 0,
+      "cli_outcome": "ok",
+      "cli_stderr": "obdeect propagation run: photons in 40, out 22 (weight 22), dropped 0, thinned out 18, scattered dropped 0, scattered thinned out 0",
+      "api_outcome": "ok",
+      "api_message": ""
+    },
+    {
+      "id": "spherical-rejects-scattering",
+      "frame": "sky",
+      "curvature_applied": 0,
+      "curvature": "spherical",
+      "extra": {
+        "scattering": true
+      },
+      "expect": "error",
+      "substring": "scattering",
+      "cli_exit_status": 1,
+      "cli_outcome": "error",
+      "cli_stderr": "obdeect propagation run: curved atmosphere cannot be combined with scattering",
+      "api_outcome": "error",
+      "api_message": "curved atmosphere cannot be combined with scattering"
+    },
+    {
+      "id": "corsika-rejects-scattering",
+      "frame": "ground",
+      "curvature_applied": 1,
+      "curvature": "corsika",
+      "extra": {
+        "scattering": true
+      },
+      "expect": "error",
+      "substring": "scattering",
+      "cli_exit_status": 1,
+      "cli_outcome": "error",
+      "cli_stderr": "obdeect propagation run: curved atmosphere cannot be combined with scattering",
+      "api_outcome": "error",
+      "api_message": "curved atmosphere cannot be combined with scattering"
+    },
+    {
+      "id": "corsika-rejects-sky-frame",
+      "frame": "sky",
+      "curvature_applied": 1,
+      "curvature": "corsika",
+      "extra": {},
+      "expect": "error",
+      "substring": "curvature",
+      "cli_exit_status": 1,
+      "cli_outcome": "error",
+      "cli_stderr": "obdeect propagation run: curvature mode 'corsika' needs photons in frame G (CORSIKA CURVED photons have no sky-frame geometry)",
+      "api_outcome": "error",
+      "api_message": "curvature mode 'corsika' needs photons in frame G (CORSIKA CURVED photons have no sky-frame geometry)"
+    },
+    {
+      "id": "unknown-curvature-value",
+      "frame": "ground",
+      "curvature_applied": 1,
+      "curvature": "flat",
+      "extra": {},
+      "expect": "error",
+      "substring": "curvature",
+      "cli_exit_status": 2,
+      "cli_outcome": "error",
+      "cli_stderr": "obdeect propagation run: --curvature is none, corsika or spherical: flat\nusage: obdeect propagation run (--transmission FILE | --no-extinction) --site-altitude M\n                       [--wavelength-interpolation linear|floor]\n                       [--profile FILE] [--dispersion-reference-nm NM]\n                       [--envelope NAME=FILE]... [--wavelength-range LO HI]\n                       --seed N [--mode thinned|weighted] [--store-p]\n                       [--scattering FILE] [--scattering-points N]\n                       [--scattering-primaries ID[,ID...]]\n                       --pathlen M (required with extinction) [--telescope-pathlen ID=M]...\n                       [--curvature none|corsika|spherical] [--earth-radius-m M]\n                       [--ground-representation plane|sphere]\n                       [--threads N] [--telescopes ID[,ID...]]\n                       [-i FILE|-] [-o FILE|-]",
+      "api_outcome": "error",
+      "api_message": "curvature must be none, corsika or spherical: 'flat'"
+    },
+    {
+      "id": "earth-radius-below-1e6",
+      "frame": "sky",
+      "curvature_applied": 0,
+      "curvature": "spherical",
+      "extra": {
+        "earth_radius": "100000.0"
+      },
+      "expect": "error",
+      "substring": "earth",
+      "cli_exit_status": 1,
+      "cli_outcome": "error",
+      "cli_stderr": "obdeect propagation run: earth radius must be finite and above 1e6 m",
+      "api_outcome": "error",
+      "api_message": "earth radius must be finite and above 1e6 m"
+    },
+    {
+      "id": "earth-radius-nan",
+      "frame": "sky",
+      "curvature_applied": 0,
+      "curvature": "spherical",
+      "extra": {
+        "earth_radius": "nan"
+      },
+      "expect": "error",
+      "substring": "earth",
+      "cli_exit_status": 2,
+      "cli_outcome": "error",
+      "cli_stderr": "obdeect propagation run: --earth-radius-m: not a finite number: nan\nusage: obdeect propagation run (--transmission FILE | --no-extinction) --site-altitude M\n                       [--wavelength-interpolation linear|floor]\n                       [--profile FILE] [--dispersion-reference-nm NM]\n                       [--envelope NAME=FILE]... [--wavelength-range LO HI]\n                       --seed N [--mode thinned|weighted] [--store-p]\n                       [--scattering FILE] [--scattering-points N]\n                       [--scattering-primaries ID[,ID...]]\n                       --pathlen M (required with extinction) [--telescope-pathlen ID=M]...\n                       [--curvature none|corsika|spherical] [--earth-radius-m M]\n                       [--ground-representation plane|sphere]\n                       [--threads N] [--telescopes ID[,ID...]]\n                       [-i FILE|-] [-o FILE|-]",
+      "api_outcome": "error",
+      "api_message": "earth radius must be finite and above 1e6 m"
+    }
+  ],
+  "limits": "documented curvature rules"
+}

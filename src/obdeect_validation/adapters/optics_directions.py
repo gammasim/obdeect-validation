@@ -44,9 +44,16 @@ from typing import Any
 import numpy as np
 
 try:  # the traced runs need obdeect; the reference helpers do not
-    from obdeect.ray_tracing import STATUS_NAMES, OpticalModel, ThreadPool
+    from obdeect.ray_tracing import (
+        STATUS_NAMES,
+        OpticalModel,
+        ThreadPool,
+        optical_model_from_simulation_models,
+    )
 except ImportError:  # pragma: no cover - exercised by the reference-only environment
-    STATUS_NAMES = OpticalModel = ThreadPool = None
+    STATUS_NAMES = OpticalModel = ThreadPool = optical_model_from_simulation_models = (
+        None
+    )
 
 from obdeect_validation.adapters import common, plotting
 
@@ -668,7 +675,7 @@ def run_all(
     """All parts for the three optical models and the fixture: metrics, details, figure arrays."""
     parts = []
     for name, label in MODELS:
-        model = OpticalModel.from_simulation_models(
+        model = optical_model_from_simulation_models(
             models_root,
             name,
             MODEL_VERSION,

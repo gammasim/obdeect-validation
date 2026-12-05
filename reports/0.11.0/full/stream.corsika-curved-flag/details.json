@@ -1,0 +1,49 @@
+{
+  "files": {
+    "curved": {
+      "flags": {
+        "evth_word77_int": 251,
+        "evth_word79": 2,
+        "iact_curved_bit": true,
+        "corsika_curved_flag": true,
+        "refraction_bit": true
+      },
+      "run_keys": {
+        "cli": {
+          "curvature_applied": 1,
+          "refraction_applied": 1,
+          "atmosphere_id": 0
+        },
+        "api": {
+          "curvature_applied": 1,
+          "refraction_applied": 1,
+          "atmosphere_id": 0
+        }
+      },
+      "log": "/validation/inputs/gamma-65deg-300-5000GeV-curved.corsika.log"
+    },
+    "flat": {
+      "flags": {
+        "evth_word77_int": 1211,
+        "evth_word79": 0,
+        "iact_curved_bit": false,
+        "corsika_curved_flag": false,
+        "refraction_bit": true
+      },
+      "run_keys": {
+        "cli": {
+          "curvature_applied": 0,
+          "refraction_applied": 1,
+          "atmosphere_id": 1
+        },
+        "api": {
+          "curvature_applied": 0,
+          "refraction_applied": 1,
+          "atmosphere_id": 1
+        }
+      },
+      "log": "/validation/inputs/gamma-65deg-300-5000GeV-flat.corsika.log"
+    }
+  },
+  "log_missing": []
+}

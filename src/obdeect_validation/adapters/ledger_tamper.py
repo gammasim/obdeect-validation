@@ -131,10 +131,13 @@ def write_backward(source, destination):
 
 def tool_argv_to_simtel(camera_map, stream, output, flags=()):
     """to-simtel; camera_map None for ground-frame streams (telescope 1 is then a ground telescope)."""
+    # Camera-frame streams (a camera map is given) need the sim_telarray Bypass_Optics mode.
+    bypass = "1" if camera_map is not None else None
     return cli.obdeect(
         "stream",
         "to-simtel",
         camera_map=camera_map,
+        bypass_optics=bypass,
         extra=[*flags, stream, "-o", output],
     )
 
@@ -218,6 +221,20 @@ def analyse(root, args):
         root / "t-trace-applied-mirror.gst",
         status_editor("mirror_reflectivity", "applied", add=True),
     )
+
+    # Writer checks: the Writer must refuse a backward status transition (envelope, then pending)
+    # and accept the forward one (pending, then envelope). The partial stream written before the
+    # backward record (envelope only, no scaled factor) must be refused by to-simtel.
+    writer_backward = root / "w-backward.gst"
+    backward_refusal = write_checked(
+        prop, writer_backward, sequence_editor("envelope", "pending")
+    )
+    writer_forward = root / "w-forward.gst"
+    forward_refusal = write_checked(
+        prop, writer_forward, sequence_editor("pending", "envelope")
+    )
+    partial = root / "partial-backward.gst"
+    e2e.rewrite(prop, partial, backward_editor())
 
     # (name, argv, expected factor in the message, must_reject)
     checks = [
@@ -307,6 +324,17 @@ def analyse(root, args):
             False,
         ),
         (
+            "control_forward_pending_envelope",
+            tool_argv_to_simtel(
+                None,
+                writer_forward,
+                root / "o.iact",
+                flags=("--scaled-factor", "qe"),
+            ),
+            None,
+            False,
+        ),
+        (
             "control_angular_allow_pending",
             tool_argv_to_simtel(
                 camera_map,
@@ -344,6 +372,22 @@ def analyse(root, args):
             )
         else:
             metrics[f"{name}_rejected"] = int(verdict != "ok")
+    metrics["writer_backward_not_refused_with_transition"] = int(
+        backward_refusal is None or WRITER_REFUSAL not in backward_refusal
+    )
+    metrics["writer_forward_refused"] = int(forward_refusal is not None)
+    details["writer"] = {
+        "backward_refusal": backward_refusal,
+        "forward_refusal": forward_refusal,
+    }
+    partial_stage = e2e.run_stage(
+        tool_argv_to_simtel(None, partial, root / "o.iact"),
+        log=root / "partial-backward.log",
+        timeout=120,
+    )
+    metrics["backward_partial_to_simtel_accepted"] = int(
+        e2e.classify(partial_stage) == "ok"
+    )
     metrics["crash_or_hang_total"] = crashes
     e2e.summary_figure(
         root / "summary.png", metrics, "efficiency ledger (tampered chains)"

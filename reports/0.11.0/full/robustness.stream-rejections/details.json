@@ -1,0 +1,390 @@
+{
+  "skipped": [
+    "write_failure: skipped: no /dev/full"
+  ],
+  "accepted_variants": [
+    {
+      "scenario": "write_failure",
+      "name": "cat",
+      "consumer": "/dev/full"
+    }
+  ],
+  "results": [
+    {
+      "scenario": "unknown_major",
+      "name": "major-2",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "calls: raise raise raise raise raise; exit status 0"
+    },
+    {
+      "scenario": "unknown_major",
+      "name": "major-2-later-calls",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "calls: raise raise raise raise raise"
+    },
+    {
+      "scenario": "nesting",
+      "name": "photons_before_telescope",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "RuntimeError: obdeect stream: malformed stream: photons outside a telescope record"
+    },
+    {
+      "scenario": "nesting",
+      "name": "photons_before_telescope",
+      "consumer": "cat",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream cat: obdeect stream: malformed stream: photons outside a telescope record"
+    },
+    {
+      "scenario": "nesting",
+      "name": "telescope_end_without_telescope",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "RuntimeError: obdeect stream: malformed stream: telescope_end without telescope"
+    },
+    {
+      "scenario": "nesting",
+      "name": "telescope_end_without_telescope",
+      "consumer": "cat",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream cat: obdeect stream: malformed stream: telescope_end without telescope"
+    },
+    {
+      "scenario": "nesting",
+      "name": "run_end_without_run",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "RuntimeError: obdeect stream: malformed stream: run_end without run"
+    },
+    {
+      "scenario": "nesting",
+      "name": "run_end_without_run",
+      "consumer": "cat",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream cat: obdeect stream: malformed stream: run_end without run"
+    },
+    {
+      "scenario": "nesting",
+      "name": "event_inside_event",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "RuntimeError: obdeect stream: malformed stream: event inside an event (event_end missing)"
+    },
+    {
+      "scenario": "nesting",
+      "name": "event_inside_event",
+      "consumer": "cat",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream cat: obdeect stream: malformed stream: event inside an event (event_end missing)"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "nan-x",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "RuntimeError: obdeect stream: malformed stream: photon column holds a value that is not finite"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "nan-x",
+      "consumer": "cat",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream cat: obdeect stream: malformed stream: photon column holds a value that is not finite"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "nan-y",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "RuntimeError: obdeect stream: malformed stream: photon column holds a value that is not finite"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "nan-y",
+      "consumer": "cat",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream cat: obdeect stream: malformed stream: photon column holds a value that is not finite"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "nan-t",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "RuntimeError: obdeect stream: malformed stream: photon column holds a value that is not finite"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "nan-t",
+      "consumer": "cat",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream cat: obdeect stream: malformed stream: photon column holds a value that is not finite"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "nan-w",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "RuntimeError: obdeect stream: malformed stream: photon column holds a value that is not finite"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "nan-w",
+      "consumer": "cat",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream cat: obdeect stream: malformed stream: photon column holds a value that is not finite"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "nonunit-direction",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "RuntimeError: obdeect stream: malformed stream: photon direction (cx, cy, cz) is not a unit vector"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "nonunit-direction",
+      "consumer": "cat",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream cat: obdeect stream: malformed stream: photon direction (cx, cy, cz) is not a unit vector"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "upward-format-1-0",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "RuntimeError: obdeect stream: malformed stream: upward photon (cz > 0) in a stream of format 1.0"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "upward-format-1-0",
+      "consumer": "cat",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream cat: obdeect stream: malformed stream: upward photon (cz > 0) in a stream of format 1.0"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "control-upward-format-1-1",
+      "consumer": "reader",
+      "role": "control",
+      "accepted": true,
+      "message": "exit status 0"
+    },
+    {
+      "scenario": "invalid_values",
+      "name": "control-upward-format-1-1",
+      "consumer": "cat",
+      "role": "control",
+      "accepted": true,
+      "message": "exit status 0"
+    },
+    {
+      "scenario": "missing_wavelength",
+      "name": "camera-no-wavelength",
+      "consumer": "to-simtel",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+    },
+    {
+      "scenario": "missing_wavelength",
+      "name": "telescope-no-wavelength",
+      "consumer": "to-simtel",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream to-simtel: telescope 1 has telescope-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+    },
+    {
+      "scenario": "missing_wavelength",
+      "name": "control-telescope-with-wavelength",
+      "consumer": "to-simtel",
+      "role": "control",
+      "accepted": false,
+      "message": "obdeect stream to-simtel: telescope 1 has telescope-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+    },
+    {
+      "scenario": "corsika_reopen",
+      "name": "runh-while-run-open",
+      "consumer": "from-corsika",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream from-corsika: CORSIKA RUNH while the previous run is open (no RUNE block before it)"
+    },
+    {
+      "scenario": "corsika_reopen",
+      "name": "control-run-closed-by-rune",
+      "consumer": "from-corsika",
+      "role": "control",
+      "accepted": true,
+      "message": "exit status 0"
+    },
+    {
+      "scenario": "write_failure",
+      "name": "to-simtel",
+      "consumer": "control-file",
+      "role": "control",
+      "accepted": false,
+      "message": "obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+    },
+    {
+      "scenario": "write_failure",
+      "name": "to-simtel",
+      "consumer": "/dev/full",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream to-simtel: EventIO write failed"
+    },
+    {
+      "scenario": "write_failure",
+      "name": "to-grisu",
+      "consumer": "control-file",
+      "role": "control",
+      "accepted": true,
+      "message": "exit status 0"
+    },
+    {
+      "scenario": "write_failure",
+      "name": "to-grisu",
+      "consumer": "/dev/full",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream to-grisu: write error on /dev/full"
+    },
+    {
+      "scenario": "write_failure",
+      "name": "cat",
+      "consumer": "control-file",
+      "role": "control",
+      "accepted": true,
+      "message": "exit status 0"
+    },
+    {
+      "scenario": "write_failure",
+      "name": "cat",
+      "consumer": "/dev/full",
+      "role": "variant",
+      "accepted": true,
+      "message": "exit status 0"
+    },
+    {
+      "scenario": "efficiency",
+      "name": "run-backward",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "RuntimeError: obdeect stream: malformed stream: efficiency status factor 'qe' in run status records has an invalid transition from applied to pending"
+    },
+    {
+      "scenario": "efficiency",
+      "name": "run-backward",
+      "consumer": "cat",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream cat: obdeect stream: malformed stream: efficiency status factor 'qe' in run status records has an invalid transition from applied to pending"
+    },
+    {
+      "scenario": "efficiency",
+      "name": "run-backward",
+      "consumer": "to-simtel",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream to-simtel: obdeect stream: malformed stream: efficiency status factor 'qe' in run status records has an invalid transition from applied to pending"
+    },
+    {
+      "scenario": "efficiency",
+      "name": "run-repeated",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "RuntimeError: obdeect stream: malformed stream: efficiency status factor 'qe' in run status records has an invalid transition from pending to pending"
+    },
+    {
+      "scenario": "efficiency",
+      "name": "run-repeated",
+      "consumer": "cat",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream cat: obdeect stream: malformed stream: efficiency status factor 'qe' in run status records has an invalid transition from pending to pending"
+    },
+    {
+      "scenario": "efficiency",
+      "name": "run-repeated",
+      "consumer": "to-simtel",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream to-simtel: obdeect stream: malformed stream: efficiency status factor 'qe' in run status records has an invalid transition from pending to pending"
+    },
+    {
+      "scenario": "efficiency",
+      "name": "telescope-backward",
+      "consumer": "reader",
+      "role": "variant",
+      "accepted": false,
+      "message": "RuntimeError: obdeect stream: malformed stream: efficiency status factor 'qe' in telescope status records has an invalid transition from applied to pending"
+    },
+    {
+      "scenario": "efficiency",
+      "name": "telescope-backward",
+      "consumer": "cat",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream cat: obdeect stream: malformed stream: efficiency status factor 'qe' in telescope status records has an invalid transition from applied to pending"
+    },
+    {
+      "scenario": "efficiency",
+      "name": "telescope-backward",
+      "consumer": "to-simtel",
+      "role": "variant",
+      "accepted": false,
+      "message": "obdeect stream to-simtel: obdeect stream: malformed stream: efficiency status factor 'qe' in telescope status records has an invalid transition from applied to pending"
+    },
+    {
+      "scenario": "efficiency",
+      "name": "control-pending-only",
+      "consumer": "reader",
+      "role": "control",
+      "accepted": true,
+      "message": "exit status 0"
+    },
+    {
+      "scenario": "efficiency",
+      "name": "control-pending-only",
+      "consumer": "cat",
+      "role": "control",
+      "accepted": true,
+      "message": "exit status 0"
+    },
+    {
+      "scenario": "efficiency",
+      "name": "control-pending-only",
+      "consumer": "to-simtel",
+      "role": "control",
+      "accepted": false,
+      "message": "obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+    }
+  ]
+}

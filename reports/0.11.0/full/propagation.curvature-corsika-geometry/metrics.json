@@ -1,0 +1,9 @@
+{
+  "file_count": 2,
+  "median_slant_depth_outside_range_count": 0,
+  "mean_zenith_error_max_deg": 0.028412421084652806,
+  "mean_zenith_gate_exceeded_count": 0,
+  "long_format_violation_count": 0,
+  "header_flag_mismatch_count": 0,
+  "curved_log_missing_count": 0
+}

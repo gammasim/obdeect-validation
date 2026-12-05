@@ -1,0 +1,105 @@
+{
+  "limits": {
+    "curved_transmission": [
+      "|observed - curved expectation| <= max(1e-3, 5 se)",
+      "The only randomness of obdeect's weighted mean is the wavelength draw; se is the exact per-bunch wavelength variance of the expectation. 1e-3 is a numerical floor (about ten times the float32 accumulation and quadrature error), 5 se the sampling error."
+    ],
+    "predicted_ratio": [
+      "curved / plane >= 1 at every zenith, non-decreasing with zenith",
+      "Exact per bunch and wavelength: cos theta(h) >= cos theta_t for h >= h_t, so the curved slant depth is at most the plane-parallel one and T_curved >= T_plane. The rise with zenith is the physics of the path; it is checked across the two files, not assumed."
+    ],
+    "dropped_photons": [
+      "0",
+      "Every bunch of a CURVED file has a finite curved transmission; a drop would change the mean."
+    ]
+  },
+  "site_altitude_m": 2156.0,
+  "pathlen_m": 28.0,
+  "seed": 123,
+  "table": "/reference/cfg/common/atm_trans_2156_1_3_2_0_0_0.1_0.1.dat",
+  "table_cut_nm": 1000.0,
+  "showers": [
+    {
+      "zenith_deg": 65,
+      "source": "gamma-65deg-300-5000GeV-curved.iact",
+      "band_nm": [
+        100.0,
+        2000.0
+      ],
+      "telescope_altitude_m": 2156.0,
+      "bunches": 2186260,
+      "photon_total": 10883284.319081862,
+      "propagation": {
+        "photons_in": 2186260,
+        "photons_out": 680703,
+        "weight_out": 1614730.0,
+        "dropped": 0
+      },
+      "observed_transmission": 0.14836789636827408,
+      "curved_expectation": 0.14786856237295684,
+      "curved_standard_error": 0.00019275766161231617,
+      "difference": 0.000499333995317236,
+      "tolerance": 0.001,
+      "limit_exceeded": 0,
+      "plane_expectation": 0.14767974663750325,
+      "plane_standard_error": 0.00019260269009169236,
+      "predicted_ratio": 1.0012785486145035,
+      "predicted_ratio_error": 0.0018463266502570482,
+      "observed_over_plane": 1.0046597434410554,
+      "observed_over_plane_error": 0.001305241009692831,
+      "curved_minus_plane_in_se": 0.9795498340986901,
+      "observed_minus_plane_in_se": 3.57002531061449
+    },
+    {
+      "zenith_deg": 75,
+      "source": "gamma-75deg-1000-10000GeV-curved.iact",
+      "band_nm": [
+        100.0,
+        2000.0
+      ],
+      "telescope_altitude_m": 2156.0,
+      "bunches": 1114088,
+      "photon_total": 5544192.901462562,
+      "propagation": {
+        "photons_in": 1114088,
+        "photons_out": 326885,
+        "weight_out": 621119.0,
+        "dropped": 0
+      },
+      "observed_transmission": 0.11203055359710669,
+      "curved_expectation": 0.1117548101695058,
+      "curved_standard_error": 0.0002256837307283236,
+      "difference": 0.0002757434276008941,
+      "tolerance": 0.001128418653641618,
+      "limit_exceeded": 0,
+      "plane_expectation": 0.11110687681733183,
+      "plane_standard_error": 0.00022487147855879358,
+      "predicted_ratio": 1.0058316224047879,
+      "predicted_ratio_error": 0.0028757726193673052,
+      "observed_over_plane": 1.0083134078306732,
+      "observed_over_plane_error": 0.0020312309840133914,
+      "curved_minus_plane_in_se": 2.8709794458065625,
+      "observed_minus_plane_in_se": 4.092792939898576
+    }
+  ],
+  "flat_65deg_information": {
+    "source": "gamma-65deg-300-5000GeV-flat.iact",
+    "band_nm": [
+      100.0,
+      2000.0
+    ],
+    "photon_total": 6679206.602546796,
+    "transmitted_weight": 973666.0,
+    "transmitted_poisson_error": 986.7451545358609,
+    "observed_transmission": 0.14577569731541754,
+    "plane_expectation": 0.14559584254396438,
+    "plane_standard_error": 0.00024375394072872656,
+    "difference_in_se": 0.737853800088174,
+    "dropped": 0
+  },
+  "notes": [
+    "The expectation is the transmission only: no quantum efficiency or mirror weighting.",
+    "Telescope zenith for the curved slant is |cz| of each bunch (obdeect corsika mode uses the frame z axis as the local vertical).",
+    "Information only, not a metric: curved_minus_plane_in_se (per shower) gives the curved minus plane-parallel mean transmission in standard errors. A synthetic estimate at 75 deg (20 deg file emission heights, fixture table, 100 to 2000 nm) gives a difference of about 0.2 % of the mean transmission, about 1 standard error at 1e6 bunches and 3 at 1e7, so no detection metric is set."
+  ]
+}

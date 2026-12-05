@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import functools
 import json
 import math
 import os
@@ -110,6 +111,25 @@ def _trace(model, source, output):
     )
 
 
+@functools.lru_cache(maxsize=1)
+def _bypass_option_supported() -> bool:
+    """True if the obdeect on PATH has the to-simtel --bypass-optics option (obdeect 0.11.0 and later).
+
+    Older obdeect (the frozen baseline) took camera-frame photons without it; the option names the
+    Bypass_Optics mode of the receiving sim_telarray run, which the same run used implicitly.
+    """
+    executable = shutil.which("obdeect")
+    if executable is None:
+        return False
+    text = subprocess.run(
+        [executable, "stream", "to-simtel", "--help"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return "--bypass-optics" in (text.stdout + text.stderr)
+
+
 def _to_simtel(source, camera_map, output):
     return Stage(
         tuple(
@@ -117,6 +137,12 @@ def _to_simtel(source, camera_map, output):
                 "stream",
                 "to-simtel",
                 camera_map=camera_map,
+                # Bypass mode of the camera map: 2 for dual mirrors (mirror class 2), else 1.
+                bypass_optics=(
+                    ("2" if "dual" in str(camera_map) else "1")
+                    if _bypass_option_supported()
+                    else None
+                ),
                 atmprof="atmprof.dat",
                 o=output,
                 extra=[source],

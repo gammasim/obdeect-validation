@@ -1,0 +1,216 @@
+{
+  "fixture": "fixtures/sphere/photons3d.iact",
+  "fixture_sha256": "03ffb17591b020d12d39c42773dc7801d50b98b1ceb695fbe13b7aeacb2b6999",
+  "obdeect_stream_version": "0.11.0",
+  "observation_level_m": 2200.0,
+  "telescopes_m": [
+    {
+      "x_m": 0.0,
+      "y_m": 0.0,
+      "z_m": 18.0,
+      "r_m": 12.0
+    },
+    {
+      "x_m": 10.0,
+      "y_m": -5.0,
+      "z_m": 20.0,
+      "r_m": 8.0
+    }
+  ],
+  "eventio_top_level_blocks": [
+    1200,
+    1201,
+    1202,
+    1203,
+    1204,
+    1209,
+    1210
+  ],
+  "pyeventio_cross_check": {
+    "types": [
+      1200,
+      1201,
+      1202,
+      1203,
+      1204,
+      1209,
+      1210
+    ],
+    "n_telescopes": 2
+  },
+  "per_column_max_ulp": {
+    "x": 0.0,
+    "y": 0.0,
+    "z": 0.0,
+    "cx": 0.0,
+    "cy": 0.0,
+    "cz": 0.0,
+    "t": 0.0,
+    "zem": 0.0,
+    "w": 0.0,
+    "path": 0.0,
+    "wavelength": 0.0
+  },
+  "to_simtel_full_status": 1,
+  "to_simtel_subset_rows": 4,
+  "to_simtel_plane_error": {
+    "x": 1.4210854715202004e-14,
+    "y": 0.0,
+    "t": 1.8537159235165745e-05,
+    "zem": 0.0
+  },
+  "reference_rows": [
+    {
+      "miss": false,
+      "inside": false,
+      "telescope": 1,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 12.0,
+      "cx": 0.0,
+      "cy": 0.0,
+      "cz": -1.0,
+      "t": 100.0,
+      "zem": 2260.0,
+      "w": 2.0,
+      "path": 30.0,
+      "wavelength": 0.0
+    },
+    {
+      "miss": false,
+      "inside": true,
+      "telescope": 1,
+      "x": 3.0,
+      "y": 0.0,
+      "z": 4.0,
+      "cx": 0.0,
+      "cy": 0.0,
+      "cz": -1.0,
+      "t": 23.314872384147833,
+      "zem": 2222.0,
+      "w": 5.0,
+      "path": 0.0,
+      "wavelength": 350.0
+    },
+    {
+      "miss": false,
+      "inside": false,
+      "telescope": 1,
+      "x": 0.0,
+      "y": 0.0,
+      "z": -12.0,
+      "cx": 0.0,
+      "cy": 0.0,
+      "cz": 1.0,
+      "t": 159.97230857622174,
+      "zem": 2188.0,
+      "w": 3.0,
+      "path": 18.0,
+      "wavelength": 0.0
+    },
+    {
+      "miss": false,
+      "inside": false,
+      "telescope": 1,
+      "x": -12.0,
+      "y": 0.0,
+      "z": 0.0,
+      "cx": 1.0,
+      "cy": 0.0,
+      "cz": 0.0,
+      "t": 259.97230857622174,
+      "zem": 2218.0,
+      "w": 4.0,
+      "path": 8.0,
+      "wavelength": 0.0
+    },
+    {
+      "miss": false,
+      "inside": false,
+      "telescope": 1,
+      "x": -7.200000268220898,
+      "y": 0.0,
+      "z": 9.599999821186074,
+      "cx": 0.6000000238418579,
+      "cy": 0.0,
+      "cz": -0.800000011920929,
+      "t": 309.93769638410566,
+      "zem": 2230.000000357628,
+      "w": 6.0,
+      "path": 3.0000006258487506,
+      "wavelength": 0.0
+    },
+    {
+      "miss": true,
+      "telescope": 1
+    },
+    {
+      "miss": true,
+      "telescope": 1
+    },
+    {
+      "miss": false,
+      "inside": false,
+      "telescope": 1,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 12.0,
+      "cx": 0.0,
+      "cy": 0.0,
+      "cz": -1.0,
+      "t": 700.0,
+      "zem": 2248.0,
+      "w": 1.5,
+      "path": 18.0,
+      "wavelength": 532.0
+    },
+    {
+      "miss": false,
+      "inside": false,
+      "telescope": 2,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 8.0,
+      "cx": 0.0,
+      "cy": 0.0,
+      "cz": -1.0,
+      "t": 120.0,
+      "zem": 2248.0,
+      "w": 1.0,
+      "path": 20.0,
+      "wavelength": 0.0
+    },
+    {
+      "miss": false,
+      "inside": false,
+      "telescope": 2,
+      "x": -6.400000083819032,
+      "y": 0.0,
+      "z": -4.8000000124176365,
+      "cx": 0.6000000238418579,
+      "cy": 0.0,
+      "cz": 0.800000011920929,
+      "t": 133.32179543684106,
+      "zem": 2211.1999998807905,
+      "w": 4.0,
+      "path": 5.00000005898376,
+      "wavelength": 532.0
+    },
+    {
+      "miss": false,
+      "inside": true,
+      "telescope": 2,
+      "x": 0.0,
+      "y": 0.0,
+      "z": 3.0,
+      "cx": 0.0,
+      "cy": 0.0,
+      "cz": -1.0,
+      "t": 43.3217952400924,
+      "zem": 2223.0,
+      "w": 2.0,
+      "path": 0.0,
+      "wavelength": 0.0
+    }
+  ]
+}

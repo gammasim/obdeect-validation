@@ -11,7 +11,8 @@ Install Podman and place checkouts of `obdeect`, `simtools`, `sim_telarray` and
 `simulation-models-dev` alongside this repository. From their parent directory, run:
 
 ```sh
-bash obdeect-validation/containers/run-validation.sh smoke obdeect-validation/results/smoke
+export HESSIO_REPO=/path/to/hessio
+bash obdeect-validation/containers/run-validation.sh full obdeect-validation/results/full
 ```
 
 The launcher builds the validation image from the local obdeect and simtools checkouts.
@@ -19,7 +20,8 @@ It mounts the validation repository, sim_telarray and simulation models read-onl
 `VALIDATION_MODELS_DIR` to use a different model checkout and `SKIP_BUILD=1` to reuse an
 existing image. Some cases require inputs outside Git; see the
 [fixture inventory](fixtures/inputs.json) and [CORSIKA cards](fixtures/corsika/).
-Missing inputs block the affected cases.
+Missing inputs block the affected cases. The full suite requires the camera prerequisites
+listed below.
 
 Suites in [suites/](suites/) cover individual stages, the full chain, curvature,
 end-to-end behavior, camera, shower and performance. Use `full` for the broad validation,
@@ -28,29 +30,33 @@ The `performance` suite is report-only; `optics-window` is an ungated study.
 
 ## Camera validation
 
-The `camera` and `camera-release` suites automatically select the camera environment and
-sim_telarray mode 3. Use simulation models 7.0.0, a hessio clone containing commit
-`604578331f4696703001e4af3b95a19cdcaa3852`, and the inputs listed in the
-[smoke case](cases/camera/shower-lsts-smoke.json) and [fixture inventory](fixtures/inputs.json).
-From the workspace root:
+The `camera` suite contains the 17 full camera cases; `camera-release` is an alias
+with the same cases. The `full` suite includes these cases along with the other
+validation stages. Both select the mode-3 reference automatically. The `camera`
+suite selects the camera environment; `full` uses the workspace environment.
+
+For the 0.11.0 release run, check out the released obdeect `v0.11.0` tag in the adjacent
+`obdeect` checkout, and use a simtools checkout with the native camera exporter,
+simulation models 7.0.0, and a hessio clone containing commit
+`604578331f4696703001e4af3b95a19cdcaa3852`. The image builds from those local
+checkouts: verify the recorded versions in the result provenance. The default base is
+the pinned simtools-dev image; the separate mode-3 reference is built from sim_telarray
+`b8f2494`, including the 2D-table fix and the camera-only array-trigger patch. The
+[shower case](cases/camera/shower-lsts-release.json) generates its 3,000 showers during
+the run. It needs CORSIKA interaction tables; by default the launcher mounts
+`corsika7-interaction-tables/interaction-tables` from the workspace root. Set
+`CORSIKA_DATA` to use another directory. From the workspace root:
 
 ```sh
 export HESSIO_REPO=/path/to/hessio
 export VALIDATION_MODELS_DIR=/path/to/simulation-models
-bash obdeect-validation/containers/run-validation.sh camera obdeect-validation/results/camera
+bash obdeect-validation/containers/run-validation.sh full obdeect-validation/results/0.11.0-full
 ```
 
-For release coverage, stage the 3,000-shower input and configuration in the
-[release case](cases/camera/shower-lsts-release.json), then run:
-
-```sh
-SKIP_BUILD=1 bash obdeect-validation/containers/run-validation.sh camera-release obdeect-validation/results/camera-release
-```
-
-The release suite covers LSTN-01, LSTS-01, MSTN-02 and MSTS-02 calibration and the
-four-LSTS shower chain. SST camera parity still needs a qualified case and fixture.
-Case JSON files declare the acceptance gates; the adapters calculate the metrics and
-uncertainties.
+Run `camera` in place of `full` to select only the camera comparisons. Do not reuse
+an image built from a different obdeect checkout with `SKIP_BUILD=1` for the release run.
+See [camera validation](docs/camera-validation.md) for the stimuli, gates and coverage
+limits. SST camera parity still needs a qualified case and fixture.
 
 ## Results and reports
 
@@ -66,7 +72,7 @@ python3 scripts/collect_report.py --camera results/camera
 ```
 
 It writes `reports/<obdeect-version>/camera/README.md`. For a full report use
-`python3 scripts/collect_report.py results/full reports/<version>/full`.
+`python3 scripts/collect_report.py results/0.11.0-full reports/0.11.0/full`.
 See [validation reports](reports/README.md) for recorded results and provenance.
 Large run outputs in `results/` are local and are not tracked in Git.
 

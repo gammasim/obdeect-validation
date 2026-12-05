@@ -380,6 +380,7 @@ def to_simtel_accepts(stream, camera_map, workdir, name):
             "stream",
             "to-simtel",
             camera_map=str(map_path),
+            bypass_optics="1",  # camera-frame photons need a Bypass_Optics mode
             o=str(workdir / f"{name}.iact"),
             extra=[str(stream)],
         ),
@@ -605,6 +606,7 @@ def scenario_write_failure(workdir, results):
             "stream",
             "to-simtel",
             camera_map=str(camera_map),
+            bypass_optics="1",  # camera-frame photons need a Bypass_Optics mode
             o=out,
             extra=[str(camera)],
         ),

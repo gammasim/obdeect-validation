@@ -35,7 +35,7 @@ A direction of motion is the unit vector
 with theta the angle of the motion from straight down (CORSIKA THETAP; 0 is vertical) and phi
 the azimuth of the motion measured from north (x) towards west (y), i.e. counter-clockwise seen
 from above. This is the CORSIKA PHI (EVTH word 12, stream event key ``azimuth_rad``) and the
-convention of the photon direction cosines of the stream (grisu.hpp: ``az_c = atan2(cy, cx)``
+convention of the photon direction cosines of the stream (stream/interop/grisu.hpp: ``az_c = atan2(cy, cx)``
 for photons).
 
 Evidence for this convention (see the corsika case):

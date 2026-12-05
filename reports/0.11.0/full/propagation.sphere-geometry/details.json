@@ -1,0 +1,94 @@
+{
+  "obdeect_propagation_version": "0.11.0",
+  "telescope_m": [
+    0.0,
+    0.0,
+    20.0
+  ],
+  "radius_m": 12.5,
+  "no_refraction": {
+    "classes": {
+      "behind": 12,
+      "below": 12,
+      "downward": 60,
+      "downward_steep": 10,
+      "horizontal": 40,
+      "inside": 20,
+      "near_horizontal": 20,
+      "upward": 60,
+      "upward_aside": 10,
+      "upward_steep": 10
+    },
+    "reference_drops": {
+      "below_ground": 12,
+      "misses_sphere": 152
+    },
+    "obdeect_drops": {
+      "below_ground": 12,
+      "misses_sphere": 152
+    },
+    "budget_ratio_max": {
+      "x": 0.24381437662707864,
+      "y": 0.15316688238385606,
+      "z": 0.22657016340162459,
+      "t": 0.286429297184177,
+      "zem": 0.5,
+      "path": 0.2747920987391269,
+      "cx": 0.0,
+      "cy": 0.0,
+      "cz": 0.0
+    },
+    "inside_path_max_m": 0.0
+  },
+  "refraction": {
+    "reference_drops": {
+      "below_ground": 12,
+      "misses_sphere": 152
+    },
+    "obdeect_drops": {
+      "below_ground": 12,
+      "misses_sphere": 152
+    },
+    "hybrid_position_m_max": 2.2246430876040922e-05,
+    "hybrid_time_ns_max": 0.00031289281650970224,
+    "integrator_position_m_max": 5.594459375609557e-07,
+    "integrator_time_ns_max": 0.0004556626663543284,
+    "integrator_time_gate_ratio_max": 0.42325704857296104,
+    "hybrid_time_gate_ratio_max": 0.400241850263094,
+    "hybrid_count": 33,
+    "integrator_count": 57,
+    "compared_count": 90,
+    "worst_hybrid_photon": {
+      "index": 251
+    }
+  },
+  "turning": {
+    "centre_m": [
+      559767.978531164,
+      0.0,
+      20.0
+    ],
+    "apex_m_above_emission": 869.2116969005423,
+    "path_m": 559759.0272179866,
+    "reference_entry_position": [
+      -12.49975591734983,
+      0.0,
+      0.07811534863791536
+    ],
+    "obdeect_entry_position": [
+      -12.499747276306152,
+      0.0,
+      0.07946477085351944
+    ],
+    "reference_time_ns": 1867558.2903528335,
+    "obdeect_time_ns": 1867558.25,
+    "time_float32_spacing_ns": 0.125,
+    "obdeect_present": true
+  },
+  "determinism_bit_mismatches": {
+    "chunk1": 0,
+    "chunk7": 0,
+    "threads4": 0,
+    "permuted": 0
+  }
+}

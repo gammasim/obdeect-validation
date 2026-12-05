@@ -1,0 +1,13 @@
+{
+  "sample_count": 28,
+  "max_shift_error_m": 0.00470163172917637,
+  "max_shift_error_normalised": 0.0940326345835274,
+  "max_time_error_ns_normalised": 0.6863317130888287,
+  "max_direction_scale_error": 3.988733976445502e-08,
+  "straight_delay_max_error_ns_normalised": 0.5206503343233676,
+  "reference_wavelength_group_delay_max_error_normalised": 0.5152637499274834,
+  "dispersion_time_max_error_normalised": 0.44440819189791264,
+  "dispersion_position_max_error_normalised": 0.1213799832115482,
+  "plane_limit_max_difference": 0.8388603714674076,
+  "reference_convergence_relative_change": 1.7646724345309401e-13
+}

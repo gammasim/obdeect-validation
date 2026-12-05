@@ -36,6 +36,7 @@ Information (not judged): multiplicity histograms, readout-mask agreement, accep
 from __future__ import annotations
 
 import argparse
+import json
 import math
 from collections import Counter
 from pathlib import Path
@@ -348,6 +349,17 @@ def verify_input(path: Path, expected: str | None) -> str:
     return digest
 
 
+def generated_input_provenance(path: Path, digest: str) -> dict | None:
+    """Retain generated-input provenance with the compact comparison report."""
+    provenance = path.parent / "provenance.json"
+    if not provenance.is_file():
+        return None
+    data = json.loads(provenance.read_text(encoding="utf-8"))
+    if data.get("shower_sha256") != digest:
+        raise ValueError("generated shower sha256 does not match provenance")
+    return data
+
+
 def prepare_corsika(path: Path, work: Path) -> Path:
     """IACT file for obdeect stream from-corsika; a .zst input is decompressed into work."""
     if path.suffix != ".zst":
@@ -365,6 +377,9 @@ def main(argv=None) -> int:
     details = {"case": "shower stereo LSTS subsystem", "corsika": str(args.corsika)}
     try:
         details["corsika_sha256"] = verify_input(args.corsika, args.corsika_sha256)
+        provenance = generated_input_provenance(args.corsika, details["corsika_sha256"])
+        if provenance is not None:
+            details["generated_input_provenance"] = provenance
         stats = run_chain(args, root, details)
         metrics = summarize_metrics(stats)
         details["stats"] = stats

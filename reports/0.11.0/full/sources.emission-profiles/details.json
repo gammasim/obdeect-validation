@@ -1,0 +1,794 @@
+{
+  "version": "0.11.0",
+  "photons": 200000,
+  "seed_base": 20261123,
+  "ks_p_threshold": 0.0001,
+  "moment_pull_limit": 5.0,
+  "ks_tests": 21,
+  "ks_failures": [],
+  "profiles": [
+    {
+      "name": "ang_isotropic",
+      "group": "angular",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "isotropic"
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 400.0
+        },
+        "pulse": {
+          "kind": "fixed",
+          "time_ns": 0.0
+        },
+        "target": "none"
+      },
+      "seed": 20261123,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.0018332160568237388,
+      "ks_p": 0.5116356727246977,
+      "sample_mean": 0.9989579244987375,
+      "reference_mean": 1.0,
+      "sample_var": 0.3334590894047021,
+      "reference_var": 0.3333333333333333,
+      "mean_pull": -0.8071882123760442,
+      "var_pull": 0.1886502786379803,
+      "moment_pull_max": 0.8071882123760442,
+      "azimuth_statistic": 0.002757185611894475,
+      "azimuth_p": 0.09540442806711247,
+      "fixed_other_columns": {
+        "wavelength_dev_nm": 0.0,
+        "time_dev_ns": 0.0
+      }
+    },
+    {
+      "name": "ang_lambertian",
+      "group": "angular",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "lambertian"
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 400.0
+        },
+        "pulse": {
+          "kind": "fixed",
+          "time_ns": 0.0
+        },
+        "target": "none"
+      },
+      "seed": 20261124,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.0036926498989794387,
+      "ks_p": 0.008534910808206805,
+      "sample_mean": 0.33175295053182463,
+      "reference_mean": 0.3333333333333333,
+      "sample_var": 0.05507841350603503,
+      "reference_var": 0.05555555555555555,
+      "mean_pull": -2.9985655366351383,
+      "var_pull": -3.2605669932150043,
+      "moment_pull_max": 3.2605669932150043,
+      "azimuth_statistic": 0.0010704728979253897,
+      "azimuth_p": 0.9757639465367077,
+      "fixed_other_columns": {
+        "wavelength_dev_nm": 0.0,
+        "time_dev_ns": 0.0
+      }
+    },
+    {
+      "name": "ang_filled_cone",
+      "group": "angular",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "filled_cone",
+          "angle_deg": 30.0
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 400.0
+        },
+        "pulse": {
+          "kind": "fixed",
+          "time_ns": 0.0
+        },
+        "target": "none"
+      },
+      "seed": 20261125,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.002596084557900613,
+      "ks_p": 0.13469364558820074,
+      "sample_mean": 0.06692900252580643,
+      "reference_mean": 0.06698729810778065,
+      "sample_var": 0.0014892359697657096,
+      "reference_var": 0.0014957660359268907,
+      "mean_pull": -0.6740914308272241,
+      "var_pull": -2.187105670582413,
+      "moment_pull_max": 2.187105670582413,
+      "azimuth_statistic": 0.002463248941407037,
+      "azimuth_p": 0.1761853094945317,
+      "fixed_other_columns": {
+        "wavelength_dev_nm": 0.0,
+        "time_dev_ns": 0.0
+      }
+    },
+    {
+      "name": "ang_gauss",
+      "group": "angular",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "gauss",
+          "sigma_deg": 5.0
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 400.0
+        },
+        "pulse": {
+          "kind": "fixed",
+          "time_ns": 0.0
+        },
+        "target": "none"
+      },
+      "seed": 20261126,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.0011597327394313461,
+      "ks_p": 0.9504608442738717,
+      "sample_mean": 0.007577169674634934,
+      "reference_mean": 0.0075765719707409475,
+      "sample_var": 5.7026978590058765e-05,
+      "reference_var": 5.7087905790739395e-05,
+      "mean_pull": 0.03537765376310728,
+      "var_pull": -0.16974808444855355,
+      "moment_pull_max": 0.16974808444855355,
+      "azimuth_statistic": 0.0011622125057501043,
+      "azimuth_p": 0.949592628442784,
+      "fixed_other_columns": {
+        "wavelength_dev_nm": 0.0,
+        "time_dev_ns": 0.0
+      }
+    },
+    {
+      "name": "ang_rayleigh",
+      "group": "angular",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "rayleigh"
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 400.0
+        },
+        "pulse": {
+          "kind": "fixed",
+          "time_ns": 0.0
+        },
+        "target": "none"
+      },
+      "seed": 20261127,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.0012890196093990336,
+      "ks_p": 0.8933851351224642,
+      "sample_mean": 0.9996404371595136,
+      "reference_mean": 1.0,
+      "sample_var": 0.40032986258272535,
+      "reference_var": 0.40000000000032493,
+      "mean_pull": -0.25424932277055406,
+      "var_pull": 0.4732005833190191,
+      "moment_pull_max": 0.4732005833190191,
+      "azimuth_statistic": 0.00223062625932563,
+      "azimuth_p": 0.27221553781408925,
+      "fixed_other_columns": {
+        "wavelength_dev_nm": 0.0,
+        "time_dev_ns": 0.0
+      }
+    },
+    {
+      "name": "ang_table",
+      "group": "angular",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "table",
+          "angle_deg": [
+            0.0,
+            20.0,
+            40.0,
+            70.0,
+            110.0,
+            150.0
+          ],
+          "value": [
+            0.3,
+            1.0,
+            0.2,
+            0.8,
+            0.5,
+            0.1
+          ]
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 400.0
+        },
+        "pulse": {
+          "kind": "fixed",
+          "time_ns": 0.0
+        },
+        "target": "none"
+      },
+      "seed": 20261128,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.0013986102096135156,
+      "ks_p": 0.8283194879782729,
+      "sample_mean": 0.8302760524198816,
+      "reference_mean": 0.8296705587217768,
+      "sample_var": 0.22356702531300035,
+      "reference_var": 0.22324943916043133,
+      "mean_pull": 0.5730987180363412,
+      "var_pull": 0.5969111841532797,
+      "moment_pull_max": 0.5969111841532797,
+      "azimuth_statistic": 0.003265670026587786,
+      "azimuth_p": 0.02801883414096129,
+      "fixed_other_columns": {
+        "wavelength_dev_nm": 0.0,
+        "time_dev_ns": 0.0
+      }
+    },
+    {
+      "name": "ang_cone",
+      "group": "angular",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "cone",
+          "angle_deg": 30.0
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 400.0
+        },
+        "pulse": {
+          "kind": "fixed",
+          "time_ns": 0.0
+        },
+        "target": "none"
+      },
+      "seed": 20261129,
+      "photons": 200000,
+      "degenerate": true,
+      "fixed_value": 0.8660254037844387,
+      "max_dev": 1.554362449862623e-08,
+      "azimuth_statistic": 0.001617568827280813,
+      "azimuth_p": 0.6713856359795283,
+      "fixed_other_columns": {
+        "wavelength_dev_nm": 0.0,
+        "time_dev_ns": 0.0
+      }
+    },
+    {
+      "name": "spec_uniform",
+      "group": "spectrum",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "isotropic"
+        },
+        "spectrum": {
+          "kind": "uniform",
+          "low_nm": 300.0,
+          "high_nm": 600.0
+        },
+        "pulse": {
+          "kind": "fixed",
+          "time_ns": 0.0
+        },
+        "target": "none"
+      },
+      "seed": 20261130,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.002045785319010396,
+      "ks_p": 0.37198789813647326,
+      "sample_mean": 449.8365915057373,
+      "reference_mean": 450.0,
+      "sample_var": 7503.679628647042,
+      "reference_var": 7500.0,
+      "mean_pull": -0.8438378358776009,
+      "var_pull": 0.24523914699711374,
+      "moment_pull_max": 0.8438378358776009,
+      "fixed_other_columns": {
+        "time_dev_ns": 0.0
+      }
+    },
+    {
+      "name": "spec_inverse_square",
+      "group": "spectrum",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "isotropic"
+        },
+        "spectrum": {
+          "kind": "inverse_square",
+          "low_nm": 300.0,
+          "high_nm": 600.0
+        },
+        "pulse": {
+          "kind": "fixed",
+          "time_ns": 0.0
+        },
+        "target": "none"
+      },
+      "seed": 20261131,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.0017812206392271435,
+      "ks_p": 0.549098944171636,
+      "sample_mean": 416.0211201673889,
+      "reference_mean": 415.88830833596717,
+      "sample_var": 7041.933375538259,
+      "reference_var": 7036.914989447512,
+      "mean_pull": 0.7080445937116574,
+      "var_pull": 0.3059976142389757,
+      "moment_pull_max": 0.7080445937116574,
+      "fixed_other_columns": {
+        "time_dev_ns": 0.0
+      }
+    },
+    {
+      "name": "spec_table",
+      "group": "spectrum",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "isotropic"
+        },
+        "spectrum": {
+          "kind": "table",
+          "wavelength_nm": [
+            300.0,
+            380.0,
+            420.0,
+            500.0,
+            600.0
+          ],
+          "density": [
+            0.2,
+            1.0,
+            0.5,
+            1.5,
+            0.0
+          ]
+        },
+        "pulse": {
+          "kind": "fixed",
+          "time_ns": 0.0
+        },
+        "target": "none"
+      },
+      "seed": 20261132,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.0013879591812880898,
+      "ks_p": 0.8351925101115346,
+      "sample_mean": 455.04878792266845,
+      "reference_mean": 454.9928469241791,
+      "sample_var": 5227.161124260323,
+      "reference_var": 5219.849734239325,
+      "mean_pull": 0.3462710717576688,
+      "var_pull": 0.6258103707135692,
+      "moment_pull_max": 0.6258103707135692,
+      "fixed_other_columns": {
+        "time_dev_ns": 0.0
+      }
+    },
+    {
+      "name": "spec_fixed",
+      "group": "spectrum",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "isotropic"
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 450.0
+        },
+        "pulse": {
+          "kind": "fixed",
+          "time_ns": 0.0
+        },
+        "target": "none"
+      },
+      "seed": 20261133,
+      "photons": 200000,
+      "degenerate": true,
+      "fixed_value": 450.0,
+      "max_dev": 0.0,
+      "fixed_other_columns": {
+        "time_dev_ns": 0.0
+      }
+    },
+    {
+      "name": "pulse_tophat",
+      "group": "pulse",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "isotropic"
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 400.0
+        },
+        "pulse": {
+          "kind": "tophat",
+          "width_ns": 5.0,
+          "delay_ns": 10.0
+        },
+        "target": "none"
+      },
+      "seed": 20261134,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.0023586270141601196,
+      "ks_p": 0.2154707728271883,
+      "sample_mean": 10.003715853052139,
+      "reference_mean": 10.0,
+      "sample_var": 2.088927665392872,
+      "reference_var": 2.0833333333333335,
+      "mean_pull": 1.151314959031018,
+      "var_pull": 1.342522534955713,
+      "moment_pull_max": 1.342522534955713,
+      "fixed_other_columns": {
+        "wavelength_dev_nm": 0.0
+      }
+    },
+    {
+      "name": "pulse_gauss",
+      "group": "pulse",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "isotropic"
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 400.0
+        },
+        "pulse": {
+          "kind": "gauss",
+          "sigma_ns": 1.5,
+          "mean_ns": 3.0
+        },
+        "target": "none"
+      },
+      "seed": 20261135,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.0014247631204403755,
+      "ks_p": 0.8110232564399575,
+      "sample_mean": 2.99694240158898,
+      "reference_mean": 3.0,
+      "sample_var": 2.242330251813207,
+      "reference_var": 2.25,
+      "mean_pull": -0.9115997193247888,
+      "var_pull": -1.0844916042883435,
+      "moment_pull_max": 1.0844916042883435,
+      "fixed_other_columns": {
+        "wavelength_dev_nm": 0.0
+      }
+    },
+    {
+      "name": "pulse_exponential",
+      "group": "pulse",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "isotropic"
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 400.0
+        },
+        "pulse": {
+          "kind": "exponential",
+          "decay_ns": 1.5,
+          "mean_ns": 2.0
+        },
+        "target": "none"
+      },
+      "seed": 20261136,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.0027314343568477506,
+      "ks_p": 0.10095327135959753,
+      "sample_mean": 2.0046424373182656,
+      "reference_mean": 2.0,
+      "sample_var": 2.2671930108002423,
+      "reference_var": 2.25,
+      "mean_pull": 1.3841073899898382,
+      "var_pull": 1.1895305722005347,
+      "moment_pull_max": 1.3841073899898382,
+      "fixed_other_columns": {
+        "wavelength_dev_nm": 0.0
+      }
+    },
+    {
+      "name": "pulse_complex",
+      "group": "pulse",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "isotropic"
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 400.0
+        },
+        "pulse": {
+          "kind": "complex",
+          "flat_ns": 4.0,
+          "gauss_rms_ns": 1.0,
+          "decay_ns": 2.0,
+          "delay_ns": 1.0
+        },
+        "target": "none"
+      },
+      "seed": 20261137,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.0021155519630642883,
+      "ks_p": 0.3318313350188714,
+      "sample_mean": 1.0052515811570655,
+      "reference_mean": 1.0,
+      "sample_var": 6.344440024779824,
+      "reference_var": 6.333333333333333,
+      "mean_pull": 0.9332304614545593,
+      "var_pull": 0.3748510300564795,
+      "moment_pull_max": 0.9332304614545593,
+      "fixed_other_columns": {
+        "wavelength_dev_nm": 0.0
+      }
+    },
+    {
+      "name": "pulse_table",
+      "group": "pulse",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "isotropic"
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 400.0
+        },
+        "pulse": {
+          "kind": "table",
+          "time_ns": [
+            0.0,
+            1.0,
+            3.0,
+            6.0,
+            10.0
+          ],
+          "rate": [
+            0.0,
+            2.0,
+            1.0,
+            0.5,
+            0.0
+          ]
+        },
+        "target": "none"
+      },
+      "seed": 20261138,
+      "photons": 200000,
+      "degenerate": false,
+      "ks_statistic": 0.0014059718197444449,
+      "ks_p": 0.8235096206147567,
+      "sample_mean": 3.2298664811323046,
+      "reference_mean": 3.2298850574712645,
+      "sample_var": 4.846152809979507,
+      "reference_var": 4.837957458048416,
+      "mean_pull": -0.0037769749306699827,
+      "var_pull": 0.5736678768441237,
+      "moment_pull_max": 0.5736678768441237,
+      "fixed_other_columns": {
+        "wavelength_dev_nm": 0.0
+      }
+    },
+    {
+      "name": "pulse_fixed",
+      "group": "pulse",
+      "emission": {
+        "kind": "point",
+        "photons": 200000.0,
+        "position_m": [
+          0.0,
+          0.0,
+          40.0
+        ],
+        "angular": {
+          "kind": "isotropic"
+        },
+        "spectrum": {
+          "kind": "fixed",
+          "wavelength_nm": 400.0
+        },
+        "pulse": {
+          "kind": "fixed",
+          "time_ns": 2.5
+        },
+        "target": "none"
+      },
+      "seed": 20261139,
+      "photons": 200000,
+      "degenerate": true,
+      "fixed_value": 2.5,
+      "max_dev": 0.0,
+      "fixed_other_columns": {
+        "wavelength_dev_nm": 0.0
+      }
+    }
+  ],
+  "control": {
+    "statistic": 0.5609990466180914,
+    "p_value": 0.0,
+    "rejected": true
+  },
+  "levels": {
+    "rows": {
+      "sky": 200000,
+      "telescope": 200000,
+      "camera": 200000,
+      "ground": 5044
+    },
+    "ground_expected_rows": 5044,
+    "ground_path_mean_m": 30.700021743774414,
+    "run_summaries": {
+      "sky": {
+        "events": 1,
+        "rows": 200000,
+        "weight": 200000.0,
+        "expected": 200000.0,
+        "not_on_plane": 0,
+        "misses_sphere": 0
+      },
+      "telescope": {
+        "events": 1,
+        "rows": 200000,
+        "weight": 200000.0,
+        "expected": 200000.0,
+        "not_on_plane": 0,
+        "misses_sphere": 0
+      },
+      "camera": {
+        "events": 1,
+        "rows": 200000,
+        "weight": 200000.0,
+        "expected": 200000.0,
+        "not_on_plane": 0,
+        "misses_sphere": 0
+      },
+      "ground": {
+        "events": 1,
+        "rows": 5044,
+        "weight": 5044.0,
+        "expected": 200000.0,
+        "not_on_plane": 0,
+        "misses_sphere": 194956
+      }
+    },
+    "note": "sources have no T-to-C transform: the frame is a label, so T and C rows equal the sky rows; the telescope-to-camera conversion lives in obdeect stream to-simtel"
+  }
+}

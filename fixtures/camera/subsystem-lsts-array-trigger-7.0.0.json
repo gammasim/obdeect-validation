@@ -1,0 +1,93 @@
+{
+  "schema": "obdeect.camera.array_trigger",
+  "schema_version": "0.1.0",
+  "wavefront_speed": 0.2997240734277409,
+  "telescopes": [
+    {
+      "telescope": 1,
+      "name": "LSTS-01",
+      "x": -20.63,
+      "y": -64.84,
+      "z": 34.0,
+      "delay": -96.74898538635736
+    },
+    {
+      "telescope": 2,
+      "name": "LSTS-02",
+      "x": 80.04,
+      "y": -0.77,
+      "z": 29.0,
+      "delay": -96.74898538635736
+    },
+    {
+      "telescope": 3,
+      "name": "LSTS-03",
+      "x": -19.39,
+      "y": 65.22,
+      "z": 31.0,
+      "delay": -96.74898538635736
+    },
+    {
+      "telescope": 4,
+      "name": "LSTS-04",
+      "x": -105.06,
+      "y": 1.15,
+      "z": 33.0,
+      "delay": -96.74898538635736
+    }
+  ],
+  "groups": [
+    {
+      "telescopes": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "multiplicity": 1,
+      "window": 120.0,
+      "hard_stereo": false,
+      "min_separation": 0.0
+    }
+  ],
+  "name": "subsystem_lsts",
+  "provenance": {
+    "model_version": "7.0.0",
+    "site": "OBS-South",
+    "layout": "subsystem_lsts",
+    "array_layouts": "5.0.0",
+    "array_triggers": "2.0.0",
+    "corsika_observation_level": "1.0.0",
+    "observation_level_m": 2147.0,
+    "telescopes": [
+      {
+        "telescope": "LSTS-01",
+        "array_element_position_ground": "2.0.0",
+        "focal_length": "1.0.0",
+        "focus_offset": "1.0.0",
+        "mirror_offset": "1.0.0"
+      },
+      {
+        "telescope": "LSTS-02",
+        "array_element_position_ground": "2.0.0",
+        "focal_length": "1.0.0",
+        "focus_offset": "1.0.0",
+        "mirror_offset": "1.0.0"
+      },
+      {
+        "telescope": "LSTS-03",
+        "array_element_position_ground": "2.0.0",
+        "focal_length": "1.0.0",
+        "focus_offset": "1.0.0",
+        "mirror_offset": "1.0.0"
+      },
+      {
+        "telescope": "LSTS-04",
+        "array_element_position_ground": "2.0.0",
+        "focal_length": "1.0.0",
+        "focus_offset": "1.0.0",
+        "mirror_offset": "1.0.0"
+      }
+    ]
+  }
+}

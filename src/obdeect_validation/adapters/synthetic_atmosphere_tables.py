@@ -13,7 +13,7 @@ from obdeect_validation.adapters import common
 def analyse(root: Path) -> tuple[dict, None]:
     import astropy.units as u
     from obdeect.propagation import TransmissionTable, in_telescope_path_m
-    from obdeect.ray_tracing import OpticalModel
+    from obdeect.ray_tracing import optical_model_from_records
     from simtools.atmosphere.optical_tables import (
         AtmosphericOpticalProperties,
         get_backend,
@@ -139,7 +139,7 @@ def analyse(root: Path) -> tuple[dict, None]:
     models = (
         (
             "single",
-            OpticalModel.from_records(
+            optical_model_from_records(
                 single_records,
                 {"mirror_list": mirror_list}.__getitem__,
                 configuration_seed=1,
@@ -149,7 +149,7 @@ def analyse(root: Path) -> tuple[dict, None]:
         ),
         (
             "dual",
-            OpticalModel.from_records(
+            optical_model_from_records(
                 dual_records,
                 {}.__getitem__,
                 configuration_seed=1,

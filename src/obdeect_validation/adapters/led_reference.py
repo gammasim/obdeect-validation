@@ -106,6 +106,7 @@ def main():
             atmosphere_id="1",
             spectrum="fixed:wavelength_nm=400",
             camera_radius="1.23",
+            mirror_class="1",  # single-mirror camera (camera.map "1 1 0")
             o=str(native_output),
         ),
         check=True,
