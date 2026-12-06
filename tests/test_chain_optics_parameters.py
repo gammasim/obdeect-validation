@@ -3,6 +3,7 @@
 import importlib
 import math
 
+import numpy as np
 import pytest
 
 pytest.importorskip("eventio")
@@ -178,3 +179,57 @@ def test_triggered_accepts_integer_and_string_telescope_keys():
     assert chain_optics.triggered({"100": {"telescope_events": {"1": {}}}}, "100", 1)
     assert not chain_optics.triggered(events, "101", 1)
     assert not chain_optics.triggered(events, "999", 1)
+
+
+def test_stream_timing_reads_event_telescope_records(tmp_path):
+    stream = pytest.importorskip("obdeect.stream")
+    path = tmp_path / "timing.pst"
+    columns = {
+        "x": np.zeros(2, dtype=np.float32),
+        "y": np.zeros(2, dtype=np.float32),
+        "z": np.zeros(2, dtype=np.float32),
+        "cx": np.zeros(2, dtype=np.float32),
+        "cy": np.zeros(2, dtype=np.float32),
+        "cz": -np.ones(2, dtype=np.float32),
+        "t": np.array([2.0, 8.0], dtype=np.float32),
+        "w": np.array([1.0, 3.0], dtype=np.float32),
+    }
+    with stream.Writer(str(path), "pytest") as writer:
+        writer.write("run", {"run_number": 1})
+        writer.write("event", {"event_number": 42})
+        writer.write("telescope", {"telescope_id": 7, "frame": "ground", "array_index": 3})
+        writer.write_photons(7, "ground", 0, columns)
+        writer.write("telescope_end", {"telescope_id": 7, "photons": 4.0})
+        writer.write("event_end", {})
+        writer.write("run_end", {})
+    assert chain_optics.stream_timing(path) == [
+        {
+            "event_number": 42,
+            "array_index": 3,
+            "telescope_id": 7,
+            "photon_bunches": 2,
+            "weight": 4.0,
+            "weighted_mean_t_ns": 6.5,
+        }
+    ]
+
+
+def test_stage_timing_pairs_event_and_telescope(monkeypatch, tmp_path):
+    snapshots = {
+        "intake": [
+            {"event_number": 1, "array_index": 0, "telescope_id": 2, "weighted_mean_t_ns": 10.0},
+            {"event_number": 1, "array_index": 0, "telescope_id": 8, "weighted_mean_t_ns": 20.0},
+        ],
+        "traced": [
+            {"event_number": 1, "array_index": 0, "telescope_id": 2, "weighted_mean_t_ns": 13.0},
+            {"event_number": 1, "array_index": 0, "telescope_id": 8, "weighted_mean_t_ns": 17.0},
+        ],
+    }
+    monkeypatch.setattr(chain_optics, "stream_timing", lambda path: snapshots[path.name])
+    result = chain_optics.stage_timing(
+        {"intake": tmp_path / "intake", "traced": tmp_path / "traced"}
+    )
+    assert result["paired_first_to_last_by_telescope"] == {
+        "2": {"matched_events": 1, "mean_delta_ns": 3.0, "max_abs_delta_ns": 3.0},
+        "8": {"matched_events": 1, "mean_delta_ns": -3.0, "max_abs_delta_ns": 3.0},
+    }

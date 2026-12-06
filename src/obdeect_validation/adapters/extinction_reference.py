@@ -43,6 +43,63 @@ def table_reference(path: Path):
     return h2_km * 1000.0, depth
 
 
+def fractional_wavelength_metrics(path, site_m, depth):
+    """Compare explicit floor and linear modes using identical fractional wavelengths."""
+    from obdeect.propagation import TransmissionTable, apply_extinction
+
+    wavelength = np.array([300.25, 350.5, 400.75], dtype=np.float32)
+    height = np.array([site_m + 2.0, 6000.0, 12000.0], dtype=np.float32)
+    cx = np.array([0.0, 0.5, 0.75], dtype=np.float32)
+    zeros = np.zeros_like(cx)
+    columns = {
+        "x": zeros, "y": zeros, "cx": cx, "cy": zeros, "t": zeros,
+        "zem": height, "w": np.ones_like(cx), "wavelength": wavelength,
+    }
+    elevation = site_m + 22.0
+    path_m = 5.0
+    expected = {}
+    metrics = {}
+    for mode in ("floor", "linear"):
+        def depth_at(wl, altitude):
+            low = math.floor(wl)
+            base = depth(low, altitude)
+            if mode == "floor":
+                return base
+            return base + (wl - low) * (depth(low + 1, altitude) - base)
+
+        reference = []
+        for wl, zem, direction_x in zip(wavelength, height, cx, strict=True):
+            tau_tel = depth_at(wl, elevation)
+            tau_focus = depth_at(wl, elevation + path_m) - tau_tel
+            airmass = 1.0 / math.sqrt(1.0 - float(direction_x) ** 2)
+            reference.append(
+                math.exp(-abs(depth_at(wl, zem) - tau_tel) * airmass - tau_focus)
+            )
+        expected[mode] = np.asarray(reference)
+        table = TransmissionTable(str(path), site_m, wavelength_interpolation=mode)
+        weighted = apply_extinction(
+            columns,
+            table=table,
+            envelope_wavelength=[200.0, 999.0],
+            envelope_value=[1.0, 1.0],
+            telescope_altitude_m=elevation,
+            pathlen_m=path_m,
+            weighted=True,
+            seed=20261113,
+            event=7,
+            telescope=3,
+            first_index=0,
+            wavelength_range=(300.0, 850.0),
+        )
+        metrics[f"fractional_{mode}_max_absolute_error"] = float(
+            np.max(np.abs(weighted["p"] - expected[mode]))
+        )
+    metrics["fractional_floor_linear_max_absolute_difference"] = float(
+        np.max(np.abs(expected["floor"] - expected["linear"]))
+    )
+    return metrics
+
+
 def main() -> None:
     common.results_main(_analyse, __doc__.splitlines()[0])
 
@@ -193,6 +250,7 @@ def _analyse(root: Path):
         "weighted_column_max_absolute_error": weight_error,
         "telescope_depth_max_absolute_error": telescope_error,
         "thinning_count_residual_sigma": thinning_sigma,
+        **fractional_wavelength_metrics(normalized_path, site_m, depth),
     }
     common.write_json(
         root / "extinction-samples.json",

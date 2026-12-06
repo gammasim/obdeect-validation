@@ -17,6 +17,7 @@
     "../cases/camera/pedestal-msts02.json",
     "../cases/camera/timing-msts02.json",
     "../cases/camera/trigger-turnon-msts02.json",
+    "../cases/camera/flasher-ssts01.json",
     "../cases/camera/shower-lsts-release.json"
   ]
 }
