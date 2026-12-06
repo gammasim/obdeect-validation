@@ -42,7 +42,10 @@ def _one_pixel_model():
             "light_guide": None,
             "collection_efficiency": 1.0,
         },
-        "spe": {"amplitude_pdf": {"x": [0.0, 1.0, 2.0], "y": [0.0, 1.0, 0.0]}, "time_jitter": 0.0},
+        "spe": {
+            "amplitude_pdf": {"x": [0.0, 1.0, 2.0], "y": [0.0, 1.0, 0.0]},
+            "time_jitter": 0.0,
+        },
         "electronics": {
             "sampling_rate": 1.0,
             "n_samples": 40,
@@ -64,7 +67,11 @@ def _one_pixel_model():
             "time_step": 0.25,
             "delay": 0.0,
         },
-        "provenance": {"model_version": "test", "telescope": "TEST-01", "parameters": {}},
+        "provenance": {
+            "model_version": "test",
+            "telescope": "TEST-01",
+            "parameters": {},
+        },
     }
 
 

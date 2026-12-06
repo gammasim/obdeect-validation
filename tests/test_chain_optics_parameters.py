@@ -197,7 +197,9 @@ def test_stream_timing_reads_event_telescope_records(tmp_path):
     with stream.Writer(str(path), "pytest") as writer:
         writer.write("run", {"run_number": 1})
         writer.write("event", {"event_number": 42})
-        writer.write("telescope", {"telescope_id": 7, "frame": "ground", "array_index": 3})
+        writer.write(
+            "telescope", {"telescope_id": 7, "frame": "ground", "array_index": 3}
+        )
         writer.write_photons(7, "ground", 0, columns)
         writer.write("telescope_end", {"telescope_id": 7, "photons": 4.0})
         writer.write("event_end", {})
@@ -217,15 +219,37 @@ def test_stream_timing_reads_event_telescope_records(tmp_path):
 def test_stage_timing_pairs_event_and_telescope(monkeypatch, tmp_path):
     snapshots = {
         "intake": [
-            {"event_number": 1, "array_index": 0, "telescope_id": 2, "weighted_mean_t_ns": 10.0},
-            {"event_number": 1, "array_index": 0, "telescope_id": 8, "weighted_mean_t_ns": 20.0},
+            {
+                "event_number": 1,
+                "array_index": 0,
+                "telescope_id": 2,
+                "weighted_mean_t_ns": 10.0,
+            },
+            {
+                "event_number": 1,
+                "array_index": 0,
+                "telescope_id": 8,
+                "weighted_mean_t_ns": 20.0,
+            },
         ],
         "traced": [
-            {"event_number": 1, "array_index": 0, "telescope_id": 2, "weighted_mean_t_ns": 13.0},
-            {"event_number": 1, "array_index": 0, "telescope_id": 8, "weighted_mean_t_ns": 17.0},
+            {
+                "event_number": 1,
+                "array_index": 0,
+                "telescope_id": 2,
+                "weighted_mean_t_ns": 13.0,
+            },
+            {
+                "event_number": 1,
+                "array_index": 0,
+                "telescope_id": 8,
+                "weighted_mean_t_ns": 17.0,
+            },
         ],
     }
-    monkeypatch.setattr(chain_optics, "stream_timing", lambda path: snapshots[path.name])
+    monkeypatch.setattr(
+        chain_optics, "stream_timing", lambda path: snapshots[path.name]
+    )
     result = chain_optics.stage_timing(
         {"intake": tmp_path / "intake", "traced": tmp_path / "traced"}
     )

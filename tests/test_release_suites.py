@@ -42,6 +42,8 @@ def test_non_sct_telescope_variants_have_camera_and_optics_comparisons():
                 continue
             assert path in full
             fixture = args[args.index("--config") + 1].removeprefix("{validation}/")
-            config = json.loads((ROOT / fixture).read_text())["simtools_config"]["configuration"]
+            config = json.loads((ROOT / fixture).read_text())["simtools_config"][
+                "configuration"
+            ]
             optics_telescopes.add(config["telescope"])
     assert expected <= optics_telescopes

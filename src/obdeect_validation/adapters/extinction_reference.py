@@ -52,14 +52,21 @@ def fractional_wavelength_metrics(path, site_m, depth):
     cx = np.array([0.0, 0.5, 0.75], dtype=np.float32)
     zeros = np.zeros_like(cx)
     columns = {
-        "x": zeros, "y": zeros, "cx": cx, "cy": zeros, "t": zeros,
-        "zem": height, "w": np.ones_like(cx), "wavelength": wavelength,
+        "x": zeros,
+        "y": zeros,
+        "cx": cx,
+        "cy": zeros,
+        "t": zeros,
+        "zem": height,
+        "w": np.ones_like(cx),
+        "wavelength": wavelength,
     }
     elevation = site_m + 22.0
     path_m = 5.0
     expected = {}
     metrics = {}
     for mode in ("floor", "linear"):
+
         def depth_at(wl, altitude):
             low = math.floor(wl)
             base = depth(low, altitude)
