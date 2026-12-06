@@ -1,0 +1,78 @@
+{
+  "case": "laser beam scattered light: obdeect single scattering (python scatter, CLI cross-check) versus analytic integral; ls-beam recorded",
+  "geometry": {
+    "laser_position": "-1000,0,3000",
+    "laser_theta": "108.5",
+    "laser_phi": "0",
+    "telescope_theta": "30",
+    "telescope_phi": "0",
+    "telescope_radius": "12.5",
+    "fov": "15",
+    "step": "0.1",
+    "spectrum": "355",
+    "altitude": "2156.0",
+    "seed": "17"
+  },
+  "pulse": {
+    "beam": [
+      0.9483236552061993,
+      -0.0,
+      -0.3173046564050922
+    ],
+    "s_enter_m": 2076.9892710817967,
+    "s_exit_m": 2770.582931865658,
+    "path_length_m": 693.5936607838612,
+    "entry_point_m": [
+      969.658057376349,
+      0.0,
+      2340.9616329823275
+    ],
+    "start_height_m": 2340.9616329823275,
+    "photons": 693593.6607838612,
+    "pulse_energy_j": 3.881088039461578e-13,
+    "wavelength_nm": 355,
+    "photons_per_m": 1000.0
+  },
+  "medium": "Molecular plus aerosol scattering at 355 nm; Rayleigh tau_0 = 0.573576, aerosol tau_0 = 0.200 at 550 nm, aerosol SSA = 0.9, g = 0.65, tabulated HG phase, depolarization = 0.03; transmission table zero (T = 1)",
+  "fractional_wavelengths_checked_nm": [
+    354.0,
+    354.5,
+    355.0,
+    355.5,
+    356.0
+  ],
+  "air_profile": "/reference/cfg/common/atmprof1.dat",
+  "air_delay_independent_reference": "dense trapezoid of the independent log-spline n-1 profile, divided by c cos(zenith)",
+  "scattering_points_per_primary": 32,
+  "api_seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "api_yields": [
+    0.5445708251162156,
+    0.5445692560706963,
+    0.5445753495278032,
+    0.5445699321248618
+  ],
+  "analytic_expectation": {
+    "yield": 0.5446136423747375,
+    "mean_cos_theta": -0.6138875271387847,
+    "mean_cos2_theta": 0.441820725001731,
+    "mean_altitude_above_obs_m": 1543.0191075825362,
+    "path_length_m": 7377.635156187569
+  },
+  "output_definition": "scattered photons = rows of scatter() (Python API); CLI weighted run with minus without scattering gives the same weight sum; the primaries are passed through by propagation run (they are not scattered photons) and are excluded",
+  "ls_beam_recorded": {
+    "photon_weight": 2.0,
+    "events": 1,
+    "judged": false,
+    "reason": "ls-beam scales a brightness per metre with exp(-z/7.5 km), no optical depth or phase function: a different physical model, not compared quantitatively"
+  },
+  "limits": {
+    "yield": "max(0.01, 5 se), se = std of 4 seeds / sqrt(4)",
+    "angles": "max(0.01, 5 se) on the mean cos(theta) and cos^2(theta)",
+    "altitude": "max(1.0 m, 5 se) on the mean altitude"
+  }
+}

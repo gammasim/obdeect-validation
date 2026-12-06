@@ -1,0 +1,102 @@
+{
+  "grid_size": 1000,
+  "exact_directions": {
+    "up": [
+      0,
+      0,
+      1
+    ],
+    "down": [
+      0,
+      0,
+      -1
+    ],
+    "horizontal_count": 16
+  },
+  "seed": 20261122,
+  "stream_format_constants": {
+    "major": 1,
+    "minor": 2
+  },
+  "obdeect_stream_version": "0.11.0",
+  "input_sign_counts_per_frame": {
+    "upward": 483,
+    "downward": 501,
+    "horizontal": 16
+  },
+  "readback_sign_counts_all_frames": {
+    "upward": 1932,
+    "downward": 2004,
+    "horizontal": 64
+  },
+  "round_trip": {
+    "photon_count": 4000,
+    "bit_mismatch_count": 0,
+    "max_abs_difference": 0.0,
+    "per_frame": {
+      "sky": {
+        "photons": 1000,
+        "bit_mismatches": 0,
+        "max_abs_difference": 0.0
+      },
+      "ground": {
+        "photons": 1000,
+        "bit_mismatches": 0,
+        "max_abs_difference": 0.0
+      },
+      "telescope": {
+        "photons": 1000,
+        "bit_mismatches": 0,
+        "max_abs_difference": 0.0
+      },
+      "camera": {
+        "photons": 1000,
+        "bit_mismatches": 0,
+        "max_abs_difference": 0.0
+      }
+    }
+  },
+  "rejection_message": "{frame}-frame photon must move downwards (cz < 0): sim_telarray does not store the sign of cz",
+  "rejection_by_frame": {
+    "ground": {
+      "converted": false,
+      "message_found": true,
+      "log_tail": [
+        "obdeect stream to-simtel: warning: no CORSIKA TELOFF block in the stream; synthesised it from the run metadata",
+        "obdeect stream to-simtel: ground-frame photon must move downwards (cz < 0): sim_telarray does not store the sign of cz"
+      ]
+    },
+    "telescope": {
+      "converted": false,
+      "message_found": true,
+      "log_tail": [
+        "obdeect stream to-simtel: warning: no CORSIKA TELOFF block in the stream; synthesised it from the run metadata",
+        "obdeect stream to-simtel: telescope-frame photon must move downwards (cz < 0): sim_telarray does not store the sign of cz"
+      ]
+    }
+  },
+  "camera_any_sign_by_frame": {
+    "camera": {
+      "converted": true,
+      "log_tail": [
+        "obdeect stream to-simtel: warning: no CORSIKA EVTE block in the stream; synthesised it from the run metadata",
+        "obdeect stream to-simtel: warning: no CORSIKA RUNE block in the stream; synthesised it from the run metadata"
+      ]
+    }
+  },
+  "downward_control_by_frame": {
+    "ground": {
+      "converted": true,
+      "output_bytes": 3572
+    },
+    "telescope": {
+      "converted": true,
+      "output_bytes": 3572
+    },
+    "camera": {
+      "converted": true,
+      "output_bytes": 3572
+    }
+  },
+  "command": "obdeect stream to-simtel [--camera-map FILE] -o OUT IN"
+}

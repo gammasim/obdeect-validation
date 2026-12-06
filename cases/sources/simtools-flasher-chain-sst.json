@@ -1,0 +1,76 @@
+{
+  "id": "sources.simtools-flasher-chain-sst",
+  "name": "Standalone SST flasher diagnosis: SSFS-design, SSTS-12 South 8.0.0, 10 events, camera entrance",
+  "requires": [
+    "obdeect",
+    "simtools-simulate-flasher",
+    "sim_telarray"
+  ],
+  "commands": [
+    {
+      "name": "simtools-flasher-reference",
+      "argv": [
+        "simtools-simulate-flasher",
+        "--run_mode", "full_simulation",
+        "--light_source", "SSFS-design",
+        "--telescopes", "SSTS-12",
+        "--site", "South",
+        "--model_version", "8.0.0",
+        "--number_of_events", "10",
+        "--instrument_seed", "1",
+        "--simulation_seed", "1",
+        "--run_number", "10",
+        "--flasher_photons", "1000000",
+        "--simulation_models_path", "/models",
+        "--log_level", "INFO",
+        "--output_path", "reference"
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "simtools-flasher-candidate",
+      "argv": [
+        "simtools-simulate-flasher",
+        "--run_mode", "full_simulation",
+        "--light_source", "SSFS-design",
+        "--telescopes", "SSTS-12",
+        "--site", "South",
+        "--model_version", "8.0.0",
+        "--number_of_events", "10",
+        "--instrument_seed", "1",
+        "--simulation_seed", "1",
+        "--run_number", "10",
+        "--flasher_photons", "1000000",
+        "--simulation_models_path", "/models",
+        "--log_level", "INFO",
+        "--output_path", "candidate",
+        "--simulation_software",
+        "obdeect_flasher",
+        "sim_telarray:bypass_optics=camera_entrance"
+      ],
+      "timeout": 1800
+    },
+    {
+      "name": "compare-flasher-chain",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.simtools_flasher_chain",
+        "--reference",
+        "reference/sim_telarray/full_simulation_run000010_South_8.0.0_simulate_flasher_SSTS-12.simtel.zst",
+        "--candidate",
+        "candidate/sim_telarray/full_simulation_run000010_South_8.0.0_simulate_flasher_SSTS-12.simtel.zst"
+      ],
+      "timeout": 1200
+    }
+  ],
+  "metrics": [
+    {"metric": "candidate_pipeline_complete", "expected": 1, "atol": 0},
+    {"metric": "reference_event_count", "expected": 10, "atol": 0},
+    {"metric": "candidate_event_count", "expected": 10, "atol": 0},
+    {"metric": "event_count_delta", "expected": 0, "atol": 0},
+    {"metric": "pe_ratio_limit_exceeded", "expected": 0, "atol": 0},
+    {"metric": "image_chi2_limit_exceeded", "expected": 0, "atol": 0},
+    {"metric": "pixel_ratio_limit_exceeded", "expected": 0, "atol": 0}
+  ]
+}

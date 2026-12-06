@@ -1,0 +1,11 @@
+--- a/src/obdeect_validation/adapters/camera_common.py
++++ b/src/obdeect_validation/adapters/camera_common.py
+@@ -635,6 +635,8 @@
+     native = run_native(setup, model, pst, work / f"{tag}-native.npz", nsb=nsb)
+     simtel_dir = work / f"{tag}-sim"
+     simtel = run_simtel(setup, iact, simtel_dir, nsb=nsb)
++    pst.unlink()
++    iact.unlink()
+     return {
+         "pixels": n_pixels,
+         "native": native,

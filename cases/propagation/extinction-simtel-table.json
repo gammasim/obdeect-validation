@@ -17,6 +17,8 @@
     {"metric": "weighted_table_max_absolute_error", "expected": 0, "atol": 1e-6},
     {"metric": "weighted_column_max_absolute_error", "expected": 0, "atol": 1e-6},
     {"metric": "telescope_depth_max_absolute_error", "expected": 0, "atol": 1e-12},
+    {"metric": "fractional_floor_max_absolute_error", "expected": 0, "atol": 1e-6},
+    {"metric": "fractional_linear_max_absolute_error", "expected": 0, "atol": 1e-6},
     {"metric": "thinning_count_residual_sigma", "expected": 0, "atol": 5}
   ]
 }

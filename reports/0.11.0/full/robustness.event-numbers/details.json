@@ -1,0 +1,214 @@
+{
+  "events": [
+    {
+      "event_number": 1,
+      "stages": {
+        "propagation": "ok rc=0 obdeect propagation run: photons in 36002, out 36002 (weight 334277), dropped 0, thinned out 25742.8, scattered dropped 0, scattered thinned out 0",
+        "trace-native": "ok rc=0 trace-stream: 1 events, 36002 photons in, 195607 out",
+        "trace-python": "ok rc=0",
+        "to-simtel": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+      },
+      "skipped": [],
+      "input_photons": 334277.1656341553,
+      "camera_photons_native": 195607,
+      "camera_photons_python": 195607,
+      "detected_fraction": 0.5851641096361311,
+      "camera_centroid_m_native": [
+        -0.007388861346270471,
+        0.0010871848155752943
+      ],
+      "pull_vs_baseline": null,
+      "native_python_bit_identical": true
+    },
+    {
+      "event_number": 2,
+      "stages": {
+        "propagation": "ok rc=0 obdeect propagation run: photons in 36002, out 36002 (weight 334277), dropped 0, thinned out 25742.8, scattered dropped 0, scattered thinned out 0",
+        "trace-native": "ok rc=0 trace-stream: 1 events, 36002 photons in, 195727 out",
+        "trace-python": "ok rc=0",
+        "to-simtel": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+      },
+      "skipped": [],
+      "input_photons": 334277.1656341553,
+      "camera_photons_native": 195727,
+      "camera_photons_python": 195727,
+      "detected_fraction": 0.5855230931753518,
+      "camera_centroid_m_native": [
+        -0.007133898019618243,
+        0.0011431676599142405
+      ],
+      "pull_vs_baseline": 0.29789505779636877,
+      "native_python_bit_identical": true
+    },
+    {
+      "event_number": 255,
+      "stages": {
+        "propagation": "ok rc=0 obdeect propagation run: photons in 36002, out 36002 (weight 334277), dropped 0, thinned out 25742.8, scattered dropped 0, scattered thinned out 0",
+        "trace-native": "ok rc=0 trace-stream: 1 events, 36002 photons in, 195880 out",
+        "trace-python": "ok rc=0",
+        "to-simtel": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+      },
+      "skipped": [],
+      "input_photons": 334277.1656341553,
+      "camera_photons_native": 195880,
+      "camera_photons_python": 195880,
+      "detected_fraction": 0.5859807971878581,
+      "camera_centroid_m_native": [
+        -0.0070543970233550865,
+        0.000999920917983179
+      ],
+      "pull_vs_baseline": 0.677766058547434,
+      "native_python_bit_identical": true
+    },
+    {
+      "event_number": 256,
+      "stages": {
+        "propagation": "ok rc=0 obdeect propagation run: photons in 36002, out 36002 (weight 334277), dropped 0, thinned out 25742.8, scattered dropped 0, scattered thinned out 0",
+        "trace-native": "ok rc=0 trace-stream: 1 events, 36002 photons in, 195477 out",
+        "trace-python": "ok rc=0",
+        "to-simtel": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+      },
+      "skipped": [],
+      "input_photons": 334277.1656341553,
+      "camera_photons_native": 195477,
+      "camera_photons_python": 195477,
+      "detected_fraction": 0.5847752108019754,
+      "camera_centroid_m_native": [
+        -0.007402695175243883,
+        0.0008355407989485878
+      ],
+      "pull_vs_baseline": 0.32267731827284984,
+      "native_python_bit_identical": true
+    },
+    {
+      "event_number": 300,
+      "stages": {
+        "propagation": "ok rc=0 obdeect propagation run: photons in 36002, out 36002 (weight 334277), dropped 0, thinned out 25742.8, scattered dropped 0, scattered thinned out 0",
+        "trace-native": "ok rc=0 trace-stream: 1 events, 36002 photons in, 195490 out",
+        "trace-python": "ok rc=0",
+        "to-simtel": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+      },
+      "skipped": [],
+      "input_photons": 334277.1656341553,
+      "camera_photons_native": 195490,
+      "camera_photons_python": 195490,
+      "detected_fraction": 0.584814100685391,
+      "camera_centroid_m_native": [
+        -0.0072603485671062975,
+        0.0006695287651729844
+      ],
+      "pull_vs_baseline": 0.2904115587655411,
+      "native_python_bit_identical": true
+    },
+    {
+      "event_number": 65535,
+      "stages": {
+        "propagation": "ok rc=0 obdeect propagation run: photons in 36002, out 36002 (weight 334277), dropped 0, thinned out 25742.8, scattered dropped 0, scattered thinned out 0",
+        "trace-native": "ok rc=0 trace-stream: 1 events, 36002 photons in, 195949 out",
+        "trace-python": "ok rc=0",
+        "to-simtel": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+      },
+      "skipped": [],
+      "input_photons": 334277.1656341553,
+      "camera_photons_native": 195949,
+      "camera_photons_python": 195949,
+      "detected_fraction": 0.58618721272291,
+      "camera_centroid_m_native": [
+        -0.007349473340434964,
+        0.0009522910926787936
+      ],
+      "pull_vs_baseline": 0.8491006544358326,
+      "native_python_bit_identical": true
+    },
+    {
+      "event_number": 65536,
+      "stages": {
+        "propagation": "ok rc=0 obdeect propagation run: photons in 36002, out 36002 (weight 334277), dropped 0, thinned out 25742.8, scattered dropped 0, scattered thinned out 0",
+        "trace-native": "ok rc=0 trace-stream: 1 events, 36002 photons in, 195730 out",
+        "trace-python": "ok rc=0",
+        "to-simtel": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+      },
+      "skipped": [],
+      "input_photons": 334277.1656341553,
+      "camera_photons_native": 195730,
+      "camera_photons_python": 195730,
+      "detected_fraction": 0.5855320677638323,
+      "camera_centroid_m_native": [
+        -0.007172749209014341,
+        0.001210347613346971
+      ],
+      "pull_vs_baseline": 0.3053429170551192,
+      "native_python_bit_identical": true
+    },
+    {
+      "event_number": 100000,
+      "stages": {
+        "propagation": "ok rc=0 obdeect propagation run: photons in 36002, out 36002 (weight 334277), dropped 0, thinned out 25742.8, scattered dropped 0, scattered thinned out 0",
+        "trace-native": "ok rc=0 trace-stream: 1 events, 36002 photons in, 195985 out",
+        "trace-python": "ok rc=0",
+        "to-simtel": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+      },
+      "skipped": [],
+      "input_photons": 334277.1656341553,
+      "camera_photons_native": 195985,
+      "camera_photons_python": 195985,
+      "detected_fraction": 0.5862949077846762,
+      "camera_centroid_m_native": [
+        -0.0071322221786981775,
+        0.0008468221057058941
+      ],
+      "pull_vs_baseline": 0.938497631260109,
+      "native_python_bit_identical": true
+    },
+    {
+      "event_number": 2147483647,
+      "stages": {
+        "propagation": "ok rc=0 obdeect propagation run: photons in 36002, out 36002 (weight 334277), dropped 0, thinned out 25742.8, scattered dropped 0, scattered thinned out 0",
+        "trace-native": "ok rc=0 trace-stream: 1 events, 36002 photons in, 195498 out",
+        "trace-python": "ok rc=0",
+        "to-simtel": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+      },
+      "skipped": [],
+      "input_photons": 334277.1656341553,
+      "camera_photons_native": 195498,
+      "camera_photons_python": 195498,
+      "detected_fraction": 0.5848380329213391,
+      "camera_centroid_m_native": [
+        -0.007196832108404322,
+        0.000907620476998936
+      ],
+      "pull_vs_baseline": 0.270555489348561,
+      "native_python_bit_identical": true
+    },
+    {
+      "event_number": 4294967295,
+      "stages": {
+        "propagation": "ok rc=0 obdeect propagation run: photons in 36002, out 36002 (weight 334277), dropped 0, thinned out 25742.8, scattered dropped 0, scattered thinned out 0",
+        "trace-native": "ok rc=0 trace-stream: 1 events, 36002 photons in, 195808 out",
+        "trace-python": "ok rc=0",
+        "to-simtel": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+      },
+      "skipped": [],
+      "input_photons": 334277.1656341553,
+      "camera_photons_native": 195808,
+      "camera_photons_python": 195808,
+      "detected_fraction": 0.5857654070643258,
+      "camera_centroid_m_native": [
+        -0.006937522681345032,
+        0.0012912647013323527
+      ],
+      "pull_vs_baseline": 0.4989955548758083,
+      "native_python_bit_identical": true
+    }
+  ],
+  "identical_pairs": [],
+  "native_python_count_mismatch_events": [],
+  "baseline_event": 1,
+  "pull_gate_sigma": 5.0,
+  "pull_missing_value": 1000000.0,
+  "source_position_m": [
+    -342.0201433256687,
+    4.1885387376769917e-14,
+    939.6926207859084
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "rows": 62365,
+  "rows_plus_misses_minus_emitted": 0,
+  "misses_sphere_run_end": 237635,
+  "misses_sphere_summary_mismatch": 0,
+  "ground_representation_sphere": 1,
+  "line_rows_outside": 40034,
+  "line_rows_inside": 20038,
+  "line_inside_pull": 0.7134073660727748,
+  "point_rows": 2293,
+  "point_kept_pull": -0.6637697844277991,
+  "line_on_track_max_m": 1.9851746562613792e-07,
+  "line_along_violations": 0,
+  "inside_radius_violations": 0,
+  "inside_path_nonzero": 0,
+  "outside_path_zero": 0,
+  "entry_radius_max_error_m": 4.974189380391181e-07,
+  "cone_excess_deg": 9.32778521089972e-08,
+  "time_budget_ratio_max": 0.5353232616336451,
+  "zem_budget_ratio_max": 0.01202521100640297,
+  "point_position_max_error_m": 2.332176480123649e-06
+}

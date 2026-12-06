@@ -1,0 +1,63 @@
+{
+  "stage_verdicts": {
+    "from-corsika": "ok rc=0",
+    "propagation": "ok rc=0 obdeect propagation run: photons in 525938, out 172335 (weight 523135), dropped 0, thinned out 2.09262e+06, scattered dropped 0, scattered thinned out 0",
+    "trace-from-prop": "ok rc=0 trace-stream: 20 events, 55666 photons in, 91463 out",
+    "trace-angular": "ok rc=0 trace-stream: 20 events, 55666 photons in, 94342 out",
+    "trace-no-atmosphere": "ok rc=0 trace-stream: 20 events, 170051 photons in, 257243 out"
+  },
+  "checks": {
+    "missing_atmosphere": {
+      "verdict": "error",
+      "message": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+    },
+    "camera_mirror_pending": {
+      "verdict": "error",
+      "message": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+    },
+    "ground_mirror_applied": {
+      "verdict": "error",
+      "message": "error rc=1 obdeect stream to-simtel: efficiency status of telescope 1 (ground frame): factor 'mirror_reflectivity' is already applied upstream, and sim_telarray applies it again in this frame; pass --allow-pending mirror_reflectivity to accept it as it is"
+    },
+    "ground_tt_applied": {
+      "verdict": "error",
+      "message": "error rc=1 obdeect stream to-simtel: efficiency status of telescope 1 (ground frame): factor 'telescope_transmission' is already applied upstream, and sim_telarray applies it again in this frame; pass --allow-pending telescope_transmission to accept it as it is"
+    },
+    "qe_envelope_undeclared": {
+      "verdict": "error",
+      "message": "error rc=1 obdeect stream to-simtel: efficiency status of telescope 1 (ground frame): factor 'qe' has only its envelope applied, but sim_telarray applies the full factor, so the result would be too dim; pass --scaled-factor qe if its sim_telarray table holds f/f_env; pass --allow-pending qe to accept it as it is"
+    },
+    "qe_applied": {
+      "verdict": "error",
+      "message": "error rc=1 obdeect stream to-simtel: efficiency status of telescope 1 (ground frame): factor 'qe' is already applied upstream, and sim_telarray applies it again in this frame; pass --allow-pending qe to accept it as it is"
+    },
+    "trace_on_applied_mirror": {
+      "verdict": "error",
+      "message": "error rc=1 obdeect ray-tracing trace-stream: the efficiency status says mirror_reflectivity is already applied; trace-stream applies it in its trace and cannot skip it"
+    },
+    "angular_t0_undeclared": {
+      "verdict": "error",
+      "message": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+    },
+    "backward_state": {
+      "verdict": "error",
+      "message": "error rc=1 obdeect stream to-simtel: obdeect stream: malformed stream: efficiency status factor 'qe' in run status records has an invalid transition from envelope to pending"
+    },
+    "retrace_camera_frame": {
+      "verdict": "error",
+      "message": "error rc=1 obdeect ray-tracing trace-stream: the efficiency status says mirror_reflectivity is already applied; trace-stream applies it in its trace and cannot skip it"
+    },
+    "control_camera_chain": {
+      "verdict": "error",
+      "message": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+    },
+    "control_qe_scaled": {
+      "verdict": "ok",
+      "message": "ok rc=0"
+    },
+    "control_angular_allow_pending": {
+      "verdict": "error",
+      "message": "error rc=1 obdeect stream to-simtel: telescope 1 has camera-frame photons: give --bypass-optics 1, 2 or 3 (the sim_telarray Bypass_Optics mode of the receiving run)"
+    }
+  }
+}

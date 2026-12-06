@@ -170,12 +170,12 @@ def analytic_rows(model, offsets, photons: int, seed: int) -> list[dict[str, flo
 
 
 def execute_analytic(config: dict[str, Any], output: Path) -> dict[str, float | int]:
-    from obdeect.ray_tracing.model import OpticalModel
+    from obdeect.ray_tracing import optical_model_from_simulation_models
 
     options = config["simtools_config"]["configuration"]
     analytic = config["analytic"]
     offsets = _offsets(config["compare"]["offsets_deg"])
-    model = OpticalModel.from_simulation_models(
+    model = optical_model_from_simulation_models(
         str(common.models_root()),
         options["telescope"],
         analytic["model_version"],

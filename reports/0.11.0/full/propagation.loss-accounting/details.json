@@ -1,0 +1,428 @@
+{
+  "seed": 20261123,
+  "obdeect_propagation_version": "0.11.0",
+  "plane_thinned": {
+    "summary": {
+      "photons_in": 175,
+      "photons_out": 50,
+      "dropped": 125,
+      "dropped_by_reason": {
+        "moving_away": 50,
+        "horizontal": 25,
+        "below_ground": 50,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "weight_out": 50.0,
+      "thinned_out": 0.0,
+      "scattered_dropped": 0,
+      "scattered_dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "scattered_thinned_out": 0.0
+    },
+    "expected_reason": {
+      "moving_away": 50,
+      "horizontal": 25,
+      "below_ground": 50,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "expected_reaching": 50,
+    "expected_total": 175,
+    "cli": null
+  },
+  "plane_weighted": {
+    "summary": {
+      "photons_in": 175,
+      "photons_out": 50,
+      "dropped": 125,
+      "dropped_by_reason": {
+        "moving_away": 50,
+        "horizontal": 25,
+        "below_ground": 50,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "weight_out": 50.0,
+      "thinned_out": 0.0,
+      "scattered_dropped": 0,
+      "scattered_dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "scattered_thinned_out": 0.0
+    },
+    "expected_reason": {
+      "moving_away": 50,
+      "horizontal": 25,
+      "below_ground": 50,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "expected_reaching": 50,
+    "expected_total": 175,
+    "cli": {
+      "photons_in": 175,
+      "photons_out": 50,
+      "dropped": 125
+    }
+  },
+  "plane_geometry": {
+    "summary": {
+      "photons_in": 175,
+      "photons_out": 50,
+      "dropped": 125,
+      "dropped_by_reason": {
+        "moving_away": 50,
+        "horizontal": 25,
+        "below_ground": 50,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "weight_out": 50.0,
+      "thinned_out": 0.0,
+      "scattered_dropped": 0,
+      "scattered_dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "scattered_thinned_out": 0.0
+    },
+    "expected_reason": {
+      "moving_away": 50,
+      "horizontal": 25,
+      "below_ground": 50,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 0
+    },
+    "expected_reaching": 50,
+    "expected_total": 175,
+    "cli": null
+  },
+  "plane_thinned_atmosphere": {
+    "summary": {
+      "photons_in": 175,
+      "photons_out": 48,
+      "dropped": 125,
+      "dropped_by_reason": {
+        "moving_away": 50,
+        "horizontal": 25,
+        "below_ground": 50,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "weight_out": 48.0,
+      "thinned_out": 2.0,
+      "scattered_dropped": 0,
+      "scattered_dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "scattered_thinned_out": 0.0
+    }
+  },
+  "sphere_low_weighted": {
+    "summary": {
+      "photons_in": 75,
+      "photons_out": 25,
+      "dropped": 50,
+      "dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 25,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 25
+      },
+      "weight_out": 25.0,
+      "thinned_out": 0.0,
+      "scattered_dropped": 0,
+      "scattered_dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "scattered_thinned_out": 0.0
+    },
+    "expected_reason": {
+      "moving_away": 0,
+      "horizontal": 0,
+      "below_ground": 25,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 25
+    },
+    "expected_reaching": 25,
+    "expected_total": 75,
+    "cli": null
+  },
+  "sphere_low_thinned": {
+    "summary": {
+      "photons_in": 75,
+      "photons_out": 25,
+      "dropped": 50,
+      "dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 25,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 25
+      },
+      "weight_out": 25.0,
+      "thinned_out": 0.0,
+      "scattered_dropped": 0,
+      "scattered_dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "scattered_thinned_out": 0.0
+    },
+    "expected_reason": {
+      "moving_away": 0,
+      "horizontal": 0,
+      "below_ground": 25,
+      "turns_over": 0,
+      "not_bendable": 0,
+      "misses_level": 0,
+      "misses_sphere": 25
+    },
+    "expected_reaching": 25,
+    "expected_total": 75,
+    "cli": null
+  },
+  "scatter_plane": {
+    "generated": 960,
+    "zero_weight_rows": 0,
+    "written_scattered": 957,
+    "reported_scattered_dropped": 3,
+    "base_photons_out": 120,
+    "scatter_summary": {
+      "photons_in": 120,
+      "photons_out": 1077,
+      "dropped": 0,
+      "dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "weight_out": 120.00189262582924,
+      "thinned_out": 0.0,
+      "scattered_dropped": 3,
+      "scattered_dropped_by_reason": {
+        "moving_away": 3,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "scattered_thinned_out": 0.0
+    },
+    "base_summary": {
+      "photons_in": 120,
+      "photons_out": 120,
+      "dropped": 0,
+      "dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "weight_out": 120.0,
+      "thinned_out": 0.0,
+      "scattered_dropped": 0,
+      "scattered_dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "scattered_thinned_out": 0.0
+    },
+    "primary_rows_compared": 120
+  },
+  "scatter_sphere_low": {
+    "generated": 1274,
+    "zero_weight_rows": 0,
+    "written_scattered": 1244,
+    "reported_scattered_dropped": 30,
+    "base_photons_out": 40,
+    "scatter_summary": {
+      "photons_in": 160,
+      "photons_out": 1284,
+      "dropped": 120,
+      "dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 120
+      },
+      "weight_out": 40.03364346211523,
+      "thinned_out": 0.0,
+      "scattered_dropped": 30,
+      "scattered_dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 30,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "scattered_thinned_out": 0.0
+    },
+    "base_summary": {
+      "photons_in": 160,
+      "photons_out": 40,
+      "dropped": 120,
+      "dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 120
+      },
+      "weight_out": 40.0,
+      "thinned_out": 0.0,
+      "scattered_dropped": 0,
+      "scattered_dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "scattered_thinned_out": 0.0
+    },
+    "primary_rows_compared": 40
+  },
+  "scatter_sphere_control": {
+    "generated": 1276,
+    "zero_weight_rows": 0,
+    "written_scattered": 1276,
+    "reported_scattered_dropped": 0,
+    "base_photons_out": 40,
+    "scatter_summary": {
+      "photons_in": 160,
+      "photons_out": 1316,
+      "dropped": 120,
+      "dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 120
+      },
+      "weight_out": 40.04431451018978,
+      "thinned_out": 0.0,
+      "scattered_dropped": 0,
+      "scattered_dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "scattered_thinned_out": 0.0
+    },
+    "base_summary": {
+      "photons_in": 160,
+      "photons_out": 40,
+      "dropped": 120,
+      "dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 120
+      },
+      "weight_out": 40.0,
+      "thinned_out": 0.0,
+      "scattered_dropped": 0,
+      "scattered_dropped_by_reason": {
+        "moving_away": 0,
+        "horizontal": 0,
+        "below_ground": 0,
+        "turns_over": 0,
+        "not_bendable": 0,
+        "misses_level": 0,
+        "misses_sphere": 0
+      },
+      "scattered_thinned_out": 0.0
+    },
+    "primary_rows_compared": 40
+  }
+}

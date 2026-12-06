@@ -244,12 +244,12 @@ def fixture_model():
 
 
 def lst_model():
-    from obdeect.ray_tracing import OpticalModel
+    from obdeect.ray_tracing import optical_model_from_simulation_models
 
     models = common.models_root()
     if not (models / "productions" / od.MODEL_VERSION).is_dir():
         return None
-    return OpticalModel.from_simulation_models(
+    return optical_model_from_simulation_models(
         models,
         "LSTN-01",
         od.MODEL_VERSION,

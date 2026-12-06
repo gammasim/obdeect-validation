@@ -1,0 +1,29 @@
+{
+  "requirement": 0.02,
+  "sigma_factor": 3.0,
+  "gate": {
+    "sim_telarray": 1.0,
+    "obdeect": 1.0,
+    "delta": 0.0025969006473138823,
+    "sigma_seed": 0.001511042052618051,
+    "threshold": 0.02,
+    "exceeded": false,
+    "underpowered": false,
+    "d80_cm": {
+      "sim_telarray": 3.0495975002978,
+      "obdeect": 3.0575170020203704
+    },
+    "d80_cm_seeds": {
+      "sim_telarray": [
+        3.052368589035194,
+        3.0465046182925097,
+        3.0499192935656954
+      ],
+      "obdeect": [
+        3.0535493595364755,
+        3.05479300770563,
+        3.064208638819006
+      ]
+    }
+  }
+}

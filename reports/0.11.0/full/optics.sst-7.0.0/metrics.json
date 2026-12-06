@@ -1,0 +1,16 @@
+{
+  "eff_area_goal_exceeded_offsets": 0,
+  "eff_area_limit_exceeded": 0,
+  "eff_area_underpowered": 0,
+  "eff_flen_goal_exceeded_offsets": 0,
+  "eff_flen_limit_exceeded": 0,
+  "eff_flen_underpowered": 0,
+  "exceeded_limits": 0,
+  "max_rel_eff_area": 0.0032866273311773497,
+  "max_rel_eff_flen": 0.00010439028950970375,
+  "max_rel_psf_cm": 0.001318153513687026,
+  "n_offsets": 9,
+  "psf_cm_goal_exceeded_offsets": 0,
+  "psf_cm_limit_exceeded": 0,
+  "psf_cm_underpowered": 0
+}

@@ -1,0 +1,85 @@
+{
+  "inputs": "/validation/inputs/gamma-20deg-20-100GeV.iact",
+  "seed": 5,
+  "propagation_seed": 123,
+  "model": "LSTN-01 7.0.0",
+  "band_nm": [
+    100.0,
+    2000.0
+  ],
+  "comparisons": {
+    "threads_4_vs_1": {
+      "photons_compared": 279657,
+      "photon_mismatches": 0,
+      "column_sets_equal": 1
+    },
+    "threads_0_vs_1": {
+      "photons_compared": 279657,
+      "photon_mismatches": 0,
+      "column_sets_equal": 1
+    },
+    "input_chunk1024_vs_original": {
+      "photons_compared": 279657,
+      "photon_mismatches": 0,
+      "column_sets_equal": 1
+    },
+    "input_chunk65536_vs_original": {
+      "photons_compared": 279657,
+      "photon_mismatches": 0,
+      "column_sets_equal": 1
+    },
+    "pipe_vs_file_threads_4": {
+      "photons_compared": 279657,
+      "photon_mismatches": 0,
+      "column_sets_equal": 1
+    },
+    "propagation_api_threads_4_vs_file": {
+      "photons_compared": 172335,
+      "photon_mismatches": 0,
+      "column_sets_equal": 1
+    },
+    "propagation_api_threads_all_vs_file": {
+      "photons_compared": 172335,
+      "photon_mismatches": 0,
+      "column_sets_equal": 1
+    },
+    "fused_api_threads_1_vs_file": {
+      "photons_compared": 279657,
+      "photon_mismatches": 0,
+      "column_sets_equal": 1
+    },
+    "fused_api_threads_4_vs_file": {
+      "photons_compared": 279657,
+      "photon_mismatches": 0,
+      "column_sets_equal": 1
+    },
+    "fused_api_threads_0_vs_file": {
+      "photons_compared": 279657,
+      "photon_mismatches": 0,
+      "column_sets_equal": 1
+    }
+  },
+  "control_photon_mismatch": 279657,
+  "input_chunk_records": {
+    "1024": 334,
+    "65536": 300,
+    "original": 300
+  },
+  "pipe_stage_verdicts": [
+    "ok rc=0",
+    "ok rc=0 obdeect propagation run: photons in 525938, out 172335 (weight 523135), dropped 0, thinned out 2.09262e+06, scattered dropped 0, scattered thinned out 0",
+    "ok rc=0 trace-stream: 20 events, 172335 photons in, 279657 out"
+  ],
+  "all_cores": 64,
+  "fused_vs_pipe_bytes_equal": true,
+  "stage_verdicts": {
+    "from-corsika": "ok rc=0",
+    "propagation-file": "ok rc=0 obdeect propagation run: photons in 525938, out 172335 (weight 523135), dropped 0, thinned out 2.09262e+06, scattered dropped 0, scattered thinned out 0",
+    "trace-file-t1": "ok rc=0 trace-stream: 20 events, 172335 photons in, 279657 out",
+    "trace-file-t4": "ok rc=0 trace-stream: 20 events, 172335 photons in, 279657 out",
+    "trace-file-t0": "ok rc=0 trace-stream: 20 events, 172335 photons in, 279657 out",
+    "trace-control": "ok rc=0 trace-stream: 20 events, 172335 photons in, 279353 out",
+    "trace-chunk1024": "ok rc=0 trace-stream: 20 events, 172335 photons in, 279657 out",
+    "trace-chunk65536": "ok rc=0 trace-stream: 20 events, 172335 photons in, 279657 out"
+  }
+}

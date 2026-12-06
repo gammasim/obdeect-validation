@@ -327,6 +327,85 @@ def propagation_table(root):
     return path
 
 
+def stream_timing(path):
+    """Per-event and per-telescope bunch-weighted photon time in one stream snapshot [ns]."""
+    from obdeect.stream import Reader
+
+    samples = {}
+    event_number = None
+    array_index = 0
+    with Reader(str(path)) as reader:
+        for record in reader:
+            if record["type"] == "event":
+                event_number = int(record["metadata"]["event_number"])
+            elif record["type"] == "telescope":
+                array_index = int(record["metadata"].get("array_index", 0))
+            elif record["type"] == "photons":
+                columns = record["columns"]
+                if not columns:
+                    continue
+                tel = int(record["telescope_id"])
+                if event_number is None:
+                    raise ValueError(f"photon chunk before event record in {path}")
+                times = np.asarray(columns["t"], dtype=np.float64)
+                weights = np.asarray(columns["w"], dtype=np.float64)
+                if not np.isfinite(weights).all() or not np.isfinite(times).all():
+                    raise ValueError(f"non-finite time or weight in {path}")
+                key = (event_number, array_index, tel)
+                total_time, total_weight, count = samples.get(key, (0.0, 0.0, 0))
+                samples[key] = (
+                    total_time + float(weights @ times),
+                    total_weight + float(weights.sum()),
+                    count + len(times),
+                )
+    rows = []
+    for (event, reuse, tel), (time_sum, weight, count) in sorted(samples.items()):
+        rows.append(
+            {
+                "event_number": event,
+                "array_index": reuse,
+                "telescope_id": tel,
+                "photon_bunches": count,
+                "weight": weight,
+                "weighted_mean_t_ns": time_sum / weight if weight else None,
+            }
+        )
+    return rows
+
+
+def stage_timing(paths):
+    """Summarize stream snapshots and paired event/telescope mean-time shifts."""
+    snapshots = {name: stream_timing(path) for name, path in paths.items()}
+    result = {name: {"events": events} for name, events in snapshots.items()}
+    names = list(snapshots)
+    if len(names) >= 2:
+        first = {
+            (row["event_number"], row["array_index"], row["telescope_id"]): row
+            for row in snapshots[names[0]]
+        }
+        last = {
+            (row["event_number"], row["array_index"], row["telescope_id"]): row
+            for row in snapshots[names[-1]]
+        }
+        paired_keys = sorted(first.keys() & last.keys())
+        by_telescope = {}
+        for tel in sorted({key[2] for key in paired_keys}):
+            deltas = [
+                last[key]["weighted_mean_t_ns"] - first[key]["weighted_mean_t_ns"]
+                for key in paired_keys
+                if key[2] == tel
+                and first[key]["weighted_mean_t_ns"] is not None
+                and last[key]["weighted_mean_t_ns"] is not None
+            ]
+            by_telescope[str(tel)] = {
+                "matched_events": len(deltas),
+                "mean_delta_ns": float(np.mean(deltas)) if deltas else None,
+                "max_abs_delta_ns": float(np.max(np.abs(deltas))) if deltas else None,
+            }
+        result["paired_first_to_last_by_telescope"] = by_telescope
+    return result
+
+
 def candidate_stream(
     root,
     source,
@@ -427,6 +506,11 @@ def _add_arguments(parser):
         help="telescope zenith [deg]; default: shower header",
     )
     parser.add_argument(
+        "--stage-timing",
+        action="store_true",
+        help="record per-event, per-telescope photon times at each candidate stream stage",
+    )
+    parser.add_argument(
         "--azimuth",
         type=float,
         default=None,
@@ -518,6 +602,14 @@ def analyse(root, args):
         )
         return metrics, details
     details["bypass_optics_candidate"] = bypass
+    if getattr(args, "stage_timing", False):
+        details["candidate_stage_timing"] = stage_timing(
+            {
+                "corsika_intake": root / "showers.gst",
+                "after_atmosphere": root / "propagated.gst",
+                "after_optics": root / "traced.gst",
+            }
+        )
     output = cs.simulate(
         root,
         iact,

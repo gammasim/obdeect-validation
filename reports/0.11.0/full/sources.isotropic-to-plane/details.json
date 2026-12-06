@@ -1,0 +1,185 @@
+{
+  "seed": 20261123,
+  "obdeect_sources_version": "0.11.0",
+  "isotropic": {
+    "above": {
+      "height_m": 100.0,
+      "emitted": 200000,
+      "kept_rows": 100059,
+      "summary": {
+        "events": 1,
+        "rows": 100059,
+        "weight": 100059.0,
+        "expected": 200000.0,
+        "not_on_plane": 99941,
+        "misses_sphere": 0
+      },
+      "not_on_plane_run_end": 99941,
+      "kept_fraction": 0.500295,
+      "kept_fraction_pull": 0.2638560213449752,
+      "balance": 0,
+      "run_end_delta": 0,
+      "rows_delta": 0,
+      "weight_delta": 0.0,
+      "on_plane_z_max_abs_m": 0.0,
+      "radial": {
+        "chi2": 18.51766457789904,
+        "ndf": 19,
+        "chi2_ndf": 0.974613925152581,
+        "p_value": 0.4881458601786389,
+        "counts": [
+          5037,
+          4941,
+          4988,
+          5035,
+          4972,
+          4971,
+          4881,
+          5080,
+          4992,
+          5137,
+          4965,
+          5046,
+          4960,
+          4986,
+          5022,
+          4869,
+          5108,
+          5099,
+          5006,
+          4964
+        ],
+        "expected_per_bin": 5002.95
+      },
+      "max_time_error_ns": 780.176399230957,
+      "max_time_error_ulp": 1.6752822790294886
+    },
+    "below": {
+      "height_m": -100.0,
+      "emitted": 200000,
+      "kept_rows": 99941,
+      "summary": {
+        "events": 1,
+        "rows": 99941,
+        "weight": 99941.0,
+        "expected": 200000.0,
+        "not_on_plane": 100059,
+        "misses_sphere": 0
+      },
+      "not_on_plane_run_end": 100059,
+      "kept_fraction": 0.499705,
+      "kept_fraction_pull": -0.2638560213449752,
+      "balance": 0,
+      "run_end_delta": 0,
+      "rows_delta": 0,
+      "weight_delta": 0.0,
+      "on_plane_z_max_abs_m": 0.0,
+      "radial": {
+        "chi2": 12.59642188891446,
+        "ndf": 19,
+        "chi2_ndf": 0.662969573100761,
+        "p_value": 0.8585755953650602,
+        "counts": [
+          4941,
+          4953,
+          4959,
+          5028,
+          5018,
+          4987,
+          5000,
+          4956,
+          4875,
+          5042,
+          4971,
+          5007,
+          5036,
+          5005,
+          5042,
+          4949,
+          4976,
+          4967,
+          5133,
+          5096
+        ],
+        "expected_per_bin": 4997.05
+      },
+      "max_time_error_ns": 0.4374815057963133,
+      "max_time_error_ulp": 1.7213114444166422
+    }
+  },
+  "radial_bins": 20,
+  "plane_wave": {
+    "photons": 10000,
+    "rows": 10000,
+    "summary": {
+      "events": 1,
+      "rows": 10000,
+      "weight": 10000.0,
+      "expected": 10000.0,
+      "not_on_plane": 0,
+      "misses_sphere": 0
+    },
+    "direction_error_deg": 1.1034508184746017e-06,
+    "start_error_m": 0.0,
+    "target_z_max_abs_m": 0.0,
+    "target_outside_count": 0,
+    "target_r2_pull": -1.1049770811846857
+  },
+  "plane_wave_rejections": {
+    "horizontal_towards_source": {
+      "rejected": true,
+      "message": "events[0].emissions[0]: plane wave: a horizontal towards_source (z = 0) has no start plane z = const: give start_distance_m",
+      "message_found": true
+    },
+    "start_plane_wrong_side": {
+      "rejected": true,
+      "message": "events[0].emissions[0]: plane wave: the start plane z = start_z must lie on the source side of the disc (above it for towards_source.z > 0, below it for towards_source.z < 0)",
+      "message_found": true
+    }
+  },
+  "laser": {
+    "reference_direction": [
+      0.29619813272602386,
+      -0.17101007166283433,
+      0.9396926207859084
+    ],
+    "reference_start_m": [
+      31205.539440494555,
+      -18016.52659617701,
+      100000.0
+    ],
+    "reference_path_m": 105353.59947511529,
+    "rows": 1000,
+    "direction_error_deg": 3.629487132864516e-07,
+    "start_error_m": 0.0007475729908037465,
+    "start_height_error_m": 0.0,
+    "time_error_ulp": 0.012868691235780716,
+    "time_error_ns": 0.0004021466011181474,
+    "cone_full_deg": 0.5,
+    "cone_max_angle_deg": 0.2499757120181661,
+    "cone_excess_deg": 0.0,
+    "cone_start_error_m": 0.0,
+    "cone_ok": true,
+    "tilt_at_limit_accepted": true,
+    "tilt_over_rejected": true,
+    "horizontal_accepted": true,
+    "horizontal_rows": 1000,
+    "horizontal_start_error_m": 6.5797193542493915e-06,
+    "horizontal_cz_max_abs": 0.0,
+    "horizontal_time_error_ulp": 0.33931630849838257,
+    "horizontal_start_height_rejected": true,
+    "start_below_rejected": true,
+    "messages": {
+      "tilt_over": "obdeect exited 1; see /results/sources.isotropic-to-plane/laser-tilt-over.log: obdeect sources run: beam tilted 25 deg from the zenith exceeds --max-tilt 20 deg: the scattering model is plane-parallel, so only near-vertical beams are valid",
+      "horizontal_start_height": "obdeect exited 1; see /results/sources.isotropic-to-plane/laser-horizontal-start-height.log: obdeect sources run: --start-height is for non-horizontal beams: a horizontal beam stays at the laser height, so give --start-distance (metres along the beam from the laser)",
+      "start_below": "obdeect exited 1; see /results/sources.isotropic-to-plane/laser-start-below.log: obdeect sources run: --start-height 500.0 m must lie on the beam between the observation level and the laser at 1000 m (below the laser for a downward beam, above it for an upward one)"
+    }
+  },
+  "references": {
+    "kept_fraction": 0.5,
+    "radial": "(N/4pi) H/(r^2+H^2)^1.5; equal-probability bins from 1 - H/sqrt(R^2+H^2)",
+    "time": "sqrt(x^2+y^2+H^2)/c, c = 0.299792458 m/ns, float32 ulp of the stored t",
+    "plane_wave_disc": "area-uniform, r^2/R^2 uniform on [0,1]",
+    "laser_direction": "sin(zenith)cos(az), -sin(zenith)sin(az), cos(zenith) (x north, y west)"
+  }
+}
