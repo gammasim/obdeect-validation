@@ -1,32 +1,20 @@
 {
   "id": "cal.muon.ring-yield",
   "name": "CAL-MU-01: head-on muon Cherenkov yield through the telescope sphere vs analytic Frank-Tamm (aperture level, G-ANA 2 %)",
-  "requires": [
-    "obdeect"
-  ],
+  "requires": ["obdeect"],
   "timeout": 1800,
   "commands": [
     {
       "name": "muon",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.cal_illuminator",
-        "muon",
-        "--events",
-        "100"
+        "{python}", "-m", "obdeect_validation.adapters.cal_illuminator", "muon", "--events", "100"
       ]
     }
   ],
   "metrics": [
     {
       "metric": "yield_relative_difference",
-      "equivalence": {
-        "margin": 0.02,
-        "se_metric": "yield_relative_difference_se",
-        "reference": 0,
-        "power_factor": 4
-      }
+      "equivalence": {"margin": 0.02, "se_metric": "yield_relative_difference_se"}
     },
     {
       "metric": "azimuth_ks_p",

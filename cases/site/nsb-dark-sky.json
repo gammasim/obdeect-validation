@@ -2,14 +2,7 @@
   "id": "site.nsb.dark-sky",
   "name": "SITE-NSB-07: dark-sky photon rate of the 8.0.0 NSB reference spectrum vs LONS 1.75e12 (record only)",
   "commands": [
-    {
-      "name": "dark-sky",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.site_nsb"
-      ]
-    }
+    {"name": "dark-sky", "argv": ["{python}", "-m", "obdeect_validation.adapters.site_nsb"]}
   ],
   "metrics": [
     {

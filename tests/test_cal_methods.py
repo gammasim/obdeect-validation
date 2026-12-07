@@ -28,21 +28,6 @@ def test_emg_pdf_normalised_and_mean():
     )  # obdeect convention: exponential mean removed
 
 
-def test_filled_cone_and_gauss_cdfs():
-    u0 = 1 - math.cos(math.radians(2.5))
-    assert cm.filled_cone_u_cdf(u0 / 2, u0) == pytest.approx(0.5)
-    sigma = math.radians(11.0)
-    # Fraction of the solid-angle-weighted Gaussian inside one sigma: 1 - exp(-1/2) (within the
-    # 5-sigma truncation, which changes it by ~1e-6).
-    u1 = 1 - math.cos(sigma)
-    # Solid-angle weighting (sin theta) moves the small-angle value 1 - exp(-1/2) by ~4e-3.
-    assert cm.gauss_u_cdf(u1, sigma) == pytest.approx(1 - math.exp(-0.5), abs=1e-2)
-    assert cm.gauss_u_cdf(0.0, sigma) == pytest.approx(0.0, abs=1e-9)
-    assert cm.gauss_u_cdf(
-        1 - math.cos(cm.gauss_theta_max(sigma)), sigma
-    ) == pytest.approx(1.0)
-
-
 def test_gauss2d_fit_recovers_sigma():
     rng = np.random.default_rng(1)
     edges = np.arange(-0.6, 0.6 + 1e-9, 0.02)
@@ -99,14 +84,6 @@ def test_ratio_inputs_drop_empty_reference():
     assert np.isnan(diff[1]) and np.isnan(se[1])
 
 
-def test_time_vs_radius_and_quantisation():
-    r = np.array([0.1, 0.2, 0.3, 0.4])
-    t = np.array([1.0, 1.0, 2.0, 2.0])
-    means, _errors = cm.time_vs_radius(r, t, np.array([0.0, 0.25, 0.5]))
-    assert means.tolist() == pytest.approx([1.0, 2.0])
-    assert cm.quantise_time(0.04) == pytest.approx(1 / 32)
-
-
 def test_path_arrival_time_is_distance_over_c():
     t = cm.path_length_arrival_time(
         np.array([0.0, 0.0, 1000.0]), np.array([[0.0, 0.0, 0.0]])
@@ -128,18 +105,25 @@ def test_frank_tamm_matches_source_comparison():
     assert ours == pytest.approx(theirs, rel=1e-6)
 
 
-def test_flux_law_inverse_square():
-    a = cm.flux_law(1.0, 1.0, 0.0, 100.0)
-    b = cm.flux_law(1.0, 1.0, 0.0, 200.0)
-    assert a / b == pytest.approx(4.0)
-
-
-def test_horizontal_extinction_integral_constant_mu():
-    value = cm.horizontal_extinction_integral(lambda s: np.full_like(s, 1e-4), 1000.0)
-    assert value == pytest.approx(math.exp(-0.1), rel=1e-9)
-
-
 def test_poisson_relative_error():
     assert cm.poisson_relative_error(100, 10000, 0.01) == pytest.approx(
         math.sqrt(0.99 / (0.01 * 10000))
     )
+
+
+def test_gauss_u_cdf():
+    sigma = math.radians(11.0)
+    # Solid-angle weighting (sin theta) moves the small-angle value 1 - exp(-1/2) by ~4e-3.
+    assert cm.gauss_u_cdf(1 - math.cos(sigma), sigma) == pytest.approx(
+        1 - math.exp(-0.5), abs=1e-2
+    )
+    assert cm.gauss_u_cdf(0.0, sigma) == pytest.approx(0.0, abs=1e-9)
+    theta_max = cm.gauss_theta_max(sigma)
+    assert cm.gauss_u_cdf(1 - math.cos(theta_max), sigma) == pytest.approx(1.0)
+
+
+def test_time_vs_radius():
+    r = np.array([0.1, 0.2, 0.3, 0.4])
+    t = np.array([1.0, 1.0, 2.0, 2.0])
+    means, _errors = cm.time_vs_radius(r, t, np.array([0.0, 0.25, 0.5]))
+    assert means.tolist() == pytest.approx([1.0, 2.0])

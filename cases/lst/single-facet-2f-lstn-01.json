@@ -1,21 +1,14 @@
 {
   "id": "lst.optics.single-facet-2f-lstn-01",
   "name": "LST-OPT-05: single facet at 2f, 10 facets of LSTN-01 8.0.0, obdeect only (sim_telarray 2f side not run)",
-  "requires": [
-    "obdeect"
-  ],
+  "requires": ["obdeect"],
   "timeout": 3600,
   "commands": [
     {
       "name": "analyse",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.optics_details",
-        "--check",
-        "single-facet-2f",
-        "--telescope",
-        "LSTN-01"
+        "{python}", "-m", "obdeect_validation.adapters.optics_details", "--check",
+        "single-facet-2f", "--telescope", "LSTN-01"
       ]
     }
   ],
@@ -25,20 +18,8 @@
       "record": true,
       "reason": "D80 at 2f; sim_telarray single-mirror G-EQ pending; measured ranges are other facets"
     },
-    {
-      "metric": "d80_min_mm",
-      "record": true,
-      "reason": "D80 at 2f, minimum over 10 facets"
-    },
-    {
-      "metric": "d80_max_mm",
-      "record": true,
-      "reason": "D80 at 2f, maximum over 10 facets"
-    },
-    {
-      "metric": "n_facets",
-      "record": true,
-      "reason": "facets traced"
-    }
+    {"metric": "d80_min_mm", "record": true, "reason": "D80 at 2f, minimum over 10 facets"},
+    {"metric": "d80_max_mm", "record": true, "reason": "D80 at 2f, maximum over 10 facets"},
+    {"metric": "n_facets", "record": true, "reason": "facets traced"}
   ]
 }

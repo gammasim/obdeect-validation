@@ -14,7 +14,7 @@ Supported kinds (plan FC-TRG-01/08, NC-TRG-01, LST-TRG-03):
 - analog_sum: shaping and clipping of the analog sum (sim_signal.c ~lines 2588-2634 and the
   trigger_mode == 1 group, ~lines 3462-3500).
 
-Simplifications (documented in docs/plan-trigger.md): amplitude (rise/fall) mode of the majority
+Simplifications: amplitude (rise/fall) mode of the majority
 trigger is not implemented here; the NectarCAM/ FlashCam test sets use logic mode.
 """
 

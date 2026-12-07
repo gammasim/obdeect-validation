@@ -4,34 +4,17 @@
   "commands": [
     {
       "name": "aerosol-pair",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.site_atmosphere",
-        "aerosol"
-      ]
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.site_atmosphere", "aerosol"]
     }
   ],
   "metrics": [
-    {
-      "metric": "table_pair_written",
-      "expected": 2,
-      "atol": 0
-    },
-    {
-      "metric": "volcanic_delta_v_mag",
-      "expected": 0.065,
-      "atol": 1e-12
-    },
+    {"metric": "table_pair_written", "expected": 2, "atol": 0},
+    {"metric": "volcanic_delta_v_mag", "expected": 0.065, "atol": 1e-12},
     {
       "metric": "added_tau_min",
       "record": true,
       "reason": "optical depth added at 291 nm and 999 nm (lambda^-1.39 law)"
     },
-    {
-      "metric": "added_tau_max",
-      "record": true,
-      "reason": "optical depth added at 291 nm (largest)"
-    }
+    {"metric": "added_tau_max", "record": true, "reason": "optical depth added at 291 nm (largest)"}
   ]
 }

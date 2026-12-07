@@ -4,24 +4,12 @@
   "commands": [
     {
       "name": "geopotential",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.site_geometry"
-      ]
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.site_geometry"]
     }
   ],
   "metrics": [
-    {
-      "metric": "north_geopot_A_minus_B_m",
-      "expected": 0,
-      "atol": 5
-    },
-    {
-      "metric": "south_geopot_A_minus_B_m",
-      "expected": 0,
-      "atol": 5
-    },
+    {"metric": "north_geopot_A_minus_B_m", "expected": 0, "atol": 5},
+    {"metric": "south_geopot_A_minus_B_m", "expected": 0, "atol": 5},
     {
       "metric": "north_geopot_correction_max_m",
       "record": true,

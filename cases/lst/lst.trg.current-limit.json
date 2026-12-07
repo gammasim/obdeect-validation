@@ -1,69 +1,32 @@
 {
   "id": "lst.trg.current-limit",
   "name": "LST-TRG-05: pixel DC-current limit, star of 1/10/100 x NSB in one pixel (LSTN-01, analytic rule)",
-  "requires": [
-    "obdeect",
-    "simtools-generate-array-config",
-    "python3"
-  ],
+  "requires": ["obdeect", "simtools-generate-array-config", "python3"],
   "timeout": 1200,
   "commands": [
     {
       "name": "generate-sim_telarray-config",
       "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "North",
-        "--array_element_list",
-        "LSTN-01",
-        "--model_version",
-        "8.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
+        "simtools-generate-array-config", "--site", "North", "--array_element_list", "LSTN-01",
+        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
       ],
       "timeout": 900
     },
     {
       "name": "current-limit",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.trigger_current_limit",
-        "--telescope",
-        "LSTN-01",
-        "--site",
-        "North",
-        "--model-version",
-        "8.0.0",
-        "--telescope-config",
+        "{python}", "-m", "obdeect_validation.adapters.trigger_current_limit", "--telescope",
+        "LSTN-01", "--site", "North", "--model-version", "8.0.0", "--telescope-config",
         "cfg/model/8.0.0/CTAO-LSTN-01.cfg"
       ],
       "timeout": 900
     }
   ],
   "metrics": [
-    {
-      "metric": "disabled_star_x1",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "disabled_star_x10",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "disabled_star_x100",
-      "expected": 1,
-      "atol": 0
-    },
-    {
-      "metric": "disabled_others_x100",
-      "expected": 0,
-      "atol": 0
-    },
+    {"metric": "disabled_star_x1", "expected": 0, "atol": 0},
+    {"metric": "disabled_star_x10", "expected": 0, "atol": 0},
+    {"metric": "disabled_star_x100", "expected": 1, "atol": 0},
+    {"metric": "disabled_others_x100", "expected": 0, "atol": 0},
     {
       "metric": "current_star_x100_uA",
       "record": true,

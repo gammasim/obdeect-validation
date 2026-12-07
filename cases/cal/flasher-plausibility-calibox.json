@@ -5,12 +5,7 @@
   "commands": [
     {
       "name": "plausibility",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.cal_flasher",
-        "plausibility"
-      ]
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.cal_flasher", "plausibility"]
     }
   ],
   "metrics": [

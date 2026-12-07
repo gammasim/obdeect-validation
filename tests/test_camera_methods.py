@@ -154,72 +154,9 @@ def test_saturation_scale_analytic_and_deviation():
     assert cm.saturation_deviation(analytic * n * 1.01, n, cells) > 0.005 * 0.5
 
 
-def test_dc_baseline_rise_is_linear_in_rate():
-    rise1 = cm.dc_baseline_rise_adc(0.209, 8.787, 3.0)
-    assert rise1 == pytest.approx(0.209 * 8.787 * 3.0)
-    rises = {k: k * rise1 for k in (1.0, 3.0, 10.0)}
-    assert cm.dc_rise_linearity(rises) == pytest.approx(0.0, abs=1e-12)
-    rises[10.0] *= 1.02
-    assert cm.dc_rise_linearity(rises) == pytest.approx(0.02)
-
-
 def test_dc_rise_linearity_needs_reference():
     with pytest.raises(ValueError):
         cm.dc_rise_linearity({3.0: 1.0})
-
-
-def test_ac_coupling_residual_zero_for_no_shift():
-    rng = np.random.default_rng(6)
-    off = rng.normal(50, 0.3, 200)
-    mean, se = cm.ac_coupling_residual(off + rng.normal(0, 0.01, 200), off)
-    assert abs(mean) < 0.01
-    assert se > 0
-
-
-def test_pixel_relative_spread_and_qe_ratio():
-    pe = np.array([10.0, 12.0, 8.0, 9.0, 11.0])
-    assert cm.pixel_relative_spread(pe) == pytest.approx(
-        np.std(pe, ddof=1) / np.mean(pe)
-    )
-    groups = np.array(["low", "high", "low", "high", "high"])
-    val = cm.qe_group_ratio(pe, groups, "low", "high")
-    assert val == pytest.approx((10 + 8) / 2 / np.mean([12, 9, 11]))
-
-
-def test_light_guide_acceptance_matches_table_and_detects_change():
-    ang = np.linspace(0, 30, 13)
-    table = np.cos(np.radians(ang)) ** 2
-    assert cm.light_guide_acceptance_deviation(
-        ang, table * 5.0, ang, table
-    ) == pytest.approx(0.0, abs=1e-12)
-    bad = table.copy()
-    bad[6] *= 1.01
-    assert cm.light_guide_acceptance_deviation(ang, bad, ang, table) > 0.001
-
-
-def test_phase_quantisation_zero_for_exact_pulse():
-    t_tab = np.linspace(0, 40, 401)
-    v_tab = np.exp(-0.5 * ((t_tab - 10) / 3) ** 2)
-    t_s = np.array([10.1, 14.35, 20.0])
-    samples = 8.787 * np.interp(t_s, t_tab, v_tab)
-    assert cm.phase_quantisation_deviation(
-        t_s, samples, t_tab, v_tab, 8.787
-    ) == pytest.approx(0.0, abs=1e-12)
-    assert (
-        cm.phase_quantisation_deviation(t_s, samples + 0.1, t_tab, v_tab, 8.787) > 0.01
-    )
-
-
-def test_transit_residual_within_half_step_and_ks_passes_model():
-    rng = np.random.default_rng(7)
-    raw = rng.normal(0, 0.2, 5000)
-    res = cm.transit_residual_ns(raw, 1.0)
-    assert np.all(np.abs(res) <= 0.5 + 1e-12)
-    _stat, p = cm.transit_residual_ks(res, 1.0, 0.2, seed=3)
-    assert p > 0.001
-    assert cm.transit_residual_ns(1.2, 1.0) == pytest.approx(0.2)
-    with pytest.raises(ValueError):
-        cm.transit_residual_ns(1.0, 0.0)
 
 
 def test_time_mean_difference_ns():
@@ -227,45 +164,6 @@ def test_time_mean_difference_ns():
     mean, se = cm.time_mean_difference_ns(t + 0.05, t)
     assert mean == pytest.approx(0.05)
     assert se == pytest.approx(0.0, abs=1e-12)
-
-
-def test_curved_assignment_counts_mismatches():
-    a = np.arange(1_000_000) % 7
-    b = a.copy()
-    b[[3, 99]] = -1
-    res = cm.curved_assignment(a, b)
-    assert res["mismatches"] == 2
-    assert res["boundary_cases"] == [3, 99]
-    assert res["within_tolerance"] == 1  # 2e-6 <= 1e-5
-    many = b.copy()
-    many[:20] = -1  # 2e-5 > 1e-5
-    assert cm.curved_assignment(a, many)["within_tolerance"] == 0
-    assert cm.curved_assignment(a, a)["within_tolerance"] == 1
-
-
-def test_intensity_resolution_per_level():
-    rng = np.random.default_rng(8)
-    levels = {10.0: rng.normal(10, 1.0, 5000), 100.0: rng.normal(100, 5.0, 5000)}
-    res = cm.intensity_resolution(levels)
-    assert res[10.0] == pytest.approx(0.1, rel=0.05)
-    assert res[100.0] == pytest.approx(0.05, rel=0.05)
-
-
-def test_time_resolution_pair_recovers_sigma():
-    rng = np.random.default_rng(9)
-    sigma = 1.5
-    a = rng.normal(0, sigma, 50000)
-    b = rng.normal(0, sigma, 50000)
-    assert cm.time_resolution_pair(a, b) == pytest.approx(sigma, rel=0.02)
-
-
-def test_pixel_timing_resolution_per_photon_count():
-    rng = np.random.default_rng(10)
-    out = cm.pixel_timing_resolution(
-        {20: rng.normal(0, 0.8, 4000), 2000: rng.normal(0, 0.1, 4000)}
-    )
-    assert out[20] == pytest.approx(0.8, rel=0.05)
-    assert out[2000] == pytest.approx(0.1, rel=0.05)
 
 
 def test_transfer_function_deviation_linear_and_nonlinear():
@@ -324,3 +222,10 @@ def test_transfer_difference_bootstrap_identical_tools():
     assert se == pytest.approx(0.0, abs=1e-12)
     with pytest.raises(ValueError):
         cm.transfer_difference_bootstrap(levels[:2], levels[:2], photons)
+
+
+def test_pixel_relative_spread():
+    pe = np.array([10.0, 12.0, 8.0, 9.0, 11.0])
+    assert cm.pixel_relative_spread(pe) == pytest.approx(
+        np.std(pe, ddof=1) / np.mean(pe)
+    )

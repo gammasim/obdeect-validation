@@ -4,7 +4,7 @@ Arrays in, numbers out: no simulation is run here, so every function is unit-tes
 data (tests/test_camera_methods.py). The run adapter (camera_stimuli.py) turns the simulator
 outputs into the arrays these functions take.
 
-Conventions (see docs/plan-camera-s3.md):
+Conventions:
 - ``*_rel`` values are relative differences candidate/reference - 1 unless the name says otherwise.
 - Standard errors are event-cluster errors (clusters = telescope events), never per pixel.
 - Charges are high-gain window sums above the pedestal (ADC); pe values are simulator truth.
@@ -13,7 +13,6 @@ Conventions (see docs/plan-camera-s3.md):
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
 
 import numpy as np
 
@@ -289,17 +288,6 @@ def saturation_deviation(pe_observed, pe_linear, cells: float) -> float:
 # --------------------------------------------------------------------------------------------
 
 
-def dc_baseline_rise_adc(
-    rate_per_ns: float, amplitude_adc_per_pe: float, pulse_integral_ns: float
-) -> float:
-    """DC-coupled baseline rise: amplitude x gain x rate x integral of the normalised pulse (FC-CAM-02).
-
-    rate_per_ns: NSB rate per pixel in pe/ns (GHz). amplitude: ADC per pe at the peak. The integral is
-    of the pulse normalised to unit peak, in ns.
-    """
-    return float(amplitude_adc_per_pe * rate_per_ns * pulse_integral_ns)
-
-
 def dc_rise_linearity(rise_by_multiplier: dict[float, float]) -> float:
     """Max relative deviation of the baseline rise from linearity in the NSB multiplier k.
 
@@ -319,17 +307,6 @@ def dc_rise_linearity(rise_by_multiplier: dict[float, float]) -> float:
     )
 
 
-def ac_coupling_residual(nsb_mean_adc, off_mean_adc) -> tuple[float, float]:
-    """Mean pedestal shift with NSB for AC-coupled electronics and its se (events as clusters).
-
-    For a stationary input the high-pass output has zero mean, so the analytic residual is 0; the
-    returned residual is nsb - off per event (paired), to be compared with 0 (G-ANA).
-    """
-    nsb = np.asarray(nsb_mean_adc, dtype=float)
-    off = np.asarray(off_mean_adc, dtype=float)
-    return gates.cluster_mean_se(nsb - off)
-
-
 # --------------------------------------------------------------------------------------------
 # Pixel-level response
 # --------------------------------------------------------------------------------------------
@@ -343,77 +320,6 @@ def pixel_relative_spread(pe_per_pixel) -> float:
     return float(pe.std(ddof=1) / pe.mean())
 
 
-def qe_group_ratio(pe_per_pixel, groups, low, high) -> float:
-    """Mean pe of pixels in group ``low`` over pixels in group ``high`` (LST-CAM-07: 0.956 LST1)."""
-    pe = np.asarray(pe_per_pixel, dtype=float)
-    g = np.asarray(groups)
-    lo_mask, hi_mask = g == low, g == high
-    if not lo_mask.any() or not hi_mask.any():
-        raise ValueError("both groups must have pixels")
-    return float(pe[lo_mask].mean() / pe[hi_mask].mean())
-
-
-def light_guide_acceptance_deviation(
-    angles_deg, pe_rel, table_angles_deg, table_rel
-) -> float:
-    """Max |normalised pe(angle) - table(angle)| with both curves normalised at 0 degrees (LST-CAM-08).
-
-    pe_rel: relative pe per angle from the simulation; table_rel: the model's 1-D light-guide table.
-    """
-    angles = np.asarray(angles_deg, dtype=float)
-    pe = np.asarray(pe_rel, dtype=float)
-    t_ang = np.asarray(table_angles_deg, dtype=float)
-    t_val = np.asarray(table_rel, dtype=float)
-    order = np.argsort(angles)
-    angles, pe = angles[order], pe[order]
-    table_at = np.interp(angles, t_ang, t_val)
-    if pe[0] == 0 or table_at[0] == 0:
-        raise ValueError("normalisation at the first angle is zero")
-    return float(np.max(np.abs(pe / pe[0] - table_at / table_at[0])))
-
-
-def phase_quantisation_deviation(
-    sample_times_ns, samples, pulse_times_ns, pulse_values, amplitude
-) -> float:
-    """Max |sample - amplitude x pulse(t_sample)| / amplitude at fixed sub-sample times (FC-CAM-03).
-
-    The pulse table is linearly interpolated; the simulated samples must match it to 1e-6 (relative
-    to the amplitude).
-    """
-    t = np.asarray(sample_times_ns, dtype=float)
-    s = np.asarray(samples, dtype=float)
-    pred = float(amplitude) * np.interp(
-        t,
-        np.asarray(pulse_times_ns, dtype=float),
-        np.asarray(pulse_values, dtype=float),
-    )
-    if amplitude == 0:
-        raise ValueError("amplitude must be non-zero")
-    return float(np.max(np.abs(s - pred)) / abs(amplitude))
-
-
-def transit_residual_ns(transit_ns, step_ns: float) -> np.ndarray:
-    """Residual after compensation in steps of step_ns: t - step * round(t / step) (FC-CAM-07)."""
-    if step_ns <= 0:
-        raise ValueError("step_ns must be positive")
-    t = np.asarray(transit_ns, dtype=float)
-    return t - step_ns * np.round(t / step_ns)
-
-
-def transit_residual_ks(
-    residuals_ns, step_ns: float, error_ns: float, seed: int = 1
-) -> tuple[float, float]:
-    """KS test of compensated residuals against the analytic model (transit error N(0, error), step).
-
-    The analytic reference is the same compensation applied to a Monte Carlo sample of the model
-    with the same size, so the test checks the implementation, not a fitted distribution.
-    """
-    rng = np.random.default_rng(seed)
-    res = np.asarray(residuals_ns, dtype=float)
-    model = transit_residual_ns(rng.normal(0.0, error_ns, res.size), step_ns)
-    return gates.ks_2samp(res, model)
-
-
 def time_mean_difference_ns(times_native, times_sim) -> tuple[float, float]:
     """Mean (candidate - reference) time in ns with event-cluster se (LST-CAM-06 / FC-CAM-05)."""
     return gates.cluster_mean_se(
@@ -421,66 +327,9 @@ def time_mean_difference_ns(times_native, times_sim) -> tuple[float, float]:
     )
 
 
-def curved_assignment(pixels_native, pixels_sim, tolerance: float = 1e-5) -> dict:
-    """Pixel assignment of photons at module edges (SST-CAM-07): mismatch fraction and listed cases.
-
-    pixels_*: pixel id per photon (same photon order, -1 for no pixel). The fraction must be
-    <= tolerance (listed boundary cases are returned, indices of the mismatching photons).
-    """
-    a = np.asarray(pixels_native)
-    b = np.asarray(pixels_sim)
-    if a.shape != b.shape or a.size == 0:
-        raise ValueError("assignments must be non-empty arrays of equal shape")
-    bad = np.flatnonzero(a != b)
-    fraction = float(bad.size / a.size)
-    return {
-        "photons": int(a.size),
-        "mismatches": int(bad.size),
-        "mismatch_fraction": fraction,
-        "within_tolerance": int(fraction <= tolerance),
-        "boundary_cases": [int(i) for i in bad[:50]],
-    }
-
-
 # --------------------------------------------------------------------------------------------
 # Requirement-level observables (B-TEL-1010, B-TEL-1030, B-TEL-1380, B-TEL-1390)
 # --------------------------------------------------------------------------------------------
-
-
-def intensity_resolution(
-    charges_by_level: dict[float, Sequence[float]],
-) -> dict[float, float]:
-    """Relative intensity resolution sigma/mean of the charge sum per true intensity (B-TEL-1010)."""
-    out = {}
-    for level, values in charges_by_level.items():
-        arr = np.asarray(values, dtype=float)
-        if arr.size < 2 or arr.mean() <= 0:
-            raise ValueError("intensity resolution needs two or more positive values")
-        out[float(level)] = float(arr.std(ddof=1) / arr.mean())
-    return out
-
-
-def time_resolution_pair(t_first_ns, t_second_ns) -> float:
-    """Single-channel time resolution from two independent measurements of one event (B-TEL-1030).
-
-    RMS of the difference divided by sqrt(2) (each channel contributes equally). The requirement is
-    < 2 ns at 5 pe and 0.125 pe/ns NSB.
-    """
-    diff = np.asarray(t_first_ns, dtype=float) - np.asarray(t_second_ns, dtype=float)
-    return float(np.sqrt(np.mean(diff**2)) / math.sqrt(2.0))
-
-
-def pixel_timing_resolution(
-    times_by_photons: dict[int, Sequence[float]],
-) -> dict[int, float]:
-    """Pixel timing sigma (RMS about the mean) per photon count (B-TEL-1380: < 1 ns for 20-2000)."""
-    out = {}
-    for n, values in times_by_photons.items():
-        arr = np.asarray(values, dtype=float)
-        if arr.size < 2:
-            raise ValueError("pixel timing needs two or more events per photon count")
-        out[int(n)] = float(arr.std(ddof=1))
-    return out
 
 
 def transfer_function_deviation(n_in, n_out) -> float:

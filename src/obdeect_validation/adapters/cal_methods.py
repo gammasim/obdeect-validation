@@ -96,22 +96,7 @@ def pulse_moments_emg(mu, sigma, tau):
     return mu + tau, math.sqrt(sigma**2 + tau**2)
 
 
-def normalised_moment_deviation(
-    observed_mean, observed_std, analytic_mean, analytic_std
-):
-    """(obs - analytic) mean and std, each in units of the analytic standard deviation."""
-    return (
-        (observed_mean - analytic_mean) / analytic_std,
-        (observed_std - analytic_std) / analytic_std,
-    )
-
-
 # ----------------------------------------------------------------------- angles
-
-
-def filled_cone_u_cdf(u, u0):
-    """CDF in u = 1 - cos(theta) of a filled cone (uniform in solid angle) of half angle u0."""
-    return np.clip(np.asarray(u, dtype=float) / u0, 0.0, 1.0)
 
 
 def gauss_theta_max(sigma_rad):
@@ -208,23 +193,6 @@ def gauss2d_fit(x, y, counts, sigma0=None):
     }
 
 
-def angle_map(cx, cy, cz, edges):
-    """Photon counts per 2-D bin of the direction offsets (cx/cz, cy/cz) [rad, small angles].
-
-    Returns (x_centres, y_centres, counts) with counts[iy, ix]; the bins are the 'pixels' of the
-    flat-field image in angle space.
-    """
-    cz = np.asarray(cz, dtype=float)
-    keep = cz > 0
-    tx = np.asarray(cx, dtype=float)[keep] / cz[keep]
-    ty = np.asarray(cy, dtype=float)[keep] / cz[keep]
-    counts, xe, ye = np.histogram2d(tx, ty, bins=[edges, edges])
-    xc = 0.5 * (xe[1:] + xe[:-1])
-    yc = 0.5 * (ye[1:] + ye[:-1])
-    xg, yg = np.meshgrid(xc, yc)
-    return xg.T.ravel(), yg.T.ravel(), counts.T.ravel()
-
-
 def uniformity(values, expected=None):
     """RMS / mean of pixel values; after flat-fielding ``expected`` (per-pixel reference) divide first.
 
@@ -307,11 +275,6 @@ def time_vs_radius(r, t, r_edges):
     return np.asarray(means), np.asarray(errors)
 
 
-def quantise_time(t_ns, step_ns=1.0 / 32.0):
-    """LightEmission's time grid: values rounded to multiples of step_ns (1/32 ns)."""
-    return np.round(np.asarray(t_ns, dtype=float) / step_ns) * step_ns
-
-
 def path_length_arrival_time(source_m, hit_m):
     """Arrival time offset from the path length source -> hit point, in ns (vacuum)."""
     d = np.linalg.norm(
@@ -340,23 +303,6 @@ def hit_fraction_isotropic_sphere(distance_m, radius_m):
         raise ValueError("the source must be outside the sphere")
     sin_alpha = radius_m / distance_m
     return (1.0 - math.sqrt(1.0 - sin_alpha**2)) / 2.0
-
-
-def flux_law(power, kappa, mu_per_m, distance_m):
-    """Phi = K P exp(-mu D) / D^2 (ASTRI illuminator design), per unit area at distance D."""
-    return kappa * power * math.exp(-mu_per_m * distance_m) / distance_m**2
-
-
-def horizontal_extinction_integral(mu_of_s, path_m, n=200001):
-    """exp(-integral of mu(s) ds) along a horizontal path of length path_m (trapezoid rule)."""
-    s = np.linspace(0.0, path_m, n)
-    mu = np.asarray(mu_of_s(s), dtype=float)
-    tau = (
-        float(np.trapezoid(mu, s))
-        if hasattr(np, "trapezoid")
-        else float(np.trapz(mu, s))
-    )
-    return math.exp(-tau)
 
 
 def poisson_relative_error(hits, total_photons, fraction):
@@ -390,8 +336,3 @@ def frank_tamm_yield_per_m(n_minus_one, wl_min_nm, wl_max_nm, beta=1.0):
 def cherenkov_cos(n_minus_one, beta=1.0):
     """cos of the Cherenkov angle for a constant index."""
     return 1.0 / (beta * (1.0 + n_minus_one))
-
-
-def ring_arc_intensity(photons_on_ring, ring_radius_m):
-    """Photons per unit arc length of a ring of given radius (azimuthal uniformity)."""
-    return photons_on_ring / (2.0 * math.pi * ring_radius_m)

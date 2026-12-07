@@ -1,21 +1,14 @@
 {
   "id": "sst.optics.incidence-ssts-01",
   "name": "SST-OPT-04: incidence angle over the FoV on the focal plane (filter mean 44 deg, G-ANA 1 deg); G-DIST vs sim_telarray not run",
-  "requires": [
-    "obdeect"
-  ],
+  "requires": ["obdeect"],
   "timeout": 3600,
   "commands": [
     {
       "name": "analyse",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.optics_details",
-        "--check",
-        "incidence",
-        "--telescope",
-        "SSTS-01"
+        "{python}", "-m", "obdeect_validation.adapters.optics_details", "--check", "incidence",
+        "--telescope", "SSTS-01"
       ]
     }
   ],
@@ -25,20 +18,8 @@
       "record": true,
       "reason": "class C: model vs the ASTRI document value 44 deg (mean incidence on the filter window, Appendix SST-Structure 3.5); obdeect gives 46.5 deg over the field of view. Surface and photon population of the document value are not defined precisely enough to gate; the obdeect-vs-sim_telarray incidence comparison (G-DIST) is the gate once the sim_telarray photon list is wired."
     },
-    {
-      "metric": "focal_inc_rms_deg",
-      "record": true,
-      "reason": "spread on the focal plane"
-    },
-    {
-      "metric": "primary_inc_mean_deg",
-      "record": true,
-      "reason": "M1 incidence mean"
-    },
-    {
-      "metric": "secondary_inc_mean_deg",
-      "record": true,
-      "reason": "M2 incidence mean"
-    }
+    {"metric": "focal_inc_rms_deg", "record": true, "reason": "spread on the focal plane"},
+    {"metric": "primary_inc_mean_deg", "record": true, "reason": "M1 incidence mean"},
+    {"metric": "secondary_inc_mean_deg", "record": true, "reason": "M2 incidence mean"}
   ]
 }

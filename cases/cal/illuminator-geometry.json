@@ -5,40 +5,15 @@
   "commands": [
     {
       "name": "geometry",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.cal_illuminator",
-        "geometry"
-      ]
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.cal_illuminator", "geometry"]
     }
   ],
   "metrics": [
-    {
-      "metric": "illuminators_checked",
-      "expected": 6,
-      "atol": 0
-    },
-    {
-      "metric": "positions_matching_plan_within_0p5m",
-      "expected": 1,
-      "atol": 0
-    },
-    {
-      "metric": "illn_01_position_max_abs_diff_m",
-      "expected": 0.0,
-      "atol": 0.5
-    },
-    {
-      "metric": "illn_02_position_max_abs_diff_m",
-      "expected": 0.0,
-      "atol": 0.5
-    },
-    {
-      "metric": "ills_01_position_max_abs_diff_m",
-      "expected": 0.0,
-      "atol": 0.5
-    },
+    {"metric": "illuminators_checked", "expected": 6, "atol": 0},
+    {"metric": "positions_matching_plan_within_0p5m", "expected": 1, "atol": 0},
+    {"metric": "illn_01_position_max_abs_diff_m", "expected": 0.0, "atol": 0.5},
+    {"metric": "illn_02_position_max_abs_diff_m", "expected": 0.0, "atol": 0.5},
+    {"metric": "ills_01_position_max_abs_diff_m", "expected": 0.0, "atol": 0.5},
     {
       "metric": "min_target_distance_m",
       "record": true,

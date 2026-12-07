@@ -1,21 +1,14 @@
 {
   "id": "cal.flasher.beamfit-ssfs",
   "name": "CAL-FL-13: SST M2 flasher beam pattern, smooth 2-D Gaussian fit (record; G-EQ 0.5 % between tools needs the sim_telarray beam)",
-  "requires": [
-    "obdeect"
-  ],
+  "requires": ["obdeect"],
   "timeout": 1800,
   "commands": [
     {
       "name": "beamfit",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.cal_flasher",
-        "beamfit",
-        "SSFS-design",
-        "--photons",
-        "4000000"
+        "{python}", "-m", "obdeect_validation.adapters.cal_flasher", "beamfit", "SSFS-design",
+        "--photons", "4000000"
       ]
     }
   ],

@@ -68,29 +68,6 @@ def _ring(radius, count=48):
     return radius * np.cos(angles), radius * np.sin(angles)
 
 
-def test_fov_from_layout_uniform_ring():
-    # Two rings: inner at 50 cm and outer at 100 cm with 5 cm pitch on the outer ring.
-    x_out, y_out = _ring(100.0, count=64)
-    x_in, y_in = _ring(50.0, count=32)
-    x = np.concatenate([x_in, x_out])
-    y = np.concatenate([y_in, y_out])
-    f_eff = 1000.0
-    result = ic.fov_from_layout(x, y, f_eff)
-    assert result["edge_radius_cm"] == pytest.approx(100.0)
-    assert result["fov_diameter_deg"] == pytest.approx(2 * math.degrees(math.atan(0.1)))
-    assert result["outer_pixels"] == 64
-    assert result["covered_radius_cm"] == pytest.approx(
-        100.0 - 0.5 * result["pixel_pitch_cm"]
-    )
-
-
-def test_fov_fully_covered_smaller_than_edge():
-    x, y = np.meshgrid(np.arange(-10, 11, 2.0), np.arange(-10, 11, 2.0))
-    result = ic.fov_from_layout(x.ravel(), y.ravel(), 215.191)
-    assert result["covered_radius_cm"] < result["edge_radius_cm"]
-    assert result["fully_covered_deg"] < result["fov_diameter_deg"]
-
-
 def test_species_site_from_name():
     assert ic._site("LSTN-01") == "North"
     assert ic._site("MSTS-02") == "South"

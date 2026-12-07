@@ -1,0 +1,37 @@
+{
+  "template": {
+    "id": "lst.import.mirrors-{{tag}}",
+    "name": "LST-IMP-01: mirror positions, diameters and focal lengths vs mirror_list ({{telescope}})",
+    "requires": ["obdeect"],
+    "timeout": 1800,
+    "commands": [
+      {
+        "name": "mirrors",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.import_checks", "mirrors", "--telescope",
+          "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {"metric": "max_position_error_um", "expected": 0.0, "atol": 1.0},
+      {"metric": "max_diameter_error_um", "expected": 0.0, "atol": 1.0},
+      {"metric": "max_focal_length_error_um", "expected": 0.0, "atol": 1.0},
+      {"metric": "max_focal_length_rel_error", "expected": 0.0, "atol": 1e-06},
+      {"metric": "mirrors_model", "expected": 198, "atol": 0},
+      {"metric": "unique_matches", "expected": 198, "atol": 0},
+      {
+        "metric": "max_mirror_z_error_cm",
+        "record": true,
+        "reason": "obdeect places facets on the dish sag; mirror_list z is 0"
+      }
+    ]
+  },
+  "matrix": [
+    {"tag": "lstn01", "telescope": "LSTN-01"},
+    {"tag": "lstn02", "telescope": "LSTN-02"},
+    {"tag": "lstn03", "telescope": "LSTN-03"},
+    {"tag": "lstn04", "telescope": "LSTN-04"},
+    {"tag": "lsts01", "telescope": "LSTS-01"}
+  ]
+}

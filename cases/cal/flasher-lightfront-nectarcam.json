@@ -1,33 +1,19 @@
 {
   "id": "cal.flasher.lightfront-nectarcam",
   "name": "CAL-FL-12 / NC-REQ-07: NectarCAM light-front 2-D Gaussian fit and LST-CAL-01 style uniformity (record)",
-  "requires": [
-    "obdeect"
-  ],
+  "requires": ["obdeect"],
   "timeout": 1800,
   "commands": [
     {
       "name": "lightfront",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.cal_flasher",
-        "lightfront",
-        "MSFx-NectarCam"
+        "{python}", "-m", "obdeect_validation.adapters.cal_flasher", "lightfront", "MSFx-NectarCam"
       ]
     }
   ],
   "metrics": [
-    {
-      "metric": "fit_converged",
-      "expected": 1,
-      "atol": 0
-    },
-    {
-      "metric": "fit_chi2_ndf",
-      "expected": 1.0,
-      "atol": 0.3
-    },
+    {"metric": "fit_converged", "expected": 1, "atol": 0},
+    {"metric": "fit_chi2_ndf", "expected": 1.0, "atol": 0.3},
     {
       "metric": "fit_sigma_model_relative_difference",
       "record": true,

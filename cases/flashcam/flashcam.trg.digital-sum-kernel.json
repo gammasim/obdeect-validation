@@ -1,30 +1,17 @@
 {
   "id": "flashcam.trg.digital-sum-kernel",
   "name": "FC-TRG-01, FC-TRG-08: FlashCam digital-sum kernel: FC-TRG-01 and FC-TRG-08 (three parameter generations) vs sim_telarray algorithm",
-  "requires": [
-    "cc",
-    "obdeect"
-  ],
+  "requires": ["cc", "obdeect"],
   "timeout": 900,
   "commands": [
     {
       "name": "trigger-kernel",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.trigger_kernels",
-        "--sweep",
-        "dsum"
-      ],
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.trigger_kernels", "--sweep", "dsum"],
       "timeout": 900
     }
   ],
   "metrics": [
-    {
-      "metric": "dsum_mismatches",
-      "expected": 0,
-      "atol": 0
-    },
+    {"metric": "dsum_mismatches", "expected": 0, "atol": 0},
     {
       "metric": "dsum_cases",
       "record": true,

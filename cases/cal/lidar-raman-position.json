@@ -5,12 +5,7 @@
   "commands": [
     {
       "name": "lidar",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.cal_illuminator",
-        "lidar"
-      ]
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.cal_illuminator", "lidar"]
     }
   ],
   "metrics": [
@@ -19,10 +14,6 @@
       "record": true,
       "reason": "no RLDN-01 element in simulation models 8.0.0: the geometry check of the lidar cases cannot use the model; layout 217381.0 / 3185155.0 / 2158.5 m recorded"
     },
-    {
-      "metric": "layout_position_altitude_m",
-      "expected": 2158.5,
-      "atol": 0.0
-    }
+    {"metric": "layout_position_altitude_m", "expected": 2158.5, "atol": 0.0}
   ]
 }

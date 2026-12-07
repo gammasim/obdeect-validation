@@ -5,10 +5,28 @@
   "commands": [
     {
       "name": "analyse",
-      "argv": ["{python}", "-m", "obdeect_validation.adapters.optics_analytic", "--check", "envelope"]
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.optics_analytic", "--check", "envelope"
+      ]
     }
   ],
-  "metrics": [{"metric": "old_rel_error_at_20deg", "record": true, "reason": "envelope path of sim_telarray (sim_absorb.c:529) uses R(lambda, 0 deg) instead of zxmax; sim_telarray side, not an obdeect gate"}, {"metric": "fixed_rel_error_at_20deg", "record": true, "reason": "fixed envelope (zxmax) overestimates the per-photon reflectivity at 20 deg; record only"}, {"metric": "old_minus_fixed_envelope_mean", "record": true, "reason": "mean envelope difference over 300-550 nm; record only"}],
+  "metrics": [
+    {
+      "metric": "old_rel_error_at_20deg",
+      "record": true,
+      "reason": "envelope path of sim_telarray (sim_absorb.c:529) uses R(lambda, 0 deg) instead of zxmax; sim_telarray side, not an obdeect gate"
+    },
+    {
+      "metric": "fixed_rel_error_at_20deg",
+      "record": true,
+      "reason": "fixed envelope (zxmax) overestimates the per-photon reflectivity at 20 deg; record only"
+    },
+    {
+      "metric": "old_minus_fixed_envelope_mean",
+      "record": true,
+      "reason": "mean envelope difference over 300-550 nm; record only"
+    }
+  ],
   "variants": {
     "injection": {
       "append_argv": {"analyse": ["--inject-scale", "1.05"]},

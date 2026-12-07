@@ -1,0 +1,118 @@
+{
+  "template": {
+    "id": "camera.pedestal-{{tag}}-8.0.0",
+    "name": "{{name}}",
+    "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
+    "timeout": 8100,
+    "commands": [
+      {
+        "name": "generate-sim_telarray-config",
+        "argv": [
+          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
+          "{{telescope}}", "--model_version", "8.0.0", "--simulation_models_path", "/models",
+          "--output_path", "cfg"
+        ],
+        "timeout": 900
+      },
+      {
+        "name": "camera-pedestal",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.camera_pedestal", "--telescope",
+          "{{telescope}}", "--site", "{{site}}", "--config", "cfg/model/8.0.0/CTAO.cfg",
+          "--focal-length", "{{focal_length}}", "--events", "200", "--pedestal-samples",
+          "{{pedestal_samples}}", "--window", "{{window}}", "--candidate-binary",
+          "/opt/mode3/sim_telarray", "--model-version", "8.0.0"
+        ],
+        "timeout": 7200
+      }
+    ],
+    "metrics": [
+      {"metric": "candidate_pipeline_complete", "expected": 1, "atol": 0},
+      {
+        "metric": "pedestal_off_mean_diff_adc",
+        "equivalence": {"margin": 0.5, "se_metric": "pedestal_off_mean_diff_adc_se"}
+      },
+      {
+        "metric": "pedestal_off_rms_ratio_minus_one",
+        "equivalence": {"margin": 0.02, "se_metric": "pedestal_off_rms_ratio_minus_one_se"}
+      },
+      {"metric": "pedestal_off_event_count_delta", "expected": 0, "atol": 0},
+      {
+        "metric": "pedestal_nsb_mean_diff_adc",
+        "equivalence": {"margin": 0.5, "se_metric": "pedestal_nsb_mean_diff_adc_se"}
+      },
+      {
+        "metric": "pedestal_nsb_rms_ratio_minus_one",
+        "equivalence": {"margin": 0.02, "se_metric": "pedestal_nsb_rms_ratio_minus_one_se"}
+      },
+      {"metric": "pedestal_nsb_event_count_delta", "expected": 0, "atol": 0}
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"camera-pedestal": ["--null-reference"]},
+        "description": "sim_telarray second seed replaces the candidate"
+      },
+      "injection": {
+        "append_argv": {"camera-pedestal": ["--inject-scale", "0.98"]},
+        "expect": "FAIL",
+        "description": "injected error on the candidate"
+      }
+    }
+  },
+  "matrix": [
+    {
+      "tag": "lstn01",
+      "telescope": "LSTN-01",
+      "site": "North",
+      "name": "LST-CAM-02: model 8.0.0 LSTN-01 (North) LSTN-01 pedestal with and without NSB, 200 events",
+      "focal_length": "28",
+      "pedestal_samples": "0:7",
+      "window": "0:40"
+    },
+    {
+      "tag": "lstn02",
+      "telescope": "LSTN-02",
+      "site": "North",
+      "name": "LST-CAM-02: model 8.0.0 LSTN-02 (North) LSTN-01 pedestal with and without NSB, 200 events",
+      "focal_length": "28",
+      "pedestal_samples": "0:7",
+      "window": "0:40"
+    },
+    {
+      "tag": "lsts01",
+      "telescope": "LSTS-01",
+      "site": "South",
+      "name": "LST-CAM-02: model 8.0.0 LSTS-01 (South) LSTS-01 pedestal with and without NSB, 200 events",
+      "focal_length": "28",
+      "pedestal_samples": "0:7",
+      "window": "0:40"
+    },
+    {
+      "tag": "mstn02",
+      "telescope": "MSTN-02",
+      "site": "North",
+      "name": "NC-CAM-02: model 8.0.0 MSTN-02 (North) MSTN-02 pedestal with and without NSB, 200 events",
+      "focal_length": "16",
+      "pedestal_samples": "0:7",
+      "window": "0:60"
+    },
+    {
+      "tag": "msts02",
+      "telescope": "MSTS-02",
+      "site": "South",
+      "name": "FC-CAM-02: model 8.0.0 MSTS-02 (South) MSTS-02 pedestal with and without NSB, 200 events",
+      "focal_length": "16",
+      "pedestal_samples": "0:4",
+      "window": "0:24"
+    },
+    {
+      "tag": "ssts01",
+      "telescope": "SSTS-01",
+      "site": "South",
+      "name": "SST-CAM-02: model 8.0.0 SSTS-01 (South, dual mirror, f = 2.15 m) SSTS-01 pedestal with and without NSB, 200 events",
+      "focal_length": "2.15",
+      "pedestal_samples": "0:7",
+      "window": "24:152"
+    }
+  ]
+}

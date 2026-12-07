@@ -1,115 +1,55 @@
 {
   "id": "chain.optics-bypass1-south-8.0.0",
   "name": "LST-SHW-01 (model 8.0.0): CORSIKA -> obdeect trace-stream -> sim_telarray Bypass_Optics (candidate) vs direct sim_telarray, LSTS-01 South, zenith 20 deg, N->E azimuth 180 deg, gamma, South shower: South atmosphere, North MAGNET/ARRANG, unit atmosphere",
-  "requires": [
-    "obdeect",
-    "simtools-generate-array-config"
-  ],
+  "requires": ["obdeect", "simtools-generate-array-config"],
   "commands": [
     {
       "name": "generate-sim_telarray-config",
       "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "South",
-        "--array_element_list",
-        "LSTS-01",
-        "--model_version",
-        "8.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
+        "simtools-generate-array-config", "--site", "South", "--array_element_list", "LSTS-01",
+        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
       ],
       "timeout": 900
     },
     {
       "name": "chain-optics-south",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.chain_optics",
-        "--config",
-        "cfg/model/8.0.0/CTAO.cfg",
-        "--telescope",
-        "LSTS-01",
-        "--site",
-        "South",
-        "--model-version",
-        "8.0.0",
-        "--input",
-        "{validation}/inputs/gamma-20deg-South-100-3000GeV-n3000.iact",
-        "--azimuth",
-        "180"
+        "{python}", "-m", "obdeect_validation.adapters.chain_optics", "--config",
+        "cfg/model/8.0.0/CTAO.cfg", "--telescope", "LSTS-01", "--site", "South", "--model-version",
+        "8.0.0", "--input", "{validation}/inputs/gamma-20deg-South-100-3000GeV-n3000.iact",
+        "--azimuth", "180"
       ],
       "timeout": 1200
     }
   ],
   "metrics": [
-    {
-      "metric": "candidate_pipeline_complete",
-      "expected": 1,
-      "atol": 0
-    },
-    {
-      "metric": "chain_pe_bias",
-      "equivalence": {
-        "margin": 0.01,
-        "se_metric": "chain_pe_bias_se",
-        "reference": 0,
-        "power_factor": 4
-      }
-    },
+    {"metric": "candidate_pipeline_complete", "expected": 1, "atol": 0},
+    {"metric": "chain_pe_bias", "equivalence": {"margin": 0.01, "se_metric": "chain_pe_bias_se"}},
     {
       "metric": "chain_time_bias_ns",
-      "equivalence": {
-        "margin": 0.1,
-        "se_metric": "chain_time_bias_ns_se",
-        "reference": 0,
-        "power_factor": 4
-      }
+      "equivalence": {"margin": 0.1, "se_metric": "chain_time_bias_ns_se"}
     },
     {
       "metric": "chain_trigger_prob_diff_worst",
-      "equivalence": {
-        "margin": 0.02,
-        "se_metric": "chain_trigger_prob_diff_worst_se",
-        "reference": 0,
-        "power_factor": 4
-      }
+      "equivalence": {"margin": 0.02, "se_metric": "chain_trigger_prob_diff_worst_se"}
     },
     {
       "metric": "chain_image_chi2",
       "record": true,
       "reason": "no plan margin for the image chi2 (adapter limit 2 applies: image_shape_limit_exceeded)"
     },
-    {
-      "metric": "image_shape_limit_exceeded",
-      "expected": 0,
-      "atol": 0
-    }
+    {"metric": "image_shape_limit_exceeded", "expected": 0, "atol": 0}
   ],
   "variants": {
     "null": {
-      "append_argv": {
-        "chain-optics-south": [
-          "--null-reference"
-        ]
-      },
+      "append_argv": {"chain-optics-south": ["--null-reference"]},
       "description": "second sim_telarray seed replaces the candidate"
     },
     "injection": {
-      "append_argv": {
-        "chain-optics-south": [
-          "--inject-scale",
-          "0.98"
-        ]
-      },
+      "append_argv": {"chain-optics-south": ["--inject-scale", "0.98"]},
       "expect": "FAIL",
       "description": "candidate photoelectrons x 0.98"
     }
   },
-  "inputs": [
-    "{validation}/inputs/gamma-20deg-South-100-3000GeV-n3000.iact"
-  ]
+  "inputs": ["{validation}/inputs/gamma-20deg-South-100-3000GeV-n3000.iact"]
 }

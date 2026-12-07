@@ -147,34 +147,6 @@ def polynomial_sag_cm(values, radius_cm):
     return z
 
 
-def fov_from_layout(x_cm, y_cm, effective_focal_length_cm):
-    """Camera field of view from pixel centres (CTA-GLOS-195 style definition, see docs/plan-import.md).
-
-    Edge radius: mean radius of the outermost pixels (centres within half a pixel pitch of the
-    largest radius). Fully covered radius: edge radius minus half the pixel pitch. Angles are
-    2 atan(r / f_eff) in degrees.
-    """
-    x = np.asarray(x_cm, dtype=float)
-    y = np.asarray(y_cm, dtype=float)
-    radius = np.hypot(x, y)
-    points = np.column_stack([x, y])
-    distance = np.linalg.norm(points[:, None, :] - points[None, :, :], axis=2)
-    np.fill_diagonal(distance, np.inf)
-    pitch = float(np.median(distance.min(axis=1)))
-    outer = radius >= radius.max() - 0.5 * pitch
-    edge = float(radius[outer].mean())
-    covered = edge - 0.5 * pitch
-    f_eff = float(effective_focal_length_cm)
-    return {
-        "pixel_pitch_cm": pitch,
-        "outer_pixels": int(outer.sum()),
-        "edge_radius_cm": edge,
-        "covered_radius_cm": covered,
-        "fov_diameter_deg": 2.0 * math.degrees(math.atan(edge / f_eff)),
-        "fully_covered_deg": 2.0 * math.degrees(math.atan(covered / f_eff)),
-    }
-
-
 # ---------------------------------------------------------------- checks
 
 

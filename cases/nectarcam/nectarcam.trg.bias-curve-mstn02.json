@@ -1,57 +1,24 @@
 {
   "id": "nectarcam.trg.bias-curve-mstn02",
   "name": "NC-TRG-04: NSB-only accidental trigger rate vs threshold, MSTN-02 native vs sim_telarray mode 3 (zero signal photons)",
-  "requires": [
-    "obdeect",
-    "simtools-generate-array-config",
-    "sim_telarray",
-    "python3"
-  ],
+  "requires": ["obdeect", "simtools-generate-array-config", "sim_telarray", "python3"],
   "timeout": 28800,
   "commands": [
     {
       "name": "generate-sim_telarray-config",
       "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "North",
-        "--array_element_list",
-        "MSTN-02",
-        "--model_version",
-        "8.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
+        "simtools-generate-array-config", "--site", "North", "--array_element_list", "MSTN-02",
+        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
       ],
       "timeout": 900
     },
     {
       "name": "bias-curve",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.trigger_bias_run",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model-version",
-        "8.0.0",
-        "--config",
-        "cfg/model/8.0.0/CTAO.cfg",
-        "--focal-length",
-        "16",
-        "--events",
-        "2000",
-        "--candidate-binary",
-        "/opt/mode3/sim_telarray",
-        "--thresholds",
-        "10,12,15,20",
-        "--nsb-levels",
-        "1",
-        "--workers",
-        "4"
+        "{python}", "-m", "obdeect_validation.adapters.trigger_bias_run", "--telescope", "MSTN-02",
+        "--site", "North", "--model-version", "8.0.0", "--config", "cfg/model/8.0.0/CTAO.cfg",
+        "--focal-length", "16", "--events", "2000", "--candidate-binary", "/opt/mode3/sim_telarray",
+        "--thresholds", "10,12,15,20", "--nsb-levels", "1", "--workers", "4"
       ],
       "timeout": 27000
     }
@@ -59,12 +26,7 @@
   "metrics": [
     {
       "metric": "bias_worst_ratio_minus_1_x1",
-      "equivalence": {
-        "margin": 0.1,
-        "se_metric": "bias_worst_se_x1",
-        "reference": 0,
-        "power_factor": 4
-      }
+      "equivalence": {"margin": 0.1, "se_metric": "bias_worst_se_x1"}
     },
     {
       "metric": "safe_threshold_recorded_only",

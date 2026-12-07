@@ -1,97 +1,43 @@
 {
   "id": "optics.scan-mstn-02-smoke",
   "name": "MST-OPT-01/02/03 smoke: optics scan MSTN-02, 10 km, K=2 seeds, offsets 0..1 deg in 0.5 deg steps (plumbing check, not a validation)",
-  "requires": [
-    "simtools-validate-optics"
-  ],
+  "requires": ["simtools-validate-optics"],
   "commands": [
     {
       "name": "scan",
       "timeout": 7200,
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.optics_scan",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--fov-diameter",
-        "7.703",
-        "--source-distance-km",
-        "10",
-        "--seeds",
-        "2",
-        "--max-offset",
-        "1.0",
-        "--step",
-        "0.5"
+        "{python}", "-m", "obdeect_validation.adapters.optics_scan", "--telescope", "MSTN-02",
+        "--site", "North", "--fov-diameter", "7.703", "--source-distance-km", "10", "--seeds", "2",
+        "--max-offset", "1.0", "--step", "0.5"
       ]
     }
   ],
   "metrics": [
     {
       "metric": "psf_d80_rel_worst",
-      "equivalence": {
-        "margin": 0.02,
-        "se_metric": "psf_d80_rel_worst_se",
-        "reference": 0,
-        "power_factor": 4
-      }
+      "equivalence": {"margin": 0.02, "se_metric": "psf_d80_rel_worst_se"}
     },
     {
       "metric": "psf_r80_rel_worst",
-      "equivalence": {
-        "margin": 0.02,
-        "se_metric": "psf_r80_rel_worst_se",
-        "reference": 0,
-        "power_factor": 4
-      }
+      "equivalence": {"margin": 0.02, "se_metric": "psf_r80_rel_worst_se"}
     },
     {
       "metric": "eff_area_rel_worst",
-      "equivalence": {
-        "margin": 0.005,
-        "se_metric": "eff_area_rel_worst_se",
-        "reference": 0,
-        "power_factor": 4
-      }
+      "equivalence": {"margin": 0.005, "se_metric": "eff_area_rel_worst_se"}
     },
     {
       "metric": "eff_flen_rel_worst",
-      "equivalence": {
-        "margin": 0.0005,
-        "se_metric": "eff_flen_rel_worst_se",
-        "reference": 0,
-        "power_factor": 4
-      }
+      "equivalence": {"margin": 0.0005, "se_metric": "eff_flen_rel_worst_se"}
     },
     {
       "metric": "centroid_shift_deg_worst",
-      "equivalence": {
-        "margin": 0.002,
-        "se_metric": "centroid_shift_deg_worst_se",
-        "reference": 0,
-        "power_factor": 4
-      }
+      "equivalence": {"margin": 0.002, "se_metric": "centroid_shift_deg_worst_se"}
     },
-    {
-      "metric": "theta80_rel",
-      "equivalence": {
-        "margin": 0.02,
-        "se_metric": "theta80_rel_se",
-        "reference": 0,
-        "power_factor": 4
-      }
-    },
+    {"metric": "theta80_rel", "equivalence": {"margin": 0.02, "se_metric": "theta80_rel_se"}},
     {
       "metric": "area_min_fov_rel",
-      "equivalence": {
-        "margin": 0.005,
-        "se_metric": "area_min_fov_rel_se",
-        "reference": 0,
-        "power_factor": 4
-      }
+      "equivalence": {"margin": 0.005, "se_metric": "area_min_fov_rel_se"}
     },
     {
       "metric": "theta80_req_met_sim",

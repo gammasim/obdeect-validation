@@ -8,7 +8,7 @@ distribution tests and Holm-Bonferroni multiplicity control. SciPy is imported l
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 import numpy as np
@@ -96,24 +96,6 @@ def cluster_mean_se(per_event_values: Iterable[float]) -> tuple[float, float]:
     return mean, se
 
 
-def bootstrap_se(
-    values: Iterable[float],
-    statistic: Callable[[np.ndarray], float],
-    n_boot: int = 1000,
-    seed: int = 1,
-) -> float:
-    """Bootstrap standard error of ``statistic`` by resampling events with replacement."""
-    data = np.asarray(list(values), dtype=float)
-    if data.size < 2:
-        return float("inf")
-    rng = np.random.default_rng(seed)
-    replicas = np.empty(n_boot, dtype=float)
-    for i in range(n_boot):
-        sample = data[rng.integers(0, data.size, size=data.size)]
-        replicas[i] = float(statistic(sample))
-    return float(np.std(replicas, ddof=1))
-
-
 def paired_relative_difference(
     candidate: Sequence[float], reference: Sequence[float]
 ) -> tuple[float, float]:
@@ -158,8 +140,3 @@ def holm(pvalues: Sequence[float], alpha: float = 0.001) -> list[bool]:
         else:
             break
     return rejected
-
-
-def distribution_verdict(pvalues: Sequence[float], alpha: float = 0.001) -> str:
-    """FAIL if any p-value is rejected by Holm-Bonferroni at ``alpha``, else PASS."""
-    return "FAIL" if any(holm(pvalues, alpha)) else "PASS"

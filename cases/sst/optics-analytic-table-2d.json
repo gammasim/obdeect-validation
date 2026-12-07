@@ -5,10 +5,12 @@
   "commands": [
     {
       "name": "analyse",
-      "argv": ["{python}", "-m", "obdeect_validation.adapters.optics_analytic", "--check", "table-2d"]
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.optics_analytic", "--check", "table-2d"
+      ]
     }
   ],
-  "metrics": [{"metric": "max_abs_difference", "expected": 0, "atol": 1e-4}],
+  "metrics": [{"metric": "max_abs_difference", "expected": 0, "atol": 0.0001}],
   "variants": {
     "injection": {
       "append_argv": {"analyse": ["--inject-scale", "1.05"]},

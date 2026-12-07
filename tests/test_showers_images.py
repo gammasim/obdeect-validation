@@ -148,38 +148,3 @@ def test_paired_comparison_distribution_rejection_and_gate():
     assert "width" in out["_dist"]["rejected"]
     verdict = gates.equivalence(out["width"]["value"], out["width"]["se"], margin=0.01)
     assert verdict["verdict"] == "FAIL"
-
-
-def test_ring_fit_recovers_radius_width_and_intensity():
-    x, y = grid(60, 0.05)
-    radius, ring_sigma, amplitude = 1.2, 0.05, 50.0
-    rho = np.hypot(x, y)
-    pe = amplitude * np.exp(-0.5 * ((rho - radius) / ring_sigma) ** 2)
-    keep = pe > 0.5
-    result = si.ring_fit(x[keep], y[keep], pe[keep])
-    assert result["center_x"] == pytest.approx(0.0, abs=2e-3)
-    assert result["center_y"] == pytest.approx(0.0, abs=2e-3)
-    assert result["radius"] == pytest.approx(radius, rel=5e-3)
-    assert result["width"] == pytest.approx(ring_sigma, rel=0.1)
-    assert result["covered_arc_rad"] == pytest.approx(2 * math.pi, abs=0.1)
-    # Analytic per unit arc: integral of the radial profile A sqrt(2 pi) sigma, per pixel area.
-    analytic = amplitude * math.sqrt(2 * math.pi) * ring_sigma / 0.05**2
-    assert si.ring_intensity_relative(
-        result["intensity_per_arc"], analytic
-    ) == pytest.approx(0.0, abs=1e-2)
-
-
-def test_ring_fit_partial_arc_covers_less_than_full_ring():
-    x, y = grid(60, 0.05)
-    radius = 1.0
-    rho = np.hypot(x, y)
-    phi = np.arctan2(y, x)
-    pe = 30.0 * np.exp(-0.5 * ((rho - radius) / 0.04) ** 2) * (phi > 0)
-    keep = pe > 0.5
-    result = si.ring_fit(x[keep], y[keep], pe[keep])
-    assert result["covered_arc_rad"] == pytest.approx(math.pi, abs=0.2)
-
-
-def test_ring_intensity_relative_rejects_nonpositive_analytic():
-    with pytest.raises(ValueError):
-        si.ring_intensity_relative(1.0, 0.0)

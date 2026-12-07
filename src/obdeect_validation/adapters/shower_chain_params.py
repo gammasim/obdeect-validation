@@ -232,7 +232,7 @@ def bookkeeping(cfg_text, factors):
     """SST-DBG-03 factor book-keeping: where each factor is applied, from the configuration values.
 
     Values are read from the telescope configuration; the 'applied' statements are those of
-    chain_optics.factor_record (not independently verified here, see docs/plan-showers.md).
+    chain_optics.factor_record (not independently verified here).
     """
     return {
         "telescope_transmission": {

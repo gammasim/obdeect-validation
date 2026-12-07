@@ -1,0 +1,31 @@
+{
+  "template": {
+    "id": "mst.import.focus-{{tag}}",
+    "name": "MST-IMP-02 focus: compiled focus offset vs model ({{telescope}})",
+    "requires": ["obdeect"],
+    "timeout": 1800,
+    "commands": [
+      {
+        "name": "focus",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.import_checks", "focus", "--telescope",
+          "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {"metric": "compiled_minus_model_mm", "expected": 0.0, "atol": 1.0},
+      {
+        "metric": "analytic_minus_model_mm",
+        "record": true,
+        "reason": "12 km formula (2.136 cm) differs from the MST model value (2.55 cm); LST derivation"
+      }
+    ]
+  },
+  "matrix": [
+    {"tag": "mstn02", "telescope": "MSTN-02"},
+    {"tag": "mstn03", "telescope": "MSTN-03"},
+    {"tag": "msts02", "telescope": "MSTS-02"},
+    {"tag": "msts03", "telescope": "MSTS-03"}
+  ]
+}

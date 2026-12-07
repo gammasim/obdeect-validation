@@ -1,21 +1,14 @@
 {
   "id": "lst.optics.psf-cumulative-lstn-01",
   "name": "LST-OPT-04: cumulative PSF on axis, LSTN-01 8.0.0, obdeect only (LST-1 measurement not digitised, placeholder)",
-  "requires": [
-    "obdeect"
-  ],
+  "requires": ["obdeect"],
   "timeout": 3600,
   "commands": [
     {
       "name": "analyse",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.optics_details",
-        "--check",
-        "psf-cumulative",
-        "--telescope",
-        "LSTN-01"
+        "{python}", "-m", "obdeect_validation.adapters.optics_details", "--check", "psf-cumulative",
+        "--telescope", "LSTN-01"
       ]
     }
   ],
@@ -30,20 +23,8 @@
       "record": true,
       "reason": "cumulative PSF; compare to LST-1 only for the matching 2020 parameter set"
     },
-    {
-      "metric": "cum_r95_cm",
-      "record": true,
-      "reason": "cumulative PSF; REC for 8.0.0"
-    },
-    {
-      "metric": "cum_fraction_1cm",
-      "record": true,
-      "reason": "cumulative PSF at 1 cm"
-    },
-    {
-      "metric": "n_detected",
-      "record": true,
-      "reason": "photon count"
-    }
+    {"metric": "cum_r95_cm", "record": true, "reason": "cumulative PSF; REC for 8.0.0"},
+    {"metric": "cum_fraction_1cm", "record": true, "reason": "cumulative PSF at 1 cm"},
+    {"metric": "n_detected", "record": true, "reason": "photon count"}
   ]
 }

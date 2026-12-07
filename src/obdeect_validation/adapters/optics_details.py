@@ -15,7 +15,7 @@ Checks (``--check``; plan IDs in the case names):
 
 Reference classes: analytic (chain, incidence and reflectivity table checks against the model
 tables) and record-only observations. Every sim_telarray comparison (G-EQ, G-DIST) is not run by
-these checks; see docs/plan-optics-gaps.md. The pure functions do not need obdeect and are unit-tested
+these checks. The pure functions do not need obdeect and are unit-tested
 in tests/test_optics_details.py.
 """
 
@@ -243,54 +243,6 @@ def single_facet_document(document: dict, facet: dict, plane_z_m: float) -> dict
     }
     d["sha256"] = model_hash(d)
     return d
-
-
-def read_imaging_list(lines) -> dict[str, np.ndarray]:
-    """Photons of a sim_telarray imaging (ray-tracing photon) list.
-
-    Column 2 is the pixel hit (-1 if none), column 8 the arrival time at the pixel entrance plane
-    [ns] (both as in the list header, 1-based). Comment lines are skipped. Returns the times of the
-    photons that reach a pixel and their positions (cm) in the entrance plane (columns 3 and 4).
-    """
-    pixel, time, x, y = [], [], [], []
-    for line in lines:
-        text = line.strip()
-        if not text or text.startswith("#"):
-            continue
-        words = text.split()
-        if len(words) < 8:
-            continue
-        if int(words[1]) < 0:
-            continue
-        pixel.append(int(words[1]))
-        x.append(float(words[2]))
-        y.append(float(words[3]))
-        time.append(float(words[7]))
-    return {
-        "pixel": np.asarray(pixel, dtype=int),
-        "x_cm": np.asarray(x, dtype=float),
-        "y_cm": np.asarray(y, dtype=float),
-        "time_ns": np.asarray(time, dtype=float),
-    }
-
-
-def arrival_comparison(obd: dict[str, dict], sim: dict[str, dict]) -> dict[str, float]:
-    """Relative RMS difference and mean-delay difference (ns) per offset, obdeect minus sim_telarray.
-
-    obd and sim map an offset label to time_summary() results. Delays are measured from each
-    tool's on-axis mean, so the unknown time origins cancel.
-    """
-    out: dict[str, float] = {}
-    base_obd = obd["0deg"]["mean_ns"]
-    base_sim = sim["0deg"]["mean_ns"]
-    for label in obd:
-        if label not in sim:
-            raise AdapterError(f"offset {label} missing in the sim_telarray summary")
-        out[f"rms_rel_{label}"] = obd[label]["rms_ns"] / sim[label]["rms_ns"] - 1.0
-        out[f"delay_diff_{label}_ns"] = (obd[label]["mean_ns"] - base_obd) - (
-            sim[label]["mean_ns"] - base_sim
-        )
-    return out
 
 
 # ---------------------------------------------------------------- obdeect execution

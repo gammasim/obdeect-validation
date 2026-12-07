@@ -132,11 +132,6 @@ def test_holm_step_down_stops_at_first_retained() -> None:
     assert gates.holm([0.2, 0.0004, 0.0006], alpha=0.001) == [False, False, False]
 
 
-def test_distribution_verdict() -> None:
-    assert gates.distribution_verdict([0.0001, 0.5]) == "FAIL"
-    assert gates.distribution_verdict([0.3, 0.5]) == "PASS"
-
-
 def test_ks_and_anderson_return_numbers() -> None:
     a = [0.1 * i for i in range(50)]
     statistic, p = gates.ks_2samp(a, a)
@@ -506,3 +501,68 @@ def test_weighted_yield_ratio_se_counts_bunches() -> None:
     # The same photons in bunches of 2: half as many Poisson counts, sqrt(2) larger se.
     bunched = source_comparison.weighted_yield_ratio_se([2.0] * 50, [2.0] * 50)
     assert bunched == pytest.approx(unit * math.sqrt(2))
+
+
+# --- case templates ----------------------------------------------------------------
+
+
+def _template(tmp_path: Path) -> Path:
+    check = {"metric": "energy", "expected": "{{energy}}", "atol": 0.01}
+    case = {
+        "id": "sample-{{tag}}",
+        "commands": [
+            {**_energy_command(), "argv": [PYTHON, "-c", ENERGY_CODE, "{{arg}}"]}
+        ],
+        "metrics": [check],
+    }
+    path = tmp_path / "template.json"
+    path.write_text(
+        json.dumps(
+            {
+                "template": case,
+                "matrix": [
+                    {"tag": "a", "arg": "2.0", "energy": 2.0},
+                    {"tag": "b", "arg": "3.0", "energy": 3.0},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_template_expands_one_case_per_row(tmp_path: Path) -> None:
+    cases = runner.load_case_file(_template(tmp_path))
+    assert [c["id"] for c in cases] == ["sample-a", "sample-b"]
+    assert cases[1]["metrics"][0]["expected"] == 3.0  # whole placeholder keeps the type
+    summary = runner.run(None, tmp_path / "template.json", tmp_path / "out", None)
+    assert [c["status"] for c in summary["cases"]] == ["PASS", "PASS"]
+
+
+def test_suite_entry_selects_one_template_case(tmp_path: Path) -> None:
+    _template(tmp_path)
+    suite = tmp_path / "suite.json"
+    suite.write_text(
+        json.dumps({"id": "s", "cases": ["template.json#sample-b"]}), encoding="utf-8"
+    )
+    assert [c["id"] for c in runner.load_suite(suite)["cases"]] == ["sample-b"]
+    suite.write_text(
+        json.dumps({"id": "s", "cases": ["template.json#sample-c"]}), encoding="utf-8"
+    )
+    with pytest.raises(ConfigError, match="no case 'sample-c'"):
+        runner.load_suite(suite)
+
+
+def test_template_placeholder_without_value_is_an_error(tmp_path: Path) -> None:
+    path = tmp_path / "t.json"
+    path.write_text(
+        json.dumps(
+            {
+                "template": {"id": "x-{{tag}}", "commands": [], "metrics": []},
+                "matrix": [{}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ConfigError, match="no matrix value"):
+        runner.load_case_file(path)

@@ -1,21 +1,8 @@
 {
   "id": "acceptance-optics-scan",
   "cases": [
-    "../cases/optics/scan-lstn-01-10km.json",
-    "../cases/optics/scan-lstn-01-inf.json",
-    "../cases/optics/scan-lstn-02-10km.json",
-    "../cases/optics/scan-lstn-02-inf.json",
-    "../cases/optics/scan-lsts-01-10km.json",
-    "../cases/optics/scan-lsts-01-inf.json",
-    "../cases/optics/scan-mstn-02-10km.json",
-    "../cases/optics/scan-mstn-02-inf.json",
-    "../cases/optics/scan-mstn-03-10km.json",
-    "../cases/optics/scan-mstn-03-inf.json",
-    "../cases/optics/scan-msts-02-10km.json",
-    "../cases/optics/scan-msts-02-inf.json",
-    "../cases/optics/scan-msts-03-10km.json",
-    "../cases/optics/scan-msts-03-inf.json",
-    "../cases/optics/scan-ssts-01-10km.json",
-    "../cases/optics/scan-ssts-01-inf.json"
+    "../cases/optics/scan-lst.json",
+    "../cases/optics/scan-mst.json",
+    "../cases/optics/scan-sst.json"
   ]
 }

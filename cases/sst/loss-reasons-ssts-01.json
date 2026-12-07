@@ -1,49 +1,22 @@
 {
   "id": "sst.optics.loss-reasons-ssts-01",
   "name": "SST-OPT-06: photon loss-reason counts, SSTS-01 8.0.0, obdeect (sim_telarray counts not run)",
-  "requires": [
-    "obdeect"
-  ],
+  "requires": ["obdeect"],
   "timeout": 3600,
   "commands": [
     {
       "name": "analyse",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.optics_details",
-        "--check",
-        "loss-reasons",
-        "--telescope",
-        "SSTS-01"
+        "{python}", "-m", "obdeect_validation.adapters.optics_details", "--check", "loss-reasons",
+        "--telescope", "SSTS-01"
       ]
     }
   ],
   "metrics": [
-    {
-      "metric": "frac_detected",
-      "record": true,
-      "reason": "detected fraction of sampled photons"
-    },
-    {
-      "metric": "frac_missed_primary",
-      "record": true,
-      "reason": "lost at the primary"
-    },
-    {
-      "metric": "frac_blocked",
-      "record": true,
-      "reason": "blocked by obscurers"
-    },
-    {
-      "metric": "frac_missed_secondary",
-      "record": true,
-      "reason": "lost at the secondary"
-    },
-    {
-      "metric": "reflections_mean",
-      "record": true,
-      "reason": "mean number of reflections"
-    }
+    {"metric": "frac_detected", "record": true, "reason": "detected fraction of sampled photons"},
+    {"metric": "frac_missed_primary", "record": true, "reason": "lost at the primary"},
+    {"metric": "frac_blocked", "record": true, "reason": "blocked by obscurers"},
+    {"metric": "frac_missed_secondary", "record": true, "reason": "lost at the secondary"},
+    {"metric": "reflections_mean", "record": true, "reason": "mean number of reflections"}
   ]
 }

@@ -48,6 +48,19 @@ def extract(plan_dir: Path, coverage: dict) -> dict:
     }
 
 
+def dumps(data: dict) -> str:
+    """JSON with one line per plan test."""
+    blocks = []
+    for element, rows in data["elements"].items():
+        body = ",\n".join("      " + json.dumps(row) for row in rows)
+        blocks.append(f"    {json.dumps(element)}: [\n{body}\n    ]")
+    return (
+        "{\n"
+        f'  "source": {json.dumps(data["source"])},\n'
+        '  "elements": {\n' + ",\n".join(blocks) + "\n  }\n}\n"
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("plan_dir", nargs="?", type=Path, default=DEFAULT_PLAN_DIR)
@@ -56,7 +69,7 @@ def main() -> None:
     layout = json.loads(LAYOUT.read_text(encoding="utf-8"))
     data = extract(args.plan_dir, layout["coverage"])
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    args.output.write_text(dumps(data), encoding="utf-8")
     total = sum(len(rows) for rows in data["elements"].values())
     print(f"{total} plan test ids -> {args.output}")
 

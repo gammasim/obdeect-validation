@@ -125,36 +125,6 @@ def test_chain_efficiency_is_product():
     assert out == pytest.approx([0.9 * 0.8 * 0.2 * 0.75, 0.5 * 1.0 * 0.4 * 0.5])
 
 
-def test_read_imaging_list_skips_comments_and_misses():
-    lines = [
-        "# Telescope 1 header",
-        "1 5 1.0 2.0 0 0 0 12.5 3 0 0 0 0 0",
-        "1 -1 9.0 9.0 0 0 0 99.0 3 0 0 0 0 0",
-        "",
-        "1 7 -1.5 0.5 0 0 0 13.5 3 0 0 0 0 0",
-    ]
-    data = od.read_imaging_list(lines)
-    assert data["pixel"].tolist() == [5, 7]
-    assert data["time_ns"] == pytest.approx([12.5, 13.5])
-    assert data["x_cm"] == pytest.approx([1.0, -1.5])
-
-
-def test_arrival_comparison_cancels_time_origin():
-    obd = {
-        "0deg": {"rms_ns": 1.0, "mean_ns": 100.0},
-        "1deg": {"rms_ns": 2.0, "mean_ns": 100.5},
-    }
-    sim = {
-        "0deg": {"rms_ns": 1.0, "mean_ns": 90.0},
-        "1deg": {"rms_ns": 2.0, "mean_ns": 90.5},
-    }
-    out = od.arrival_comparison(obd, sim)
-    assert out["rms_rel_1deg"] == pytest.approx(0.0)
-    assert out["delay_diff_1deg_ns"] == pytest.approx(0.0)
-    with pytest.raises(od.AdapterError):
-        od.arrival_comparison(obd, {"0deg": sim["0deg"]})
-
-
 def test_single_facet_document_is_on_axis():
     facet = {
         "id": 0,

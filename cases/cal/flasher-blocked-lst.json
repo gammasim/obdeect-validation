@@ -1,21 +1,14 @@
 {
   "id": "cal.flasher.blocked-lst",
   "name": "CAL-FL-14: LST CaliBox light blocked by telescope obscurers from the dish centre (simtools flasher stage, LSTN-01 8.0.0) (record; projected-area reference open)",
-  "requires": [
-    "obdeect"
-  ],
+  "requires": ["obdeect"],
   "timeout": 1800,
   "commands": [
     {
       "name": "blocked",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.cal_flasher",
-        "blocked",
-        "LSFN-design",
-        "--photons",
-        "200000"
+        "{python}", "-m", "obdeect_validation.adapters.cal_flasher", "blocked", "LSFN-design",
+        "--photons", "200000"
       ]
     }
   ],

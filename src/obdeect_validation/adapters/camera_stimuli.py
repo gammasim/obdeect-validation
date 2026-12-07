@@ -21,7 +21,7 @@ Modes (--mode):
 - pixel-flat: flat field of --photons-per-pe x pe-level photons; pixel-to-pixel spread of the mean charge
   per pixel (LST-CAM-05, NC-REQ-08), paired-bootstrap relative difference.
 
-Metric names are documented in docs/plan-camera-s3.md. The pure functions are in camera_methods.py.
+The pure functions are in camera_methods.py.
 """
 
 from __future__ import annotations
@@ -168,7 +168,7 @@ def gain_charge(samples, gain: int, pedestal, window) -> np.ndarray:
 def single_pe_metrics(
     aligned: dict, setup, n_boot: int = cm.BOOTSTRAP_REPLICAS
 ) -> dict:
-    """Single-pe metrics (see the module docstring); names as in docs/plan-camera-s3.md."""
+    """Single-pe metrics (see the module docstring)."""
     ped, win = setup.pedestal_samples, setup.window
     q_native = gain_charge(aligned["native_samples"], 0, ped, win)
     q_sim = gain_charge(aligned["sim_samples"], 0, ped, win)

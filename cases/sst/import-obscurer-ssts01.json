@@ -1,29 +1,19 @@
 {
   "id": "sst.import.obscurer-ssts01",
   "name": "SST-IMP-03: camera body obscurer vs camera_body_diameter (57 cm; plan text 56 cm)",
-  "requires": [
-    "obdeect"
-  ],
+  "requires": ["obdeect"],
   "timeout": 1800,
   "commands": [
     {
       "name": "obscurer",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.import_checks",
-        "obscurer",
-        "--telescope",
+        "{python}", "-m", "obdeect_validation.adapters.import_checks", "obscurer", "--telescope",
         "SSTS-01"
       ]
     }
   ],
   "metrics": [
-    {
-      "metric": "camera_body_diameter_error_cm",
-      "expected": 0.0,
-      "atol": 1e-09
-    },
+    {"metric": "camera_body_diameter_error_cm", "expected": 0.0, "atol": 1e-09},
     {
       "metric": "camera_body_model_cm",
       "record": true,

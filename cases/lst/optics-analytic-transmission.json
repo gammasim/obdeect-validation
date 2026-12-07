@@ -5,10 +5,13 @@
   "commands": [
     {
       "name": "analyse",
-      "argv": ["{python}", "-m", "obdeect_validation.adapters.optics_analytic", "--check", "transmission", "--model", "LSTN-design"]
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.optics_analytic", "--check", "transmission",
+        "--model", "LSTN-design"
+      ]
     }
   ],
-  "metrics": [{"metric": "max_abs_difference", "expected": 0, "atol": 1e-6}],
+  "metrics": [{"metric": "max_abs_difference", "expected": 0, "atol": 1e-06}],
   "variants": {
     "injection": {
       "append_argv": {"analyse": ["--inject-scale", "1.05"]},

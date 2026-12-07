@@ -4,11 +4,7 @@
   "commands": [
     {
       "name": "patat-comparison",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.site_atmosphere"
-      ]
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.site_atmosphere"]
     }
   ],
   "metrics": [

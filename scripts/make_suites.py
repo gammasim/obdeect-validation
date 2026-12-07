@@ -1,12 +1,9 @@
 """Write the acceptance suites (model 8.0.0) from the case files.
 
 Run from the repository root: ``python3 scripts/make_suites.py``. The suites are generated so
-that every acceptance case is in exactly one element suite and in ``acceptance.json``; edit the
-case files, not the generated suites.
+that every acceptance case is in ``acceptance.json`` and in exactly one of the other three;
+edit the case files, not the generated suites.
 
-- ``acceptance-<element>.json``: the acceptance cases of one element (element from the case id,
-  using ``element_rules`` of ``scripts/report_layout.json``; a case of several elements goes to
-  the first one).
 - ``acceptance.json``: all acceptance cases.
 - ``fast.json``: acceptance cases that need only obdeect (no sim_telarray, LightEmission,
   CORSIKA or simtools runs); run on every merge to obdeect ``main``.
@@ -21,11 +18,15 @@ format, propagation and light-source cases of the full suite. Smoke cases, SCT c
 
 from __future__ import annotations
 
-import fnmatch
 import json
+import sys
+from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+from obdeect_validation.runner import load_case_file  # noqa: E402
+
 ELEMENT_PREFIXES = ("lst.", "mst.", "flashcam.", "nectarcam.", "sst.", "site.", "cal.")
 VERSIONED_DIRS = ("camera", "chain", "optics")
 MODEL_FREE_PREFIXES = (
@@ -39,9 +40,11 @@ HOST_REQUIREMENTS = {"obdeect", "python3", "cc", "c++", "clang++", "g++"}
 
 
 def _cases() -> list[tuple[Path, dict]]:
+    """(file, case) for every case; a template file gives one entry per matrix row."""
     return [
-        (path, json.loads(path.read_text(encoding="utf-8")))
+        (path, case)
         for path in sorted((ROOT / "cases").rglob("*.json"))
+        for case in load_case_file(path)
     ]
 
 
@@ -49,10 +52,8 @@ def _full_suite_ids() -> set[str]:
     full = json.loads((ROOT / "suites/full.json").read_text(encoding="utf-8"))
     ids = set()
     for entry in full["cases"]:
-        case = json.loads(
-            (ROOT / "suites" / entry).resolve().read_text(encoding="utf-8")
-        )
-        ids.add(case["id"])
+        path = (ROOT / "suites" / entry.partition("#")[0]).resolve()
+        ids.update(case["id"] for case in load_case_file(path))
     return ids
 
 
@@ -79,38 +80,41 @@ def is_host_only(case: dict) -> bool:
     )
 
 
-def element(case_id: str, rules: list[dict]) -> str:
-    for rule in rules:
-        if fnmatch.fnmatchcase(case_id, rule["pattern"]):
-            return rule["elements"][0] if rule["elements"] else "framework"
-    return "framework"
-
-
 def build() -> dict[str, list[str]]:
-    rules = json.loads(
-        (ROOT / "scripts/report_layout.json").read_text(encoding="utf-8")
-    )
+    """Suite entries: a file once if all its cases go to the suite, else ``file#case-id``."""
     full_ids = _full_suite_ids()
-    suites: dict[str, list[str]] = {
-        "acceptance": [],
-        "fast": [],
-        "acceptance-container": [],
-        "acceptance-optics-scan": [],
-    }
+    members: dict[str, dict[str, list[str]]] = defaultdict(lambda: defaultdict(list))
+    per_file: dict[str, int] = defaultdict(int)
     for path, case in _cases():
+        relative = "../" + path.relative_to(ROOT).as_posix()
+        per_file[relative] += 1
         if not is_acceptance(path, case, full_ids):
             continue
-        relative = "../" + path.relative_to(ROOT).as_posix()
-        suites["acceptance"].append(relative)
-        suites.setdefault(
-            "acceptance-" + element(case["id"], rules["element_rules"]), []
-        ).append(relative)
+        names = ["acceptance"]
         if is_host_only(case):
-            suites["fast"].append(relative)
+            names.append("fast")
         elif case["id"].startswith("optics.scan-"):
-            suites["acceptance-optics-scan"].append(relative)
+            names.append("acceptance-optics-scan")
         else:
-            suites["acceptance-container"].append(relative)
+            names.append("acceptance-container")
+        for name in names:
+            members[name][relative].append(case["id"])
+    suites: dict[str, list[str]] = {
+        name: []
+        for name in (
+            "acceptance",
+            "fast",
+            "acceptance-container",
+            "acceptance-optics-scan",
+        )
+    }
+    for name, files in members.items():
+        entries = suites[name]
+        for relative, ids in files.items():
+            if len(ids) == per_file[relative]:
+                entries.append(relative)
+            else:
+                entries.extend(f"{relative}#{case_id}" for case_id in ids)
     return suites
 
 

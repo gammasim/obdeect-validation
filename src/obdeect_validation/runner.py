@@ -7,6 +7,7 @@ import hashlib
 import html
 import importlib.metadata
 import json
+import re
 import math
 import os
 import platform
@@ -237,6 +238,61 @@ def _input_list(value: Any, where: str) -> list[str]:
     return value
 
 
+_PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
+
+
+def _substitute(value: Any, row: dict[str, Any], where: str) -> Any:
+    """Replace ``{{name}}`` by ``row[name]``; a string that is only a placeholder keeps the type."""
+    if isinstance(value, str):
+        whole = _PLACEHOLDER.fullmatch(value)
+        if whole:
+            if whole.group(1) not in row:
+                raise ConfigError(f"{where}: no matrix value for {value}")
+            return row[whole.group(1)]
+
+        def one(match: re.Match[str]) -> str:
+            if match.group(1) not in row:
+                raise ConfigError(f"{where}: no matrix value for {match.group(0)}")
+            return str(row[match.group(1)])
+
+        return _PLACEHOLDER.sub(one, value)
+    if isinstance(value, list):
+        return [_substitute(item, row, where) for item in value]
+    if isinstance(value, dict):
+        return {key: _substitute(item, row, where) for key, item in value.items()}
+    return value
+
+
+def expand_cases(value: dict[str, Any], where: str) -> list[dict[str, Any]]:
+    """Cases of one case file: the case itself, or one case per row of a template's matrix.
+
+    A template file is ``{"template": <case with {{name}} placeholders>, "matrix": [rows]}``;
+    each row maps placeholder names to values (telescope, site, file names, margins, ...).
+    """
+    if "template" not in value:
+        return [validate_case(value, where)]
+    _keys(value, {"template", "matrix"}, {"template", "matrix"}, where)
+    rows = value["matrix"]
+    if (
+        not isinstance(rows, list)
+        or not rows
+        or not all(isinstance(r, dict) for r in rows)
+    ):
+        raise ConfigError(f"{where}.matrix: expected a non-empty list of objects")
+    return [
+        validate_case(
+            _substitute(value["template"], row, f"{where}.matrix[{i}]"),
+            f"{where}.matrix[{i}]",
+        )
+        for i, row in enumerate(rows)
+    ]
+
+
+def load_case_file(path: Path) -> list[dict[str, Any]]:
+    """Cases of a case or template file."""
+    return expand_cases(_read_json(path), str(path))
+
+
 def load_suite(path: Path) -> dict[str, Any]:
     suite = _read_json(path)
     _keys(suite, {"id", "cases"}, {"id", "cases"}, str(path))
@@ -246,8 +302,17 @@ def load_suite(path: Path) -> dict[str, Any]:
     cases = []
     for i, entry in enumerate(suite["cases"]):
         if isinstance(entry, str):
-            case_path = (path.parent / entry).resolve()
-            cases.append(validate_case(_read_json(case_path), str(case_path)))
+            # "file.json" (all cases of the file) or "file.json#case-id" (one of a template).
+            file_part, _, case_id = entry.partition("#")
+            case_path = (path.parent / file_part).resolve()
+            loaded = load_case_file(case_path)
+            if case_id:
+                loaded = [case for case in loaded if case["id"] == case_id]
+                if not loaded:
+                    raise ConfigError(
+                        f"{path}.cases[{i}]: no case {case_id!r} in {case_path}"
+                    )
+            cases.extend(loaded)
         elif isinstance(entry, dict):
             cases.append(validate_case(entry, f"{path}.cases[{i}]"))
         else:
@@ -999,8 +1064,9 @@ def run(
     if suite_path:
         suite = load_suite(suite_path)
     else:
-        case = validate_case(_read_json(case_path), str(case_path))
-        suite = {"id": case["id"], "cases": [case]}
+        cases = load_case_file(case_path)
+        suite_id = cases[0]["id"] if len(cases) == 1 else case_path.stem
+        suite = {"id": suite_id, "cases": cases}
     environment = _environment(environment_path)
     output.mkdir(parents=True, exist_ok=True)
     provenance = _provenance(environment)

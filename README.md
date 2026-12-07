@@ -83,11 +83,18 @@ python3 scripts/collect_report.py --elements results/acceptance reports/<obdeect
 
 ## Acceptance suites and cadence
 
-`suites/acceptance.json` holds the acceptance cases (simulation models 8.0.0), one suite per
-element in `suites/acceptance-<element>.json`, and `suites/fast.json` the acceptance cases that
-need only obdeect and the model files. The suites are generated from the case files with
+`suites/acceptance.json` holds the acceptance cases (simulation models 8.0.0), split into
+`suites/fast.json` (cases that need only obdeect and the model files),
+`suites/acceptance-container.json` and `suites/acceptance-optics-scan.json` (container). The suites are generated from the case files with
 `python3 scripts/make_suites.py`; do not edit them by hand. `full.json` (7.0.0) is the regression
 suite.
+
+A case that differs between telescopes only in a few values is one template file:
+`{"template": <case with {{name}} placeholders>, "matrix": [{"tag": "lstn01", ...}, ...]}`, one
+case per matrix row (for example `cases/camera/single-pe-8.0.0.json`). A placeholder that is a
+whole JSON string keeps the type of its value. A suite entry `file.json#case-id` selects one case
+of a template. Format new case files with `python3 scripts/format_json.py FILE...` (one line per
+item that fits; runner defaults omitted).
 
 - On every merge to obdeect `main`: `obdeect-validate run --suite suites/fast.json --output
   results/fast --environment environments/host.json` (host, minutes).

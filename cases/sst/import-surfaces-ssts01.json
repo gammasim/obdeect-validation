@@ -1,39 +1,21 @@
 {
   "id": "sst.import.surfaces-ssts01",
   "name": "SST-IMP-01: primary, secondary (importer frame) and focal-surface polynomials (1e-4 cm)",
-  "requires": [
-    "obdeect"
-  ],
+  "requires": ["obdeect"],
   "timeout": 1800,
   "commands": [
     {
       "name": "sst-surfaces",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.import_checks",
-        "sst-surfaces",
-        "--telescope",
-        "SSTS-01"
+        "{python}", "-m", "obdeect_validation.adapters.import_checks", "sst-surfaces",
+        "--telescope", "SSTS-01"
       ]
     }
   ],
   "metrics": [
-    {
-      "metric": "max_sag_difference_primary_cm",
-      "expected": 0.0,
-      "atol": 0.0001
-    },
-    {
-      "metric": "max_sag_difference_focal_surface_cm",
-      "expected": 0.0,
-      "atol": 0.0001
-    },
-    {
-      "metric": "max_sag_difference_secondary_frame_cm",
-      "expected": 0.0,
-      "atol": 0.0001
-    },
+    {"metric": "max_sag_difference_primary_cm", "expected": 0.0, "atol": 0.0001},
+    {"metric": "max_sag_difference_focal_surface_cm", "expected": 0.0, "atol": 0.0001},
+    {"metric": "max_sag_difference_secondary_frame_cm", "expected": 0.0, "atol": 0.0001},
     {
       "metric": "max_sag_difference_secondary_cm",
       "record": true,

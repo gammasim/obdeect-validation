@@ -160,19 +160,6 @@ def reference_point_checks(models: Path, site: str) -> dict:
     }
 
 
-def compare_positions(model_xyz, config_xyz) -> float:
-    """Largest 3-D distance [m] between model and sim_telarray-config positions (SITE-GEO-01).
-
-    Both arguments are sequences of (x, y, z) in metres in the same order (element names matched
-    by the caller). Used with the simtools-generated config (needs the container).
-    """
-    model = np.asarray(model_xyz, dtype=float)
-    config = np.asarray(config_xyz, dtype=float)
-    if model.shape != config.shape or model.ndim != 2 or model.shape[1] != 3:
-        raise ValueError("positions must be N x 3 arrays of the same shape")
-    return float(np.max(np.linalg.norm(model - config, axis=1)))
-
-
 # ---------------------------------------------------------------------------
 # SITE-ATM-15: geometric vs geopotential height
 # ---------------------------------------------------------------------------

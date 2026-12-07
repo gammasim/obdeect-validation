@@ -39,14 +39,6 @@ def test_geopot_cc_fit_fails_above_10_km():
     assert abs(fit[1] - closed[1]) > 1000.0
 
 
-def test_compare_positions_max_distance_and_shape_check():
-    model = [[0.0, 0.0, 0.0], [10.0, 0.0, 0.0]]
-    config = [[0.0, 0.0, 0.0], [10.0, 0.006, 0.008]]
-    assert geo.compare_positions(model, config) == pytest.approx(0.01, abs=1e-12)
-    with pytest.raises(ValueError):
-        geo.compare_positions(model, [[0.0, 0.0, 0.0]])
-
-
 def test_utm_round_trip_for_south_reference_point():
     pytest.importorskip("pyproj")
     east, north = geo.utm_from_latlon(-24.683429, -70.316345, 32719)

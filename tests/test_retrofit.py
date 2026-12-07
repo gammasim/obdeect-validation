@@ -25,7 +25,8 @@ from obdeect_validation.adapters import (
     source_comparison,
 )
 from obdeect_validation.adapters import simtools_validate_optics as optics
-from obdeect_validation.runner import _read_json, validate_case
+from obdeect_validation.runner import load_case_file
+from obdeect_validation.runner import _read_json
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTERS = ROOT / "src/obdeect_validation/adapters"
@@ -435,38 +436,39 @@ def test_shower_null_reference_is_a_blocked_run(tmp_path):
 
 
 def _new_cases():
+    """Model-8.0.0 cases of the retrofit (templates expanded), keyed by case id."""
     paths = []
     for directory in NEW_CASE_DIRS:
         paths += sorted((ROOT / "cases" / directory).glob("*-8.0.0.json"))
     paths.append(ROOT / "cases/chain/sst-dbg-chain-reference-fix-8.0.0.json")
-    return paths
+    return {case["id"]: case for path in paths for case in load_case_file(path)}
+
+
+NEW_CASES = _new_cases()
 
 
 def test_new_cases_exist_for_each_retrofit_group():
-    names = {p.name for p in _new_cases()}
-    for name in (
-        "flasher-lstn01-8.0.0.json",
-        "flasher-lstn02-8.0.0.json",
-        "pedestal-lstn01-8.0.0.json",
-        "timing-lstn02-8.0.0.json",
-        "trigger-lsts01-8.0.0.json",
-        "flasher-ssts01-8.0.0.json",
-        "pedestal-ssts01-8.0.0.json",
-        "timing-ssts01-8.0.0.json",
-        "trigger-ssts01-8.0.0.json",
-        "optics-bypass1-ssts-8.0.0.json",
-        "sst-dbg-chain-reference-fix-8.0.0.json",
-        "optics-lst-8.0.0.json",
-        "optics-sst-8.0.0.json",
+    for case_id in (
+        "camera.flasher-lstn01-8.0.0",
+        "camera.flasher-lstn02-8.0.0",
+        "camera.pedestal-lstn01-8.0.0",
+        "camera.timing-lstn02-8.0.0",
+        "camera.trigger-lsts01-8.0.0",
+        "camera.flasher-ssts01-8.0.0",
+        "camera.pedestal-ssts01-8.0.0",
+        "camera.timing-ssts01-8.0.0",
+        "camera.trigger-ssts01-8.0.0",
+        "chain.optics-bypass1-ssts-8.0.0",
+        "sst.dbg.chain-reference-fix",
+        "optics.lst-8.0.0",
+        "optics.sst-8.0.0",
     ):
-        assert name in names
+        assert case_id in NEW_CASES
 
 
-@pytest.mark.parametrize("path", _new_cases(), ids=lambda p: p.name)
-def test_new_case_json_validates(path):
-    case = validate_case(_read_json(path), str(path))
-    assert case["id"]
-    assert "8.0.0" in case["id"] or case["id"] == "sst.dbg.chain-reference-fix"
+@pytest.mark.parametrize("case_id", sorted(NEW_CASES))
+def test_new_case_is_model_8_0_0(case_id):
+    assert "8.0.0" in case_id or case_id == "sst.dbg.chain-reference-fix"
 
 
 def test_sst_debug_case_has_id_and_reference_fix_note():
@@ -522,28 +524,28 @@ def _produced(name, source):
 
 
 @pytest.mark.parametrize(
-    "path",
+    "case_id",
     [
-        p
-        for p in _new_cases()
-        if p.name.startswith(
-            ("flasher", "pedestal", "timing", "trigger", "optics", "chain", "sst-dbg")
+        case_id
+        for case_id in sorted(NEW_CASES)
+        if case_id.split(".", 1)[1].startswith(
+            ("flasher", "pedestal", "timing", "trigger", "optics", "lst", "sst", "mst")
         )
+        or case_id.startswith(("chain.", "sst.dbg"))
     ],
-    ids=lambda p: p.name,
 )
-def test_equivalence_metrics_are_produced_by_the_adapter(path):
-    case = _read_json(path)
+def test_equivalence_metrics_are_produced_by_the_adapter(case_id):
+    case = NEW_CASES[case_id]
     source = _adapter_sources(case)
     checks = list(_equivalence_metrics(case))
-    assert checks, f"{path.name} has no equivalence check"
+    assert checks, f"{case_id} has no equivalence check"
     for metric, se_metric in checks:
-        assert _produced(metric, source), f"{path.name}: {metric} not produced"
-        assert _produced(se_metric, source), f"{path.name}: {se_metric} not produced"
+        assert _produced(metric, source), f"{case_id}: {metric} not produced"
+        assert _produced(se_metric, source), f"{case_id}: {se_metric} not produced"
 
 
 def test_camera_variants_name_the_adapter_command():
-    case = _read_json(ROOT / "cases/camera/timing-lstn01-8.0.0.json")
+    case = NEW_CASES["camera.timing-lstn01-8.0.0"]
     command = next(
         c["name"] for c in case["commands"] if "camera_timing" in " ".join(c["argv"])
     )
