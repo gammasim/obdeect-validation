@@ -1,0 +1,136 @@
+{
+  "id": "camera.linearity-mstn02-8.0.0",
+  "name": "NC-CAM-03, NC-CAM-04, NC-REQ-03, NC-REQ-04: 8.0.0 MSTN-02 (North) flat-field linearity, gain switching, timing and transfer function, 500 events, native vs sim_telarray mode 3",
+  "requires": [
+    "obdeect",
+    "simtools-generate-array-config",
+    "/opt/mode3/sim_telarray"
+  ],
+  "timeout": 8100,
+  "commands": [
+    {
+      "name": "generate-sim_telarray-config",
+      "argv": [
+        "simtools-generate-array-config",
+        "--site",
+        "North",
+        "--array_element_list",
+        "MSTN-02",
+        "--model_version",
+        "8.0.0",
+        "--simulation_models_path",
+        "/models",
+        "--output_path",
+        "cfg"
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "camera-linearity",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.camera_stimuli",
+        "--mode",
+        "linearity",
+        "--telescope",
+        "MSTN-02",
+        "--site",
+        "North",
+        "--config",
+        "cfg/model/8.0.0/CTAO.cfg",
+        "--focal-length",
+        "16",
+        "--events",
+        "500",
+        "--pedestal-samples",
+        "0:7",
+        "--window",
+        "0:60",
+        "--candidate-binary",
+        "/opt/mode3/sim_telarray",
+        "--model-version",
+        "8.0.0",
+        "--levels",
+        "1,10,100,1000,3000,5000",
+        "--photons-per-pe",
+        "4.0",
+        "--fadc-max",
+        "4095"
+      ],
+      "timeout": 7200
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "candidate_pipeline_complete",
+      "expected": 1,
+      "atol": 0
+    },
+    {
+      "metric": "lin_charge_bias_worst",
+      "equivalence": {
+        "margin": 0.01,
+        "se_metric": "lin_charge_bias_worst_se",
+        "reference": 0,
+        "power_factor": 4
+      }
+    },
+    {
+      "metric": "lin_trigger_time_worst_ns",
+      "equivalence": {
+        "margin": 0.1,
+        "se_metric": "lin_trigger_time_worst_se_ns",
+        "reference": 0,
+        "power_factor": 4
+      }
+    },
+    {
+      "metric": "lin_resolution_rel_worst",
+      "equivalence": {
+        "margin": 0.03,
+        "se_metric": "lin_resolution_rel_worst_se",
+        "reference": 0,
+        "power_factor": 4
+      }
+    },
+    {
+      "metric": "tf_dev_diff",
+      "equivalence": {
+        "margin": 0.03,
+        "se_metric": "tf_dev_diff_se",
+        "reference": 0,
+        "power_factor": 4
+      }
+    },
+    {
+      "metric": "lin_switch_fraction_diff_worst",
+      "equivalence": {
+        "margin": 0.02,
+        "se_metric": "lin_switch_fraction_diff_worst_se",
+        "reference": 0,
+        "power_factor": 4
+      }
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {
+        "camera-linearity": [
+          "--null-reference"
+        ]
+      },
+      "description": "sim_telarray second seed replaces the candidate"
+    },
+    "injection": {
+      "append_argv": {
+        "camera-linearity": [
+          "--inject-scale",
+          "0.98"
+        ]
+      },
+      "expect": "FAIL",
+      "description": "injected 2 % scale on the candidate (lin_charge_bias_worst)"
+    }
+  }
+}

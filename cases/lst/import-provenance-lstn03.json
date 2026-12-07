@@ -1,0 +1,28 @@
+{
+  "id": "lst.import.provenance-lstn03",
+  "name": "LST-IMP-06: camera model provenance.ignored empty (LSTN-03)",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 1800,
+  "commands": [
+    {
+      "name": "camera-provenance",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.import_checks",
+        "camera-provenance",
+        "--telescope",
+        "LSTN-03"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "ignored_count",
+      "expected": 0,
+      "atol": 0
+    }
+  ]
+}

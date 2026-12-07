@@ -74,6 +74,9 @@ class Setup:
     window: slice
     models_root: Path
     candidate_binary: str
+    null_reference: bool = False
+    inject_scale: float = 1.0
+    inject_time_shift_ns: float = 0.0
 
     @property
     def config_dir(self) -> Path:
@@ -193,7 +196,38 @@ def base_parser(description: str) -> argparse.ArgumentParser:
         default=None,
         help="simulation models (default: common.models_root())",
     )
+    add_variant_arguments(parser)
     return parser
+
+
+def add_variant_arguments(parser: argparse.ArgumentParser) -> None:
+    """Null and injection variants (the candidate is the native obdeect side).
+
+    --null-reference: the sim_telarray reference runs twice (seeds SIMTEL_RANDOM_SEED and
+    SIMTEL_RANDOM_SEED + NULL_SEED_OFFSET); the second run replaces the candidate, so the case
+    compares sim_telarray with itself. The native run is still made (event list, model check).
+    --inject-scale f: candidate detected photoelectrons and ADC amplitudes multiplied by f
+    (analysis level, injection_scale_native); adapters that cannot use this (trigger) scale the
+    candidate photon count instead (run_chain, photon level).
+    --inject-time-shift-ns dt: candidate trigger times shifted by dt (analysis level, timing).
+    """
+    parser.add_argument(
+        "--null-reference",
+        action="store_true",
+        help="compare sim_telarray (second seed) with sim_telarray (first seed)",
+    )
+    parser.add_argument(
+        "--inject-scale",
+        type=float,
+        default=1.0,
+        help="candidate photoelectron and amplitude scale (injected error; default 1)",
+    )
+    parser.add_argument(
+        "--inject-time-shift-ns",
+        type=float,
+        default=0.0,
+        help="candidate trigger time shift [ns] (injected error; default 0)",
+    )
 
 
 def setup_from_args(args: argparse.Namespace) -> Setup:
@@ -216,6 +250,9 @@ def setup_from_args(args: argparse.Namespace) -> Setup:
         window=_as_slice(args.window),
         models_root=(args.models_root or common.models_root()).resolve(),
         candidate_binary=args.candidate_binary,
+        null_reference=bool(getattr(args, "null_reference", False)),
+        inject_scale=float(getattr(args, "inject_scale", 1.0)),
+        inject_time_shift_ns=float(getattr(args, "inject_time_shift_ns", 0.0)),
     )
 
 
@@ -373,6 +410,28 @@ def uniform_led_file(
     return n, rmax / 100.0
 
 
+# Photon rows per LED stream kept below obdeect's default --max-rows (1e8) with a margin.
+MAX_LED_ROWS = 50_000_000
+# Largest bunch the native camera treats as n photons with one Bernoulli trial each.
+MAX_BUNCH_SIZE = 2048
+
+
+def led_bunch_size(photons: int, n_pixels: int, events: int) -> int:
+    """Photons per bunch for an LED stream: 1 unless the stream would exceed MAX_LED_ROWS rows.
+
+    A bunch of n photons is detected photon by photon (binomial) in both programs, so bunching
+    changes the number of rows, not the photoelectron statistics.
+    """
+    rows = int(photons) * int(n_pixels) * int(events)
+    size = max(1, -(-rows // MAX_LED_ROWS))
+    if size > MAX_BUNCH_SIZE:
+        raise ValueError(
+            f"{rows} LED photons need bunches of {size} > {MAX_BUNCH_SIZE} photons; "
+            "reduce the events or the photons per pixel"
+        )
+    return size
+
+
 def make_photons(
     setup: Setup, work: Path, tag: str, photons: int, events: int
 ) -> tuple[Path, Path, int]:
@@ -393,6 +452,7 @@ def make_photons(
         encoding="utf-8",
     )
     pst, iact = work / f"{tag}.pst", work / f"{tag}.iact"
+    bunch_size = led_bunch_size(photons, n_pixels, events)
     common.command(
         [
             "obdeect",
@@ -422,7 +482,7 @@ def make_photons(
             "--photons",
             photons,
             "--bunch-size",
-            "1",
+            str(bunch_size),
             "--camera-radius",
             f"{camera_radius_m:.4f}",
             "-o",
@@ -491,7 +551,13 @@ def run_native(
     return out
 
 
-def simtel_argv(setup: Setup, iact: Path, out_dir: Path, nsb_scale: float) -> list[str]:
+def simtel_argv(
+    setup: Setup,
+    iact: Path,
+    out_dir: Path,
+    nsb_scale: float,
+    seed: int = SIMTEL_RANDOM_SEED,
+) -> list[str]:
     """sim_telarray camera-only command line (as the validation runs of the camera comparisons)."""
     defines = [SITE_DEFINES[setup.site], "-DNUM_TELESCOPES=1", "-DTELESCOPE=1"]
     if setup.is_lst:
@@ -512,7 +578,7 @@ def simtel_argv(setup: Setup, iact: Path, out_dir: Path, nsb_scale: float) -> li
         "-C",
         f"output_file={out_dir / 'sim.simtel'}",
         "-C",
-        f"random_seed={SIMTEL_RANDOM_SEED}",
+        f"random_seed={seed}",
         "-C",
         "save_photons=2",
         "-C",
@@ -541,13 +607,19 @@ def simtel_argv(setup: Setup, iact: Path, out_dir: Path, nsb_scale: float) -> li
     ]
 
 
-def run_simtel(setup: Setup, iact: Path, out_dir: Path, nsb: bool = False) -> Path:
-    """Run the candidate sim_telarray; return its EventIO output (raises if none)."""
+def run_simtel(
+    setup: Setup,
+    iact: Path,
+    out_dir: Path,
+    nsb: bool = False,
+    seed: int = SIMTEL_RANDOM_SEED,
+) -> Path:
+    """Run the sim_telarray reference (random_seed = seed); return its EventIO output (raises if none)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     # sim_telarray appends to an existing output (a second run header), so it is removed first.
     for stale in (out_dir / "sim.simtel", out_dir / "sim.hdata"):
         stale.unlink(missing_ok=True)
-    argv = simtel_argv(setup, iact, out_dir, 1.0 if nsb else 0.0)
+    argv = simtel_argv(setup, iact, out_dir, 1.0 if nsb else 0.0, seed=seed)
     common.command(argv, out_dir / "sim_telarray.log", cwd=out_dir)
     output = out_dir / "sim.simtel"
     if not output.is_file():
@@ -620,21 +692,63 @@ def sim_event_number(event_id: int) -> int:
     return event_id // 100
 
 
+#: Seed offset of the second sim_telarray run of a null test (same photons, other random draws).
+NULL_SEED_OFFSET = 1
+
+
 def run_chain(
-    setup: Setup, work: Path, tag: str, photons: int, events: int, nsb: bool
+    setup: Setup,
+    work: Path,
+    tag: str,
+    photons: int,
+    events: int,
+    nsb: bool,
+    photon_injection: bool = False,
 ) -> dict:
     """One photon set through both simulators: returns the paths of the outputs.
 
     The native model is exported once per work directory (model.json, reused by the other tags).
+
+    Variants (see add_variant_arguments): with setup.null_reference the candidate ("native" key) is
+    a second sim_telarray run with another seed, converted to the native npz layout. With
+    setup.inject_scale != 1 the candidate is scaled at analysis level (injection_scale_native), or,
+    when photon_injection is set (trigger turn-on, where the trigger decision is made by obdeect),
+    the candidate photon count is round(photons * inject_scale) on its own photon stream.
     """
     work.mkdir(parents=True, exist_ok=True)
     model = work / "model.json"
     if not model.is_file():
         export_model(setup, model)
     pst, iact, n_pixels = make_photons(setup, work, tag, photons, events)
-    native = run_native(setup, model, pst, work / f"{tag}-native.npz", nsb=nsb)
+    native_photons = pst
+    if photon_injection and setup.inject_scale != 1.0:
+        scaled = max(1, round(photons * setup.inject_scale))
+        native_photons, _, _ = make_photons(setup, work, f"{tag}-inj", scaled, events)
+    native = run_native(
+        setup, model, native_photons, work / f"{tag}-native.npz", nsb=nsb
+    )
     simtel_dir = work / f"{tag}-sim"
     simtel = run_simtel(setup, iact, simtel_dir, nsb=nsb)
+    if setup.null_reference:
+        null_dir = work / f"{tag}-sim-null"
+        second = run_simtel(
+            setup,
+            iact,
+            null_dir,
+            nsb=nsb,
+            seed=SIMTEL_RANDOM_SEED + NULL_SEED_OFFSET,
+        )
+        native = simtel_as_native(
+            native,
+            second,
+            null_dir / "sim_telarray.log",
+            setup.telescope_id,
+            work / f"{tag}-null-as-native.npz",
+        )
+    if not photon_injection and setup.inject_scale != 1.0:
+        native = injection_scale_native(
+            native, setup.inject_scale, work / f"{tag}-injected-native.npz"
+        )
     return {
         "pixels": n_pixels,
         "native": native,
@@ -642,6 +756,89 @@ def run_chain(
         "simtel_log": simtel_dir / "sim_telarray.log",
         "model": model,
     }
+
+
+def simtel_as_native(
+    native_path: Path, simtel: Path, log: Path, telescope_id: int, out: Path
+) -> Path:
+    """Candidate npz (native layout) made from a sim_telarray run (null test).
+
+    Event list and pixel count are taken from the native npz of the same photon stream; triggered
+    events are those sim_telarray wrote, trigger_time = its photon-frame trigger time, time_origin 0.
+    """
+    template = read_native(native_path)
+    numbers = np.asarray(template["event"])
+    row_of = {int(number): i for i, number in enumerate(numbers)}
+    samples_map = telescope_events(read_eventio(simtel), telescope_id)
+    pe_map = sim_photoelectrons(simtel, telescope_id)
+    times = sim_photon_frame_times(log.read_text(errors="replace"))
+    ids = list(samples_map)
+    if len(times) != len(ids):
+        raise RuntimeError(
+            f"{len(times)} sim_telarray trigger times for {len(ids)} triggered events"
+        )
+    n = len(numbers)
+    triggered = np.zeros(n, dtype=bool)
+    readout = -np.ones(n, dtype=int)
+    pe = np.zeros((n, template["pe_pixel"].shape[1]))
+    trigger_time = np.full(n, np.nan)
+    samples = []
+    for event_id, time in zip(ids, times):
+        row = row_of.get(sim_event_number(event_id))
+        if row is None or event_id not in pe_map:
+            continue
+        triggered[row] = True
+        readout[row] = len(samples)
+        samples.append(np.asarray(samples_map[event_id][1], dtype=float))
+        pe[row] = pe_map[event_id]
+        trigger_time[row] = time
+    if not samples:
+        raise RuntimeError(
+            "null reference: sim_telarray (second seed) triggered no event"
+        )
+    np.savez(
+        out,
+        event=numbers,
+        triggered=triggered,
+        readout_index=readout,
+        samples=np.array(samples),
+        pe_pixel=pe,
+        trigger_time=trigger_time,
+        time_origin=np.zeros(n),
+    )
+    return out
+
+
+def injection_scale_native(native_path: Path, scale: float, out: Path) -> Path:
+    """Candidate npz with detected photoelectrons and ADC amplitudes multiplied by scale (injected error)."""
+    data = read_native(native_path)
+    data["pe_pixel"] = np.asarray(data["pe_pixel"], dtype=float) * scale
+    data["samples"] = np.asarray(data["samples"], dtype=float) * scale
+    np.savez(out, **data)
+    return out
+
+
+#: Photon-frame trigger time lines of a sim_telarray log (local trigger and time offset).
+LOCAL_TRIGGER = re.compile(r"trigger \(local\) time=\s*([-\d.]+)")
+TIME_OFFSET = re.compile(r"time_offset=\s*([-\d.]+)")
+
+
+def sim_photon_frame_times(log_text: str) -> list[float]:
+    """Local trigger + time_offset of every triggered event, in the order of the log."""
+    local, offset = [], []
+    for line in log_text.splitlines():
+        match = LOCAL_TRIGGER.search(line)
+        if match:
+            local.append(float(match.group(1)))
+        if "time_offset=" in line and "nominal_delay" in line:
+            found = TIME_OFFSET.search(line)
+            if found:
+                offset.append(float(found.group(1)))
+    if len(local) != len(offset):
+        raise RuntimeError(
+            f"sim_telarray log: {len(local)} local trigger times but {len(offset)} time offsets"
+        )
+    return [a + b for a, b in zip(local, offset)]
 
 
 def aligned_events(chain: dict, telescope_id: int) -> dict:
@@ -683,8 +880,8 @@ def aligned_events(chain: dict, telescope_id: int) -> dict:
         "native_pe": np.array(n_pe),
         "sim_triggered": np.array(s_trig, dtype=bool),
         "native_triggered": np.array(n_trig, dtype=bool),
-        "native_events": int(len(native["event"])),
-        "sim_events": int(len(sim_samples)),
+        "native_events": len(native["event"]),
+        "sim_events": len(sim_samples),
         "native_only_triggered": native_only,
         "sim_only": sim_only,
     }
@@ -787,6 +984,35 @@ def time_bias_exceeded(mean: float, se: float) -> int:
     return limit_exceeded(mean, se, TIME_BIAS_FLOOR_NS)
 
 
+def paired_fraction_difference(reference, candidate) -> tuple[float, float]:
+    """Candidate minus reference fraction of True values over paired events, and its paired se.
+
+    Clusters are events. se = sqrt(discordant - (c - r)^2 / n) / n (paired discordant formula).
+    """
+    ref = np.asarray(reference, dtype=bool)
+    cand = np.asarray(candidate, dtype=bool)
+    n = ref.size
+    if n < 2 or cand.size != n:
+        raise ValueError("a paired fraction needs at least two events on both sides")
+    cand_only = int(np.sum(cand & ~ref))
+    ref_only = int(np.sum(ref & ~cand))
+    diff = (cand_only - ref_only) / n
+    variance = max(cand_only + ref_only - (cand_only - ref_only) ** 2 / n, 0.0)
+    return float(diff), float(math.sqrt(variance) / n)
+
+
+def jackknife_se(n_events: int, statistic) -> float:
+    """Event-cluster jackknife standard error of statistic(index_array) over n_events events."""
+    if n_events < 2:
+        raise ValueError("a jackknife error needs at least two events")
+    everything = np.arange(n_events)
+    estimates = np.array(
+        [statistic(np.delete(everything, i)) for i in range(n_events)], dtype=float
+    )
+    centred = estimates - estimates.mean()
+    return float(math.sqrt((n_events - 1) / n_events * np.sum(centred**2)))
+
+
 def write_blocked(
     root: Path, metrics: dict, details: dict, error: BaseException
 ) -> None:
@@ -815,7 +1041,23 @@ def collect_details(setup: Setup, extra: dict | None = None) -> dict:
         "pedestal_samples": [setup.pedestal_samples.start, setup.pedestal_samples.stop],
         "window": [setup.window.start, setup.window.stop],
         "truth_reader": "pyeventio (sim_telarray MC photoelectrons; obdeect reader skips MC objects)",
+        "null_reference": setup.null_reference,
+        "inject_scale": setup.inject_scale,
+        "inject_time_shift_ns": setup.inject_time_shift_ns,
+        "reference_class": "B (parity: sim_telarray)",
     }
+    if setup.null_reference:
+        details["candidate"] = (
+            "sim_telarray second seed (null test: reference vs itself)"
+        )
+    if setup.inject_scale != 1.0:
+        details["injection"] = (
+            f"candidate photoelectrons and ADC amplitudes x {setup.inject_scale:g}"
+        )
+    if setup.inject_time_shift_ns:
+        details["injection"] = (
+            f"candidate trigger times + {setup.inject_time_shift_ns:g} ns"
+        )
     if extra:
         details.update(extra)
     return details
@@ -823,29 +1065,35 @@ def collect_details(setup: Setup, extra: dict | None = None) -> dict:
 
 __all__ = [
     "Setup",
-    "base_parser",
-    "setup_from_args",
-    "camera_config_path",
+    "add_variant_arguments",
+    "aligned_events",
     "atmosphere_file",
+    "base_parser",
+    "binomial_z",
+    "camera_config_path",
+    "clustered_ratio_bias",
+    "collect_details",
     "export_model",
+    "injection_scale_native",
+    "jackknife_se",
+    "limit_exceeded",
     "make_photons",
+    "mean_se",
+    "paired_difference",
+    "paired_fraction_difference",
+    "pedestal_summary",
+    "pixel_ratio_stats",
+    "read_eventio",
+    "read_native",
+    "run_chain",
     "run_native",
     "run_simtel",
-    "read_eventio",
-    "telescope_events",
-    "read_native",
-    "sim_photoelectrons",
+    "setup_from_args",
     "sim_event_number",
-    "run_chain",
-    "aligned_events",
-    "clustered_ratio_bias",
-    "limit_exceeded",
-    "mean_se",
-    "pixel_ratio_stats",
-    "binomial_z",
-    "pedestal_summary",
-    "paired_difference",
+    "sim_photoelectrons",
+    "sim_photon_frame_times",
+    "simtel_as_native",
+    "telescope_events",
     "time_bias_exceeded",
     "write_blocked",
-    "collect_details",
 ]

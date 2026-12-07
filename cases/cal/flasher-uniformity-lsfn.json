@@ -1,0 +1,39 @@
+{
+  "id": "cal.flasher.uniformity-lsfn",
+  "name": "LST-CAL-01 / CAL-FL-05: LST CaliBox photon uniformity over the camera (0.1 deg pixels), record vs Poisson floor, requirement <= 2 %, measured < 1 %",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 1800,
+  "commands": [
+    {
+      "name": "uniformity",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.cal_flasher",
+        "uniformity",
+        "LSFN-design",
+        "--photons",
+        "40000000"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "photons",
+      "expected": 40000000,
+      "atol": 0
+    },
+    {
+      "metric": "uniformity_rms_over_mean_2p5deg",
+      "record": true,
+      "reason": "LST-CAL-01: photon uniformity inside the emitted cone; compare with the Poisson floor (poisson_floor_2p5deg). Requirement <= 2 %, measured < 1 % within 3.4 deg. No QE/gain flat-field in the photon map; the pe uniformity (G-EQ 0.5 % between tools) needs the camera stage."
+    },
+    {
+      "metric": "uniformity_rms_over_mean_3p4deg",
+      "record": true,
+      "reason": "within 3.4 deg including the empty pixels of the cone edge (dominated by empty pixels, not a camera uniformity)"
+    }
+  ]
+}

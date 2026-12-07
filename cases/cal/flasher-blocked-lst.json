@@ -1,0 +1,34 @@
+{
+  "id": "cal.flasher.blocked-lst",
+  "name": "CAL-FL-14: LST CaliBox light blocked by telescope obscurers from the dish centre (simtools flasher stage, LSTN-01 8.0.0) (record; projected-area reference open)",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 1800,
+  "commands": [
+    {
+      "name": "blocked",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.cal_flasher",
+        "blocked",
+        "LSFN-design",
+        "--photons",
+        "200000"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "blocked_fraction",
+      "record": true,
+      "reason": "CAL-FL-14: measured blocked fraction; G-ANA vs projected obscurer area not computed (obscurer geometry not exported by the flasher stage)."
+    },
+    {
+      "metric": "written_fraction",
+      "record": true,
+      "reason": "photons written at the camera plane / emitted"
+    }
+  ]
+}

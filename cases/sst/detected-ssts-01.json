@@ -1,0 +1,34 @@
+{
+  "id": "sst.req.detected-ssts-01",
+  "name": "SST-REQ-02: fraction of Cherenkov light reaching the focal surface 300-550 nm, SSTS-01 8.0.0; REC vs design ~40 % (camera PDE not in the optical model)",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "analyse",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.optics_details",
+        "--check",
+        "detected",
+        "--telescope",
+        "SSTS-01"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "detected_fraction_300_550",
+      "record": true,
+      "reason": "Cherenkov-weighted, optical responses only; design ~40 % includes PDE"
+    },
+    {
+      "metric": "detected_fraction_400nm",
+      "record": true,
+      "reason": "fraction at 400 nm"
+    }
+  ]
+}

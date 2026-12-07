@@ -1,0 +1,33 @@
+{
+  "id": "lst.import.obscurer-lstn02",
+  "name": "LST-IMP-04: camera body obscurer vs camera_body_diameter (LSTN-02)",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 1800,
+  "commands": [
+    {
+      "name": "obscurer",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.import_checks",
+        "obscurer",
+        "--telescope",
+        "LSTN-02"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "camera_body_diameter_error_cm",
+      "expected": 0.0,
+      "atol": 1e-09
+    },
+    {
+      "metric": "camera_body_plane_offset_cm",
+      "record": true,
+      "reason": "camera plate sits focus_offset below the focal plane"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "mst.optics.single-facet-2f-msts02",
+  "name": "MST-OPT-06: single facet at 2f, 10 facets of MSTS-02 8.0.0, obdeect only (sim_telarray side not run; measured 2f ranges MLT 9.9-18.7 mm, DESY 8.9-11.0 mm recorded)",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "analyse",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.optics_details",
+        "--check",
+        "single-facet-2f",
+        "--telescope",
+        "MSTS-02"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "d80_median_mm",
+      "record": true,
+      "reason": "D80 at 2f; measured ranges (class C) are for other roughness, not gated"
+    },
+    {
+      "metric": "d80_min_mm",
+      "record": true,
+      "reason": "minimum over 10 facets"
+    },
+    {
+      "metric": "d80_max_mm",
+      "record": true,
+      "reason": "maximum over 10 facets"
+    },
+    {
+      "metric": "n_facets",
+      "record": true,
+      "reason": "facets traced"
+    }
+  ]
+}

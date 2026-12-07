@@ -1,0 +1,57 @@
+{
+  "id": "cal.flasher.map-dish",
+  "name": "CAL-FL-02 / CAL-FL-03: photon density and arrival-time maps at the camera plane vs LightEmission ff-1m (G-EQ 0.5 % per radial bin, 0.05 ns per ring)",
+  "requires": [
+    "obdeect",
+    "ff-1m"
+  ],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "map",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.cal_flasher",
+        "map",
+        "LSFN-design",
+        "--events",
+        "20",
+        "--map-radius-m",
+        "1.0",
+        "--bins",
+        "10"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "radial_bins_outside_margin",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "time_bins_outside_margin_0p05ns",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "radial_worst_difference",
+      "equivalence": {
+        "margin": 0.005,
+        "se_metric": "radial_worst_difference_se",
+        "reference": 0,
+        "power_factor": 4
+      }
+    },
+    {
+      "metric": "time_worst_difference_ns",
+      "equivalence": {
+        "margin": 0.05,
+        "se_metric": "time_worst_difference_se_ns",
+        "reference": 0,
+        "power_factor": 4
+      }
+    }
+  ]
+}

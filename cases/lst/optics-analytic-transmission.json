@@ -1,0 +1,19 @@
+{
+  "id": "lst.optics.analytic-transmission",
+  "name": "LST-OPT-11: telescope_transmission T(theta) for LSTN-design 1.0.0 (8.0.0) equals the sim_telarray formula, 0-5 deg, obdeect only",
+  "requires": ["obdeect"],
+  "commands": [
+    {
+      "name": "analyse",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.optics_analytic", "--check", "transmission", "--model", "LSTN-design"]
+    }
+  ],
+  "metrics": [{"metric": "max_abs_difference", "expected": 0, "atol": 1e-6}],
+  "variants": {
+    "injection": {
+      "append_argv": {"analyse": ["--inject-scale", "1.05"]},
+      "expect": "FAIL",
+      "description": "5 % error in obdeect on-axis transmission must be detected"
+    }
+  }
+}

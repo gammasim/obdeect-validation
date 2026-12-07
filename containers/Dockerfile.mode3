@@ -35,9 +35,34 @@ RUN cd /opt/mode3-src && find common corsika hess -name '*.o' -delete && \
     cp /workdir/simulation_software/sim_telarray/bin/pfp /opt/mode3/pfp && \
     printf '%s\n' '#!/bin/sh' 'LD_LIBRARY_PATH=/opt/mode3/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} exec /opt/mode3/sim_telarray.bin "$@"' > /opt/mode3/sim_telarray && \
     chmod 755 /opt/mode3/sim_telarray /opt/mode3/sim_telarray.bin /opt/mode3/pfp
+# LightEmission programs from the same reference source (they compile sim_absorb.c and hessio from
+# source, so the reference fixes apply to them too).
+RUN cd /opt/mode3-src/LightEmission && \
+    make -j2 default HESSIO_PATH=/opt/hessio-src/hessioxxx && \
+    mkdir -p /opt/mode3/LightEmission && \
+    for program in octo fpls ff-gct ff-1m ls-beam fake-muon nsbls pixled xyls xyzls; do \
+      if [ -x "$program" ]; then cp "$program" /opt/mode3/LightEmission/; fi; \
+    done && \
+    mkdir -p /opt/mode3/LightEmission-lib && cp -L lib/libLightEmission.so /opt/mode3/LightEmission-lib/ && \
+    printf '%s\n' "${SIMTEL_REF}" > /opt/mode3/REFERENCE_COMMIT
 
 FROM ${VALIDATION_IMAGE}
 USER root
 COPY --from=builder /opt/mode3 /opt/mode3
-RUN chmod 755 /opt/mode3/sim_telarray /opt/mode3/sim_telarray.bin /opt/mode3/pfp
+# The reference build replaces the base image's sim_telarray and LightEmission programs at their
+# usual paths, so every adapter, environment file and simtools call uses the pinned reference
+# (environment files set SIMTEL_BINARY and PATH to /workdir/simulation_software/sim_telarray).
+# The base-image binaries are kept with the suffix .base.
+RUN chmod 755 /opt/mode3/sim_telarray /opt/mode3/sim_telarray.bin /opt/mode3/pfp && \
+    bin=/workdir/simulation_software/sim_telarray/bin && \
+    mv "$bin/sim_telarray" "$bin/sim_telarray.base" && \
+    cp /opt/mode3/sim_telarray "$bin/sim_telarray" && chmod 755 "$bin/sim_telarray" && \
+    le=/workdir/simulation_software/sim_telarray/LightEmission && \
+    mv "$le/lib/libLightEmission.so" "$le/lib/libLightEmission.so.base" && \
+    cp /opt/mode3/LightEmission-lib/libLightEmission.so "$le/lib/libLightEmission.so" && \
+    for path in /opt/mode3/LightEmission/*; do \
+      program=$(basename "$path"); \
+      if [ -e "$le/$program" ]; then mv "$le/$program" "$le/$program.base"; fi; \
+      cp "$path" "$le/$program" && chmod 755 "$le/$program"; \
+    done
 USER 1000:1000

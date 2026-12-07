@@ -1,0 +1,49 @@
+{
+  "id": "sst.req.d68-ssts-01",
+  "name": "SST-REQ-08: D68 and D80 around the centroid and around the optimised centre, SSTS-01 8.0.0 (record; ROBAST and sim_telarray not run)",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "analyse",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.optics_details",
+        "--check",
+        "d68",
+        "--telescope",
+        "SSTS-01"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "d68_centroid_0deg_mm",
+      "record": true,
+      "reason": "D68 around centroid, on axis"
+    },
+    {
+      "metric": "d68_optimised_0deg_mm",
+      "record": true,
+      "reason": "D68 around the optimised centre, on axis"
+    },
+    {
+      "metric": "d80_centroid_0deg_mm",
+      "record": true,
+      "reason": "D80 around centroid, on axis"
+    },
+    {
+      "metric": "d68_centroid_2deg_deg",
+      "record": true,
+      "reason": "D68 at 2 deg in degrees (centroid)"
+    },
+    {
+      "metric": "d68_optimised_2deg_deg",
+      "record": true,
+      "reason": "D68 at 2 deg in degrees (optimised centre)"
+    }
+  ]
+}

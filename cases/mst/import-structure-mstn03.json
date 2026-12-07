@@ -1,0 +1,43 @@
+{
+  "id": "mst.import.structure-mstn03",
+  "name": "MST-IMP-04 (structure): telescope_structure presence in 8.0.0 files (MSTN-03), record only",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 1800,
+  "commands": [
+    {
+      "name": "structure",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.import_checks",
+        "structure",
+        "--telescope",
+        "MSTN-03"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "structure_parameter_in_telescope_model",
+      "record": true,
+      "reason": "1 if a telescope_structure parameter exists in the 8.0.0 telescope model"
+    },
+    {
+      "metric": "structure_files_in_repository",
+      "record": true,
+      "reason": "telescope_structure files in model_parameters/*"
+    },
+    {
+      "metric": "compiled_structure_flag",
+      "record": true,
+      "reason": "obdeect structure flag of the compiled model"
+    },
+    {
+      "metric": "compiled_obscurers",
+      "record": true,
+      "reason": "obscurers of the compiled model (camera body only)"
+    }
+  ]
+}

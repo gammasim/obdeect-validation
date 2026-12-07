@@ -1,0 +1,271 @@
+"""NSB-only accidental trigger counts vs threshold: native obdeect camera and sim_telarray mode 3.
+
+Zero signal photons: every event is an empty photon event (obdeect sources run led --photons 0), so
+the triggers are accidental (night-sky background only). For each NSB level (multiplier of the model
+nsb_rate, sim_telarray nsb_scaling_factor) and each threshold of the scan, the same number of events
+is simulated by both sides and the triggered events are counted:
+
+- native: obdeect camera run on a copy of the exported model with trigger.threshold = threshold and
+  pixels.nsb_rate multiplied by the NSB level (the zenith auto-scale of the model is kept, so the
+  native and sim_telarray NSB levels are both the nominal level times the multiplier);
+- reference: sim_telarray, Bypass_Optics = 3, the trigger threshold set with -C <kind threshold key>
+  and nsb_scaling_factor = level.
+
+The count table is analysed by adapters/trigger_bias_curve.analyse_table (rates, bias with Poisson
+errors, threshold at the nominal rate). Exposure = events x --exposure-per-event-ns (plan: 1 us).
+
+Reference class: sim_telarray (camera-only mode). The native side is the candidate.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+import numpy as np
+
+from obdeect_validation.adapters import camera_common as cc
+from obdeect_validation.adapters import common
+from obdeect_validation.adapters import trigger_bias_curve as bc
+
+#: sim_telarray -C key of the discriminator threshold of each trigger kind (model parameter names).
+THRESHOLD_KEY = {
+    "analog_sum": "asum_threshold",
+    "majority": "discriminator_threshold",
+    "digital_sum": "dsum_threshold",
+}
+
+
+def scaled_model(model: dict, threshold: float, nsb_level: float) -> dict:
+    """Copy of the model with the trigger threshold and the per-pixel NSB rate scaled."""
+    out = copy.deepcopy(model)
+    out["trigger"]["threshold"] = float(threshold)
+    out["pixels"]["nsb_rate"] = [
+        float(x) * nsb_level for x in model["pixels"]["nsb_rate"]
+    ]
+    return out
+
+
+def sim_argv(
+    setup: cc.Setup,
+    iact: Path,
+    out_dir: Path,
+    nsb_level: float,
+    threshold: float,
+    key: str,
+) -> list[str]:
+    """sim_telarray camera-only command with the NSB level and the threshold set (-C)."""
+    argv = cc.simtel_argv(setup, iact, out_dir, nsb_level)
+    # sim_telarray takes options before the input file (the last element of simtel_argv).
+    return argv[:-1] + ["-C", f"{key}={threshold:g}", argv[-1]]
+
+
+def count_sim_triggers(path: Path, telescope_id: int) -> int:
+    """Telescope events written by sim_telarray (only triggered events carry ADC samples)."""
+    return len(cc.telescope_events(cc.read_eventio(path), telescope_id))
+
+
+def native_run(setup, model_path: Path, pst: Path, out: Path, workers: int) -> Path:
+    """obdeect camera run with NSB; --workers runs telescope simulations concurrently (same output)."""
+    out.unlink(missing_ok=True)
+    argv = [
+        "obdeect",
+        "camera",
+        "run",
+        model_path,
+        pst,
+        "--seed",
+        setup.seed,
+        "--telescope",
+        setup.telescope_id,
+        "--output",
+        out,
+        "--zenith-deg",
+        f"{setup.zenith_deg:g}",
+        "--nsb",
+        "--workers",
+        workers,
+    ]
+    common.command(argv, out.with_suffix(".log"))
+    return out
+
+
+def run_point(
+    setup, pst, iact, model, root, tag, threshold, nsb_level, key, workers=1
+) -> tuple[int, int]:
+    """Native and reference triggered counts of one threshold and NSB level."""
+    model_path = root / f"{tag}-model.json"
+    model_path.write_text(
+        json.dumps(scaled_model(model, threshold, nsb_level)), encoding="utf-8"
+    )
+    native = native_run(setup, model_path, pst, root / f"{tag}-native.npz", workers)
+    native_count = int(np.count_nonzero(cc.read_native(native)["triggered"]))
+    out_dir = root / f"{tag}-simtel"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for stale in (out_dir / "sim.simtel", out_dir / "sim.hdata"):
+        stale.unlink(missing_ok=True)
+    argv = sim_argv(setup, iact, out_dir, nsb_level, threshold, key)
+    common.command(argv, out_dir / "sim_telarray.log", cwd=out_dir)
+    output = out_dir / "sim.simtel"
+    if not output.is_file():
+        raise RuntimeError(f"no sim_telarray output: {out_dir / 'sim_telarray.log'}")
+    dropped = common.simtel_dropped_input(
+        (out_dir / "sim_telarray.log").read_text(errors="replace")
+    )
+    if dropped:
+        raise RuntimeError(f"sim_telarray dropped input ({dropped[0]})")
+    return native_count, count_sim_triggers(output, setup.telescope_id)
+
+
+def empty_stream(setup: cc.Setup, work: Path, events: int) -> tuple[Path, Path]:
+    """Zero-photon event stream (.pst) and its sim_telarray EventIO (.iact), without --bypass-optics.
+
+    obdeect stream to-simtel --bypass-optics 3 refuses a stream without camera-frame photons, so the
+    EventIO is written without that option (the stream carries no photons, the frame does not matter).
+    """
+    work.mkdir(parents=True, exist_ok=True)
+    parameters, _missing = cc.resolve_parameters(
+        setup.models_dir, setup.telescope, setup.model_version
+    )
+    mirror_class = cc.camera_mirror_class(parameters)
+    camera_map = work / "camera-map.txt"
+    camera_map.write_text(
+        "# telescope_id mirror_class camera_rotation_deg\n"
+        f"{setup.telescope_id} {mirror_class} 0.0\n",
+        encoding="utf-8",
+    )
+    leds = work / "empty-leds.dat"
+    n_pixels, camera_radius_m = cc.uniform_led_file(
+        setup.camera_file, leds, setup.leds_fraction
+    )
+    pst, iact = work / "empty.pst", work / "empty.iact"
+    common.command(
+        [
+            "obdeect",
+            "sources",
+            "run",
+            "led",
+            "--camera-file",
+            leds,
+            "--mirror-class",
+            str(mirror_class),
+            "--use",
+            " ".join(str(i) for i in range(n_pixels)),
+            "--require",
+            "0",
+            "--observation-level",
+            setup.altitude_m,
+            "--seed",
+            setup.seed,
+            "--atmosphere-id",
+            "-1",
+            "--events",
+            events,
+            "--spectrum",
+            "fixed:wavelength_nm=400",
+            "--pulse",
+            f"gauss:sigma_ns=0.5,mean_ns={setup.pulse_mean_ns:g}",
+            "--photons",
+            0,
+            "--bunch-size",
+            "1",
+            "--camera-radius",
+            f"{camera_radius_m:.4f}",
+            "-o",
+            pst,
+        ],
+        work / "empty-led.log",
+    )
+    common.command(
+        ["obdeect", "stream", "to-simtel", "--camera-map", camera_map, "-o", iact, pst],
+        work / "empty-to-simtel.log",
+    )
+    return pst, iact
+
+
+def add_arguments(parser) -> None:
+    parser.add_argument(
+        "--thresholds", required=True, help="comma-separated thresholds (model units)"
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="concurrent telescope simulations of the native run",
+    )
+    parser.add_argument(
+        "--nsb-levels", default="1", help="comma-separated NSB multipliers (default 1)"
+    )
+    parser.add_argument(
+        "--exposure-per-event-ns",
+        type=float,
+        default=1000.0,
+        help="exposure of one empty event (ns); plan: 1 us",
+    )
+
+
+def analyse(root: Path, args) -> tuple[dict, dict]:
+    setup = cc.setup_from_args(args)
+    thresholds = [float(v) for v in args.thresholds.split(",") if v.strip()]
+    levels = [float(v) for v in args.nsb_levels.split(",") if v.strip()]
+    export = cc.export_model(setup, root / "model.json")
+    model = json.loads(Path(export["path"]).read_text(encoding="utf-8"))
+    key = THRESHOLD_KEY[model["trigger"]["kind"]]
+    pst, iact = empty_stream(setup, root / "work", setup.events)
+    table = {
+        "thresholds": thresholds,
+        "exposure_s": setup.events * args.exposure_per_event_ns * 1e-9,
+        "nsb": {},
+    }
+    points = []
+    for level in levels:
+        label = f"{level:g}"
+        native_counts, ref_counts = [], []
+        for threshold in thresholds:
+            tag = f"x{label}-t{threshold:g}"
+            n_native, n_ref = run_point(
+                setup, pst, iact, model, root, tag, threshold, level, key, args.workers
+            )
+            native_counts.append(n_native)
+            ref_counts.append(n_ref)
+            points.append(
+                {
+                    "nsb_level": level,
+                    "threshold": threshold,
+                    "native": n_native,
+                    "reference": n_ref,
+                }
+            )
+        table["nsb"][label] = {"native": native_counts, "reference": ref_counts}
+    result = bc.analyse_table(table, proton_file=None)
+    details = {
+        "reference_class": "sim_telarray (Bypass_Optics=3, camera-only, zero signal photons)",
+        "trigger_kind": model["trigger"]["kind"],
+        "threshold_key": key,
+        "exposure_s": table["exposure_s"],
+        "events": setup.events,
+        "points": points,
+        "table": table,
+        "model_file": export["path"],
+        "model_sha256": export["sha256"],
+        "details_analysis": result["details"],
+        "safe_threshold_rule": result["details"]["safe_threshold_rule"],
+    }
+    return result["metrics"], details
+
+
+def main(argv=None) -> int:
+    parser = cc.base_parser(
+        "NSB-only accidental trigger counts: native obdeect camera vs sim_telarray mode 3"
+    )
+    add_arguments(parser)
+    args = parser.parse_args(argv)
+    root = Path.cwd()
+    metrics, details = analyse(root, args)
+    common.write_results(metrics, details, root)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

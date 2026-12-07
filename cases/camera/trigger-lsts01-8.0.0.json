@@ -1,0 +1,104 @@
+{
+  "id": "camera.trigger-lsts01-8.0.0",
+  "name": "LST-TRG-01: model 8.0.0 LSTS-01 (South) LSTS-01 trigger turn-on, 200 events per intensity",
+  "requires": [
+    "obdeect",
+    "simtools-generate-array-config",
+    "/opt/mode3/sim_telarray"
+  ],
+  "timeout": 15300,
+  "commands": [
+    {
+      "name": "generate-sim_telarray-config",
+      "argv": [
+        "simtools-generate-array-config",
+        "--site",
+        "South",
+        "--array_element_list",
+        "LSTS-01",
+        "--model_version",
+        "8.0.0",
+        "--simulation_models_path",
+        "/models",
+        "--output_path",
+        "cfg"
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "camera-trigger",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.camera_trigger",
+        "--telescope",
+        "LSTS-01",
+        "--site",
+        "South",
+        "--config",
+        "cfg/model/8.0.0/CTAO.cfg",
+        "--focal-length",
+        "28",
+        "--events",
+        "200",
+        "--pedestal-samples",
+        "0:7",
+        "--window",
+        "0:40",
+        "--candidate-binary",
+        "/opt/mode3/sim_telarray",
+        "--intensities",
+        "1,2,4,8,16",
+        "--model-version",
+        "8.0.0"
+      ],
+      "timeout": 14400
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "candidate_pipeline_complete",
+      "expected": 1,
+      "atol": 0
+    },
+    {
+      "metric": "trigger_fraction_diff_worst",
+      "equivalence": {
+        "margin": 0.02,
+        "se_metric": "trigger_fraction_diff_worst_se",
+        "reference": 0,
+        "power_factor": 4
+      }
+    },
+    {
+      "metric": "turnon_points_outside_3sigma",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "turnon_unexpected_reference_events",
+      "expected": 0,
+      "atol": 0
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {
+        "camera-trigger": [
+          "--null-reference"
+        ]
+      },
+      "description": "sim_telarray second seed replaces the candidate"
+    },
+    "injection": {
+      "append_argv": {
+        "camera-trigger": [
+          "--inject-scale",
+          "0.75"
+        ]
+      },
+      "expect": "FAIL",
+      "description": "injected error on the candidate"
+    }
+  }
+}

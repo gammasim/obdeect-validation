@@ -1,0 +1,60 @@
+{
+  "id": "site.atmosphere.platform-heights",
+  "name": "SITE-ATM-05/16: transmission to telescope and illuminator heights vs numpy interpolation (8.0.0 layouts)",
+  "requires": [
+    "obdeect"
+  ],
+  "commands": [
+    {
+      "name": "platform-heights",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.site_atmosphere",
+        "platform"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "south_max_optical_depth_absolute_error",
+      "expected": 0,
+      "atol": 1e-06
+    },
+    {
+      "metric": "south_max_telescope_depth_absolute_error",
+      "expected": 0,
+      "atol": 1e-06
+    },
+    {
+      "metric": "south_max_transmission_absolute_error",
+      "expected": 0,
+      "atol": 1e-06
+    },
+    {
+      "metric": "north_max_optical_depth_absolute_error",
+      "expected": 0,
+      "atol": 1e-06
+    },
+    {
+      "metric": "north_max_telescope_depth_absolute_error",
+      "expected": 0,
+      "atol": 1e-06
+    },
+    {
+      "metric": "north_max_transmission_absolute_error",
+      "expected": 0,
+      "atol": 1e-06
+    },
+    {
+      "metric": "south_platform_count",
+      "record": true,
+      "reason": "telescopes and illuminators of the South 8.0.0 layout read from array_element_position_utm"
+    },
+    {
+      "metric": "north_platform_count",
+      "record": true,
+      "reason": "telescopes and illuminators of the North 8.0.0 layout"
+    }
+  ]
+}

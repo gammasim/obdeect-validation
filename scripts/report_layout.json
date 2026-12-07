@@ -1700,145 +1700,145 @@
       ]
     },
     "propagation.upward-geometry": {
-    "title": "Upward photons: straight line in plane mode",
-    "headline": "position {max_position_error_ulp:.1f} ulp, time {max_time_error_ulp:.1f} ulp, direction {max_direction_error:.1e}, round trip at {round_trip_max_error_over_budget:.2f} of its float32 budget",
-    "description": "Photons emitted below the telescope plane (0 to 500 m) with directions from vertical to 89.5 deg, all azimuths. Reference: the straight line from the emission point with the stored float32 direction, t = t0 + path / c. Errors in float32 spacing of the output (0.5 ulp is the rounding of a stored value). The G to sky conversion (to_sky) returns the emission positions and times within its float32 error budget.",
-    "rows": [
-      {
-        "label": "Photons (samples)",
-        "text": "{sample_count}"
-      },
-      {
-        "label": "Max position / time error [ulp]",
-        "text": "{max_position_error_ulp:.2f} / {max_time_error_ulp:.2f}"
-      },
-      {
-        "label": "Max direction error",
-        "text": "{max_direction_error:.1e}"
-      },
-      {
-        "label": "Round trip (in units of its budget)",
-        "text": "{round_trip_max_error_over_budget:.3f}"
-      }
-    ],
-    "figures": [
-      {
-        "file": "upward-geometry.png",
-        "caption": "Position error in float32 ulp against zenith angle (obdeect, black dashed: the rounding of a stored value)."
-      }
-    ]
-  },
+      "title": "Upward photons: straight line in plane mode",
+      "headline": "position {max_position_error_ulp:.1f} ulp, time {max_time_error_ulp:.1f} ulp, direction {max_direction_error:.1e}, round trip at {round_trip_max_error_over_budget:.2f} of its float32 budget",
+      "description": "Photons emitted below the telescope plane (0 to 500 m) with directions from vertical to 89.5 deg, all azimuths. Reference: the straight line from the emission point with the stored float32 direction, t = t0 + path / c. Errors in float32 spacing of the output (0.5 ulp is the rounding of a stored value). The G to sky conversion (to_sky) returns the emission positions and times within its float32 error budget.",
+      "rows": [
+        {
+          "label": "Photons (samples)",
+          "text": "{sample_count}"
+        },
+        {
+          "label": "Max position / time error [ulp]",
+          "text": "{max_position_error_ulp:.2f} / {max_time_error_ulp:.2f}"
+        },
+        {
+          "label": "Max direction error",
+          "text": "{max_direction_error:.1e}"
+        },
+        {
+          "label": "Round trip (in units of its budget)",
+          "text": "{round_trip_max_error_over_budget:.3f}"
+        }
+      ],
+      "figures": [
+        {
+          "file": "upward-geometry.png",
+          "caption": "Position error in float32 ulp against zenith angle (obdeect, black dashed: the rounding of a stored value)."
+        }
+      ]
+    },
     "propagation.upward-refraction": {
-    "title": "Upward and reversed photons: Snell bending",
-    "headline": "shift {max_shift_error_m:.1e} m, time {max_time_error_ns_moderate:.1e} ns up to 80 deg, reversed shift {reversed_max_shift_error_m:.1e} m, turnover reported {turns_over_reported}",
-    "description": "Upward photons bent by Snell's law (n sin theta = const) with an atmospheric profile, against scipy quadrature of the same profile (ln(n-1) spline, documented interpolation). Gates: time 1e-6 ns (1.4e-5 ns at 85 and 88 deg, the documented accuracy near the horizon); shift within max(1e-6 m, one float32 ulp of the stored output position) per sample, since the output is stored as float32 (at 240 m one ulp is 1.5e-5 m). A photon that turns over must be dropped as turns_over. Reversed: downward photons from above the plane with the same Snell constant and the reversed direction.",
-    "rows": [
-      {
-        "label": "Upward: shift / direction / time (≤80 deg) error",
-        "text": "{max_shift_error_m:.2e} m / {max_direction_error:.1e} / {max_time_error_ns_moderate:.1e} ns"
-      },
-      {
-        "label": "Upward: time error at 85, 88 deg [ns]",
-        "text": "{max_time_error_ns_grazing:.1e}"
-      },
-      {
-        "label": "Turnover reported as turns_over (1 = yes)",
-        "text": "{turns_over_reported}"
-      },
-      {
-        "label": "Reversed: shift / direction / time error",
-        "text": "{reversed_max_shift_error_m:.2e} m / {reversed_max_direction_error:.1e} / {reversed_max_time_error_ns:.1e} ns"
-      }
-    ],
-    "figures": [
-      {
-        "file": "upward-refraction.png",
-        "caption": "Travel-time error of the upward photons against zenith angle (log scale), with the 1e-6 ns gate."
-      }
-    ]
-  },
+      "title": "Upward and reversed photons: Snell bending",
+      "headline": "shift {max_shift_error_m:.1e} m, time {max_time_error_ns_moderate:.1e} ns up to 80 deg, reversed shift {reversed_max_shift_error_m:.1e} m, turnover reported {turns_over_reported}",
+      "description": "Upward photons bent by Snell's law (n sin theta = const) with an atmospheric profile, against scipy quadrature of the same profile (ln(n-1) spline, documented interpolation). Gates: time 1e-6 ns (1.4e-5 ns at 85 and 88 deg, the documented accuracy near the horizon); shift within max(1e-6 m, one float32 ulp of the stored output position) per sample, since the output is stored as float32 (at 240 m one ulp is 1.5e-5 m). A photon that turns over must be dropped as turns_over. Reversed: downward photons from above the plane with the same Snell constant and the reversed direction.",
+      "rows": [
+        {
+          "label": "Upward: shift / direction / time (≤80 deg) error",
+          "text": "{max_shift_error_m:.2e} m / {max_direction_error:.1e} / {max_time_error_ns_moderate:.1e} ns"
+        },
+        {
+          "label": "Upward: time error at 85, 88 deg [ns]",
+          "text": "{max_time_error_ns_grazing:.1e}"
+        },
+        {
+          "label": "Turnover reported as turns_over (1 = yes)",
+          "text": "{turns_over_reported}"
+        },
+        {
+          "label": "Reversed: shift / direction / time error",
+          "text": "{reversed_max_shift_error_m:.2e} m / {reversed_max_direction_error:.1e} / {reversed_max_time_error_ns:.1e} ns"
+        }
+      ],
+      "figures": [
+        {
+          "file": "upward-refraction.png",
+          "caption": "Travel-time error of the upward photons against zenith angle (log scale), with the 1e-6 ns gate."
+        }
+      ]
+    },
     "propagation.upward-extinction": {
-    "title": "Upward photons: transmission",
-    "headline": "plane {plane_max_abs_error:.1e}, spherical {spherical_max_abs_error:.1e}, flat limit {flat_limit_max_abs_error:.1e}; downward rows bit-identical: {plane_downward_bitwise_mismatch} / {spherical_downward_bitwise_mismatch} mismatches",
-    "description": "Transmission of upward photons: plane-parallel exp(-|tau(h_t) - tau(h_e)| / |cz|) with tau from the extinction table (log10-linear in height, linear in wavelength); spherical exp(-slant depth) with the slant integral of |dtau/dh| / cos(theta); R to infinity must give the plane-parallel value. Downward photons in the same run must be bit-identical to a downward-only run.",
-    "rows": [
-      {
-        "label": "Samples",
-        "text": "{sample_count}"
-      },
-      {
-        "label": "Max |obdeect - reference|: plane / spherical / flat limit",
-        "text": "{plane_max_abs_error:.1e} / {spherical_max_abs_error:.1e} / {flat_limit_max_abs_error:.1e}"
-      },
-      {
-        "label": "Downward mismatches (plane / spherical)",
-        "text": "{plane_downward_bitwise_mismatch} / {spherical_downward_bitwise_mismatch}"
-      }
-    ],
-    "figures": [
-      {
-        "file": "upward-extinction.png",
-        "caption": "Transmission of upward photons: obdeect against the independent reference, plane-parallel (left) and spherical (right)."
-      }
-    ]
-  },
+      "title": "Upward photons: transmission",
+      "headline": "plane {plane_max_abs_error:.1e}, spherical {spherical_max_abs_error:.1e}, flat limit {flat_limit_max_abs_error:.1e}; downward rows bit-identical: {plane_downward_bitwise_mismatch} / {spherical_downward_bitwise_mismatch} mismatches",
+      "description": "Transmission of upward photons: plane-parallel exp(-|tau(h_t) - tau(h_e)| / |cz|) with tau from the extinction table (log10-linear in height, linear in wavelength); spherical exp(-slant depth) with the slant integral of |dtau/dh| / cos(theta); R to infinity must give the plane-parallel value. Downward photons in the same run must be bit-identical to a downward-only run.",
+      "rows": [
+        {
+          "label": "Samples",
+          "text": "{sample_count}"
+        },
+        {
+          "label": "Max |obdeect - reference|: plane / spherical / flat limit",
+          "text": "{plane_max_abs_error:.1e} / {spherical_max_abs_error:.1e} / {flat_limit_max_abs_error:.1e}"
+        },
+        {
+          "label": "Downward mismatches (plane / spherical)",
+          "text": "{plane_downward_bitwise_mismatch} / {spherical_downward_bitwise_mismatch}"
+        }
+      ],
+      "figures": [
+        {
+          "file": "upward-extinction.png",
+          "caption": "Transmission of upward photons: obdeect against the independent reference, plane-parallel (left) and spherical (right)."
+        }
+      ]
+    },
     "propagation.upward-lidar": {
-    "title": "Upward laser light: single scattering into an off-axis telescope",
-    "headline": "total yield pulls {up_100m_total_yield_pull:+.1f} / {up_1km_total_yield_pull:+.1f} / {down_100m_total_yield_pull:+.1f} (100 m, 1 km, downward control); time chi2/ndf {up_100m_time_chi2_ndf:.2f} / {up_1km_time_chi2_ndf:.2f} / {down_100m_time_chi2_ndf:.2f}; plane counts off by {up_100m_plane_up_count_error} / {up_1km_plane_up_count_error}",
-    "description": "A laser at 1 m above the observation level (obdeect scatters primaries only above it) fires upwards at 20 deg from the zenith, w = 1 at 355 nm, with the molecular and aerosol table of the scattering cases. Single scattering (obdeect, one primary per call) into a telescope sphere of radius 12.5 m centred 30 m above the observation level, at 100 m and 1 km horizontal distance; scattering points below the centre send light upwards. A vertical downward beam from 48 km above the observation level into the 100 m telescope is the downward control. The reference is the numerical lidar equation written in the adapter with numpy and the documented phase functions (Rayleigh with the table depolarization, Henyey-Greenstein), the transmission table of the telescope path, the aim-point disc average of the documented estimator, and the arrival time (s + D) / c at the sphere centre (no air profile). Gates: total yield pull within 4 standard errors; per-bin chi2/ndf within 3 sigma of one and per-bin pulls within 4; scattered photons sent through the sky to G with extinction off: photons reaching the plane with cz > 0 from below it and cz < 0 from above it, and the photons moving away, exact; empty reference bins receive no photons.",
-    "rows": [
-      {
-        "label": "Primaries per configuration",
-        "text": "{sample_count}"
-      },
-      {
-        "label": "Total yield pull: 100 m up / 1 km up / 100 m down",
-        "text": "{up_100m_total_yield_pull:+.2f} / {up_1km_total_yield_pull:+.2f} / {down_100m_total_yield_pull:+.2f}"
-      },
-      {
-        "label": "Time chi2/ndf: 100 m up / 1 km up / 100 m down",
-        "text": "{up_100m_time_chi2_ndf:.2f} / {up_1km_time_chi2_ndf:.2f} / {down_100m_time_chi2_ndf:.2f}"
-      },
-      {
-        "label": "Largest time-bin pull: 100 m up / 1 km up / 100 m down",
-        "text": "{up_100m_time_max_abs_pull:.2f} / {up_1km_time_max_abs_pull:.2f} / {down_100m_time_max_abs_pull:.2f}"
-      },
-      {
-        "label": "Plane count errors (up / down / moving away), 100 m up",
-        "text": "{up_100m_plane_up_count_error} / {up_100m_plane_down_count_error} / {up_100m_moving_away_error}"
-      },
-      {
-        "label": "Empty bins with photons; reference quadrature change",
-        "text": "{empty_bin_content} / {reference_quadrature_relative:.1e}"
-      }
-    ],
-    "figures": [
-      {
-        "file": "upward-lidar.png",
-        "caption": "Top: scattered photons per primary per microsecond against arrival time at the sphere centre, obdeect (markers with errors) and the reference (black dashed). Bottom: per-bin pulls, with the dashed zero line and the 4 sigma limits (dotted)."
-      }
-    ]
-  },
+      "title": "Upward laser light: single scattering into an off-axis telescope",
+      "headline": "total yield pulls {up_100m_total_yield_pull:+.1f} / {up_1km_total_yield_pull:+.1f} / {down_100m_total_yield_pull:+.1f} (100 m, 1 km, downward control); time chi2/ndf {up_100m_time_chi2_ndf:.2f} / {up_1km_time_chi2_ndf:.2f} / {down_100m_time_chi2_ndf:.2f}; plane counts off by {up_100m_plane_up_count_error} / {up_1km_plane_up_count_error}",
+      "description": "A laser at 1 m above the observation level (obdeect scatters primaries only above it) fires upwards at 20 deg from the zenith, w = 1 at 355 nm, with the molecular and aerosol table of the scattering cases. Single scattering (obdeect, one primary per call) into a telescope sphere of radius 12.5 m centred 30 m above the observation level, at 100 m and 1 km horizontal distance; scattering points below the centre send light upwards. A vertical downward beam from 48 km above the observation level into the 100 m telescope is the downward control. The reference is the numerical lidar equation written in the adapter with numpy and the documented phase functions (Rayleigh with the table depolarization, Henyey-Greenstein), the transmission table of the telescope path, the aim-point disc average of the documented estimator, and the arrival time (s + D) / c at the sphere centre (no air profile). Gates: total yield pull within 4 standard errors; per-bin chi2/ndf within 3 sigma of one and per-bin pulls within 4; scattered photons sent through the sky to G with extinction off: photons reaching the plane with cz > 0 from below it and cz < 0 from above it, and the photons moving away, exact; empty reference bins receive no photons.",
+      "rows": [
+        {
+          "label": "Primaries per configuration",
+          "text": "{sample_count}"
+        },
+        {
+          "label": "Total yield pull: 100 m up / 1 km up / 100 m down",
+          "text": "{up_100m_total_yield_pull:+.2f} / {up_1km_total_yield_pull:+.2f} / {down_100m_total_yield_pull:+.2f}"
+        },
+        {
+          "label": "Time chi2/ndf: 100 m up / 1 km up / 100 m down",
+          "text": "{up_100m_time_chi2_ndf:.2f} / {up_1km_time_chi2_ndf:.2f} / {down_100m_time_chi2_ndf:.2f}"
+        },
+        {
+          "label": "Largest time-bin pull: 100 m up / 1 km up / 100 m down",
+          "text": "{up_100m_time_max_abs_pull:.2f} / {up_1km_time_max_abs_pull:.2f} / {down_100m_time_max_abs_pull:.2f}"
+        },
+        {
+          "label": "Plane count errors (up / down / moving away), 100 m up",
+          "text": "{up_100m_plane_up_count_error} / {up_100m_plane_down_count_error} / {up_100m_moving_away_error}"
+        },
+        {
+          "label": "Empty bins with photons; reference quadrature change",
+          "text": "{empty_bin_content} / {reference_quadrature_relative:.1e}"
+        }
+      ],
+      "figures": [
+        {
+          "file": "upward-lidar.png",
+          "caption": "Top: scattered photons per primary per microsecond against arrival time at the sphere centre, obdeect (markers with errors) and the reference (black dashed). Bottom: per-bin pulls, with the dashed zero line and the 4 sigma limits (dotted)."
+        }
+      ]
+    },
     "propagation.direction-losses": {
-    "title": "Loss accounting of mixed directions",
-    "headline": "{sample_count} photons in eight categories: reason counts off by {reason_count_error}, balance error {balance_error}",
-    "description": "A population of downward and upward photons above and below the plane, horizontal photons, photons below ground and an upward photon that turns over (profile). The expected reason of each category is written in the adapter; the counts per reason, the outputs of the reaching photons and the balance photons in = out + dropped are checked exactly.",
-    "rows": [
-      {
-        "label": "Photons",
-        "text": "{sample_count}"
-      },
-      {
-        "label": "Count errors per reason / output / reaching up / down",
-        "text": "{reason_count_error} / {photons_out_error} / {reaching_upward_count_error} / {reaching_downward_count_error}"
-      },
-      {
-        "label": "Balance / dropped-sum error",
-        "text": "{balance_error} / {dropped_sum_error}"
-      }
-    ],
-    "figures": []
-  },
+      "title": "Loss accounting of mixed directions",
+      "headline": "{sample_count} photons in eight categories: reason counts off by {reason_count_error}, balance error {balance_error}",
+      "description": "A population of downward and upward photons above and below the plane, horizontal photons, photons below ground and an upward photon that turns over (profile). The expected reason of each category is written in the adapter; the counts per reason, the outputs of the reaching photons and the balance photons in = out + dropped are checked exactly.",
+      "rows": [
+        {
+          "label": "Photons",
+          "text": "{sample_count}"
+        },
+        {
+          "label": "Count errors per reason / output / reaching up / down",
+          "text": "{reason_count_error} / {photons_out_error} / {reaching_upward_count_error} / {reaching_downward_count_error}"
+        },
+        {
+          "label": "Balance / dropped-sum error",
+          "text": "{balance_error} / {dropped_sum_error}"
+        }
+      ],
+      "figures": []
+    },
     "propagation.curvature-chapman": {
       "title": "Curved extinction vs Chapman integral",
       "headline": "transmission vs Chapman ≤ {max_transmission_relative_error_vs_chapman:.1e}, flat limit {flat_limit_max_relative_error:.1e}",
@@ -2087,25 +2087,25 @@
       "description": "Night-sky background through sim_telarray's camera, against the analytic expectation (rate x area x solid angle x efficiencies). No nsbls comparison."
     },
     "determinism.mixed-directions": {
-    "title": "Determinism with mixed directions",
-    "headline": "{mismatch_count} mismatched photons of {sample_count} ({survivor_count_error} survivor-count errors); seed-change control detects {control_seed_change_detected}",
-    "description": "Photons of all direction classes through the atmosphere stage (refraction, extinction, wavelengths drawn per photon index) with CLI threads 1 and 4, the Python API with threads 4 and 500-row chunks, one chunk per photon, and a shuffled input in which each photon keeps its original index. Compared photon by photon; the reaching photons are identified by their input classification.",
-    "rows": [
-      {
-        "label": "Photons / reaching",
-        "text": "{sample_count} / {survivor_count}"
-      },
-      {
-        "label": "Mismatched photons",
-        "text": "{mismatch_count}"
-      },
-      {
-        "label": "Seed-change control (1 = detected)",
-        "text": "{control_seed_change_detected}"
-      }
-    ],
-    "figures": []
-  },
+      "title": "Determinism with mixed directions",
+      "headline": "{mismatch_count} mismatched photons of {sample_count} ({survivor_count_error} survivor-count errors); seed-change control detects {control_seed_change_detected}",
+      "description": "Photons of all direction classes through the atmosphere stage (refraction, extinction, wavelengths drawn per photon index) with CLI threads 1 and 4, the Python API with threads 4 and 500-row chunks, one chunk per photon, and a shuffled input in which each photon keeps its original index. Compared photon by photon; the reaching photons are identified by their input classification.",
+      "rows": [
+        {
+          "label": "Photons / reaching",
+          "text": "{sample_count} / {survivor_count}"
+        },
+        {
+          "label": "Mismatched photons",
+          "text": "{mismatch_count}"
+        },
+        {
+          "label": "Seed-change control (1 = detected)",
+          "text": "{control_seed_change_detected}"
+        }
+      ],
+      "figures": []
+    },
     "determinism.photons": {
       "title": "Determinism of trace-stream and propagation",
       "description": "Photon-by-photon equality across thread counts (1, 4, all), input chunk sizes (1024, 65536) and file, pipe or in-process use; a changed seed must be detected."
@@ -2241,5 +2241,334 @@
     }
   },
   "since": "2026-11-14",
-  "before_since": "*This report predates the reading guide (reports from 2026-11-14 on). Its stage-1 time panels show each program's own time frame (obdeect at emission, the reference at arrival), not the compared arrival times; the case notes explain the failures of that run.*"
+  "before_since": "*This report predates the reading guide (reports from 2026-11-14 on). Its stage-1 time panels show each program's own time frame (obdeect at emission, the reference at arrival), not the compared arrival times; the case notes explain the failures of that run.*",
+  "elements": [
+    {
+      "key": "lst",
+      "title": "LST (large-sized telescope)"
+    },
+    {
+      "key": "mst-structure",
+      "title": "MST structure (optics, North and South)"
+    },
+    {
+      "key": "mst-flashcam",
+      "title": "MST FlashCam"
+    },
+    {
+      "key": "mst-nectarcam",
+      "title": "MST NectarCAM"
+    },
+    {
+      "key": "sst",
+      "title": "SST (dual-mirror telescope)"
+    },
+    {
+      "key": "sites",
+      "title": "Sites, atmosphere and night-sky background"
+    },
+    {
+      "key": "calibration",
+      "title": "Calibration devices and light sources"
+    },
+    {
+      "key": "science",
+      "title": "Science tests"
+    }
+  ],
+  "element_rules": [
+    {
+      "pattern": "*sct*",
+      "elements": []
+    },
+    {
+      "pattern": "*curvature*",
+      "elements": [
+        "sites"
+      ]
+    },
+    {
+      "pattern": "stream.*",
+      "elements": [
+        "sites"
+      ]
+    },
+    {
+      "pattern": "propagation.*",
+      "elements": [
+        "sites"
+      ]
+    },
+    {
+      "pattern": "sources.night-sky*",
+      "elements": [
+        "sites"
+      ]
+    },
+    {
+      "pattern": "sources.*",
+      "elements": [
+        "calibration"
+      ]
+    },
+    {
+      "pattern": "sci.*",
+      "elements": [
+        "science"
+      ]
+    },
+    {
+      "pattern": "site.*",
+      "elements": [
+        "sites"
+      ]
+    },
+    {
+      "pattern": "cal.*",
+      "elements": [
+        "calibration"
+      ]
+    },
+    {
+      "pattern": "lst.*",
+      "elements": [
+        "lst"
+      ]
+    },
+    {
+      "pattern": "mst.*msts*",
+      "elements": [
+        "mst-structure",
+        "mst-flashcam"
+      ]
+    },
+    {
+      "pattern": "mst.*mstn*",
+      "elements": [
+        "mst-structure",
+        "mst-nectarcam"
+      ]
+    },
+    {
+      "pattern": "mst.*",
+      "elements": [
+        "mst-structure"
+      ]
+    },
+    {
+      "pattern": "flashcam.*",
+      "elements": [
+        "mst-flashcam"
+      ]
+    },
+    {
+      "pattern": "nectarcam.*",
+      "elements": [
+        "mst-nectarcam"
+      ]
+    },
+    {
+      "pattern": "sst.*",
+      "elements": [
+        "sst"
+      ]
+    },
+    {
+      "pattern": "camera.*lstn0*",
+      "elements": [
+        "lst"
+      ]
+    },
+    {
+      "pattern": "camera.*lsts0*",
+      "elements": [
+        "lst"
+      ]
+    },
+    {
+      "pattern": "camera.*mstn0*",
+      "elements": [
+        "mst-nectarcam"
+      ]
+    },
+    {
+      "pattern": "camera.*msts0*",
+      "elements": [
+        "mst-flashcam"
+      ]
+    },
+    {
+      "pattern": "camera.*ssts0*",
+      "elements": [
+        "sst"
+      ]
+    },
+    {
+      "pattern": "optics.scan-lst*",
+      "elements": [
+        "lst"
+      ]
+    },
+    {
+      "pattern": "optics.scan-mstn*",
+      "elements": [
+        "mst-structure",
+        "mst-nectarcam"
+      ]
+    },
+    {
+      "pattern": "optics.scan-msts*",
+      "elements": [
+        "mst-structure",
+        "mst-flashcam"
+      ]
+    },
+    {
+      "pattern": "optics.scan-sst*",
+      "elements": [
+        "sst"
+      ]
+    },
+    {
+      "pattern": "optics.lst*",
+      "elements": [
+        "lst"
+      ]
+    },
+    {
+      "pattern": "optics.mst*",
+      "elements": [
+        "mst-structure"
+      ]
+    },
+    {
+      "pattern": "optics.sst*",
+      "elements": [
+        "sst"
+      ]
+    },
+    {
+      "pattern": "chain.*-mstn*",
+      "elements": [
+        "mst-nectarcam",
+        "mst-structure"
+      ]
+    },
+    {
+      "pattern": "chain.*-msts*",
+      "elements": [
+        "mst-flashcam",
+        "mst-structure"
+      ]
+    },
+    {
+      "pattern": "chain.*-ssts*",
+      "elements": [
+        "sst"
+      ]
+    },
+    {
+      "pattern": "chain.*",
+      "elements": [
+        "lst"
+      ]
+    },
+    {
+      "pattern": "*",
+      "elements": []
+    }
+  ],
+  "stage_tokens": {
+    "imp": "S1",
+    "opt": "S2",
+    "cam": "S3",
+    "trg": "S4",
+    "shw": "S5",
+    "req": "requirement",
+    "diff": "differential",
+    "dbg": "debugging",
+    "cal": "calibration",
+    "env": "environment"
+  },
+  "stage_rules": [
+    {
+      "pattern": "optics.*",
+      "stage": "S2"
+    },
+    {
+      "pattern": "camera.*",
+      "stage": "S3"
+    },
+    {
+      "pattern": "chain.*",
+      "stage": "S5"
+    },
+    {
+      "pattern": "sources.*",
+      "stage": "calibration"
+    },
+    {
+      "pattern": "propagation.*",
+      "stage": "environment"
+    }
+  ],
+  "stages": {
+    "S1": "S1 model import",
+    "S2": "S2 optics",
+    "S3": "S3 camera stimuli",
+    "S4": "S4 trigger",
+    "S5": "S5 showers",
+    "requirement": "requirement-level",
+    "differential": "differential",
+    "debugging": "debugging",
+    "calibration": "calibration",
+    "environment": "environment",
+    "-": "unstaged"
+  },
+  "coverage": {
+    "plan_files": {
+      "lst.md": "lst",
+      "mst-structure.md": "mst-structure",
+      "mst-flashcam.md": "mst-flashcam",
+      "mst-nectarcam.md": "mst-nectarcam",
+      "sst.md": "sst",
+      "sites-atmosphere.md": "sites",
+      "calibration-devices.md": "calibration",
+      "science-tests.md": "science"
+    },
+    "plan_tokens": {
+      "IMP": "S1",
+      "OPT": "S2",
+      "CAM": "S3",
+      "TRG": "S4",
+      "SHW": "S5",
+      "REQ": "requirement",
+      "DBG": "debugging",
+      "CAL": "calibration",
+      "FL": "calibration",
+      "IL": "calibration",
+      "MU": "calibration",
+      "LAS": "calibration",
+      "SAT": "calibration",
+      "ATM": "environment",
+      "NSB": "environment",
+      "GEO": "environment"
+    },
+    "plan_stage_overrides": {
+      "SITE-ATM-11": "differential",
+      "SITE-ATM-12": "differential",
+      "SITE-ATM-14": "differential",
+      "SITE-GEO-04": "differential"
+    },
+    "verdicts": [
+      "PASS",
+      "FAIL",
+      "UNDERPOWERED",
+      "ERROR",
+      "BLOCKED",
+      "REC-only",
+      "other"
+    ],
+    "equivalence_alpha": 0.05
+  }
 }

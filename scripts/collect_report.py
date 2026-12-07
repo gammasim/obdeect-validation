@@ -25,6 +25,8 @@ the cases of summary.json and that list.
     python scripts/collect_report.py results/full-integrated reports/VERSION/full
     python scripts/collect_report.py --add results/perf reports/VERSION/full
     python scripts/collect_report.py --camera results/camera
+    python scripts/collect_report.py --elements results/run reports/VERSION/elements \
+        [--null-run results/null] [--injection-run results/injection]
 """
 
 import argparse
@@ -682,6 +684,606 @@ def write_camera_readme(report: Path, run: Path | None = None) -> Path:
     return readme
 
 
+COVERAGE = Path(__file__).resolve().parents[1] / "fixtures" / "plan-coverage.json"
+PLAN_ID = re.compile(r"\b[A-Z]{2,4}-[A-Z]{2,4}-[0-9]{2}\b")
+LEADING_IDS = re.compile(
+    r"^((?:[A-Z]{2,4}-[A-Z]{2,4}-[0-9]{2})(?:[ /,&]+[A-Z]{2,4}-[A-Z]{2,4}-[0-9]{2})*)"
+)
+GATED_STATUSES = ("PASS", "FAIL", "UNDERPOWERED", "ERROR", "BLOCKED")
+WORST_FIRST = ("ERROR", "BLOCKED", "FAIL", "UNDERPOWERED", "REC-only", "other", "PASS")
+SIGN_OFF = "Validator (MC team): ____  Date: ____"
+
+
+def _elements(layout: dict, case_id: str) -> list[str]:
+    """Elements of a case: elements of the first layout rule whose pattern matches."""
+    for rule in layout["element_rules"]:
+        if fnmatch.fnmatchcase(case_id, rule["pattern"]):
+            return rule["elements"]
+    return []
+
+
+def _stage(layout: dict, case_id: str) -> str:
+    """Stage of a case: its second id component if that is a stage token, else the first
+    matching stage rule, else '-' (unstaged)."""
+    parts = case_id.split(".")
+    if len(parts) > 1 and parts[1] in layout["stage_tokens"]:
+        return layout["stage_tokens"][parts[1]]
+    for rule in layout["stage_rules"]:
+        if fnmatch.fnmatchcase(case_id, rule["pattern"]):
+            return rule["stage"]
+    return "-"
+
+
+def _verdict(case: dict) -> str:
+    """Verdict used in the counts: a case whose checks are all record-only is REC-only."""
+    metrics = case.get("metrics", [])
+    status = case.get("status", "UNKNOWN")
+    if status == "PASS" and metrics and all(m.get("status") == "REC" for m in metrics):
+        return "REC-only"
+    return status if status in GATED_STATUSES else "other"
+
+
+def _test_ids(case: dict) -> list[str]:
+    """Plan test ids at the start of the case name ('LST-IMP-01: mirror list ...')."""
+    match = LEADING_IDS.match(case.get("name", ""))
+    return PLAN_ID.findall(match.group(1)) if match else []
+
+
+def _text(value) -> str:
+    if value is None:
+        return MISSING
+    if isinstance(value, dict):
+        return "; ".join(f"{key} {item}" for key, item in value.items())
+    return str(value)
+
+
+def _num(value) -> str:
+    if value is None:
+        return MISSING
+    if isinstance(value, float):
+        return f"{value:.4g}"
+    return str(value)
+
+
+def _check_row(check: dict) -> tuple[str, str, str, str]:
+    """Gate, value (± standard error), margin and verdict of one check."""
+    if "equivalence" in check:
+        margin = f"±{check['equivalence']['margin']:g}"
+        value = f"{_num(check.get('actual'))} ± {_num(check.get('se'))}"
+        return "G-EQ", value, margin, check.get("status", MISSING)
+    if "record" in check:
+        return "REC", _num(check.get("actual")), MISSING, "REC"
+    margin = f"±{check['atol']:g}" if "atol" in check else MISSING
+    return "tolerance", _num(check.get("actual")), margin, check.get("status", MISSING)
+
+
+def _equivalence_count(cases: list[dict]) -> int:
+    return sum(
+        1
+        for case in cases
+        for check in case.get("metrics", [])
+        if "equivalence" in check
+    )
+
+
+def _plan_results(plan_rows: list[dict], cases: list[dict]) -> dict[str, tuple]:
+    """Plan id -> (result, case ids). Result: PASS if a case naming the id passes, else the
+    worst verdict of those cases, or 'not implemented' when no case names the id."""
+    by_id: dict[str, list[dict]] = {}
+    for case in cases:
+        for test_id in set(PLAN_ID.findall(case.get("name", ""))):
+            by_id.setdefault(test_id, []).append(case)
+    results = {}
+    for row in plan_rows:
+        matched = by_id.get(row["id"], [])
+        verdicts = {_verdict(case) for case in matched}
+        if not matched:
+            result = "not implemented"
+        elif "PASS" in verdicts:
+            result = "PASS"
+        else:
+            result = next((v for v in WORST_FIRST if v in verdicts), "other")
+        results[row["id"]] = (result, [case["id"] for case in matched])
+    return results
+
+
+def _copy_case(run: Path, case_id: str, target: Path) -> None:
+    """Copy metrics, details and figures of one case (as the full report does)."""
+    source = run / case_id
+    if not source.is_dir():
+        return
+    for path in sorted(source.rglob("*")):
+        relative = path.relative_to(source)
+        if (
+            not path.is_file()
+            or "cfg" in relative.parts
+            or path.stat().st_size > MAX_BYTES
+        ):
+            continue
+        if path.name in KEEP_NAMES or path.suffix in KEEP_SUFFIXES:
+            (target / relative).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target / relative)
+
+
+def _meta(run: Path, summary: dict, container: dict) -> list[str]:
+    """Scope and versions: obdeect commit, simtools, sim_telarray reference composition and
+    model version (container.json, falling back to the summary provenance)."""
+    prov = summary.get("provenance") or {}
+    obdeect = container.get("obdeect")
+    if isinstance(obdeect, dict):
+        obdeect_text = f"{obdeect.get('version', MISSING)} (commit {obdeect.get('commit', MISSING)})"
+    else:
+        version = ((prov.get("distributions") or {}).get("obdeect") or {}).get(
+            "version"
+        )
+        obdeect_text = f"{version or MISSING} (commit {MISSING})"
+    reference = container.get("reference_sim_telarray") or (
+        container.get("sim_telarray") or {}
+    ).get("reference_direct")
+    models = container.get("simulation_models", MISSING)
+    productions = re.search(r"productions/([\w.]+)", str(models))
+    model_version = (
+        productions.group(1) if productions else summary.get("model_version", MISSING)
+    )
+    git = ", ".join(
+        f"`{item.get('path')}` {str(item.get('head'))[:12]}"
+        for item in prov.get("git", [])
+        if isinstance(item, dict)
+    )
+    return [
+        f"- Run `{run.name}`: suite `{summary.get('suite', MISSING)}`, status {summary.get('status', MISSING)}.",
+        f"- obdeect: {obdeect_text}.",
+        f"- simtools: {_text(container.get('simtools'))}.",
+        f"- sim_telarray reference (composition): {_text(reference)}.",
+        f"- Simulation models: {models}; model version {model_version}.",
+        f"- Platform {prov.get('platform', MISSING)}, Python {prov.get('python', MISSING)}, runner {prov.get('runner_version', MISSING)}.",
+        f"- Git heads: {git or MISSING}.",
+        "",
+    ]
+
+
+def _case_summary_row(case: dict, layout: dict, case_dir: Path) -> list[str]:
+    checks = case.get("metrics", [])
+    gated = [check for check in checks if "record" not in check]
+    recorded = [check for check in checks if "record" in check]
+    rows = [_check_row(check) for check in gated]
+    gates = ", ".join(sorted({row[0] for row in rows})) or MISSING
+    values = "; ".join(
+        f"`{c['metric']}` {r[1]}" for c, r in zip(gated, rows, strict=True)
+    )
+    margins = "; ".join(row[2] for row in rows) or MISSING
+    rec = "; ".join(
+        f"`{c['metric']}` = {_num(c.get('actual'))} ({c.get('reason', MISSING)})"
+        for c in recorded
+    )
+    details = _read_json(case_dir / "details.json")
+    return [
+        ", ".join(_test_ids(case)) or MISSING,
+        f"[{case['id']}](#{_anchor(case['id'])})",
+        layout["stages"].get(_stage(layout, case["id"]), MISSING),
+        details.get("reference_class", MISSING),
+        gates,
+        values or MISSING,
+        margins,
+        _verdict(case),
+        rec or MISSING,
+    ]
+
+
+def _problems(case: dict) -> list[str]:
+    lines = []
+    for key in (
+        "reason",
+        "error",
+        "metric_error",
+        "missing",
+        "missing_inputs",
+        "missing_modules",
+    ):
+        if case.get(key):
+            lines.append(f"- {key}: {_text(case[key])}")
+    return lines
+
+
+def _case_section(case: dict, layout: dict, report: Path, notes: dict) -> list[str]:
+    """Per-case section of an element report: checks, problems, notes and figures."""
+    entry = _case_layout(layout, case["id"])
+    case_dir = report / case["id"]
+    details = _read_json(case_dir / "details.json")
+    lines = [
+        f'<a id="{_anchor(case["id"])}"></a>',
+        "",
+        f"### {_title(entry, case, {})} — {_verdict(case)}",
+        "",
+        (
+            f"Case `{case['id']}` · stage {layout['stages'].get(_stage(layout, case['id']), MISSING)}"
+            f" · reference class {details.get('reference_class', MISSING)}"
+        ),
+        "",
+    ]
+    if entry.get("description"):
+        lines += [entry["description"], ""]
+    checks = case.get("metrics", [])
+    if checks:
+        lines += [
+            "| Check | Gate | Value ± se | Margin | Verdict |",
+            "|---|---|---|---|---|",
+        ]
+        for check in checks:
+            gate, value, margin, verdict = _check_row(check)
+            if gate == "REC":
+                verdict = f"REC: {check.get('reason', MISSING)}"
+            lines.append(
+                f"| `{check['metric']}` | {gate} | {value} | {margin} | {verdict} |"
+            )
+        lines.append("")
+    lines += _problems(case)
+    if _problems(case):
+        lines.append("")
+    lines += _notes(notes, _anchor(case["id"]))
+    lines += _figures(case_dir, entry, report)
+    files = [
+        f"[{name}]({case['id']}/{name})"
+        for name in ("metrics.json", "details.json")
+        if (case_dir / name).is_file()
+    ]
+    if files:
+        lines += [" · ".join(files), ""]
+    return lines
+
+
+def _variant_cases(cases: list[dict], layout: dict, element: str | None) -> list[dict]:
+    """Cases of a variant run (null or injection) that belong to an element; all for overall."""
+    return [
+        case
+        for case in cases
+        if element is None or element in _elements(layout, case["id"])
+    ]
+
+
+def _variant_lines(
+    null_cases: list[dict] | None,
+    injection_cases: list[dict] | None,
+    layout: dict,
+    element: str | None,
+) -> list[str]:
+    lines = ["## Null test", ""]
+    if null_cases is None:
+        lines += ["No null run given (`--null-run`).", ""]
+    else:
+        cases = _variant_cases(null_cases, layout, element)
+        lines += ["Reference compared with itself: every gate must pass.", ""]
+        if cases:
+            lines += ["| Case | Null verdict |", "|---|---|"]
+            lines += [f"| `{c['id']}` | {_verdict(c)} |" for c in cases]
+            lines.append("")
+        else:
+            lines += ["No null cases for this element.", ""]
+    lines += ["## Injection test", ""]
+    if injection_cases is None:
+        lines += ["No injection run given (`--injection-run`).", ""]
+    else:
+        cases = _variant_cases(injection_cases, layout, element)
+        lines += [
+            "Deliberate error injected into obdeect: the gate must detect it.",
+            "",
+        ]
+        if cases:
+            lines += [
+                "| Case | Status | Gated status | Sensitivity |",
+                "|---|---|---|---|",
+            ]
+            for case in cases:
+                lines.append(
+                    f"| `{case['id']}` | {case.get('status', MISSING)} | "
+                    f"{case.get('gated_status', MISSING)} | {case.get('sensitivity', MISSING)} |"
+                )
+            lines.append("")
+        else:
+            lines += ["No injection cases for this element.", ""]
+    return lines
+
+
+def _element_readme(
+    element: dict,
+    edition: str,
+    members: list[dict],
+    plan_rows: list[dict],
+    results: dict,
+    report: Path,
+    layout: dict,
+    notes: dict,
+    meta: list[str],
+    null_cases: list[dict] | None,
+    injection_cases: list[dict] | None,
+) -> str:
+    key = element["key"]
+    lines = [f"# {element['title']}, {edition}", ""]
+    lines += _notes(notes, "intro")
+    lines += ["## Scope and versions", ""]
+    lines += meta
+    lines += [
+        f"Plan test IDs of this element: {len(plan_rows)}; cases in this run: {len(members)}.",
+        "",
+        "## Summary",
+        "",
+    ]
+    if members:
+        lines += [
+            "| Test ID | Case | Stage | Reference | Gate | Value ± se | Margin | Verdict | Recorded only |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
+        for case in members:
+            cells = _case_summary_row(case, layout, report / case["id"])
+            lines.append("| " + " | ".join(cells) + " |")
+        lines.append("")
+    else:
+        lines += ["No cases of this element in the run.", ""]
+    lines += ["## Per-case results", ""]
+    for case in members:
+        lines += _case_section(case, layout, report, notes)
+    lines += _variant_lines(null_cases, injection_cases, layout, key)
+    lines += ["## Coverage gaps", ""]
+    gaps = [
+        (row, results[row["id"]])
+        for row in plan_rows
+        if results[row["id"]][0] != "PASS"
+    ]
+    if gaps:
+        lines += [
+            "Plan test IDs without a passing case (what a PASS does not cover is listed in the case notes):",
+            "",
+        ]
+        lines += ["| Plan test | Stage | Result | Case(s) |", "|---|---|---|---|"]
+        for row, (result, case_ids) in gaps:
+            lines.append(
+                f"| {row['id']} | {layout['stages'].get(row['stage'], row['stage'])} | "
+                f"{result} | {', '.join(case_ids) or MISSING} |"
+            )
+        lines.append("")
+    else:
+        lines += ["None: every plan test of this element has a passing case.", ""]
+    lines += ["## Scope and limits", ""]
+    lines += _notes(notes, "end")
+    lines += [SIGN_OFF, ""]
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def _detail(case: dict) -> str:
+    parts = [
+        f"`{c['metric']}` {c.get('status')}"
+        for c in case.get("metrics", [])
+        if c.get("status") not in ("PASS", "REC")
+    ]
+    parts += [line[2:] for line in _problems(case)]
+    parts += [
+        f"step `{step.get('name', MISSING)}` returned {step['returncode']}"
+        for step in case.get("steps", [])
+        if step.get("returncode") not in (None, 0)
+    ]
+    return "; ".join(parts) or MISSING
+
+
+def _overall_readme(
+    edition: str,
+    cases: list[dict],
+    layout: dict,
+    plan_rows: list[dict],
+    results: dict,
+    meta: list[str],
+    null_cases: list[dict] | None,
+    injection_cases: list[dict] | None,
+    notes: dict,
+) -> str:
+    verdicts = layout["coverage"]["verdicts"]
+    alpha = layout["coverage"]["equivalence_alpha"]
+    lines = [f"# Overall validation report, {edition}", ""]
+    lines += _notes(notes, "intro")
+    lines += ["## Versions and provenance", ""] + meta
+    lines += ["## Verdicts per element", ""]
+    header = ["Element", *verdicts, "Total"]
+    lines += ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    element_rows = [
+        (e["title"], [c for c in cases if e["key"] in _elements(layout, c["id"])])
+        for e in layout["elements"]
+    ]
+    element_rows.append(
+        (
+            "Framework (shared, no element)",
+            [c for c in cases if not _elements(layout, c["id"])],
+        )
+    )
+    for label, group in element_rows:
+        counts = {v: sum(1 for c in group if _verdict(c) == v) for v in verdicts}
+        lines.append(
+            "| "
+            + " | ".join([label, *(str(counts[v]) for v in verdicts), str(len(group))])
+            + " |"
+        )
+    lines += [
+        "",
+        "A case shown under several elements is counted under each of them.",
+        "",
+        "## Verdicts per stage",
+        "",
+    ]
+    stages = list(layout["stages"])
+    header = ["Stage", *verdicts, "Total"]
+    lines += ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
+    for stage in stages:
+        group = [c for c in cases if _stage(layout, c["id"]) == stage]
+        counts = {v: sum(1 for c in group if _verdict(c) == v) for v in verdicts}
+        lines.append(
+            "| "
+            + " | ".join(
+                [
+                    layout["stages"][stage],
+                    *(str(counts[v]) for v in verdicts),
+                    str(len(group)),
+                ]
+            )
+            + " |"
+        )
+    lines += [
+        "",
+        "## Coverage matrix",
+        "",
+        "Cell: plan test IDs with a PASS case / plan test IDs of the element and stage (`—`: none).",
+        "",
+    ]
+    matrix_stages = [s for s in stages if s != "-"]
+    lines += [
+        "| Element | " + " | ".join(matrix_stages) + " |",
+        "|---" * (len(matrix_stages) + 1) + "|",
+    ]
+    for element in layout["elements"]:
+        cells = []
+        for stage in matrix_stages:
+            rows = [
+                r
+                for r in plan_rows
+                if r["element"] == element["key"] and r["stage"] == stage
+            ]
+            passed = sum(1 for r in rows if results[r["id"]][0] == "PASS")
+            cells.append(f"{passed}/{len(rows)}" if rows else "—")
+        lines.append(f"| {element['title']} | " + " | ".join(cells) + " |")
+    lines += ["", "## Open issues", ""]
+    open_cases = [c for c in cases if _verdict(c) != "PASS"]
+    if open_cases:
+        lines += [
+            "| Case | Elements | Stage | Verdict | Detail |",
+            "|---|---|---|---|---|",
+        ]
+        for case in open_cases:
+            elements = ", ".join(_elements(layout, case["id"])) or "framework"
+            lines.append(
+                f"| `{case['id']}` | {elements} | {layout['stages'].get(_stage(layout, case['id']), MISSING)} | "
+                f"{_verdict(case)} | {_detail(case)} |"
+            )
+        lines.append("")
+    else:
+        lines += ["No open issues: every case passes.", ""]
+    gaps = [r for r in plan_rows if results[r["id"]][0] != "PASS"]
+    lines += [f"Plan test IDs without a PASS: {len(gaps)} of {len(plan_rows)}.", ""]
+    n_eq = _equivalence_count(cases)
+    lines += [
+        "## Expected false failures (equivalence gates)",
+        "",
+        (
+            f"{n_eq} equivalence gates x {alpha:g} = {n_eq * alpha:.1f} expected false FAIL verdicts. "
+            f"Assumption: each equivalence gate is a 90 % interval test at alpha = {alpha:g}, so a comparison "
+            "that is truly within its margin fails with probability alpha; gates are treated as independent, "
+            "and the expected count is the sum over gates. UNDERPOWERED verdicts are not counted."
+        ),
+        "",
+    ]
+    lines += ["## Null and injection tests", ""]
+    if null_cases is not None:
+        passed = sum(1 for c in null_cases if _verdict(c) == "PASS")
+        lines.append(
+            f"Null run: {passed} of {len(null_cases)} cases PASS (expected all)."
+        )
+    else:
+        lines.append("No null run given (`--null-run`).")
+    if injection_cases is not None:
+        detected = sum(1 for c in injection_cases if c.get("sensitivity") == "detected")
+        missed = [c["id"] for c in injection_cases if c.get("sensitivity") == "missed"]
+        lines.append(
+            f"Injection run: {detected} of {len(injection_cases)} detected"
+            + (f"; missed: {', '.join(f'`{m}`' for m in missed)}." if missed else ".")
+        )
+    else:
+        lines.append("No injection run given (`--injection-run`).")
+    lines += ["", "## Element reports", ""]
+    lines += [f"- [{e['title']}]({e['key']}/README.md)" for e in layout["elements"]]
+    lines += ["", "## Scope and limits", ""]
+    lines += _notes(notes, "end")
+    lines += [SIGN_OFF, ""]
+    return "\n".join(lines).rstrip("\n") + "\n"
+
+
+def write_element_reports(
+    run: Path,
+    out: Path,
+    layout_path: Path = LAYOUT,
+    coverage_path: Path = COVERAGE,
+    null_run: Path | None = None,
+    injection_run: Path | None = None,
+) -> list[Path]:
+    """Write <out>/overall/README.md and <out>/<element>/README.md (with the case figures)
+    from a validation run; null and injection runs add their per-case results."""
+    layout = _read_json(layout_path)
+    summary = _read_json(run / "summary.json")
+    container = _read_json(run / "container.json")
+    cases = [c for c in summary.get("cases", []) if isinstance(c, dict) and "id" in c]
+    plan = _read_json(coverage_path).get("elements", {})
+    plan_rows = [
+        {**row, "element": element} for element, rows in plan.items() for row in rows
+    ]
+    results = _plan_results(plan_rows, cases)
+    null_cases = (
+        _read_json(null_run / "summary.json").get("cases", []) if null_run else None
+    )
+    injection_cases = (
+        _read_json(injection_run / "summary.json").get("cases", [])
+        if injection_run
+        else None
+    )
+    meta = _meta(run, summary, container)
+    order = list(layout["stages"])
+    written = []
+    out.mkdir(parents=True, exist_ok=True)
+    for element in layout["elements"]:
+        key = element["key"]
+        directory = out / key
+        directory.mkdir(parents=True, exist_ok=True)
+        readme = directory / "README.md"
+        notes = read_notes(readme)
+        for path in directory.iterdir():
+            if path.is_dir():
+                shutil.rmtree(path)
+        members = sorted(
+            (c for c in cases if key in _elements(layout, c["id"])),
+            key=lambda c: (order.index(_stage(layout, c["id"])), c["id"]),
+        )
+        for case in members:
+            _copy_case(run, case["id"], directory / case["id"])
+        text = _element_readme(
+            element,
+            run.name,
+            members,
+            plan.get(key, []),
+            results,
+            directory,
+            layout,
+            notes,
+            meta,
+            _variant_cases(null_cases, layout, key) if null_cases is not None else None,
+            _variant_cases(injection_cases, layout, key)
+            if injection_cases is not None
+            else None,
+        )
+        readme.write_text(text, encoding="utf-8")
+        written.append(readme)
+    directory = out / "overall"
+    directory.mkdir(parents=True, exist_ok=True)
+    readme = directory / "README.md"
+    text = _overall_readme(
+        run.name,
+        cases,
+        layout,
+        plan_rows,
+        results,
+        meta,
+        null_cases,
+        injection_cases,
+        read_notes(readme),
+    )
+    readme.write_text(text, encoding="utf-8")
+    written.insert(0, readme)
+    return written
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
@@ -698,9 +1300,36 @@ def main() -> None:
     mode.add_argument(
         "--readme-only", action="store_true", help="rewrite REPORT/README.md"
     )
+    mode.add_argument(
+        "--elements",
+        action="store_true",
+        help="write overall/README.md and one README.md per element (RUN OUT)",
+    )
+    parser.add_argument(
+        "--null-run", type=Path, help="--elements: null-test run directory"
+    )
+    parser.add_argument(
+        "--injection-run", type=Path, help="--elements: injection-test run directory"
+    )
+    parser.add_argument(
+        "--coverage", type=Path, default=COVERAGE, help="--elements: plan-coverage.json"
+    )
     args = parser.parse_args()
     if args.readme_only:
         print(write_readme(args.paths[0]))
+        return
+    if args.elements:
+        if len(args.paths) != 2:
+            parser.error("expected RUN OUT for --elements")
+        run, out = args.paths
+        for path in write_element_reports(
+            run,
+            out,
+            coverage_path=args.coverage,
+            null_run=args.null_run,
+            injection_run=args.injection_run,
+        ):
+            print(path)
         return
     if args.camera and len(args.paths) == 1:
         run = args.paths[0]

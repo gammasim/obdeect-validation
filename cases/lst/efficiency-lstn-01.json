@@ -1,0 +1,49 @@
+{
+  "id": "lst.req.efficiency-lstn-01",
+  "name": "LST-REQ-01: total efficiency 300-550 nm (Cherenkov-weighted), LSTN-01 8.0.0, obdeect chain; REC vs 0.513 (A-PERF-2025); sim_telarray testeff not run",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "analyse",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.optics_details",
+        "--check",
+        "efficiency",
+        "--telescope",
+        "LSTN-01"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "total_efficiency_300_550",
+      "record": true,
+      "reason": "with QE; the reference 0.513 is a different definition, see plan"
+    },
+    {
+      "metric": "total_efficiency_optics_no_qe_300_550",
+      "record": true,
+      "reason": "optics x filter x light guide (no QE): closest to the reference definition"
+    },
+    {
+      "metric": "total_efficiency_minus_reference_pp",
+      "record": true,
+      "reason": "difference to 0.513 in percentage points (with QE)"
+    },
+    {
+      "metric": "total_efficiency_optics_minus_reference_pp",
+      "record": true,
+      "reason": "difference to 0.513 (without QE)"
+    },
+    {
+      "metric": "efficiency_400nm",
+      "record": true,
+      "reason": "efficiency at 400 nm"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "id": "site.nsb.autoscale-formula",
+  "name": "SITE-NSB-03: zenith NSB auto-scale, closed form vs obdeect camera implementation (LSTN-01 8.0.0 camera model export)",
+  "requires": [
+    "obdeect",
+    "simtools-generate-array-config"
+  ],
+  "commands": [
+    {
+      "name": "generate-sim_telarray-config",
+      "argv": [
+        "simtools-generate-array-config",
+        "--site",
+        "North",
+        "--array_element_list",
+        "LSTN-01",
+        "--model_version",
+        "8.0.0",
+        "--simulation_models_path",
+        "/models",
+        "--output_path",
+        "cfg"
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "autoscale",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.site_nsb",
+        "--config",
+        "cfg/model/8.0.0/CTAO.cfg",
+        "--telescope",
+        "LSTN-01",
+        "--site",
+        "North",
+        "--model-version",
+        "8.0.0"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "obdeect_minus_formula_max_abs",
+      "expected": 0,
+      "atol": 1e-09
+    },
+    {
+      "metric": "autoscale_formula_at_zenith_20deg",
+      "expected": 1.033,
+      "atol": 0.0005
+    },
+    {
+      "metric": "north_dark_band_over_lons",
+      "record": true,
+      "reason": "dark-sky check is SITE-NSB-07 (measurement, record only)"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "lst.optics.arrival-time-lstn-01",
+  "name": "LST-OPT-08: photon arrival-time RMS and mean delay vs off-axis, LSTN-01 8.0.0, obdeect only (sim_telarray IMAGING_LIST not run)",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "analyse",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.optics_details",
+        "--check",
+        "arrival-time",
+        "--telescope",
+        "LSTN-01"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "rms_0deg_ns",
+      "record": true,
+      "reason": "arrival-time RMS on axis; G-EQ 3 % vs sim_telarray pending"
+    },
+    {
+      "metric": "rms_1deg_ns",
+      "record": true,
+      "reason": "arrival-time RMS at 1 deg"
+    },
+    {
+      "metric": "rms_2deg_ns",
+      "record": true,
+      "reason": "arrival-time RMS at 2 deg"
+    },
+    {
+      "metric": "delay_2deg_ns",
+      "record": true,
+      "reason": "mean delay vs on-axis at 2 deg; G-EQ 0.05 ns pending sim_telarray"
+    },
+    {
+      "metric": "rms_max_ns",
+      "record": true,
+      "reason": "maximum RMS over the scanned offsets"
+    }
+  ]
+}

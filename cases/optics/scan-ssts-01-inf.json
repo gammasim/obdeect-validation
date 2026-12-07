@@ -1,0 +1,168 @@
+{
+  "id": "optics.scan-ssts-01-inf",
+  "name": "SST-OPT-01/02/03, SST-REQ-01/08: optics scan SSTS-01 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
+  "requires": [
+    "simtools-validate-optics"
+  ],
+  "commands": [
+    {
+      "name": "scan",
+      "timeout": 43200,
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.optics_scan",
+        "--telescope",
+        "SSTS-01",
+        "--site",
+        "South",
+        "--fov-diameter",
+        "8.842",
+        "--source-distance-km",
+        "10000000.0",
+        "--seeds",
+        "5",
+        "--diagonals"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "psf_d80_rel_worst",
+      "equivalence": {
+        "margin": 0.02,
+        "se_metric": "psf_d80_rel_worst_se",
+        "reference": 0,
+        "power_factor": 4
+      }
+    },
+    {
+      "metric": "psf_r80_rel_worst",
+      "equivalence": {
+        "margin": 0.02,
+        "se_metric": "psf_r80_rel_worst_se",
+        "reference": 0,
+        "power_factor": 4
+      }
+    },
+    {
+      "metric": "eff_area_rel_worst",
+      "equivalence": {
+        "margin": 0.005,
+        "se_metric": "eff_area_rel_worst_se",
+        "reference": 0,
+        "power_factor": 4
+      }
+    },
+    {
+      "metric": "eff_flen_rel_worst",
+      "equivalence": {
+        "margin": 0.0005,
+        "se_metric": "eff_flen_rel_worst_se",
+        "reference": 0,
+        "power_factor": 4
+      }
+    },
+    {
+      "metric": "centroid_shift_deg_worst",
+      "equivalence": {
+        "margin": 0.002,
+        "se_metric": "centroid_shift_deg_worst_se",
+        "reference": 0,
+        "power_factor": 4
+      }
+    },
+    {
+      "metric": "theta80_rel",
+      "record": true,
+      "reason": "requirement B-MST-0130 is for the MST; value recorded for both tools"
+    },
+    {
+      "metric": "area_min_fov_rel",
+      "record": true,
+      "reason": "effective-area requirement is MST/SST; value recorded"
+    },
+    {
+      "metric": "theta80_req_met_sim",
+      "record": true,
+      "reason": "B-MST-0130 status (theta80 < 0.18 deg) for sim_telarray"
+    },
+    {
+      "metric": "theta80_req_met_obd",
+      "record": true,
+      "reason": "B-MST-0130 status (theta80 < 0.18 deg) for obdeect"
+    },
+    {
+      "metric": "f_eff_model_rel_sim",
+      "record": true,
+      "reason": "effective focal length vs model value (LST-REQ-03 / MST-OPT-02 / SST-OPT-02), sim_telarray"
+    },
+    {
+      "metric": "f_eff_model_rel_obd",
+      "record": true,
+      "reason": "effective focal length vs model value, obdeect"
+    },
+    {
+      "metric": "area_req_met_sim",
+      "record": true,
+      "reason": "SST effective area > 5 m2 over FoV, sim_telarray"
+    },
+    {
+      "metric": "area_req_met_obd",
+      "record": true,
+      "reason": "SST effective area > 5 m2 over FoV, obdeect"
+    },
+    {
+      "metric": "meas_eff_area_0deg_m2_obd",
+      "record": true,
+      "reason": "class C measurement (sources.md), record only; prototype value"
+    },
+    {
+      "metric": "meas_eff_area_0deg_m2_sim",
+      "record": true,
+      "reason": "class C measurement (sources.md), record only; prototype value"
+    },
+    {
+      "metric": "meas_eff_area_0deg_m2_ref",
+      "record": true,
+      "reason": "class C measurement (sources.md), record only; prototype value"
+    },
+    {
+      "metric": "meas_r80_0deg_deg_obd",
+      "record": true,
+      "reason": "class C measurement (sources.md), record only; prototype value"
+    },
+    {
+      "metric": "meas_r80_0deg_deg_sim",
+      "record": true,
+      "reason": "class C measurement (sources.md), record only; prototype value"
+    },
+    {
+      "metric": "meas_r80_0deg_deg_ref",
+      "record": true,
+      "reason": "class C measurement (sources.md), record only; prototype value"
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {
+        "scan": [
+          "--null-reference"
+        ]
+      },
+      "description": "second sim_telarray simulation seed (shift 500) replaces obdeect; same seed pairs"
+    },
+    "injection": {
+      "append_argv": {
+        "scan": [
+          "--inject-scale",
+          "0.98",
+          "--inject-psf-scale",
+          "1.1"
+        ]
+      },
+      "expect": "FAIL",
+      "description": "obdeect effective area x 0.98 and D80 x 1.1 (both exceed their margins)"
+    }
+  }
+}

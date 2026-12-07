@@ -1,0 +1,43 @@
+{
+  "id": "cal.illuminator.flux",
+  "name": "CAL-IL-02 / CAL-IL-08: illuminator flux law: exact cone edge and solid-angle uniformity of the obdeect point source (deterministic gate); counted fraction recorded",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 1800,
+  "commands": [
+    {
+      "name": "flux",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.cal_illuminator",
+        "flux",
+        "--photons",
+        "10000000"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "cone_edge_excess_max",
+      "expected": 0.0,
+      "atol": 0.0001
+    },
+    {
+      "metric": "uniformity_holm_rejections",
+      "expected": 0,
+      "atol": 0
+    },
+    {
+      "metric": "distances_checked",
+      "expected": 3,
+      "atol": 0
+    },
+    {
+      "metric": "counted_relative_difference_max_abs",
+      "record": true,
+      "reason": "Monte Carlo hit fraction vs exact cone fraction; binomial se ~5e-3 at 1e7 photons (1e9 hits needed for 1e-4), so recorded, not gated. Per-distance se in details.json."
+    }
+  ]
+}

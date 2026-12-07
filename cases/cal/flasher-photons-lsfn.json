@@ -1,0 +1,53 @@
+{
+  "id": "cal.flasher.photons-lsfn",
+  "name": "CAL-FL-07 / CAL-FL-10: CaliBox event-to-event photon-number RMS (10^4 events)",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "photons",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.cal_flasher",
+        "photons",
+        "LSFN-design",
+        "--events",
+        "10000",
+        "--photons-per-event",
+        "500"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "event_rms_over_mean",
+      "expected": 0.0,
+      "atol": 0.03
+    },
+    {
+      "metric": "event_photons_mean",
+      "expected": 500.0,
+      "atol": 0.5
+    },
+    {
+      "metric": "model_var_photons",
+      "expected": 0.0,
+      "atol": 0.0
+    }
+  ],
+  "variants": {
+    "injection": {
+      "append_argv": {
+        "photons": [
+          "--inject-var-rel",
+          "0.1"
+        ]
+      },
+      "expect": "FAIL",
+      "description": "event photon number with 10 % relative spread must fail the 3 % RMS gate"
+    }
+  }
+}

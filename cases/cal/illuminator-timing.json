@@ -1,0 +1,30 @@
+{
+  "id": "cal.illuminator.timing",
+  "name": "CAL-IL-05: illuminator arrival time D/c (0.01 ns)",
+  "requires": [
+    "obdeect"
+  ],
+  "commands": [
+    {
+      "name": "timing",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.cal_illuminator",
+        "timing"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "arrival_max_abs_deviation_ns",
+      "expected": 0.0,
+      "atol": 0.01
+    },
+    {
+      "metric": "emission_time_mean_ns",
+      "expected": 0.0,
+      "atol": 0.01
+    }
+  ]
+}

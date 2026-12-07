@@ -1,0 +1,19 @@
+{
+  "id": "mst.optics.analytic-roughness",
+  "name": "MST-REQ-04: single spherical facet (f = 16.07 m), roughness sigma 0.1 to 1 mrad: obdeect D80 equals 3.5882 sigma L within 2 % (parallel beam; literal 2f point source not reproduced, see docs)",
+  "requires": ["obdeect"],
+  "commands": [
+    {
+      "name": "analyse",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.optics_analytic", "--check", "roughness"]
+    }
+  ],
+  "metrics": [{"metric": "max_relative_difference", "expected": 0, "atol": 0.02}, {"metric": "relation_mm_at_1mrad", "record": true, "reason": "measured plan relation d80[mm] = -0.0001316 + 207.808 sigma[rad] at 1 mrad; not reproduced geometrically (implies a 5.8 cm lever), record only"}, {"metric": "relation_slope_implied_lever_m", "record": true, "reason": "lever arm implied by the measured relation; record only"}, {"metric": "obdeect_d80_at_1mrad_mm", "record": true, "reason": "obdeect D80 at 1 mrad for reference"}],
+  "variants": {
+    "injection": {
+      "append_argv": {"analyse": ["--inject-scale", "1.05"]},
+      "expect": "FAIL",
+      "description": "5 % error in D80 must be detected"
+    }
+  }
+}

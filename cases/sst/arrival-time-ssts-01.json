@@ -1,0 +1,39 @@
+{
+  "id": "sst.optics.arrival-time-ssts-01",
+  "name": "SST-OPT-08: photon arrival-time RMS vs off-axis, SSTS-01 8.0.0, obdeect only (sim_telarray not run)",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "analyse",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.optics_details",
+        "--check",
+        "arrival-time",
+        "--telescope",
+        "SSTS-01"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "rms_0deg_ns",
+      "record": true,
+      "reason": "on-axis RMS; G-EQ 0.05 ns pending"
+    },
+    {
+      "metric": "rms_max_ns",
+      "record": true,
+      "reason": "maximum RMS over the offsets"
+    },
+    {
+      "metric": "delay_2deg_ns",
+      "record": true,
+      "reason": "mean delay at 2 deg"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "id": "mst.import.random-focal-msts02",
+  "name": "MST-IMP-03: random facet focal length sigma and distribution (MSTS-02)",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 1800,
+  "commands": [
+    {
+      "name": "random-focal",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.import_checks",
+        "random-focal",
+        "--telescope",
+        "MSTS-02",
+        "--seeds",
+        "20"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "sigma_rel_error",
+      "expected": 0.0,
+      "atol": 0.05
+    },
+    {
+      "metric": "ad_pvalue_ok",
+      "expected": 1,
+      "atol": 0
+    },
+    {
+      "metric": "sigma_cm",
+      "record": true,
+      "reason": "sigma of drawn focal lengths, cm"
+    },
+    {
+      "metric": "mean_cm",
+      "record": true,
+      "reason": "mean offset, cm"
+    }
+  ]
+}

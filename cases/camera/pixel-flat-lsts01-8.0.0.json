@@ -1,0 +1,106 @@
+{
+  "id": "camera.pixel-flat-lsts01-8.0.0",
+  "name": "LST-CAM-05: 8.0.0 LSTS-01 (South) pixel-to-pixel charge variation (flat field), 1000 events, native vs sim_telarray mode 3",
+  "requires": [
+    "obdeect",
+    "simtools-generate-array-config",
+    "/opt/mode3/sim_telarray"
+  ],
+  "timeout": 8100,
+  "commands": [
+    {
+      "name": "generate-sim_telarray-config",
+      "argv": [
+        "simtools-generate-array-config",
+        "--site",
+        "South",
+        "--array_element_list",
+        "LSTS-01",
+        "--model_version",
+        "8.0.0",
+        "--simulation_models_path",
+        "/models",
+        "--output_path",
+        "cfg"
+      ],
+      "timeout": 900
+    },
+    {
+      "name": "camera-pixel-flat",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.camera_stimuli",
+        "--mode",
+        "pixel-flat",
+        "--telescope",
+        "LSTS-01",
+        "--site",
+        "South",
+        "--config",
+        "cfg/model/8.0.0/CTAO.cfg",
+        "--focal-length",
+        "28",
+        "--events",
+        "1000",
+        "--pedestal-samples",
+        "0:7",
+        "--window",
+        "0:40",
+        "--candidate-binary",
+        "/opt/mode3/sim_telarray",
+        "--model-version",
+        "8.0.0",
+        "--photons-per-pe",
+        "4.0"
+      ],
+      "timeout": 7200
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "candidate_pipeline_complete",
+      "expected": 1,
+      "atol": 0
+    },
+    {
+      "metric": "pixel_spread_rel_diff",
+      "equivalence": {
+        "margin": 0.05,
+        "se_metric": "pixel_spread_rel_diff_se",
+        "reference": 0,
+        "power_factor": 4
+      }
+    },
+    {
+      "metric": "pixel_spread_native",
+      "record": true,
+      "reason": "relative pixel-to-pixel spread of the mean charge (flat field 50 pe), no flat-field coefficients"
+    },
+    {
+      "metric": "pixel_spread_sim",
+      "record": true,
+      "reason": "see pixel_spread_native"
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {
+        "camera-pixel-flat": [
+          "--null-reference"
+        ]
+      },
+      "description": "sim_telarray second seed replaces the candidate"
+    },
+    "injection": {
+      "append_argv": {
+        "camera-pixel-flat": [
+          "--inject-scale",
+          "0.98"
+        ]
+      },
+      "expect": "FAIL",
+      "description": "injected 2 % scale on the candidate (pixel_spread_rel_diff)"
+    }
+  }
+}

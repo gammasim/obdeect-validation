@@ -1,0 +1,66 @@
+{
+  "id": "lst.optics.chain-lstn-01",
+  "name": "LST-OPT-07: wavelength transmission chain per 20 nm bin, LSTN-01 8.0.0; analytic check of traced responses against reflectivity x telescope transmission tables",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "analyse",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.optics_details",
+        "--check",
+        "chain",
+        "--telescope",
+        "LSTN-01"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "response_vs_table_max_abs_rel",
+      "expected": 0,
+      "atol": 0.001
+    },
+    {
+      "metric": "chain_0deg_mean",
+      "record": true,
+      "reason": "chain (optics x filter x QE x light guide) mean over bins; sim_telarray per-bin G-EQ 0.5 % pending"
+    },
+    {
+      "metric": "chain_1deg_mean",
+      "record": true,
+      "reason": "chain mean over bins at 1 deg"
+    },
+    {
+      "metric": "chain_2deg_mean",
+      "record": true,
+      "reason": "chain mean over bins at 2 deg"
+    },
+    {
+      "metric": "chain_0deg_min",
+      "record": true,
+      "reason": "chain minimum over bins"
+    },
+    {
+      "metric": "chain_0deg_max",
+      "record": true,
+      "reason": "chain maximum over bins"
+    }
+  ],
+  "variants": {
+    "injection": {
+      "append_argv": {
+        "analyse": [
+          "--inject-scale",
+          "0.98"
+        ]
+      },
+      "expect": "FAIL",
+      "description": "reflectivity x 0.98 (plan injection test, LST-OPT-07) must FAIL the analytic check"
+    }
+  }
+}

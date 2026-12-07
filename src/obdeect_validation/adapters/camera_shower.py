@@ -276,6 +276,17 @@ def summarize_metrics(stats: dict) -> dict:
         ),
         "pe_chi2_limit_exceeded": int(stats["pe_chi2"] > PE_CHI2_LIMIT),
     }
+    # Gate quantities (signed native/sim - 1 and local time difference [ns]); se as the adapter computes.
+    pe = stats.get("pe_bias", {})
+    if "bias" in pe:
+        metrics["pe_bias"] = float(pe["bias"])
+        metrics["pe_bias_se"] = float(pe["se"])
+        metrics["pe_bias_n"] = int(pe["clusters"])
+    local = stats.get("local_time", {})
+    if "mean_ns" in local and int(local.get("clusters", 0)) >= 2:
+        metrics["local_time_diff_ns"] = float(local["mean_ns"])
+        metrics["local_time_diff_ns_se"] = float(local["se_ns"])
+        metrics["local_time_diff_ns_n"] = int(local["clusters"])
     if "worker_invariance" in stats:
         comparison = stats["worker_invariance"]
         metrics["worker_output_mismatch"] = int(
@@ -331,6 +342,17 @@ def parse_args(argv=None) -> argparse.Namespace:
         "--check-workers",
         type=int,
         help="repeat the native run with this many workers and compare both outputs exactly",
+    )
+    parser.add_argument(
+        "--null-reference",
+        action="store_true",
+        help="null test (not implemented here: the candidate is the native npz; the run is blocked)",
+    )
+    parser.add_argument(
+        "--inject-scale",
+        type=float,
+        default=1.0,
+        help="injected error: native detected photoelectrons x scale (analysis level)",
     )
     args = parser.parse_args(argv)
     if args.check_workers is not None and args.check_workers < 2:
@@ -395,6 +417,14 @@ def main(argv=None) -> int:
 
 
 def run_chain(args, root: Path, details: dict) -> dict:
+    if args.null_reference:
+        # The candidate here is the native npz with its EventIO (not a sim_telarray run), so a second
+        # sim_telarray seed cannot take its place without a converter (see camera_common.simtel_as_native,
+        # which covers the single-telescope camera chain only).
+        raise RuntimeError(
+            "null test not implemented for camera_shower: the candidate side is the native npz "
+            "and EventIO layout; a second sim_telarray seed needs a converter for it"
+        )
     """CORSIKA -> stream -> propagation -> ray tracing -> to-simtel -> sim_telarray mode 3; native camera.
 
     Both sides are read with obdeect's EventIO reader; the comparison is the pure metric code above.
@@ -551,7 +581,13 @@ def run_chain(args, root: Path, details: dict) -> dict:
         details["native_model_missing_parameters"] = model_out["missing_parameters"]
     native_npz, native_eventio = run_native(args, work, native_camera)
     simtel = run_simtel_mode3(args, iact, work / "sim")
-    stats = compare_outputs(native_npz, native_eventio, simtel, details)
+    stats = compare_outputs(
+        native_npz,
+        native_eventio,
+        simtel,
+        details,
+        inject_scale=args.inject_scale,
+    )
     if args.check_workers is not None:
         parallel_npz, parallel_eventio = run_native(
             args, work, native_camera, workers=args.check_workers
@@ -729,9 +765,16 @@ def dump_events(path, divisor: int = 100) -> dict:
 
 
 def compare_outputs(
-    native_npz: Path, native_eventio: Path, simtel: Path, details: dict
+    native_npz: Path,
+    native_eventio: Path,
+    simtel: Path,
+    details: dict,
+    inject_scale: float = 1.0,
 ) -> dict:
-    """Stats of the comparison over the showers of the native run (event numbers)."""
+    """Stats of the comparison over the showers of the native run (event numbers).
+
+    inject_scale multiplies the native detected photoelectrons (injected error, analysis level).
+    """
     native = read_native(native_npz)
     nat = dump_events(native_eventio, divisor=1)
     sim = dump_events(simtel)
@@ -786,7 +829,7 @@ def compare_outputs(
         for k, t in enumerate(TELESCOPES):
             if n_ro[a, k] and s_ro[a, k] and (e, t) in index_s:
                 ni, si = index_n[(e, t)], index_s[(e, t)]
-                npe = native["pe_pixel"][ni].astype(float)
+                npe = native["pe_pixel"][ni].astype(float) * inject_scale
                 if not sim["has_pe"][si]:
                     continue
                 spe = sim["pe"][si]
