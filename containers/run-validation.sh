@@ -64,9 +64,8 @@ if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
   : "${HESSIO_REPO:?set HESSIO_REPO to a hessio git clone containing $hessio_rev}"
 fi
 
-# simtools checkout built into the image (default: the workspace checkout). The native camera
-# exporter (simtools.camera.backends) is on the simtools branch 202612-obdeect-camera; point
-# SIMTOOLS_DIR to a clone of main with that branch merged until it is merged upstream.
+# simtools checkout built into the image (default: the workspace checkout, newest main; the native
+# camera exporter simtools.camera.backends is in main since simtools PR #2842).
 simtools_dir=$(cd "${SIMTOOLS_DIR:-simtools}" && pwd)
 simtools_commit=$(git -C "$simtools_dir" rev-parse HEAD 2>/dev/null || echo unknown)
 # Version for setuptools-scm inside the image (the simtools .dockerignore excludes .git).
