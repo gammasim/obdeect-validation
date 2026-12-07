@@ -56,7 +56,10 @@ hessio_rev=${HESSIO_REV:-604578331f4696703001e4af3b95a19cdcaa3852}
 # + cherry-pick of e038a617 (2-D table upper envelope; reverted in ctao by baa36819, so the
 # 2D-table-reflectivity branch alone no longer contains the code fix).
 simtel_ref=${SIMTEL_REF:-65363872913cb8ea533266504a68378a1c23a094}
-simtel_commit=$(git -C sim_telarray rev-parse --verify "$simtel_ref^{commit}")
+default_simtel_ref=65363872913cb8ea533266504a68378a1c23a094
+if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
+  simtel_commit=$(git -C sim_telarray rev-parse --verify "$simtel_ref^{commit}")
+fi
 if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
   : "${HESSIO_REPO:?set HESSIO_REPO to a hessio git clone containing $hessio_rev}"
 fi
@@ -68,7 +71,8 @@ simtools_dir=$(cd "${SIMTOOLS_DIR:-simtools}" && pwd)
 simtools_commit=$(git -C "$simtools_dir" rev-parse HEAD 2>/dev/null || echo unknown)
 # Version for setuptools-scm inside the image (the simtools .dockerignore excludes .git).
 simtools_version=$(git -C "$simtools_dir" describe --tags --long 2>/dev/null \
-  | sed -E 's/^v?([0-9.]+)-([0-9]+)-g([0-9a-f]+)$/\1.post\2+g\3/' || echo 0.0.0)
+  | sed -nE 's/^v?([0-9]+(\.[0-9]+)*)-([0-9]+)-g([0-9a-f]+)$/\1.post\3+g\4/p')
+simtools_version=${simtools_version:-0.0.0}
 mkdir -p "$output"
 output=$(cd "$output" && pwd)
 # SKIP_BUILD=1 reuses the images built by an earlier call (several cases one after another).
@@ -112,12 +116,18 @@ fi
 # Every suite runs with the reference sim_telarray build (mode-3 image): direct sim_telarray runs
 # and camera-only (Bypass_Optics=3) runs use the same binary.
 run_image=$mode3_image
+resume=()
+[[ "${RESUME:-0}" == 1 ]] && resume=(--resume)
+# The reference commit the run image was built from (also for SKIP_BUILD=1 reusing an image).
+simtel_commit=$(podman run --rm --entrypoint cat "$run_image" /opt/mode3/REFERENCE_COMMIT)
+composition='["ctao","2D-table-reflectivity","mirror-scattering-rotation","202611-xyzls-near-horizontal","cherry-pick e038a617"]'
+[[ "$simtel_commit" == "$default_simtel_ref" ]] || composition='null'
 extra_env=(--env SIMTEL_BINARY=/opt/mode3/sim_telarray --env SIMTEL_CANDIDATE_BINARY=/opt/mode3/sim_telarray --env "KEEP_INTERMEDIATE=${KEEP_INTERMEDIATE:-0}")
 image_id=$(podman image inspect --format '{{.Id}}' "$run_image")
 host=$(host_description)
 extra_env+=(--env "OBDEECT_VALIDATION_HOST=$host")
-python3 -c 'import json,sys; json.dump({"base_image":sys.argv[1],"derived_image_id":sys.argv[2],"image":sys.argv[3],"sim_telarray_commit":sys.argv[4],"hessio_rev":sys.argv[5],"host":sys.argv[6],"simtools_commit":sys.argv[8],"reference_sim_telarray":{"commit":sys.argv[4],"composition":["ctao","2D-table-reflectivity","mirror-scattering-rotation","202611-xyzls-near-horizontal","cherry-pick e038a617"]}},open(sys.argv[7],"w"),indent=2); open(sys.argv[7],"a").write(chr(10))' \
-  "$SIMTOOLS_PROD_IMAGE" "$image_id" "$run_image" "$simtel_commit" "$hessio_rev" "$host" "$output/container.json" "$simtools_commit"
+python3 -c 'import json,sys; json.dump({"base_image":sys.argv[1],"derived_image_id":sys.argv[2],"image":sys.argv[3],"sim_telarray_commit":sys.argv[4],"hessio_rev":sys.argv[5],"host":sys.argv[6],"simtools_commit":sys.argv[8],"reference_sim_telarray":{"commit":sys.argv[4],"composition":json.loads(sys.argv[9])}},open(sys.argv[7],"w"),indent=2); open(sys.argv[7],"a").write(chr(10))' \
+  "$SIMTOOLS_PROD_IMAGE" "$image_id" "$run_image" "$simtel_commit" "$hessio_rev" "$host" "$output/container.json" "$simtools_commit" "$composition"
 # Same layout as the development container: checkouts read-only, results writable.
 models=${VALIDATION_MODELS_DIR:-simulation-models}
 mounts=(--volume "$PWD/obdeect-validation:/validation:ro"
@@ -153,5 +163,5 @@ podman run --rm "${mounts[@]}" ${extra_env[@]+"${extra_env[@]}"} \
     "${select[@]}" \
     --environment "/validation/environments/$environment.json" \
     ${VARIANT:+--variant "$VARIANT"} \
-    ${RESUME:+--resume} \
+    "${resume[@]}" \
     --output /results --non-interactive

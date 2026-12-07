@@ -1050,14 +1050,17 @@ def collect_details(setup: Setup, extra: dict | None = None) -> dict:
         details["candidate"] = (
             "sim_telarray second seed (null test: reference vs itself)"
         )
+    injections = []
     if setup.inject_scale != 1.0:
-        details["injection"] = (
+        injections.append(
             f"candidate photoelectrons and ADC amplitudes x {setup.inject_scale:g}"
         )
     if setup.inject_time_shift_ns:
-        details["injection"] = (
+        injections.append(
             f"candidate trigger times + {setup.inject_time_shift_ns:g} ns"
         )
+    if injections:
+        details["injection"] = "; ".join(injections)
     if extra:
         details.update(extra)
     return details

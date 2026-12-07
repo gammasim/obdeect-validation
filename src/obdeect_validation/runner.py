@@ -591,10 +591,15 @@ def _with_variant(case: dict[str, Any], variant: str) -> dict[str, Any]:
 
 
 def _judge_injection(result: dict[str, Any], expect: str) -> dict[str, Any]:
-    """An injected error is detected when the gated status equals ``expect``."""
+    """An injected error is detected when the gated status equals ``expect``.
+
+    The gated status comes from the equivalence checks when the case has any (an exact check
+    failing for an unrelated reason does not count as detection), else from the case status.
+    """
     if result["status"] in ("ERROR", "BLOCKED"):
         return result
-    gated = result["status"]
+    gates_only = [m for m in result.get("metrics", []) if "equivalence" in m]
+    gated = _checks_status(gates_only) if gates_only else result["status"]
     result["gated_status"] = gated
     if gated == expect:
         result["status"] = "PASS"
@@ -788,13 +793,46 @@ def _number(values: dict[str, Any], name: str) -> float:
     return float(actual)
 
 
+def _undecidable(values: dict[str, Any], name: str) -> bool:
+    """True if the metric is present but null or non-finite (too few events)."""
+    if name not in values:
+        return False
+    actual = values[name]
+    if actual is None:
+        return True
+    return (
+        isinstance(actual, (int, float))
+        and not isinstance(actual, bool)
+        and not math.isfinite(actual)
+    )
+
+
+def _optional_number(actual: Any) -> float | None:
+    if isinstance(actual, (int, float)) and not isinstance(actual, bool):
+        return float(actual) if math.isfinite(actual) else None
+    return None
+
+
 def _check_metric(check: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
     """Evaluate one check; the returned entry carries its status (REC for record-only)."""
     if "equivalence" in check:
         eq = check["equivalence"]
+        reference = float(eq.get("reference", 0))
+        if _undecidable(values, check["metric"]) or _undecidable(
+            values, eq["se_metric"]
+        ):
+            # The adapter wrote the metric but had too few events for a value or an se.
+            return {
+                **check,
+                "actual": _optional_number(values.get(check["metric"])),
+                "reference": reference,
+                "se": None,
+                "lower": None,
+                "upper": None,
+                "status": "UNDERPOWERED",
+            }
         actual = _number(values, check["metric"])
         se = _number(values, eq["se_metric"])
-        reference = float(eq.get("reference", 0))
         try:
             verdict = gates.equivalence(
                 actual - reference,
@@ -997,7 +1035,8 @@ def run(
             cached = previous.get(case["id"])
             if (
                 cached
-                and cached.get("status") == "PASS"
+                # Same inputs and tools give the same verdict; FAIL and ERROR are rerun.
+                and cached.get("status") in ("PASS", "RECORDED", "UNDERPOWERED")
                 and cached.get("fingerprint") == fingerprint
             ):
                 case_result = cached

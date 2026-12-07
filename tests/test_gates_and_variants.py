@@ -85,8 +85,6 @@ def test_equivalence_fail_takes_precedence_over_underpowered() -> None:
     [
         (math.nan, 0.1, 1.0, 4.0),
         (math.inf, 0.1, 1.0, 4.0),
-        (0.0, math.nan, 1.0, 4.0),
-        (0.0, math.inf, 1.0, 4.0),
         (0.0, -0.1, 1.0, 4.0),
         (0.0, 0.1, 0.0, 4.0),
         (0.0, 0.1, -1.0, 4.0),
@@ -97,6 +95,14 @@ def test_equivalence_rejects_invalid_inputs(
 ) -> None:
     with pytest.raises(ValueError):
         gates.equivalence(value, se, margin, power_factor)
+
+
+@pytest.mark.parametrize(
+    ("value", "se"), [(0.0, math.inf), (0.0, math.nan), (None, math.inf), (0.1, None)]
+)
+def test_equivalence_without_finite_se_is_underpowered(value, se) -> None:
+    # Fewer than two events (cluster_mean_se gives se = inf): not decidable, not an error.
+    assert gates.equivalence(value, se, 1.0)["verdict"] == "UNDERPOWERED"
 
 
 def test_required_events() -> None:
@@ -309,6 +315,20 @@ def test_overall_precedence_end_to_end(tmp_path: Path) -> None:
     assert summary["status"] == "UNDERPOWERED"
 
 
+@pytest.mark.parametrize(
+    "values", [{"delta": 0.1, "se": None}, {"delta": None, "se": None}]
+)
+def test_null_metric_is_underpowered_not_error(tmp_path: Path, values) -> None:
+    # Adapters write null value/se when there are too few events.
+    summary = _run(tmp_path, _case([EQUIV], _metrics_command(values)))
+    assert _case_result(summary)["status"] == "UNDERPOWERED"
+
+
+def test_missing_metric_is_still_error(tmp_path: Path) -> None:
+    summary = _run(tmp_path, _case([EQUIV], _metrics_command({"delta": 0.1})))
+    assert _case_result(summary)["status"] == "ERROR"
+
+
 def test_cli_exit_code_four_for_underpowered(tmp_path: Path, capsys) -> None:
     case_file = tmp_path / "case.json"
     case_file.write_text(
@@ -363,6 +383,20 @@ def test_injection_missed_when_gated_passes(tmp_path: Path) -> None:
     assert result["status"] == "FAIL"
     assert result["sensitivity"] == "missed"
     assert summary["status"] == "FAIL"
+
+
+def test_injection_judged_by_equivalence_checks_only(tmp_path: Path) -> None:
+    # An exact check failing for an unrelated reason is not a detection when the gate passes.
+    exact = {"metric": "count", "expected": 1.0, "atol": 0.0}
+    variants = {"injection": {"append_argv": {}, "expect": "FAIL"}}
+    case = _case(
+        [EQUIV, exact],
+        _metrics_command({"delta": 0.0, "se": 0.01, "count": 2.0}),
+        variants=variants,
+    )
+    result = _case_result(_run(tmp_path, case, "injection"))
+    assert result["gated_status"] == "PASS"
+    assert result["sensitivity"] == "missed"
 
 
 def test_undefined_variant_is_blocked_and_not_run(tmp_path: Path) -> None:
@@ -462,3 +496,13 @@ def test_keep_intermediate_disables_removal(tmp_path: Path, monkeypatch) -> None
     big.write_bytes(b"0" * runner.INTERMEDIATE_MIN_BYTES)
     assert runner.remove_intermediate(tmp_path)["files"] == []
     assert big.exists()
+
+
+def test_weighted_yield_ratio_se_counts_bunches() -> None:
+    from obdeect_validation.adapters import source_comparison
+
+    unit = source_comparison.weighted_yield_ratio_se([1.0] * 100, [1.0] * 100)
+    assert unit == pytest.approx(math.sqrt(2 / 100))
+    # The same photons in bunches of 2: half as many Poisson counts, sqrt(2) larger se.
+    bunched = source_comparison.weighted_yield_ratio_se([2.0] * 50, [2.0] * 50)
+    assert bunched == pytest.approx(unit * math.sqrt(2))

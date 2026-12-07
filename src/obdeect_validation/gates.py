@@ -25,18 +25,30 @@ def _finite(value: float, where: str) -> float:
 
 
 def equivalence(
-    value: float, se: float, margin: float, power_factor: float = 4.0
+    value: float | None, se: float | None, margin: float, power_factor: float = 4.0
 ) -> dict[str, Any]:
     """Equivalence verdict of ``value`` (difference to the reference) within ±margin.
+
+    A missing or non-finite standard error (too few events) gives UNDERPOWERED.
 
     The 90 % interval ``value ± Z90 * se`` must lie inside ``[-margin, margin]``.
     FAIL if the interval lies entirely outside the margin, UNDERPOWERED if the
     standard error exceeds ``margin / power_factor``, PASS if the interval is inside,
     otherwise (straddling the margin) FAIL.
     """
+    margin = _finite(margin, "margin")
+    if se is None or value is None or not math.isfinite(float(se)):
+        # Too few events for a standard error (or no value at all): not decidable.
+        return {
+            "value": None if value is None else float(value),
+            "se": float("inf") if se is None else float(se),
+            "margin": margin,
+            "lower": None,
+            "upper": None,
+            "verdict": "UNDERPOWERED",
+        }
     value = _finite(value, "value")
     se = _finite(se, "se")
-    margin = _finite(margin, "margin")
     power_factor = _finite(power_factor, "power_factor")
     if se < 0:
         raise ValueError(f"se must be non-negative, got {se!r}")

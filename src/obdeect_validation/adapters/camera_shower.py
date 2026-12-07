@@ -417,6 +417,10 @@ def main(argv=None) -> int:
 
 
 def run_chain(args, root: Path, details: dict) -> dict:
+    """CORSIKA -> stream -> propagation -> ray tracing -> to-simtel -> sim_telarray mode 3; native camera.
+
+    Both sides are read with obdeect's EventIO reader; the comparison is the pure metric code above.
+    """
     if args.null_reference:
         # The candidate here is the native npz with its EventIO (not a sim_telarray run), so a second
         # sim_telarray seed cannot take its place without a converter (see camera_common.simtel_as_native,
@@ -425,10 +429,6 @@ def run_chain(args, root: Path, details: dict) -> dict:
             "null test not implemented for camera_shower: the candidate side is the native npz "
             "and EventIO layout; a second sim_telarray seed needs a converter for it"
         )
-    """CORSIKA -> stream -> propagation -> ray tracing -> to-simtel -> sim_telarray mode 3; native camera.
-
-    Both sides are read with obdeect's EventIO reader; the comparison is the pure metric code above.
-    """
     work = root
     models = args.models_root or common.models_root()
     corsika = prepare_corsika(args.corsika, work / "corsika")

@@ -25,6 +25,7 @@ import math
 import re
 import subprocess
 from dataclasses import dataclass, field
+import os
 from pathlib import Path
 
 import numpy as np
@@ -258,15 +259,21 @@ DRIVER_SOURCE = Path(__file__).with_name("trigger_kernel_driver.cpp")
 
 
 def default_obdeect_include() -> Path:
-    """obdeect headers (src/camera/cpp/include) of the workspace checkout next to the validation repo."""
-    return (
-        Path(__file__).resolve().parents[4]
-        / "obdeect"
-        / "src"
-        / "camera"
-        / "cpp"
-        / "include"
-    )
+    """obdeect headers (src/camera/cpp/include) of an obdeect source checkout.
+
+    Searched in order: ``$OBDEECT_SOURCE``, the workspace checkout next to this repository and
+    a checkout inside it (``./obdeect``, as in CI). Returns the first that exists, else the
+    workspace path.
+    """
+    relative = Path("src/camera/cpp/include")
+    repo = Path(__file__).resolve().parents[3]
+    candidates = [repo.parent / "obdeect", repo / "obdeect"]
+    if os.environ.get("OBDEECT_SOURCE"):
+        candidates.insert(0, Path(os.environ["OBDEECT_SOURCE"]))
+    for root in candidates:
+        if (root / relative / "obdeect/camera/trigger.hpp").is_file():
+            return root / relative
+    return candidates[-2] / relative
 
 
 def build_driver(

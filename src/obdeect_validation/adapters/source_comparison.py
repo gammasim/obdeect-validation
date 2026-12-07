@@ -78,6 +78,19 @@ LASER = {
 # ---------------------------------------------------------------- statistics helpers
 
 
+def weighted_yield_ratio_se(native_w, reference_w) -> float:
+    """Relative se of the ratio of two weighted Poisson sums (bunches of weight w).
+
+    var(sum w) = sum w^2 for Poisson bunch counts, so the relative variance of each total is
+    sum(w^2) / sum(w)^2 (1/N for unit weights; scale-invariant, so injection does not change it).
+    """
+    terms = 0.0
+    for w in (native_w, reference_w):
+        w = np.asarray(w, dtype=float)
+        terms += float(np.sum(w * w)) / float(np.sum(w)) ** 2
+    return math.sqrt(terms)
+
+
 def ks_statistic(a, b):
     """Two-sample Kolmogorov-Smirnov distance."""
     a, b = np.sort(np.asarray(a, dtype=float)), np.sort(np.asarray(b, dtype=float))
@@ -537,7 +550,7 @@ def muon_track(work, variant=NO_VARIANT):
     )
     analytic = muon_expected_hits(table)
     yield_ratio = native_total / reference_total
-    yield_se = math.sqrt(1.0 / native_total + 1.0 / reference_total)
+    yield_se = weighted_yield_ratio_se(native["w"], reference["w"])
     metrics.update(
         {
             "native_photons_per_event": native_total / n_events,
@@ -1051,8 +1064,8 @@ def night_sky(work, variant=NO_VARIANT):
     mean_diff, se_diff = time_difference(t_centre, t_ref_centre)
     flag(metrics, "time_mean_difference_ns", mean_diff, max(0.05, 5 * se_diff))
     # Gate quantities: signed obdeect - reference yield (relative) and time (absolute [ns]) with se.
-    # The yield se is the photon-count (Poisson) error of the weight sums, the time se is unpaired.
-    yield_se = math.sqrt(1.0 / native_total + 1.0 / reference_total)
+    # The yield se is the Poisson error of the weighted bunch sums, the time se is unpaired.
+    yield_se = weighted_yield_ratio_se(native["w"], reference["w"])
     metrics.update(
         {
             "yield_ratio_minus_one": native_total / reference_total - 1.0,
