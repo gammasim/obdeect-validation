@@ -1,4 +1,5 @@
 #!/bin/bash
+# shellcheck disable=SC2034 # RT_* arrays and variables are read by runtime.sh (rt_run)
 # Generate a CORSIKA shower input of the performance cases inside the validation image.
 #   CORSIKA_DATA=/path/to/corsika7-interaction-tables/interaction-tables \
 #     bash obdeect-validation/containers/generate-input.sh gamma-20deg-100-3000GeV-100showers
@@ -9,13 +10,15 @@ card=${1:?card name in fixtures/corsika/, without .card}
 : "${CORSIKA_DATA:?set CORSIKA_DATA to the CORSIKA interaction-table directory (UrQMD-1.3.1-xs.dat, ...)}"
 image=${IMAGE:-obdeect-validation:local}
 mkdir -p obdeect-validation/inputs
-podman run --rm \
-  --volume "$PWD/obdeect-validation:/validation:ro" \
-  --volume "$PWD/sim_telarray:/reference:ro" \
-  --volume "$PWD/obdeect-validation/inputs:/out:Z" \
-  --volume "$CORSIKA_DATA:/corsika-data:ro" \
-  --env PYTHONPATH=/validation/src --env CORSIKA_DATA_DIR=/corsika-data \
-  "$image" bash -c '
+# shellcheck disable=SC1091 # runtime.sh is sourced relative to this script; hook runs without -x
+source "$(dirname "${BASH_SOURCE[0]}")/runtime.sh"
+RT_MOUNTS=("$PWD/obdeect-validation:/validation:ro"
+           "$PWD/sim_telarray:/reference:ro"
+           "$PWD/obdeect-validation/inputs:/out:rw"
+           "$CORSIKA_DATA:/corsika-data:ro")
+RT_ENV=(PYTHONPATH=/validation/src CORSIKA_DATA_DIR=/corsika-data)
+# shellcheck disable=SC2016 # the script body is expanded inside the container, not on the host
+rt_run "$image" bash -c '
     set -euo pipefail
     card=$1; work=$(mktemp -d); cd "$work"
     python -c "import json; from pathlib import Path; from obdeect_validation.adapters import chain_showers as c; Path(\"input-hashes.json\").write_text(json.dumps(c.prepare_data(Path(\".\")), indent=2) + \"\\n\")"

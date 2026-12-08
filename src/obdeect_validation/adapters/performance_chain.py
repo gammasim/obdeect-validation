@@ -45,6 +45,9 @@ from pathlib import Path
 import numpy as np
 from eventio.iact import IACTFile
 
+from obdeect_validation.adapters import (
+    camera_common as cc,
+)
 from obdeect_validation.adapters import chain_optics as co
 from obdeect_validation.adapters import chain_showers as cs
 from obdeect_validation.adapters import (
@@ -88,6 +91,8 @@ ENVELOPE_VARIANTS = (
 )
 PHOTON_KEYS = ("wall_s", "cpu_s", "peak_rss_mb")
 UNTHINNED_LABEL = "candidate_unthinned_threads1"
+# Envelope pipe that ends in the obdeect camera (obdeect camera run) instead of to-simtel and sim_telarray.
+NATIVE_CAMERA_LABEL = "candidate_native_camera_threads1"
 # Timing reliability (report only, see timing_reliability): relative wall spread of a pipeline total
 # over the repetitions, and the host 1-minute load average before the run.
 SPREAD_LIMIT = 0.05
@@ -104,6 +109,7 @@ NATIVE_PROGRAMS = {
     ("propagation", "run"): ("obdeect.propagation", "obdeect-propagation-run"),
     ("stream", "to-simtel"): ("obdeect.stream", "obdeect-stream-to-simtel"),
     ("stream", "from-corsika"): ("obdeect.stream", "obdeect-stream-from-corsika"),
+    ("camera", "run"): ("obdeect.camera", "obdeect-camera-run"),
     ("ray-tracing", "trace-stream"): (
         "obdeect.ray_tracing",
         "obdeect-ray-tracing-trace-stream",
@@ -666,12 +672,16 @@ def envelope_pipeline(
     sim_argv,
     threads,
     telescope=co.TELESCOPES[0],
+    native_camera=None,
 ):
     """One pipe: from-corsika | propagation | trace-stream | to-simtel | sim_telarray.
 
     envelope None gives the unthinned chain (weighted propagation, no scaled table). Propagation
     and trace-stream keep only the telescope; the photons of the others are not processed.
-    sim_argv reads standard input ("-") and is the last stage.
+    sim_argv reads standard input ("-") and is the last stage. With native_camera (the argv of
+    `obdeect camera run ... -`, reading standard input) the pipe ends there instead: from-corsika
+    | propagation | trace-stream | camera, with the obdeect camera in place of to-simtel and
+    sim_telarray.
     """
     thinned = envelope is not None
     propagation = cli.propagation_run(
@@ -693,7 +703,7 @@ def envelope_pipeline(
         scaled_factor=ENVELOPE_FACTOR if thinned else None,
         o="-",
     )
-    return [
+    stages = [
         ("from_corsika", cli.from_corsika(source)),
         ("propagation", propagation),
         (
@@ -710,9 +720,10 @@ def envelope_pipeline(
                 telescope_transmission="full",
             ),
         ),
-        ("to_simtel", to_simtel),
-        ("sim_telarray", sim_argv),
     ]
+    if native_camera is not None:
+        return [*stages, ("camera", native_camera)]
+    return [*stages, ("to_simtel", to_simtel), ("sim_telarray", sim_argv)]
 
 
 def _abort_pipeline(procs, samplers):
@@ -874,6 +885,89 @@ def envelope_candidate(work, source, inputs, files, threads=0):
             lambda: _checked_pipeline(stages, work / "candidate.stdout", logs),
         ),
     ]
+
+
+def native_camera_argv(camera_model, output, workers=1):
+    """`obdeect camera run` of the LSTN-01 camera model on the stream of standard input.
+
+    The photons are those of the envelope pipe (QE applied by the camera, divided by the bound of
+    the stream's efficiency status); NSB on, as in the sim_telarray camera stage.
+    """
+    return [
+        "obdeect",
+        "camera",
+        "run",
+        str(camera_model),
+        "-",
+        "--seed",
+        str(co.SEED),
+        "--nsb",
+        "--zenith-deg",
+        str(co.ZENITH_DEG),
+        "--pointing-zenith-deg",
+        str(co.ZENITH_DEG),
+        "--pointing-azimuth-deg",
+        str(co.AZIMUTH_DEG),
+        "--workers",
+        str(workers),
+        "--output",
+        str(output),
+    ]
+
+
+def native_camera_candidate(work, source, inputs, files, camera_model, threads=1):
+    """obdeect chain with the obdeect camera: from-corsika | propagation | trace-stream | camera.
+
+    The same photons as `envelope_candidate` (thinned by the QE bound in propagation) go to the
+    obdeect camera instead of to-simtel and sim_telarray, so the camera stages can be compared.
+    """
+    model = work / "lst.model"
+    stages = envelope_pipeline(
+        source,
+        inputs["atmosphere"],
+        files["envelope"],
+        model,
+        co.camera_map(work, inputs["rotation"]),
+        None,
+        threads,
+        native_camera=native_argv(
+            native_camera_argv(camera_model, work / "camera.npz")
+        ),
+    )
+    logs = {name: work / f"{name}.log" for name, _ in stages}
+    return [
+        (
+            "compile_model",
+            lambda: run_timed(compile_argv(inputs, model), work / "compile.log"),
+        ),
+        (
+            "pipeline",
+            lambda: run_pipeline(stages, work / "candidate.stdout", logs),
+        ),
+    ]
+
+
+def export_camera_model(inputs, path, element=co.MODEL):
+    """Write the obdeect camera model of an array element (simtools exporter); returns its record."""
+    setup = cc.Setup(
+        telescope=element,
+        model_version=co.VERSION,
+        site="North",
+        config=inputs["config"],
+        telescope_id=co.TELESCOPES[0],
+        focal_length_m=28.0,  # unused by export_model
+        events=0,
+        photons=0,
+        pulse_mean_ns=30.0,
+        leds_fraction=0.0,
+        seed=co.SEED,
+        zenith_deg=co.ZENITH_DEG,
+        pedestal_samples=slice(0, 7),
+        window=slice(0, 40),
+        models_root=Path(inputs["models"]),
+        candidate_binary=CANDIDATE_SIMTEL or "sim_telarray",
+    )
+    return cc.export_model(setup, path)
 
 
 def _checked_pipeline(stages, output, logs):
@@ -1243,6 +1337,22 @@ def run_air_shower(root, work_root, source, config, reps, metrics, details):
             envelope_candidate(unthinned_work, source, inputs, None, threads=1),
         )
     )
+    native_dir = work_root / "native_camera"
+    native_dir.mkdir(parents=True, exist_ok=True)
+    camera_model = native_dir / "camera-model.json"
+    try:
+        details["settings"]["camera_model"] = export_camera_model(inputs, camera_model)
+        runs.append(
+            (
+                NATIVE_CAMERA_LABEL,
+                native_camera_candidate(
+                    native_dir, source, inputs, files, camera_model
+                ),
+            )
+        )
+    except (RuntimeError, OSError, ImportError) as error:  # reported, not hidden
+        metrics[f"{NATIVE_CAMERA_LABEL}_completed"] = 0
+        details["failures"][NATIVE_CAMERA_LABEL] = {"error": str(error)[:400]}
     ok = run_interleaved(runs, reps, metrics, details)
     reference_ok = ok["reference"]
     candidates = []
@@ -1279,6 +1389,14 @@ def run_air_shower(root, work_root, source, config, reps, metrics, details):
         details["counts"][UNTHINNED_LABEL] = pipeline_counts(unthinned_work)
     details["threads"][UNTHINNED_LABEL] = 1
     candidates.append(UNTHINNED_LABEL)
+    if ok.get(NATIVE_CAMERA_LABEL):
+        metrics.update(
+            child_metrics(
+                NATIVE_CAMERA_LABEL, details["stages"][NATIVE_CAMERA_LABEL]["pipeline"]
+            )
+        )
+        details["threads"][NATIVE_CAMERA_LABEL] = 1
+        candidates.append(NATIVE_CAMERA_LABEL)
     try:
         physics_check(
             root,

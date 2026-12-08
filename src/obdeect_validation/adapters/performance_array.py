@@ -180,12 +180,31 @@ def reference_run(work, source, config, atmosphere):
     return output
 
 
-def candidate_stages(work, source, inputs, telescope, element, files):
+def candidate_stages(
+    work, source, inputs, telescope, element, files, native_model=None
+):
     """Pipe of one telescope (performance_chain.envelope_pipeline with this telescope and model)."""
     model = work / "model"
     camera = camera_map(work, telescope, inputs["rotation"])
     table_dir = files["table_dir"]
     sim_options = candidate_options(inputs["atmosphere_name"])
+    if native_model is not None:
+        # The pipe ends in the obdeect camera instead of to-simtel | sim_telarray.
+        stages = pc.envelope_pipeline(
+            source,
+            inputs["atmosphere"],
+            files["envelope"],
+            model,
+            camera,
+            None,
+            0,
+            telescope=telescope,
+            native_camera=pc.native_argv(
+                pc.native_camera_argv(native_model, work / "camera.npz")
+            ),
+        )
+        logs = {name: work / f"{name}.log" for name, _ in stages}
+        return model, stages, logs, work / "camera.npz"
     sim_argv, output = common.sim_telarray_argv(
         work,
         "-",
@@ -283,11 +302,13 @@ def with_input(argv, path):
     return argv
 
 
-def tee_branches(work_root, source, inputs, files, elements):
+def tee_branches(work_root, source, inputs, files, elements, native_models=None):
     """Per telescope of the tee candidate: work directory, model, stages and logs of its branch."""
     branches = {}
     for telescope, element in ARRAY:
-        work = work_root / f"tee-tel{telescope}"
+        work = work_root / (
+            f"tee-native-tel{telescope}" if native_models else f"tee-tel{telescope}"
+        )
         work.mkdir(parents=True, exist_ok=True)
         model, stages, logs, output = candidate_stages(
             work,
@@ -296,6 +317,7 @@ def tee_branches(work_root, source, inputs, files, elements):
             telescope,
             element,
             files[element],
+            native_model=native_models[element] if native_models else None,
         )
         branches[telescope] = {
             "element": element,
@@ -448,6 +470,8 @@ def tee_pipe(telescopes, branches):
         run_fan_out(pipe, pipes, logs)
         for telescope in telescopes:
             branch = branches[telescope]
+            if "sim_telarray" not in branch["logs"]:
+                continue  # the native camera has no sim_telarray log
             text = (branch["work"] / "candidate.stdout").read_text(
                 errors="replace"
             ) + branch["logs"]["sim_telarray"].read_text(errors="replace")
@@ -456,29 +480,35 @@ def tee_pipe(telescopes, branches):
         shutil.rmtree(fifo_dir, ignore_errors=True)
 
 
-def tee_candidate(work_root, source, inputs, files, elements, metrics, details):
+def tee_candidate(
+    work_root, source, inputs, files, elements, metrics, details, native_models=None
+):
     """Tee candidate (gate): its branches with the models compiled, or None when the compile failed (recorded)."""
-    branches = tee_branches(work_root, source, inputs, files, elements)
+    branches = tee_branches(work_root, source, inputs, files, elements, native_models)
+    label = "candidate_tee_native" if native_models else "candidate_tee"
     try:
         compile_tee_models(branches, inputs["models"])
     except (RuntimeError, OSError) as error:
-        details["failures"]["candidate_tee_compile"] = str(error)[:400]
-        metrics["candidate_tee_completed"] = 0
+        details["failures"][f"{label}_compile"] = str(error)[:400]
+        metrics[f"{label}_completed"] = 0
         return None
     return branches
 
 
-def tee_steps(branches, elements):
-    """Timed steps of the tee candidate: one pipe per envelope group."""
+def tee_steps(branches, elements, prefix="tee"):
+    """Timed steps of the tee candidate: one pipe per envelope group (names start with prefix)."""
     return [
-        (group_name(group), lambda g=group: tee_pipe(g, branches))
+        (
+            group_name(group).replace("tee", prefix, 1),
+            lambda g=group: tee_pipe(g, branches),
+        )
         for group in tee_groups(elements)
     ]
 
 
-def tee_member_cpu(stages):
+def tee_member_cpu(stages, prefix="tee"):
     """Median over repetitions of each member's CPU, summed over the group pipes of a repetition."""
-    groups = [name for name in stages if name.startswith("tee_tel")]
+    groups = [name for name in stages if name.startswith(f"{prefix}_tel")]
     per_rep = []
     for rep in range(len(stages[groups[0]])):
         cpu = {}
@@ -492,13 +522,13 @@ def tee_member_cpu(stages):
     }
 
 
-def tee_shares(total, members):
+def tee_shares(total, members, label="candidate_tee"):
     """Metrics of each member's CPU and its share of the tee chain CPU."""
     out = {}
     for name, cpu in members.items():
-        out[f"candidate_tee_{name}_cpu_s"] = cpu
+        out[f"{label}_{name}_cpu_s"] = cpu
         if total > 0:
-            out[f"candidate_tee_{name}_cpu_share"] = cpu / total
+            out[f"{label}_{name}_cpu_share"] = cpu / total
     return out
 
 
@@ -743,6 +773,26 @@ def run_array(root, work_root, source, config, reps, metrics, details):
     ]
     if branches is not None:
         runs.append(("candidate_tee", tee_steps(branches, elements)))
+    # The same tee with the obdeect camera in place of to-simtel | sim_telarray (report only).
+    native_branches = None
+    try:
+        native_models = {}
+        for _, element in ARRAY:
+            path = work_root / f"camera-model-{element}.json"
+            pc.export_camera_model(inputs, path, element)
+            native_models[element] = path
+        native_branches = tee_candidate(
+            work_root, source, inputs, files, elements, metrics, details, native_models
+        )
+    except (RuntimeError, OSError, ImportError) as error:  # reported, not hidden
+        details["failures"]["candidate_tee_native_setup"] = str(error)[:400]
+    if native_branches is not None:
+        runs.append(
+            (
+                "candidate_tee_native",
+                tee_steps(native_branches, elements, "tee_native"),
+            )
+        )
     ok = pc.run_interleaved(runs, reps, metrics, details)
     reference_path = reference_output["path"] if ok["reference"] else None
     per_ok = ok["candidate_per_telescope"]
@@ -763,6 +813,16 @@ def run_array(root, work_root, source, config, reps, metrics, details):
             )
             if ratio is not None:
                 metrics["tee_vs_per_telescope_cpu_ratio"] = ratio
+        if native_branches is not None and ok.get("candidate_tee_native"):
+            metrics.update(
+                tee_shares(
+                    metrics["candidate_tee_native_cpu_s"],
+                    tee_member_cpu(
+                        details["stages"]["candidate_tee_native"], "tee_native"
+                    ),
+                    "candidate_tee_native",
+                )
+            )
         tee_outputs = {t: (b["work"], b["output"]) for t, b in branches.items()}
         checks(root, reference_path, tee_outputs, metrics, details, "")
     chain = {
