@@ -142,6 +142,7 @@ def stage_argv(name, work, source, inputs, envelope):
                 "stream",
                 "to-simtel",
                 camera_map=paths["camera_map"],
+                bypass_optics=3,
                 o=paths["camera_stream"],
                 extra=(paths["traced"],),
             ),
@@ -387,7 +388,10 @@ def main():
                 metrics[f"{stage}_profile_completed"] = 0
     finally:
         common.write_results(metrics, details, case_dir)
-        shutil.rmtree(work, ignore_errors=True)
+        if (
+            os.environ.get("PERF_KEEP_WORK") != "1"
+        ):  # keep the inputs to rerun stages with other binaries
+            shutil.rmtree(work, ignore_errors=True)
 
 
 if __name__ == "__main__":

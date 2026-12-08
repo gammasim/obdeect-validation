@@ -53,7 +53,7 @@ def flasher_metrics(aligned: dict, pedestal, window) -> dict:
     return {
         "events_native": aligned["native_events"],
         "events_reference": aligned["sim_events"],
-        "events_matched": int(len(aligned["numbers"])),
+        "events_matched": len(aligned["numbers"]),
         "event_count_delta": len(aligned["native_only_triggered"])
         + len(aligned["sim_only"]),
         "photoelectron_relative_bias": pe_bias,

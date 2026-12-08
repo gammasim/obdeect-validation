@@ -57,7 +57,7 @@ def test_empty_native_output_is_an_error(monkeypatch, tmp_path):
 
 
 def test_empty_reference_output_is_an_error(monkeypatch, tmp_path):
-    adapter, _stream, iact = load_adapter(monkeypatch)
+    adapter, _stream, _iact = load_adapter(monkeypatch)
 
     class EmptyFile:
         def __enter__(self):

@@ -179,12 +179,12 @@ def test_assemble_threads_completed_only_with_all_counts():
 def test_chain_commands_order_and_native_outputs(tmp_path):
     commands = ps.chain_commands(tmp_path, tmp_path / "in.iact", INPUTS)
     assert [stage for stage, *_ in commands] == list(ps.STAGES)
-    stage, argv, _, stdout = commands[0]
+    _, argv, _, stdout = commands[0]
     assert (
         argv[:3] == ["obdeect", "stream", "from-corsika"]
         and stdout == tmp_path / "showers.gst"
     )
-    trace = dict((s, a) for s, a, *_ in commands)["trace_stream"]
+    trace = {s: a for s, a, *_ in commands}["trace_stream"]
     assert trace[trace.index("--threads") + 1] == 1
 
 

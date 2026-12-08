@@ -1,6 +1,8 @@
 # Performance validation
 
-Needs: Linux or macOS with podman; the workspace checkouts `obdeect`, `simtools`, `sim_telarray`
+Needs: Linux or macOS with podman, docker or apptainer (`CONTAINER_RUNTIME`; default: the first found;
+apptainer images are SIF files in `VALIDATION_SIF_DIR`, extra build flags in `APPTAINER_BUILD_FLAGS`);
+the workspace checkouts `obdeect`, `simtools`, `sim_telarray`
 (branch `bypass-obdeect-mode-3`: the candidate chain needs sim_telarray `Bypass_Optics=3`),
 `simulation-models-dev`, and a **git clone of hessio** that contains commit
 `604578331f4696703001e4af3b95a19cdcaa3852` (`HESSIO_REPO`; a CTAO GitLab clone needs credentials).
@@ -52,7 +54,7 @@ The nine cases together take about 30 minutes on one core, the array case about 
 `CASE` a call runs all nine cases.
 
 `CPUS=0,1` would give two cores. Without `CPUS` the container sees every core of the host (or of
-the podman VM on macOS). To collect the report: `python scripts/collect_report.py --add $out/<case> reports/VERSION/full`
+the podman VM on macOS). Apptainer pins with `taskset`. To collect the report: `python scripts/collect_report.py --add $out/<case> reports/VERSION/full`
 for each case (adds them as REPORT ONLY), then fill the `notes:performance*` blocks of
 `reports/VERSION/full/README.md`. The container's `container.json` records the images, the sim_telarray
 commit and the host; the `host` line of the report comes from it.

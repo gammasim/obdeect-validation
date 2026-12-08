@@ -5,6 +5,7 @@ normalisation, the trapezoid grid against scipy quad, and the time bins. The obd
 without obdeect.
 """
 
+import itertools
 import math
 
 import numpy as np
@@ -110,7 +111,7 @@ def test_reference_grid_agrees_with_scipy_quad(scat, tel):
     edges = np.concatenate([[0.0], nodes, [s_end]])
     total_quad = sum(
         quad(integrand, a, b, limit=400, epsabs=0.0, epsrel=1e-9)[0]
-        for a, b in zip(edges[:-1], edges[1:])
+        for a, b in itertools.pairwise(edges)
         if b > a
     )
     total_grid = ul.reference(cfg, scat, tel, grid=200000)["total"]

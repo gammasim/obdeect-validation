@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+
 from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import camera_flasher as flasher
 from obdeect_validation.adapters import camera_timing as timing
