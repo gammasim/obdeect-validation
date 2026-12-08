@@ -2,6 +2,7 @@
 
 import numpy as np
 import pytest
+
 from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import camera_shower as shower
 

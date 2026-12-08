@@ -72,7 +72,7 @@ def test_slant_depth_chapman_matches_exact_exponential_integral():
                 -(h - h_t) / chapman_case.SCALE_HEIGHT_M
             )
 
-        def integrand(u):
+        def integrand(u, cos_t=cos_t):
             h = h_t + u * u
             return (
                 density(h)
@@ -148,7 +148,7 @@ def test_table_file_round_trip_and_format(tmp_path):
     assert heights.size == chapman_case.N_HEIGHTS + 1 == 100
     assert heights[0] == 2000.0 and heights[-1] == pytest.approx(100000.0)
     assert np.all(np.diff(heights) > 0.0)
-    row = [line for line in lines if line.split()[0] == "400"][0].split()
+    row = next(line for line in lines if line.split()[0] == "400").split()
     assert len(row) == chapman_case.N_HEIGHTS + 1
     assert np.allclose(tau, chapman_case.exact_depth(heights), atol=1e-10)
 
