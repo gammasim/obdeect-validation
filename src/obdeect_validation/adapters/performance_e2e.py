@@ -8,9 +8,14 @@ the same showers as they are produced):
     candidate   corsika corsika_to_stream obdeect_atmosphere obdeect_optics obdeect_camera
 
 Both end in one ``.simtel.zst`` (hessio EventIO). The adapter records, per chain, the CPU and wall
-time of the whole run (rusage of the child process tree), the CPU of each stage that simtools
-accounts (``*.resources.json``), and then compares the two files with ``simtel_structure``: the block
-types and counts, and the telescopes of each stored array event.
+time of the whole run (``wait4`` rusage of ``simtools-simulate-prod``), the CPU of each stage that
+simtools accounts (``*.resources.json``, summed as ``*_stage_cpu_s``), and then compares the two files
+with ``simtel_structure``: the block types and counts, and the telescopes of each stored array event.
+
+``wait4`` includes the CPU of the descendants that the run has reaped (Linux accumulates them into the
+waited-for child), so ``*_cpu_s`` covers the CORSIKA and simulation stages as long as simtools waits for
+them. Descendants that are not reaped before the run ends are not counted there; the ``*_stage_cpu_s``
+sum is the cross-check.
 
 CPU: pass ``--cpu N`` to pin each run to one core with ``taskset``; the total CPU is then also the
 wall time of a run without parallelism. The tracing threads of the obdeect optics stage are set to
@@ -109,25 +114,24 @@ def find_file(output):
 
 
 def event_agreement(reference, candidate):
-    """Counts of stored events, identical telescope sets and total telescope events."""
-    ref = {(r["shower"], i): r for i, r in enumerate(reference)}
-    cand = {(r["shower"], i): r for i, r in enumerate(candidate)}
-    metrics = {
+    """Counts of stored events, identical telescope sets and total telescope events.
+
+    Events are matched by their key (shower, array index) as read by event_table, not by their
+    position in the file: a missing or reordered event then cannot pair with an unrelated one.
+    """
+    ref = {(r["shower"], r["index"]): r for r in reference}
+    cand = {(r["shower"], r["index"]): r for r in candidate}
+    common = ref.keys() & cand.keys()
+    return {
         "reference_events": len(reference),
         "candidate_events": len(candidate),
         "reference_telescope_events": sum(len(r["telescopes"]) for r in reference),
         "candidate_telescope_events": sum(len(r["telescopes"]) for r in candidate),
+        "matched_events": len(common),
+        "identical_telescope_sets": sum(
+            ref[key]["telescopes"] == cand[key]["telescopes"] for key in common
+        ),
     }
-    # events are matched in file order within a shower
-    same = both = 0
-    for a, b in zip(reference, candidate, strict=False):
-        if a["shower"] == b["shower"]:
-            both += 1
-            same += a["telescopes"] == b["telescopes"]
-    metrics["matched_events"] = both
-    metrics["identical_telescope_sets"] = same
-    del ref, cand
-    return metrics
 
 
 def main(argv=None):
@@ -176,12 +180,21 @@ def main(argv=None):
         metrics[f"{name}_wall_s"] = wall
         metrics[f"{name}_cpu_s"] = user + system
         details["stages"][name] = stage_cpu(out)
+        metrics[f"{name}_stage_cpu_s"] = sum(
+            stage["user_s"] + stage["system_s"]
+            for stage in details["stages"][name].values()
+        )
         files[name] = find_file(out)
         print(
             f"{name}: exit {code}, wall {wall:.1f} s, CPU {user + system:.1f} s",
             flush=True,
         )
-    if len(files) == 2 and all(files.values()):
+    missing = sorted(name for name, path in files.items() if path is None)
+    metrics["missing_output"] = missing
+    if missing:
+        # A run without its .simtel.zst is a failed case, not a skipped comparison.
+        print(f"no .simtel.zst written by: {', '.join(missing)}", file=sys.stderr)
+    elif len(files) == 2:
         ref_counts = ss.block_counts(files["reference"])
         cand_counts = ss.block_counts(files["candidate"])
         rows = ss.compare_counts(ref_counts, cand_counts)
@@ -206,11 +219,8 @@ def main(argv=None):
         json.dumps(details, indent=2, sort_keys=True) + "\n"
     )
     print(json.dumps(metrics, indent=2, sort_keys=True))
-    return (
-        0
-        if all(metrics.get(f"{n}_exit", 1) == 0 for n in args.chains.split(","))
-        else 1
-    )
+    exits_ok = all(metrics.get(f"{n}_exit", 1) == 0 for n in args.chains.split(","))
+    return 0 if exits_ok and not missing else 1
 
 
 if __name__ == "__main__":

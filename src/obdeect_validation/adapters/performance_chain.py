@@ -887,11 +887,13 @@ def envelope_candidate(work, source, inputs, files, threads=0):
     ]
 
 
-def native_camera_argv(camera_model, output, workers=1):
-    """`obdeect camera run` of the LSTN-01 camera model on the stream of standard input.
+def native_camera_argv(camera_model, output, workers=1, telescope=co.TELESCOPES[0]):
+    """`obdeect camera run` of the camera model on the stream of standard input.
 
-    The photons are those of the envelope pipe (QE applied by the camera, divided by the bound of
-    the stream's efficiency status); NSB on, as in the sim_telarray camera stage.
+    telescope: the telescope ID of the stream whose events the camera processes (the single
+    telescope of the chain, or the branch telescope of the tee). The photons are those of the
+    envelope pipe (QE applied by the camera, divided by the bound of the stream's efficiency
+    status); NSB on, as in the sim_telarray camera stage.
     """
     return [
         "obdeect",
@@ -901,6 +903,8 @@ def native_camera_argv(camera_model, output, workers=1):
         "-",
         "--seed",
         str(co.SEED),
+        "--telescope",
+        str(telescope),
         "--nsb",
         "--zenith-deg",
         str(co.ZENITH_DEG),

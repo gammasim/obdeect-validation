@@ -123,12 +123,31 @@ rt_image_id() {
   fi
 }
 
+# Docker build of FILE (a Dockerfile in the workspace root's context) with context.ignore as its ignore
+# file. Docker has no --ignorefile option (podman and buildah do): BuildKit reads <Dockerfile>.dockerignore
+# next to the Dockerfile, so context.ignore is copied there for the build and removed afterwards.
+_rt_docker_build() {
+  local dockerfile=$1
+  shift
+  local ignore="$dockerfile.dockerignore" status=0
+  cp obdeect-validation/containers/context.ignore "$ignore"
+  "$CONTAINER_RUNTIME" build --rm "$@" --file "$dockerfile" . || status=$?
+  rm -f -- "$ignore"
+  return "$status"
+}
+
 # Build the simtools-prod image (Dockerfile.simtools-prod) as TAG from BASE_IMAGE.
 # Apptainer: the .def file mirrors the Dockerfile; ignore file (context.ignore) is not applied, %files
 # copies the listed paths only. Run from the workspace root (%files paths are relative to it).
 # The Dockerfile's USER 1000:1000 has no equivalent: apptainer runs as the calling user.
 rt_build_simtools_prod() {
   local base=$1 tag=$2 sif def
+  if [[ "$CONTAINER_RUNTIME" == docker ]]; then
+    _rt_docker_build obdeect-validation/containers/Dockerfile.simtools-prod \
+      --build-arg "SIMTOOLS_PROD_IMAGE=$base" \
+      --tag "$tag"
+    return 0
+  fi
   if [[ "$CONTAINER_RUNTIME" != apptainer ]]; then
     "$CONTAINER_RUNTIME" build --rm \
       --ignorefile obdeect-validation/containers/context.ignore \
@@ -182,6 +201,16 @@ EOF
 # /opt/mode3-src in %post (same final layout as the Dockerfile).
 rt_build_mode3() {
   local base_tag=$1 tag=$2 simtel_src=$3 hessio_src=$4 simtel_ref=$5 hessio_rev=$6 base_sif sif def
+  if [[ "$CONTAINER_RUNTIME" == docker ]]; then
+    _rt_docker_build obdeect-validation/containers/Dockerfile.mode3 \
+      --build-arg "VALIDATION_IMAGE=$base_tag" \
+      --build-arg "SIMTEL_REF=$simtel_ref" \
+      --build-arg "HESSIO_REV=$hessio_rev" \
+      --build-context "simtel=$simtel_src" \
+      --build-context "hessio=$hessio_src" \
+      --tag "$tag"
+    return 0
+  fi
   if [[ "$CONTAINER_RUNTIME" != apptainer ]]; then
     "$CONTAINER_RUNTIME" build --rm \
       --ignorefile obdeect-validation/containers/context.ignore \

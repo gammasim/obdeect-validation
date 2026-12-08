@@ -200,7 +200,9 @@ def candidate_stages(
             0,
             telescope=telescope,
             native_camera=pc.native_argv(
-                pc.native_camera_argv(native_model, work / "camera.npz")
+                pc.native_camera_argv(
+                    native_model, work / "camera.npz", telescope=telescope
+                )
             ),
         )
         logs = {name: work / f"{name}.log" for name, _ in stages}
@@ -813,18 +815,17 @@ def run_array(root, work_root, source, config, reps, metrics, details):
             )
             if ratio is not None:
                 metrics["tee_vs_per_telescope_cpu_ratio"] = ratio
-        if native_branches is not None and ok.get("candidate_tee_native"):
-            metrics.update(
-                tee_shares(
-                    metrics["candidate_tee_native_cpu_s"],
-                    tee_member_cpu(
-                        details["stages"]["candidate_tee_native"], "tee_native"
-                    ),
-                    "candidate_tee_native",
-                )
-            )
         tee_outputs = {t: (b["work"], b["output"]) for t, b in branches.items()}
         checks(root, reference_path, tee_outputs, metrics, details, "")
+    # Report only, independent of the regular tee: its metrics are kept when that tee fails.
+    if native_branches is not None and ok.get("candidate_tee_native"):
+        metrics.update(
+            tee_shares(
+                metrics["candidate_tee_native_cpu_s"],
+                tee_member_cpu(details["stages"]["candidate_tee_native"], "tee_native"),
+                "candidate_tee_native",
+            )
+        )
     chain = {
         "wall_s": metrics.get("candidate_tee_wall_s"),
         "cpu_s": metrics.get("candidate_tee_cpu_s"),
