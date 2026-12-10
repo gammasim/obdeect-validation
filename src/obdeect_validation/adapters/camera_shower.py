@@ -293,6 +293,11 @@ def summarize_metrics(stats: dict) -> dict:
 # --------------------------------------------------------------------------------------------
 
 
+def absolute_path(value: str) -> Path:
+    """Resolve against the current directory: sim_telarray runs in another directory."""
+    return Path(value).resolve()
+
+
 def parse_args(argv=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="LSTS shower and stereo comparison: native camera vs sim_telarray mode 3"
@@ -304,7 +309,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     parser.add_argument("--models-root", type=Path, default=None)
     parser.add_argument(
         "--sim-config",
-        type=Path,
+        type=absolute_path,
         required=True,
         help="CTAO-South-subsystem_lsts.cfg (sim_telarray, with array_triggers.dat in its directory)",
     )
@@ -654,12 +659,26 @@ def run_simtel_mode3(args, iact: Path, out_dir: Path) -> Path:
     return output
 
 
-def dump_events(path, divisor: int = 100) -> dict:
-    """Per telescope event (event number, telescope): decisions, pe truth and ADC summaries.
+def shower_number(event_id: int) -> int:
+    """Shower number of an event number: 100 x shower number + array index (reuse).
+
+    sim_telarray and the native EventIO (obdeect >= v0.15.0) number events alike. The comparison
+    pairs one array event per shower (CSCAT 1), so a reuse index above 0 is an error.
+    """
+    shower, reuse = divmod(int(event_id), 100)
+    if reuse:
+        raise ValueError(
+            f"event number {event_id} is reuse {reuse} of shower {shower}; "
+            "the comparison expects one array event per shower"
+        )
+    return shower
+
+
+def dump_events(path) -> dict:
+    """Per telescope event (shower number, telescope): decisions, pe truth and ADC summaries.
 
     Same content as the stage-A dump of the comparison (obdeect reader; gain 0; pedestal = samples 0:7,
-    window = samples 0:40). divisor: sim_telarray writes 100 x shower number (default); the native
-    EventIO writes the shower number itself (divisor 1).
+    window = samples 0:40). Both sim_telarray and the native EventIO write 100 x shower number + reuse.
     """
     from obdeect.camera import eventio
 
@@ -678,7 +697,7 @@ def dump_events(path, divisor: int = 100) -> dict:
         "peak": [],
     }
     for event in data["events"]:
-        number = int(event["event_id"]) // divisor
+        number = shower_number(event["event_id"])
         central = event["central"]
         trig = {}
         if central:
@@ -733,7 +752,7 @@ def compare_outputs(
 ) -> dict:
     """Stats of the comparison over the showers of the native run (event numbers)."""
     native = read_native(native_npz)
-    nat = dump_events(native_eventio, divisor=1)
+    nat = dump_events(native_eventio)
     sim = dump_events(simtel)
     numbers = sorted({int(e) for e in native["event"]})
     showers = len(numbers)

@@ -265,3 +265,50 @@ def test_summarize_metrics_counts_failures():
 
 def test_multiplicity_histogram_handles_empty_input():
     assert shower.multiplicity_histogram(np.zeros((0, 4), bool)) == {}
+
+
+def test_sim_config_argument_is_absolute(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    args = shower.parse_args(
+        [
+            "--corsika",
+            "c.iact",
+            "--sim-config",
+            "cfg/model/x.cfg",
+            "--candidate-binary",
+            "b",
+            "--array-config",
+            "a.json",
+        ]
+    )
+    assert args.sim_config == (tmp_path / "cfg/model/x.cfg").resolve()
+    assert args.sim_config.is_absolute()
+
+
+def test_shower_number_follows_sim_telarray_event_numbers():
+    assert shower.shower_number(100) == 1
+    assert shower.shower_number(300000) == 3000
+    with pytest.raises(ValueError, match="reuse 1 of shower 2"):
+        shower.shower_number(201)
+
+
+def test_dump_events_maps_native_and_sim_event_numbers_alike(tmp_path, monkeypatch):
+    import sys
+    import types
+
+    events = [
+        {"event_id": 100, "central": None, "mc": None, "telescopes": {}},
+        {"event_id": 200, "central": None, "mc": None, "telescopes": {}},
+    ]
+    fake = types.SimpleNamespace(read=lambda path, skip_unsupported: {"events": events})
+    monkeypatch.setitem(sys.modules, "obdeect", types.ModuleType("obdeect"))
+    camera = types.ModuleType("obdeect.camera")
+    camera.eventio = fake
+    monkeypatch.setitem(sys.modules, "obdeect.camera", camera)
+    monkeypatch.setattr(sys.modules["obdeect"], "camera", camera, raising=False)
+    rows = shower.dump_events(tmp_path / "x")
+    assert rows["event"] == []  # no telescope content: nothing to keep
+    events[0]["telescopes"] = {1: {"adc_samples": None}}
+    events[0]["central"] = {"triggered_telescopes": [1], "trigger_times": [5.0]}
+    rows = shower.dump_events(tmp_path / "x")
+    assert rows["event"] == [1] and rows["triggered"] == [True]
