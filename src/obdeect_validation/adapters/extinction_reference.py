@@ -67,7 +67,7 @@ def fractional_wavelength_metrics(path, site_m, depth):
     metrics = {}
     for mode in ("floor", "linear"):
 
-        def depth_at(wl, altitude):
+        def depth_at(wl, altitude, mode=mode):
             low = math.floor(wl)
             base = depth(low, altitude)
             if mode == "floor":

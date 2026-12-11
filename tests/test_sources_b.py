@@ -8,7 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from obdeect_validation.adapters import source_comparison as sc  # noqa: E402
+from obdeect_validation.adapters import source_comparison as sc
 
 
 def test_ks_statistic_identical_and_disjoint_samples():

@@ -198,7 +198,7 @@ about 1.5e10 emitted photons) and the 8.0.0 shower chain cases (need larger CORS
 ## Container engines (podman or apptainer)
 
 `containers/run-validation.sh` runs with podman (default if installed) or apptainer
-(`CONTAINER_ENGINE=apptainer VALIDATION_SIF=<sif>`); mounts, environment, variants and `RESUME` are
+(`CONTAINER_RUNTIME=apptainer VALIDATION_SIF_DIR=<dir with the SIFs>`); mounts, environment, variants and `RESUME` are
 the same. Without podman, build the image once (no root; needs `--fakeroot`, about 30 GB):
 `BUILD_DIR=<dir> bash obdeect-validation/containers/apptainer/build-image.sh` (run from the
 workspace root; `SIMTEL_REF` defaults to the local branch `202612-validation-reference`). The

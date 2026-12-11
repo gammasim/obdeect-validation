@@ -901,7 +901,7 @@ def analyse(root: Path, args) -> tuple[dict, dict]:
                     if isinstance(v, (int, float))
                 }
             )
-    except Exception as exc:  # stage 2 is reported, not hidden
+    except Exception as exc:  # noqa: BLE001  stage 2 is reported, not hidden
         details["stage2"] = {
             "status": "BLOCKED",
             "reason": str(exc)[:400],

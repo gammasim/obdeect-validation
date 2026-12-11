@@ -4,7 +4,7 @@ import pytest
 
 obdeect_stream = pytest.importorskip("obdeect.stream")
 
-from obdeect_validation.adapters import ledger_tamper as lt  # noqa: E402
+from obdeect_validation.adapters import ledger_tamper as lt
 
 
 def _source(path):

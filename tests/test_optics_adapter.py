@@ -6,11 +6,11 @@ from types import SimpleNamespace
 import pytest
 
 astropy = pytest.importorskip("astropy")
-import astropy.units as u  # noqa: E402
-from astropy.table import QTable  # noqa: E402
+import astropy.units as u
+from astropy.table import QTable
 
-from obdeect_validation.adapters import common  # noqa: E402
-from obdeect_validation.adapters import simtools_validate_optics as adapter  # noqa: E402
+from obdeect_validation.adapters import common
+from obdeect_validation.adapters import simtools_validate_optics as adapter
 
 LIMITS = {"psf_cm": 0.02, "eff_area": 0.01, "eff_flen": 0.002}
 

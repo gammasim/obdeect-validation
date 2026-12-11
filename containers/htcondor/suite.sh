@@ -7,6 +7,6 @@ suite=$1; variant=${2:-}
 out=$OUT/${suite}${variant:+-$variant}
 mkdir -p "$out"
 cd "$WORKSPACE"
-export ENVIRONMENT=workspace CONTAINER_ENGINE=apptainer RESUME=1 CONTAINER_TMP="$out/.tmp"
+export ENVIRONMENT=workspace MODE3=1 CONTAINER_RUNTIME=apptainer RESUME=1
 [[ -n "$variant" ]] && export VARIANT=$variant
 exec bash obdeect-validation/containers/run-validation.sh "$suite" "$out"
