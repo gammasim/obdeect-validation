@@ -26,7 +26,10 @@ The pure functions are in camera_methods.py.
 
 from __future__ import annotations
 
+import json
+import math
 import os
+import re
 from pathlib import Path
 
 import numpy as np
@@ -36,6 +39,7 @@ from obdeect_validation.adapters import camera_methods as cm
 from obdeect_validation.adapters import camera_pedestal as pedestal
 from obdeect_validation.adapters import camera_timing as timing
 from obdeect_validation.adapters import common
+from obdeect_validation.adapters import site_nsb
 
 MODES = ("single-pe", "linearity", "pedestal-nsb", "pixel-flat")
 #: Pe threshold of the afterpulse tail (LST-CAM-09).
@@ -47,8 +51,32 @@ AFTERPULSE_PE = cm.AFTERPULSE_PE
 # --------------------------------------------------------------------------------------------
 
 
-def native_run(setup, model: Path, pst: Path, out: Path, nsb_scale: float) -> Path:
-    """obdeect camera run with NSB off (scale 0), the model's NSB (scale 1) or scale k (other)."""
+def nsb_autoscale(model: Path, zenith_deg: float) -> float:
+    """Zenith NSB auto-scale of the camera model (obdeect definition, site_nsb.autoscale_formula)."""
+    electronics = json.loads(Path(model).read_text(encoding="utf-8")).get(
+        "electronics", {}
+    )
+    airglow, extinction = electronics.get("nsb_autoscale_airmass", [0.0, 0.0])
+    return float(
+        site_nsb.autoscale_formula(math.radians(zenith_deg), airglow, extinction)
+    )
+
+
+def native_run(
+    setup,
+    model: Path,
+    pst: Path,
+    out: Path,
+    nsb_scale: float,
+    forced_trigger: bool = False,
+    forced_time_ns: float | None = None,
+) -> Path:
+    """obdeect camera run with NSB off (scale 0), the model's NSB (scale 1) or scale k (other).
+
+    forced_trigger: read out every event (--readout-all), as sim_telarray's forced fake trigger.
+    forced_time_ns: its readout time (trigger-time equivalent); sim_telarray's fake trigger fires at
+    the median photoelectron time, the native default (trace start) would miss the pulse.
+    """
     out.unlink(missing_ok=True)
     argv = [
         "obdeect",
@@ -62,24 +90,39 @@ def native_run(setup, model: Path, pst: Path, out: Path, nsb_scale: float) -> Pa
         setup.telescope_id,
         "--output",
         out,
-        "--zenith-deg",
-        f"{setup.zenith_deg:g}",
     ]
     if nsb_scale > 0:
         argv.append("--nsb")
-        if nsb_scale != 1.0:
-            # Multiplies the NSB rate of every pixel (see the obdeect camera run help).
-            argv += ["--nsb-scale", f"{nsb_scale:g}"]
+    if nsb_scale > 0 and nsb_scale != 1.0:
+        # obdeect takes --nsb-scale or --zenith-deg, not both, and an explicit scale replaces the
+        # zenith auto-scale: give the auto-scale at this zenith times the level.
+        factor = nsb_autoscale(model, setup.zenith_deg) * nsb_scale
+        argv += ["--nsb-scale", f"{factor:g}"]
+    else:
+        argv += ["--zenith-deg", f"{setup.zenith_deg:g}"]
+    if forced_trigger:
+        argv.append("--readout-all")
+        if forced_time_ns is not None:
+            argv += ["--forced-readout-time", f"{forced_time_ns:g}"]
     common.command(argv, out.with_suffix(".log"))
     return out
 
 
-def simtel_run(setup, iact: Path, out_dir: Path, nsb_scale: float, seed: int) -> Path:
+def simtel_run(
+    setup,
+    iact: Path,
+    out_dir: Path,
+    nsb_scale: float,
+    seed: int,
+    forced_trigger: bool = False,
+) -> Path:
     """sim_telarray camera-only run with nsb_scaling_factor = nsb_scale; returns its EventIO output."""
     out_dir.mkdir(parents=True, exist_ok=True)
     for stale in (out_dir / "sim.simtel", out_dir / "sim.hdata"):
         stale.unlink(missing_ok=True)
-    argv = cc.simtel_argv(setup, iact, out_dir, nsb_scale, seed=seed)
+    argv = cc.simtel_argv(
+        setup, iact, out_dir, nsb_scale, seed=seed, forced_trigger=forced_trigger
+    )
     common.command(argv, out_dir / "sim_telarray.log", cwd=out_dir)
     output = out_dir / "sim.simtel"
     if not output.is_file():
@@ -90,6 +133,18 @@ def simtel_run(setup, iact: Path, out_dir: Path, nsb_scale: float, seed: int) ->
     if dropped:
         raise RuntimeError(f"sim_telarray dropped input ({dropped[0]})")
     return output
+
+
+FAKE_TRIGGER_TIME = re.compile(r"Trigger on median time = ([-+0-9.eE]+) ns")
+
+
+def fake_trigger_time(log: Path) -> float | None:
+    """Mean trigger time (ns) of sim_telarray's forced fake trigger, from its log (None: none)."""
+    times = [
+        float(x)
+        for x in FAKE_TRIGGER_TIME.findall(Path(log).read_text(errors="replace"))
+    ]
+    return float(np.mean(times)) if times else None
 
 
 def remove_inputs(*paths: Path) -> None:
@@ -105,17 +160,45 @@ def remove_inputs(*paths: Path) -> None:
 
 
 def run_level(
-    setup, work: Path, tag: str, photons: int, events: int, nsb_scale: float
+    setup,
+    work: Path,
+    tag: str,
+    photons: int,
+    events: int,
+    nsb_scale: float,
+    forced_trigger: bool = False,
 ) -> dict:
-    """One photon set through both simulators at one NSB scale; variants as in camera_common.run_chain."""
+    """One photon set through both simulators at one NSB scale; variants as in camera_common.run_chain.
+
+    forced_trigger: every event is read out on both sides (single pe: the light is far below the
+    trigger threshold, so a trigger would select nothing).
+    """
     work.mkdir(parents=True, exist_ok=True)
     model = work / "model.json"
     if not model.is_file():
         cc.export_model(setup, model)
     pst, iact, n_pixels = cc.make_photons(setup, work, tag, photons, events)
-    native = native_run(setup, model, pst, work / f"{tag}-native.npz", nsb_scale)
     simtel = simtel_run(
-        setup, iact, work / f"{tag}-sim", nsb_scale, cc.SIMTEL_RANDOM_SEED
+        setup,
+        iact,
+        work / f"{tag}-sim",
+        nsb_scale,
+        cc.SIMTEL_RANDOM_SEED,
+        forced_trigger,
+    )
+    forced_time = (
+        fake_trigger_time(simtel.parent / "sim_telarray.log")
+        if forced_trigger
+        else None
+    )
+    native = native_run(
+        setup,
+        model,
+        pst,
+        work / f"{tag}-native.npz",
+        nsb_scale,
+        forced_trigger,
+        forced_time,
     )
     if setup.null_reference:
         null_dir = work / f"{tag}-sim-null"
@@ -125,6 +208,7 @@ def run_level(
             null_dir,
             nsb_scale,
             cc.SIMTEL_RANDOM_SEED + cc.NULL_SEED_OFFSET,
+            forced_trigger,
         )
         native = cc.simtel_as_native(
             native,
@@ -154,7 +238,13 @@ def run_level(
 
 def gain_charge(samples, gain: int, pedestal, window) -> np.ndarray:
     """Charge above the pedestal per event and pixel for one gain: (events, pixels)."""
-    trace = np.asarray(samples, dtype=float)[:, gain]
+    samples = np.asarray(samples, dtype=float)
+    if samples.ndim != 4:
+        raise ValueError(
+            f"no read-out events: samples of shape {samples.shape}, expected "
+            "(events, gains, pixels, samples)"
+        )
+    trace = samples[:, gain]
     width = len(range(*window.indices(trace.shape[-1])))
     ped = trace[..., pedestal].mean(axis=-1)
     return trace[..., window].sum(axis=-1) - width * ped
@@ -169,6 +259,13 @@ def single_pe_metrics(
     aligned: dict, setup, n_boot: int = cm.BOOTSTRAP_REPLICAS
 ) -> dict:
     """Single-pe metrics (see the module docstring)."""
+    if np.size(aligned["native_samples"]) == 0 or np.size(aligned["sim_samples"]) == 0:
+        raise RuntimeError(
+            "no event triggered in both simulators at this photon count: "
+            f"native {aligned['native_events']} events, sim_telarray {aligned['sim_events']} "
+            "triggered events, 0 aligned (sim_telarray writes triggered events only); "
+            "single-pe metrics need read-out events"
+        )
     ped, win = setup.pedestal_samples, setup.window
     q_native = gain_charge(aligned["native_samples"], 0, ped, win)
     q_sim = gain_charge(aligned["sim_samples"], 0, ped, win)
@@ -513,7 +610,15 @@ def main(argv=None) -> int:
     try:
         work = root / "work"
         if args.mode == "single-pe":
-            chain = run_level(setup, work, "spe", setup.photons, setup.events, 0.0)
+            chain = run_level(
+                setup,
+                work,
+                "spe",
+                setup.photons,
+                setup.events,
+                0.0,
+                forced_trigger=True,
+            )
             aligned = cc.aligned_events(chain, setup.telescope_id)
             metrics.update(single_pe_metrics(aligned, setup, args.bootstrap))
             details["photons_per_led"] = setup.photons

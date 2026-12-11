@@ -1,5 +1,6 @@
 """Unit tests of the camera S3 stimulus adapter on synthetic aligned events (no simulator run)."""
 
+import json
 from types import SimpleNamespace
 
 import numpy as np
@@ -251,3 +252,95 @@ def test_remove_inputs_deletes_streams_unless_kept(tmp_path, monkeypatch):
     monkeypatch.delenv("KEEP_INTERMEDIATE")
     camera_stimuli.remove_inputs(pst, iact)
     assert not pst.exists() and not iact.exists()
+
+
+def test_gain_charge_rejects_empty_read_out_with_a_clear_error():
+    # no event triggered: aligned samples are an empty 1-d array (was an IndexError)
+    with pytest.raises(ValueError, match="no read-out events"):
+        cs.gain_charge(np.array([]), 0, PED, WIN)
+
+
+def test_single_pe_metrics_without_aligned_events_is_a_blocked_run():
+    aligned = {
+        "native_samples": np.array([]),
+        "sim_samples": np.array([]),
+        "native_pe": np.array([]),
+        "sim_pe": np.array([]),
+        "native_events": 10,
+        "sim_events": 0,
+        "native_only_triggered": [],
+        "sim_only": [],
+    }
+    with pytest.raises(RuntimeError, match="no event triggered in both simulators"):
+        cs.single_pe_metrics(aligned, _setup(), n_boot=2)
+
+
+def _native_argv(monkeypatch, tmp_path, level):
+    """argv that native_run would run for an NSB level (obdeect command is captured, not run)."""
+    model = tmp_path / "model.json"
+    model.write_text(
+        json.dumps({"electronics": {"nsb_autoscale_airmass": [0.84, 0.29]}})
+    )
+    calls = []
+    monkeypatch.setattr(
+        cs.common, "command", lambda argv, log, **kw: calls.append(list(argv))
+    )
+    setup = SimpleNamespace(seed=1, telescope_id=1, zenith_deg=20.0)
+    cs.native_run(setup, model, tmp_path / "p.pst", tmp_path / "n.npz", level)
+    return calls[0], model
+
+
+def test_native_run_nsb_level_passes_autoscale_times_level(monkeypatch, tmp_path):
+    # obdeect rejects --nsb-scale with --zenith-deg; an explicit scale replaces the auto-scale.
+    argv, model = _native_argv(monkeypatch, tmp_path, 5.0)
+    assert "--zenith-deg" not in argv
+    assert "--nsb" in argv
+    scale = float(argv[argv.index("--nsb-scale") + 1])
+    assert scale == pytest.approx(5.0 * cs.nsb_autoscale(model, 20.0), rel=1e-5)
+    assert scale != pytest.approx(5.0)
+
+
+@pytest.mark.parametrize(("level", "nsb"), [(0.0, False), (1.0, True)])
+def test_native_run_without_explicit_scale_keeps_zenith(
+    monkeypatch, tmp_path, level, nsb
+):
+    argv, _ = _native_argv(monkeypatch, tmp_path, level)
+    assert "--zenith-deg" in argv and "--nsb-scale" not in argv
+    assert ("--nsb" in argv) is nsb
+
+
+def test_simtel_as_native_empty_null_is_an_untriggered_sample(monkeypatch, tmp_path):
+    # Low-light point: sim_telarray logs no trigger, so the null sample is empty, not an error.
+    native = tmp_path / "native.npz"
+    np.savez(
+        native,
+        event=np.arange(4),
+        triggered=np.zeros(4, dtype=bool),
+        readout_index=-np.ones(4, dtype=int),
+        samples=np.zeros((0, 40)),
+        pe_pixel=np.zeros((4, 3)),
+        trigger_time=np.full(4, np.nan),
+        time_origin=np.zeros(4),
+    )
+    log = tmp_path / "sim_telarray.log"
+    log.write_text("Tel. triggered: 0\n")
+    monkeypatch.setattr(cs.cc, "read_eventio", lambda path: [])
+    monkeypatch.setattr(cs.cc, "telescope_events", lambda eio, telescope_id: {})
+    monkeypatch.setattr(cs.cc, "sim_photoelectrons", lambda path, telescope_id: {})
+    out = cs.cc.simtel_as_native(
+        native, tmp_path / "sim.simtel", log, 1, tmp_path / "null.npz"
+    )
+    with np.load(out) as data:
+        assert not data["triggered"].any()
+        assert data["samples"].shape == (0, 40)
+
+
+def test_fake_trigger_time_is_the_mean_of_the_logged_times(tmp_path):
+    log = tmp_path / "sim_telarray.log"
+    log.write_text(
+        "Trigger on median time = 35.5 ns of 482 p.e.\nother line\n"
+        "Trigger on median time = 34.5 ns of 10 p.e.\n"
+    )
+    assert cs.fake_trigger_time(log) == 35.0
+    log.write_text("no forced trigger here\n")
+    assert cs.fake_trigger_time(log) is None

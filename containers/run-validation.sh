@@ -30,6 +30,20 @@ if [[ ! "$environment" =~ ^[a-z0-9-]+$ || ! -f "obdeect-validation/environments/
   exit 2
 fi
 
+# Container engine: CONTAINER_ENGINE=podman|apptainer (default: podman if installed, else apptainer).
+# With apptainer, the image is a SIF built by containers/apptainer/build-image.sh, given as
+# VALIDATION_SIF; no image is built here (SKIP_BUILD is implied).
+engine=${CONTAINER_ENGINE:-$(command -v podman >/dev/null 2>&1 && echo podman || echo apptainer)}
+case "$engine" in
+  podman) ;;
+  apptainer)
+    : "${VALIDATION_SIF:?set VALIDATION_SIF to the SIF from containers/apptainer/build-image.sh}"
+    [[ -f "$VALIDATION_SIF" ]] || { echo "no such file: $VALIDATION_SIF" >&2; exit 2; }
+    SKIP_BUILD=1
+    ;;
+  *) echo "CONTAINER_ENGINE must be podman or apptainer" >&2; exit 2 ;;
+esac
+
 # One-line description of the host CPU (the container cannot see it): model, cores, podman VM CPUs.
 host_description() {
   local text model cores perf eff vm
@@ -70,7 +84,7 @@ simtools_dir=$(cd "${SIMTOOLS_DIR:-simtools}" && pwd)
 simtools_commit=$(git -C "$simtools_dir" rev-parse HEAD 2>/dev/null || echo unknown)
 # Version for setuptools-scm inside the image (the simtools .dockerignore excludes .git).
 simtools_version=$(git -C "$simtools_dir" describe --tags --long 2>/dev/null \
-  | sed -nE 's/^v?([0-9]+(\.[0-9]+)*)-([0-9]+)-g([0-9a-f]+)$/\1.post\3+g\4/p')
+  | sed -nE 's/^v?([0-9]+(\.[0-9]+)*)-([0-9]+)-g([0-9a-f]+)$/\1.post\3+g\4/p' || true)
 simtools_version=${simtools_version:-0.0.0}
 mkdir -p "$output"
 output=$(cd "$output" && pwd)
@@ -118,11 +132,20 @@ run_image=$mode3_image
 resume=()
 [[ "${RESUME:-0}" == 1 ]] && resume=(--resume)
 # The reference commit the run image was built from (also for SKIP_BUILD=1 reusing an image).
-simtel_commit=$(podman run --rm --entrypoint cat "$run_image" /opt/mode3/REFERENCE_COMMIT)
+if [[ "$engine" == apptainer ]]; then
+  run_image=$VALIDATION_SIF
+  simtel_commit=$(apptainer exec "$run_image" cat /opt/mode3/REFERENCE_COMMIT)
+else
+  simtel_commit=$(podman run --rm --entrypoint cat "$run_image" /opt/mode3/REFERENCE_COMMIT)
+fi
 composition='["ctao","2D-table-reflectivity","mirror-scattering-rotation","202611-xyzls-near-horizontal","cherry-pick e038a617"]'
 [[ "$simtel_commit" == "$default_simtel_ref" ]] || composition='null'
 extra_env=(--env SIMTEL_BINARY=/opt/mode3/sim_telarray --env SIMTEL_CANDIDATE_BINARY=/opt/mode3/sim_telarray --env "KEEP_INTERMEDIATE=${KEEP_INTERMEDIATE:-0}")
-image_id=$(podman image inspect --format '{{.Id}}' "$run_image")
+if [[ "$engine" == apptainer ]]; then
+  image_id=$(sha256sum "$run_image" | cut -d' ' -f1)
+else
+  image_id=$(podman image inspect --format '{{.Id}}' "$run_image")
+fi
 host=$(host_description)
 extra_env+=(--env "OBDEECT_VALIDATION_HOST=$host")
 python3 -c 'import json,sys; json.dump({"base_image":sys.argv[1],"derived_image_id":sys.argv[2],"image":sys.argv[3],"sim_telarray_commit":sys.argv[4],"hessio_rev":sys.argv[5],"host":sys.argv[6],"simtools_commit":sys.argv[8],"reference_sim_telarray":{"commit":sys.argv[4],"composition":json.loads(sys.argv[9])}},open(sys.argv[7],"w"),indent=2); open(sys.argv[7],"a").write(chr(10))' \
@@ -153,6 +176,24 @@ if [[ -n "${CASE:-}" ]]; then
   select=(--case "/validation/$CASE")
 else
   select=(--suite "/validation/suites/$suite.json")
+fi
+if [[ "$engine" == apptainer ]]; then
+  # Same mounts and environment as podman; the SIF is read-only, results are bound writable.
+  binds=()
+  for item in "${mounts[@]}"; do [[ "$item" == --volume ]] || binds+=(--bind "$item"); done
+  envs=()
+  for item in ${extra_env[@]+"${extra_env[@]}"}; do [[ "$item" == --env ]] || envs+=(--env "$item"); done
+  # --containall gives a small in-memory /tmp: bind a scratch directory (CONTAINER_TMP) instead.
+  scratch=${CONTAINER_TMP:-$output/.tmp}; mkdir -p "$scratch"
+  ${CPUS:+taskset -c "$CPUS"} apptainer exec --cleanenv --containall --bind "$scratch:/tmp" "${binds[@]}" "${envs[@]}" \
+    --bind "$output:/results" "$run_image" \
+    obdeect-validate run \
+      "${select[@]}" \
+      --environment "/validation/environments/$environment.json" \
+      ${VARIANT:+--variant "$VARIANT"} \
+      ${resume[@]+"${resume[@]}"} \
+      --output /results --non-interactive
+  exit
 fi
 podman run --rm "${mounts[@]}" ${extra_env[@]+"${extra_env[@]}"} \
   ${CPUS:+--cpuset-cpus "$CPUS"} \

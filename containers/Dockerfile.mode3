@@ -1,5 +1,5 @@
 # sim_telarray with Bypass_Optics=3 (mode 3), built from the sim_telarray checkout in the workspace.
-# Build via containers/run-validation.sh MODE3=1 (base image, git archive of sim_telarray as build context 'simtel').
+# Built by containers/run-validation.sh (unless SKIP_BUILD=1; base image, git archive of sim_telarray as build context 'simtel').
 ARG VALIDATION_IMAGE=obdeect-validation:local
 
 FROM ${VALIDATION_IMAGE} AS builder
@@ -22,7 +22,7 @@ RUN wget -q https://ftp.gnu.org/gnu/gsl/gsl-2.8.tar.gz -O /tmp/gsl.tar.gz && \
     mkdir -p /tmp/gsl-source /opt/gsl-include/gsl && python3 -c "import tarfile; tarfile.open('/tmp/gsl.tar.gz').extractall('/tmp/gsl-source')" && \
     find /tmp/gsl-source -name 'gsl*.h' -exec cp '{}' /opt/gsl-include/gsl/ \;
 # Named build context 'simtel': git archive of sim_telarray at SIMTEL_REF (set by run-validation.sh).
-ARG SIMTEL_REF=b8f2494
+ARG SIMTEL_REF=65363872913cb8ea533266504a68378a1c23a094
 COPY --from=simtel . /opt/mode3-src
 RUN cd /opt/mode3-src && find common corsika hess -name '*.o' -delete && \
     make -j2 sim_telarray HESSIO_PATH=/opt/hessio-src/hessioxxx \

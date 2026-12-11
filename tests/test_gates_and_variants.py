@@ -281,6 +281,25 @@ def test_underpowered_is_written_as_junit_failure(tmp_path: Path) -> None:
     assert failure is not None and failure.get("message") == "UNDERPOWERED"
 
 
+def test_blocked_candidate_pipeline_reports_the_recorded_reason(tmp_path: Path) -> None:
+    # The adapter writes only the blocked marker; the error must name the reason, not the
+    # first metric it did not write.
+    code = (
+        "import json; json.dump({'candidate_pipeline_complete': 0}, open('metrics.json','w'));"
+        " json.dump({'blocked': 'null reference: no trigger'}, open('details.json','w'))"
+    )
+    metrics = [
+        {"metric": "candidate_pipeline_complete", "expected": 1, "atol": 0},
+        EQUIV,
+    ]
+    command = {"name": "produce", "argv": [PYTHON, "-c", code]}
+    result = _case_result(_run(tmp_path, _case(metrics, command)))
+    assert result["status"] == "ERROR"
+    assert result["metric_error"] == (
+        "candidate pipeline incomplete: null reference: no trigger"
+    )
+
+
 @pytest.mark.parametrize(
     ("statuses", "expected"),
     [

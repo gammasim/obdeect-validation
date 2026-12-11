@@ -183,3 +183,46 @@ The host-only `regression` suite uses [environments/host.json](environments/host
 and requires its reference programs and case inputs on the host. Cases and suites are JSON;
 keep their inputs and seeds explicit, and do not change a reference or tolerance simply to
 make a failing comparison pass.
+
+## HTCondor jobs (statistics beyond a local run)
+
+`containers/htcondor/make_jobs.py --sif mode3.sif --models <simulation-models> --output <dir>
+[--events 100000] [--submit]` writes one job per trigger bias-curve case (LSTN-01 long, FlashCam
+MSTS-02, NectarCAM MSTN-02, SSTS-01) with `--events` raised (default 1e5 per threshold), plus
+`jobs.sub` and `job.sh` (apptainer). Results: `<dir>/results/<case id>/`. The SIF is made from the
+`obdeect-validation:mode3` image (`podman save` on the build machine, then `apptainer build
+mode3.sif docker-archive:mode3.tar`). Not covered because their statistics are not a case-file
+value: flasher photon-density maps (`cal.flasher.map-*`, counts in `adapters/source_camera.py`,
+about 1.5e10 emitted photons) and the 8.0.0 shower chain cases (need larger CORSIKA inputs).
+
+## Container engines (podman or apptainer)
+
+`containers/run-validation.sh` runs with podman (default if installed) or apptainer
+(`CONTAINER_ENGINE=apptainer VALIDATION_SIF=<sif>`); mounts, environment, variants and `RESUME` are
+the same. Without podman, build the image once (no root; needs `--fakeroot`, about 30 GB):
+`BUILD_DIR=<dir> bash obdeect-validation/containers/apptainer/build-image.sh` (run from the
+workspace root; `SIMTEL_REF` defaults to the local branch `202612-validation-reference`). The
+HTCondor jobs above use the same SIF.
+
+Memory: the obdeect camera run holds all events of a point in memory (about 0.2-0.4 MB per
+event, 18-37 GB for 1e5 NectarCAM events). `make_jobs.py --chunks 10` therefore runs 10
+independent chunks per case (different seeds, 8 GB each) as a DAG and merges them with
+`adapters/trigger_bias_merge.py` (counts and exposure are added; the merge job runs the original
+gates): `condor_submit <dir>/chunks.sub`, and after all chunks have finished `condor_submit <dir>/merge.sub`;
+the merged result is in `<dir>/results/<case>-merged/`. (A DAG does not work: DAGMan has no
+Kerberos credential on the DESY pool.)
+
+### One HTCondor job per case
+
+A suite run in one job is sequential: the 100-entry `acceptance-container` suite needs more than a
+day, although every case takes minutes (the slowest about 1 h). Cases share no state, so
+`containers/htcondor/make_case_jobs.py --suite suites/X.json --sif S.sif --models M --variants gate null
+injection --max-hours 5 --output DIR` writes one job per case and variant (`DIR/cases.sub`; a job
+over `--max-hours` is removed by HTCondor). Step timeouts of at least 1200 s are raised to 4.5 h in the
+per-case copies (`--long-step-timeout`). Results: `DIR/<gate|null|injection>/<case id>/`.
+`condor_submit DIR/cases.sub`; re-running the generator with the same output directory queues only the
+cases without a verdict (resubmit after fixes). Merge the results into one run directory for the
+reports: `python3 scripts/merge_runs.py DIR/gate RUN --suite suites/X.json --container DIR/container.json`
+(missing cases show as BLOCKED), then `scripts/collect_report.py --elements RUN REPORT
+[--null-run ...] [--injection-run ...]`. The optics scans (5 seeds in one process, 12 h timeout)
+are not sharded yet; check their wall time first.

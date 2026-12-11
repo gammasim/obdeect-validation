@@ -460,6 +460,7 @@ def check_random_focal(name: str, out_root: Path, seeds: int) -> tuple[dict, dic
     rng = np.random.default_rng(12345)
     reference = rng.normal(0.0, target, size=len(draws))
     pvalue = gates.anderson_darling_2samp(draws, reference)
+    ks_p = gates.ks_2samp(draws, reference)[1]
     sigma = float(np.std(draws, ddof=1))
     metrics = {
         "draws": len(draws),
@@ -468,7 +469,10 @@ def check_random_focal(name: str, out_root: Path, seeds: int) -> tuple[dict, dic
         "sigma_rel_error": sigma / target - 1.0,
         "mean_cm": float(np.mean(draws)),
         "ad_pvalue": float(pvalue),
-        "ad_pvalue_ok": 1.0 if pvalue >= 0.001 else 0.0,
+        "ks_pvalue": ks_p,
+        "ad_pvalue_ok": 1.0
+        if ks_p >= 0.001
+        else 0.0,  # AD p-value is clamped at 0.001 by SciPy
     }
     details = {
         "telescope": name,
@@ -776,6 +780,7 @@ def check_mst_alignment(name: str, out_root: Path, seeds: int) -> tuple[dict, di
     rng = np.random.default_rng(54321)
     reference = rng.normal(0.0, sigma_cm, size=len(residuals))
     pvalue = gates.anderson_darling_2samp(residuals, reference)
+    ks_p = gates.ks_2samp(residuals, reference)[1]
     sigma = float(np.std(residuals, ddof=1))
     metrics = {
         "draws": len(residuals),
@@ -784,7 +789,10 @@ def check_mst_alignment(name: str, out_root: Path, seeds: int) -> tuple[dict, di
         "sigma_rel_error": sigma / sigma_cm - 1.0,
         "mean_cm": float(np.mean(residuals)),
         "ad_pvalue": float(pvalue),
-        "ad_pvalue_ok": 1.0 if pvalue >= 0.001 else 0.0,
+        "ks_pvalue": ks_p,
+        "ad_pvalue_ok": 1.0
+        if ks_p >= 0.001
+        else 0.0,  # AD p-value is clamped at 0.001 by SciPy
     }
     details = {
         "telescope": name,

@@ -56,7 +56,10 @@ def sim_argv(
     key: str,
 ) -> list[str]:
     """sim_telarray camera-only command with the NSB level and the threshold set (-C)."""
-    argv = cc.simtel_argv(setup, iact, out_dir, nsb_level)
+    # random_seed follows --seed (default 1 keeps SIMTEL_RANDOM_SEED), so chunks of one run differ.
+    argv = cc.simtel_argv(
+        setup, iact, out_dir, nsb_level, seed=cc.SIMTEL_RANDOM_SEED + setup.seed - 1
+    )
     # sim_telarray takes options before the input file (the last element of simtel_argv).
     return argv[:-1] + ["-C", f"{key}={threshold:g}", argv[-1]]
 
@@ -84,6 +87,7 @@ def native_run(setup, model_path: Path, pst: Path, out: Path, workers: int) -> P
         "--zenith-deg",
         f"{setup.zenith_deg:g}",
         "--nsb",
+        "--trigger-only",  # only the trigger decisions are counted: no waveforms in memory
         "--workers",
         workers,
     ]

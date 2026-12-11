@@ -1,0 +1,20 @@
+# Submit: condor_submit suites.sub
+universe = vanilla
+executable = /cephfs/users/maierg/CTA/simpipe/202612/obdeect-validation/obdeect-validation/containers/htcondor/suite.sh
+environment = "VALIDATION_SIF=/lustre/fs24/group/cta/users/maierg/tmp/obdeect-validation-mode3.sif VALIDATION_MODELS_DIR=/cephfs/users/maierg/CTA/simpipe/simulation-models CORSIKA_DATA=/cephfs/users/maierg/CTA/simpipe/corsika7-interaction-tables/interaction-tables OUT=/lustre/fs24/group/cta/users/maierg/tmp/htc-suites WORKSPACE=/cephfs/users/maierg/CTA/simpipe/202612/obdeect-validation"
+request_cpus = 4
+request_memory = 32GB
+request_disk = 300GB
+should_transfer_files = NO
+output = /lustre/fs24/group/cta/users/maierg/tmp/htc-suites/logs/$(suite)-$(variant).out
+error = /lustre/fs24/group/cta/users/maierg/tmp/htc-suites/logs/$(suite)-$(variant).err
+log = /lustre/fs24/group/cta/users/maierg/tmp/htc-suites/logs/$(suite)-$(variant).log
++MaxRuntimeHours = 168
+arguments = $(suite) $(variant)
+suite = acceptance-container
+variant =
+queue
+variant = null
+queue
+variant = injection
+queue

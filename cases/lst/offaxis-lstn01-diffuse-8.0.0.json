@@ -17,7 +17,8 @@
         "{python}", "-m", "obdeect_validation.adapters.shower_chain_params", "--config",
         "cfg/model/8.0.0/CTAO.cfg", "--telescope", "LSTN-01", "--site", "North", "--model-version",
         "8.0.0", "--camera", "LST", "--input",
-        "{validation}/inputs/gamma-diffuse-20deg-North-100-3000GeV.iact", "--azimuth", "180"
+        "{validation}/inputs/gamma-diffuse-20deg-North-100-3000GeV.iact", "--azimuth", "180",
+        "--zenith", "20"
       ],
       "timeout": 3600
     }

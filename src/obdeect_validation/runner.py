@@ -830,6 +830,16 @@ def _run_case(
                     result["metric_error"] = f"{metric_file} must contain an object"
                     break
                 values.update(loaded)
+        if (
+            result["status"] == "PASS"
+            and values.get("candidate_pipeline_complete") == 0
+        ):
+            # The adapter wrote only the blocked marker (no other metric): report why it
+            # was blocked, not the first metric it did not write.
+            result["status"] = "ERROR"
+            result["metric_error"] = (
+                "candidate pipeline incomplete: " + _blocked_reason(metric_files)
+            )
         if result["status"] == "PASS":
             for check in case["metrics"]:
                 try:
@@ -841,6 +851,21 @@ def _run_case(
             if result["status"] == "PASS":
                 result["status"] = _checks_status(result["metrics"])
     return result
+
+
+def _blocked_reason(metric_files: list[Path]) -> str:
+    """The 'blocked' reason the adapter recorded in details.json next to its metrics.json."""
+    for metric_file in metric_files:
+        details = metric_file.parent / "details.json"
+        if not details.is_file():
+            continue
+        try:
+            loaded = json.loads(details.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(loaded, dict) and loaded.get("blocked"):
+            return str(loaded["blocked"])
+    return "no reason recorded in details.json"
 
 
 class _MetricError(ValueError):

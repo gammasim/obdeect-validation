@@ -89,7 +89,9 @@ def header_pointing(source):
     N->E telescope azimuth [deg].
 
     The shower azimuth in the event header equals the CORSIKA PHIP. Telescope (N->E) azimuth =
-    PHIP + 180 (PHIP 0 is N->E 180, as the default chain). All showers must share the azimuth.
+    PHIP + 180 (PHIP 0 is N->E 180, as the default chain). Showers of a fixed-direction run share
+    one azimuth; a diffuse run (view cone, varying azimuth) has none: then telescope_azimuth_deg
+    is None and the pointing azimuth must be given explicitly (pointing()).
     """
     zeniths, azimuths = [], []
     with IACTFile(source) as stream:
@@ -99,15 +101,19 @@ def header_pointing(source):
     if not zeniths:
         raise ValueError(f"no showers in {source}")
     azimuths = np.asarray(azimuths)
-    if np.ptp(azimuths) > ZENITH_TOLERANCE_DEG:
-        raise ValueError(f"showers of {source} have different azimuths")
+    fixed = bool(np.ptp(azimuths) <= ZENITH_TOLERANCE_DEG)
     return {
         "zenith_min_deg": min(zeniths),
         "zenith_max_deg": max(zeniths),
         "zenith_mean_deg": float(np.mean(zeniths)),
         "n_showers": len(zeniths),
-        "telescope_azimuth_deg": float((azimuths[0] + 180.0) % 360.0),
-        "header_azimuth_deg": float(azimuths[0]),
+        "azimuth_fixed": fixed,
+        "azimuth_min_deg": float(azimuths.min()),
+        "azimuth_max_deg": float(azimuths.max()),
+        "telescope_azimuth_deg": float((azimuths[0] + 180.0) % 360.0)
+        if fixed
+        else None,
+        "header_azimuth_deg": float(azimuths[0]) if fixed else None,
     }
 
 
@@ -115,8 +121,9 @@ def pointing(source, zenith=None, azimuth=None):
     """Telescope pointing [deg] as command-line text, and the header summary.
 
     zenith None: the mean shower zenith of the run (CORSIKA THETAP range). An explicit zenith must
-    lie within the shower zenith range. azimuth None: the N->E azimuth from the header; an explicit
-    azimuth must equal it.
+    lie within the shower zenith range. azimuth None: the N->E azimuth from the header (fixed
+    azimuth runs only; a diffuse run needs an explicit one). An explicit azimuth must equal the
+    header one for a fixed-azimuth run; for a diffuse run it is the telescope pointing.
     """
     header = header_pointing(source)
     tol = ZENITH_TOLERANCE_DEG
@@ -132,8 +139,14 @@ def pointing(source, zenith=None, azimuth=None):
             f"{header['zenith_min_deg']:.6f}..{header['zenith_max_deg']:.6f} deg of {source}"
         )
     if azimuth is None:
+        if not header["azimuth_fixed"]:
+            raise ValueError(
+                f"showers of {source} have different azimuths (diffuse run, azimuth "
+                f"{header['azimuth_min_deg']:.3f}..{header['azimuth_max_deg']:.3f} deg): "
+                "give the telescope azimuth explicitly"
+            )
         azimuth = header["telescope_azimuth_deg"]
-    elif (
+    elif header["azimuth_fixed"] and (
         abs((float(azimuth) - header["telescope_azimuth_deg"] + 180.0) % 360.0 - 180.0)
         > tol
     ):

@@ -557,6 +557,7 @@ def simtel_argv(
     out_dir: Path,
     nsb_scale: float,
     seed: int = SIMTEL_RANDOM_SEED,
+    forced_trigger: bool = False,
 ) -> list[str]:
     """sim_telarray camera-only command line (as the validation runs of the camera comparisons)."""
     defines = [SITE_DEFINES[setup.site], "-DNUM_TELESCOPES=1", "-DTELESCOPE=1"]
@@ -603,6 +604,11 @@ def simtel_argv(
         f"telescope_theta={setup.zenith_deg:g}",
         "-C",
         f"telescope_phi={POINTING_AZIMUTH_DEG:g}",
+        *(
+            ["-C", "force_fake_trigger=1", "-C", "fake_trigger=0"]
+            if forced_trigger
+            else []
+        ),
         iact,
     ]
 
@@ -792,16 +798,19 @@ def simtel_as_native(
         samples.append(np.asarray(samples_map[event_id][1], dtype=float))
         pe[row] = pe_map[event_id]
         trigger_time[row] = time
-    if not samples:
+    if times and not samples:
+        # Trigger times were logged but none matches a candidate event: the parse is wrong.
+        # No trigger at all (a low-light point) is a valid empty sample, as on the native side.
         raise RuntimeError(
-            "null reference: sim_telarray (second seed) triggered no event"
+            "sim_telarray trigger times, but no triggered event matches the candidate events"
         )
+    trace_shape = np.shape(template.get("samples", []))[1:]
     np.savez(
         out,
         event=numbers,
         triggered=triggered,
         readout_index=readout,
-        samples=np.array(samples),
+        samples=np.array(samples) if samples else np.zeros((0, *trace_shape)),
         pe_pixel=pe,
         trigger_time=trigger_time,
         time_origin=np.zeros(n),

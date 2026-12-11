@@ -154,6 +154,7 @@
     "../cases/sources/night-sky-camera.json",
     "../cases/sources/night-sky.json",
     "../cases/sources/point-source.json",
+    "../cases/sources/simtools-flasher-chain-sst.json",
     "../cases/sources/targets.json",
     "../cases/sst/arrival-time-ssts-01.json",
     "../cases/sst/d68-ssts-01.json",
