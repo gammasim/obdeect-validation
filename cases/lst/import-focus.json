@@ -1,0 +1,33 @@
+{
+  "template": {
+    "id": "lst.import.focus-{{tag}}",
+    "name": "LST-IMP-03: focus offset formula vs model and compiled focal plane ({{telescope}})",
+    "requires": ["obdeect"],
+    "timeout": 1800,
+    "commands": [
+      {
+        "name": "focus",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.import_checks", "focus", "--telescope",
+          "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {"metric": "analytic_minus_model_mm", "expected": 0.0, "atol": 1.0},
+      {"metric": "compiled_minus_model_mm", "expected": 0.0, "atol": 1.0},
+      {
+        "metric": "analytic_focus_offset_cm",
+        "record": true,
+        "reason": "formula value, model 6.55 cm"
+      }
+    ]
+  },
+  "matrix": [
+    {"tag": "lstn01", "telescope": "LSTN-01"},
+    {"tag": "lstn02", "telescope": "LSTN-02"},
+    {"tag": "lstn03", "telescope": "LSTN-03"},
+    {"tag": "lstn04", "telescope": "LSTN-04"},
+    {"tag": "lsts01", "telescope": "LSTS-01"}
+  ]
+}

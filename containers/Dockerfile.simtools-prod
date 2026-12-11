@@ -4,7 +4,11 @@ FROM ${SIMTOOLS_PROD_IMAGE}
 
 USER root
 COPY obdeect /opt/obdeect
-COPY simtools /opt/simtools-checkout
+# simtools comes from the named build context "simtools" (run-validation.sh: SIMTOOLS_DIR).
+COPY --from=simtools . /opt/simtools-checkout
+# The simtools .dockerignore drops .git, so setuptools-scm gets the version from the build argument.
+ARG SIMTOOLS_VERSION=0.0.0
+ENV SETUPTOOLS_SCM_PRETEND_VERSION_FOR_GAMMASIMTOOLS=${SIMTOOLS_VERSION}
 COPY obdeect-validation/pyproject.toml /opt/obdeect-validation/pyproject.toml
 COPY obdeect-validation/src /opt/obdeect-validation/src
 COPY obdeect-validation/cases /opt/obdeect-validation/cases

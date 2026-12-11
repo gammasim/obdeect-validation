@@ -12,6 +12,12 @@ from typing import Any
 from obdeect_validation.adapters import common
 
 METRICS = ("psf_cm", "eff_area", "eff_flen")
+#: Gate-quantity names of the worst offset (psf_cm is the D80 of the simtools optics table).
+GATE_NAMES = {
+    "psf_cm": "psf_d80_rel",
+    "eff_area": "eff_area_rel",
+    "eff_flen": "eff_flen_rel",
+}
 LIMIT_STATUS = (
     "requirement set by the project (2026-11-24): goal 1 %, acceptable at most 2 %"
 )
@@ -391,25 +397,86 @@ def run_simtools(
     return returncode
 
 
-def execute(config_path: Path, output: Path) -> dict[str, float | int]:
+def gate_quantities(rows: list[dict[str, Any]]) -> dict[str, float | int | None]:
+    """Worst offset of each relative difference: <name>_worst (signed delta obdeect/sim_telarray - 1),
+    <name>_n (offsets used), and <name>_worst_se for eff_flen (the only metric with an uncertainty).
+
+    The worst offset has the largest |delta| / threshold (threshold = the acceptance limit).
+    """
+    out: dict[str, float | int | None] = {}
+    for metric, name in GATE_NAMES.items():
+        values = [row[metric] for row in rows if row[metric] is not None]
+        if not values:
+            continue
+        worst = max(values, key=lambda v: abs(v["delta"]) / v["threshold"])
+        out[f"{name}_worst"] = worst["delta"]
+        out[f"{name}_n"] = len(values)
+        if metric == "eff_flen":
+            out[f"{name}_worst_se"] = worst["rel_se"]
+    return out
+
+
+#: simulation_seed of the second sim_telarray run of a null test (the first run keeps the default).
+NULL_SIMULATION_SEED = 2
+
+
+def execute(
+    config_path: Path,
+    output: Path,
+    *,
+    null_reference: bool = False,
+    inject_scale: float = 1.0,
+    inject_psf_scale: float = 1.0,
+) -> dict[str, float | int]:
+    """Optics comparison per offset. Variants (see main):
+
+    null_reference: the candidate is a second sim_telarray run with simulation_seed
+    NULL_SIMULATION_SEED (reference vs reference). inject_scale: candidate effective area (optical
+    efficiency) x scale; inject_psf_scale: candidate PSF D80 x scale (analysis level, injected error).
+    """
     config = _config(config_path)
     limits = config["limits"]
     output.mkdir(parents=True, exist_ok=True)
     result_tables = {}
     backends: dict[str, Any] = {}
-    for backend in ("sim_telarray", "obdeect"):
-        backend_dir = output / backend
+    configuration = config["simtools_config"]["configuration"]
+    if null_reference:
+        # Reference (default seed) and candidate = sim_telarray with a second simulation seed.
+        runs = [
+            ("sim_telarray", "sim_telarray", configuration),
+            (
+                "sim_telarray-null",
+                "sim_telarray",
+                {**configuration, "simulation_seed": NULL_SIMULATION_SEED},
+            ),
+        ]
+    else:
+        runs = [
+            ("sim_telarray", "sim_telarray", configuration),
+            ("obdeect", "obdeect", configuration),
+        ]
+    for name, backend, options in runs:
+        backend_dir = output / name
         returncode = run_simtools(
             "simtools-validate-optics",
-            config["simtools_config"]["configuration"],
+            options,
             backend,
             backend_dir,
         )
-        backends[backend] = {"dir": str(backend_dir), "returncode": returncode}
-        result_tables[backend] = _table(backend_dir)
+        backends[name] = {"dir": str(backend_dir), "returncode": returncode}
+        result_tables[name] = _table(backend_dir)
 
     sim = _sorted(result_tables["sim_telarray"])
-    obd = _sorted(result_tables["obdeect"])
+    cand_key = "sim_telarray-null" if null_reference else "obdeect"
+    obd = _sorted(result_tables[cand_key])
+    if inject_scale != 1.0:
+        obd["eff_area"] = [
+            None if v is None else v * inject_scale for v in obd["eff_area"]
+        ]
+    if inject_psf_scale != 1.0:
+        obd["psf_cm"] = [
+            None if v is None else v * inject_psf_scale for v in obd["psf_cm"]
+        ]
     if len(sim["off_x"]) != len(obd["off_x"]):
         raise AdapterError("backend offset rows do not align in length")
     for key in ("off_x", "off_y"):
@@ -430,6 +497,11 @@ def execute(config_path: Path, output: Path) -> dict[str, float | int]:
     metrics["exceeded_limits"] = sum(
         metrics[f"{metric}_limit_exceeded"] for metric in METRICS
     )
+    # Gate quantities: worst offset (largest |delta| / limit) of each relative difference
+    # obdeect/sim_telarray - 1. <name>_se exists only for eff_flen (centroid-propagated error of
+    # simtools); psf_cm and eff_area have no uncertainty in the simtools output, so no _se is written
+    # (an equivalence gate on them is therefore not evaluable; see details["statistical_uncertainty"]).
+    metrics.update(gate_quantities(rows))
     goals = config.get("goals", {})
     for metric in METRICS:
         values = [row[metric] for row in rows if row[metric] is not None]
@@ -451,6 +523,18 @@ def execute(config_path: Path, output: Path) -> dict[str, float | int]:
         "configuration": config["simtools_config"]["configuration"],
         "versions": _versions(),
         "backends": backends,
+        "candidate": (
+            "sim_telarray second simulation seed (null test)"
+            if null_reference
+            else "obdeect"
+        ),
+        "variant": {
+            "null_reference": null_reference,
+            "null_simulation_seed": NULL_SIMULATION_SEED if null_reference else None,
+            "inject_effective_area_scale": inject_scale,
+            "inject_psf_d80_scale": inject_psf_scale,
+            "injection_level": "candidate optics table (analysis level, after simtools)",
+        },
         "summary": summary,
         "rows": rows,
     }
@@ -470,9 +554,38 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path.cwd())
+    parser.add_argument(
+        "--null-reference",
+        action="store_true",
+        help="null test: sim_telarray with a second simulation seed replaces obdeect",
+    )
+    parser.add_argument(
+        "--inject-scale",
+        type=float,
+        default=1.0,
+        help="injected error: obdeect effective area (optical efficiency) x scale",
+    )
+    parser.add_argument(
+        "--inject-psf-scale",
+        type=float,
+        default=1.0,
+        help="injected error: obdeect PSF D80 x scale",
+    )
     args = parser.parse_args(argv)
     try:
-        print(json.dumps(execute(args.config, args.output), indent=2, sort_keys=True))
+        print(
+            json.dumps(
+                execute(
+                    args.config,
+                    args.output,
+                    null_reference=args.null_reference,
+                    inject_scale=args.inject_scale,
+                    inject_psf_scale=args.inject_psf_scale,
+                ),
+                indent=2,
+                sort_keys=True,
+            )
+        )
         return 0
     except (AdapterError, OSError, ValueError) as exc:
         print(f"simtools optics adapter: {exc}", file=sys.stderr)

@@ -1,0 +1,36 @@
+{
+  "template": {
+    "id": "mst.import.camera-{{tag}}",
+    "name": "LST-IMP-05 method: camera pixel table of the MST camera ({{telescope}})",
+    "requires": ["obdeect"],
+    "timeout": 1800,
+    "commands": [
+      {
+        "name": "camera-pixels",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.import_checks", "camera-pixels",
+          "--telescope", "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {"metric": "id_missing_in_model", "expected": 0, "atol": 0},
+      {"metric": "pixel_count_error", "expected": 0, "atol": 0},
+      {"metric": "max_position_error_um", "expected": 0.0, "atol": 1.0},
+      {"metric": "max_z_error_um", "expected": 0.0, "atol": 1.0},
+      {"metric": "max_normal_error", "expected": 0.0, "atol": 1e-09},
+      {"metric": "module_mismatches", "expected": 0, "atol": 0},
+      {"metric": "enabled_mismatches", "expected": 0, "atol": 0},
+      {"metric": "qe_scale_max_error", "expected": 0.0, "atol": 1e-09},
+      {"metric": "gain_scale_max_error", "expected": 0.0, "atol": 1e-09},
+      {"metric": "pixel_size_error_um", "expected": 0.0, "atol": 1.0},
+      {"metric": "pixel_rotation_error_rad", "expected": 0.0, "atol": 1e-09}
+    ]
+  },
+  "matrix": [
+    {"tag": "mstn02", "telescope": "MSTN-02"},
+    {"tag": "mstn03", "telescope": "MSTN-03"},
+    {"tag": "msts02", "telescope": "MSTS-02"},
+    {"tag": "msts03", "telescope": "MSTS-03"}
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "site.geometry.geopotential",
+  "name": "SITE-ATM-15: geometric vs geopotential height of the 8.0.0 atmospheric profiles (closed form vs integral)",
+  "commands": [
+    {
+      "name": "geopotential",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.site_geometry"]
+    }
+  ],
+  "metrics": [
+    {"metric": "north_geopot_A_minus_B_m", "expected": 0, "atol": 5},
+    {"metric": "south_geopot_A_minus_B_m", "expected": 0, "atol": 5},
+    {
+      "metric": "north_geopot_correction_max_m",
+      "record": true,
+      "reason": "geometric minus geopotential height up to 100 km; profile heights taken as geometric (CORSIKA atmprof)"
+    },
+    {
+      "metric": "south_geopot_correction_max_m",
+      "record": true,
+      "reason": "geometric minus geopotential height up to 100 km"
+    },
+    {
+      "metric": "north_geopot_A_minus_cc_fit_max_m",
+      "record": true,
+      "reason": "geopot.cc closed-form fit, which fails above ~10 km; not a gate"
+    },
+    {
+      "metric": "south_geopot_A_minus_cc_fit_max_m",
+      "record": true,
+      "reason": "geopot.cc closed-form fit, which fails above ~10 km; not a gate"
+    }
+  ]
+}

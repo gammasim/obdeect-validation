@@ -102,6 +102,46 @@
       "previous_sha256": null,
       "generated": "2026-12-03",
       "card": "corsika/gamma-20deg-1TeV-calibration.card"
+    },
+    "gamma-20deg-South-100-3000GeV-n3000.iact": {
+      "sha256": "28910efddbdb032c83d98ee7dee3ff9a8b19c6a0f6eb2920584a2063b318a9b6",
+      "generated": "2026-12-07",
+      "card": "corsika/gamma-20deg-South-100-3000GeV-n3000.card",
+      "showers": 600,
+      "iact_events": 3000,
+      "note": "NSHOW 600 primaries, CSCAT 5 (5 IACT events per shower), 3000 IACT events; South ATMOSPHERE 99 (atmprof99.dat = cfg/CTA/atmprof_ecmwf_south_winter_fixed.dat); log next to file as <name>.corsika.log. Reduced from 3000 primaries (about 55 GB) to fit the disk."
+    },
+    "gamma-40deg-South-100-3000GeV.iact": {
+      "sha256": "e145ead7aa4da38ef3914275a690ee1a32163ed12afef21cf8b2f489a2f65021",
+      "generated": "2026-12-07",
+      "card": "corsika/gamma-40deg-South-100-3000GeV.card",
+      "showers": 400,
+      "iact_events": 2000,
+      "note": "South ATMOSPHERE 99, THETAP 40, CSCAT 5; NSHOW 400 (2000 IACT events). Size 2.5 GB, below the 6-7 GB target because the per-event size at 40 deg is smaller."
+    },
+    "gamma-diffuse-20deg-North-100-3000GeV.iact": {
+      "sha256": "dd9ecdd2635e9d0a6c2681c5a7498a76eb91079b84dc1896e9ffa215728a0cf4",
+      "generated": "2026-12-07",
+      "card": "corsika/gamma-diffuse-20deg-North-100-3000GeV.card",
+      "showers": 2000,
+      "iact_events": 2000,
+      "note": "North ATMOSPHERE 1, THETAP 20 with VIEWCONE 0 6, CSCAT 1 (one event per shower): 2000 showers = 2000 IACT events."
+    },
+    "muon-20deg-North.iact": {
+      "sha256": "3b2d1310b59faf524c3a0c50b77d29058bef525da68eaa7b63d4537bcf40aa84",
+      "generated": "2026-12-07",
+      "card": "corsika/muon-20deg-North.card",
+      "showers": 400,
+      "iact_events": 2000,
+      "note": "PRMPAR 5 (mu+), ERANGE 10-100 GeV, THETAP 20, CSCAT 5 within 1200 cm (LST mirror reach 1229 cm), single LST at origin, sphere 1300 cm: 400 primaries x 5 = 2000 IACT events."
+    },
+    "proton-20deg-South-300-10000GeV.iact": {
+      "sha256": "916ce76758745ec77a5258b3887686d6d1f62d3c14025512823ce2aae1fa53f9",
+      "generated": "2026-12-07",
+      "card": "corsika/proton-20deg-South-300-10000GeV.card",
+      "showers": 300,
+      "iact_events": 1500,
+      "note": "South ATMOSPHERE 99, PRMPAR 14, THETAP 19-21 (as the North proton card), CSCAT 5; NSHOW 300 (1500 IACT events). Size 6.4 GB."
     }
   }
 }

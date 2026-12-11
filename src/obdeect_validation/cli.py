@@ -9,6 +9,15 @@ from pathlib import Path
 
 from .runner import ConfigError, brief, doctor, load_suite, report, run
 
+EXIT_CODES = {
+    "PASS": 0,
+    "RECORDED": 0,
+    "FAIL": 1,
+    "ERROR": 2,
+    "BLOCKED": 3,
+    "UNDERPOWERED": 4,
+}
+
 
 def _json(value: object) -> None:
     print(json.dumps(value, indent=2, sort_keys=True))
@@ -31,6 +40,7 @@ def parser() -> argparse.ArgumentParser:
     execution.add_argument("--environment", type=Path)
     execution.add_argument("--non-interactive", action="store_true")
     execution.add_argument("--resume", action="store_true")
+    execution.add_argument("--variant", choices=["null", "injection"], default=None)
     for name in ("compare", "report"):
         command = commands.add_parser(name, help="show run results")
         command.add_argument("--run", required=True, type=Path)
@@ -61,15 +71,20 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if result["status"] == "PASS" else 3
         if args.command == "run":
             result = run(
-                args.suite, args.case, args.output, args.environment, args.resume
+                args.suite,
+                args.case,
+                args.output,
+                args.environment,
+                args.resume,
+                variant=args.variant,
             )
             _json(brief(result, args.output))
             if result.get("interrupted"):
                 return 130
-            return {"PASS": 0, "FAIL": 1, "ERROR": 2, "BLOCKED": 3}[result["status"]]
+            return EXIT_CODES[result["status"]]
         result = report(args.run)
         _json(brief(result, args.run))
-        return {"PASS": 0, "FAIL": 1, "ERROR": 2, "BLOCKED": 3}.get(result["status"], 2)
+        return EXIT_CODES.get(result["status"], 2)
     except (ConfigError, OSError, ValueError) as exc:
         print(f"obdeect-validate: {exc}", file=sys.stderr)
         return 2

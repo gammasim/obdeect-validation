@@ -124,6 +124,8 @@ def models_root() -> Path:
 
     VALIDATION_MODELS overrides; the container mounts the checkout at /models, either
     as the repository (with a simulation-models/ subdirectory) or as the checkout itself.
+    On a host without /models, the simulation-models checkout next to this repository (the
+    documented workspace layout) is used.
     """
     configured = os.environ.get("VALIDATION_MODELS")
     if configured:
@@ -131,6 +133,12 @@ def models_root() -> Path:
     mounted = Path("/models")
     if (mounted / "model_parameters").is_dir():
         return mounted
+    if (mounted / "simulation-models" / "model_parameters").is_dir():
+        return mounted / "simulation-models"
+    workspace = Path(__file__).resolve().parents[4] / "simulation-models"
+    for candidate in (workspace / "simulation-models", workspace):
+        if (candidate / "model_parameters").is_dir():
+            return candidate
     return mounted / "simulation-models"
 
 

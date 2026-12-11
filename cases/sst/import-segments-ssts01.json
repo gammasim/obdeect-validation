@@ -1,0 +1,26 @@
+{
+  "id": "sst.import.segments-ssts01",
+  "name": "SST-IMP-02: primary segment positions vs primary_mirror_segmentation (typo IDs record only)",
+  "requires": ["obdeect"],
+  "timeout": 1800,
+  "commands": [
+    {
+      "name": "sst-segments",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.import_checks", "sst-segments",
+        "--telescope", "SSTS-01"
+      ]
+    }
+  ],
+  "metrics": [
+    {"metric": "max_position_error_cm", "expected": 0.0, "atol": 1e-06},
+    {"metric": "segments_model", "expected": 18, "atol": 0},
+    {
+      "metric": "segment_id8_x_cm",
+      "record": true,
+      "reason": "documented typo ID 8 x = -147.8 cm: file value"
+    },
+    {"metric": "segment_id15_x_cm", "record": true, "reason": "documented ID 15 sign: file value"},
+    {"metric": "segment_id15_y_cm", "record": true, "reason": "documented ID 15 sign: file value"}
+  ]
+}

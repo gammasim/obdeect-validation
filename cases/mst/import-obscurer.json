@@ -1,0 +1,24 @@
+{
+  "template": {
+    "id": "mst.import.obscurer-{{tag}}",
+    "name": "MST-IMP-04 (camera body): obscurer vs camera_body_diameter ({{telescope}})",
+    "requires": ["obdeect"],
+    "timeout": 1800,
+    "commands": [
+      {
+        "name": "obscurer",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.import_checks", "obscurer", "--telescope",
+          "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [{"metric": "camera_body_diameter_error_cm", "expected": 0.0, "atol": 1e-09}]
+  },
+  "matrix": [
+    {"tag": "mstn02", "telescope": "MSTN-02"},
+    {"tag": "mstn03", "telescope": "MSTN-03"},
+    {"tag": "msts02", "telescope": "MSTS-02"},
+    {"tag": "msts03", "telescope": "MSTS-03"}
+  ]
+}

@@ -53,11 +53,68 @@ def _header(**overrides):
         "zenith_max_deg": 20.0,
         "zenith_mean_deg": 20.0,
         "n_showers": 3,
+        "azimuth_fixed": True,
+        "azimuth_min_deg": 0.0,
+        "azimuth_max_deg": 0.0,
         "telescope_azimuth_deg": 180.0,
         "header_azimuth_deg": 0.0,
     }
     summary.update(overrides)
     return summary
+
+
+class _DirectionStream:
+    def __init__(self, zeniths_deg, azimuths_deg):
+        self.rows = list(zip(zeniths_deg, azimuths_deg))
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def __iter__(self):
+        return iter(
+            [
+                type(
+                    "Event",
+                    (),
+                    {"header": {"zenith": np.radians(z), "azimuth": np.radians(a)}},
+                )()
+                for z, a in self.rows
+            ]
+        )
+
+
+def test_header_pointing_accepts_a_diffuse_run_with_varying_azimuth(monkeypatch):
+    # view cone: zenith 14..26 deg, azimuth -17.7..17.7 deg around PHIP 0 (as the diffuse input)
+    monkeypatch.setattr(
+        chain_optics,
+        "IACTFile",
+        lambda source: _DirectionStream([14.0, 20.0, 26.0], [-17.7, 0.5, 17.7]),
+    )
+    header = chain_optics.header_pointing("diffuse.iact")
+    assert header["azimuth_fixed"] is False
+    assert header["telescope_azimuth_deg"] is None
+    assert header["azimuth_min_deg"] == pytest.approx(-17.7)
+    assert header["azimuth_max_deg"] == pytest.approx(17.7)
+
+
+def test_pointing_of_a_diffuse_run_needs_the_explicit_azimuth(monkeypatch):
+    monkeypatch.setattr(
+        chain_optics, "header_pointing", lambda source: _header(azimuth_fixed=False)
+    )
+    with pytest.raises(ValueError, match="give the telescope azimuth explicitly"):
+        chain_optics.pointing("diffuse.iact")
+    # explicit azimuth is the telescope pointing; no comparison with the header
+    zenith, azimuth, _ = chain_optics.pointing("diffuse.iact", azimuth=180.0)
+    assert (zenith, azimuth) == ("20", "180")
+
+
+def test_fixed_azimuth_run_still_rejects_a_mismatching_explicit_azimuth(monkeypatch):
+    monkeypatch.setattr(chain_optics, "header_pointing", lambda source: _header())
+    with pytest.raises(ValueError, match="N->E"):
+        chain_optics.pointing("x.iact", azimuth=90.0)
 
 
 def test_pointing_derives_zenith_mean_and_n_to_e_azimuth(monkeypatch):

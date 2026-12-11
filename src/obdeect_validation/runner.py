@@ -10,6 +10,7 @@ import json
 import math
 import os
 import platform
+import re
 import shutil
 import signal
 import subprocess
@@ -19,7 +20,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
-from . import __version__
+from . import __version__, gates
+
+VARIANTS = ("null", "injection")
 
 
 class ConfigError(ValueError):
@@ -59,7 +62,16 @@ def validate_case(case: dict[str, Any], where: str = "case") -> dict[str, Any]:
     _keys(
         case,
         {"id", "commands"},
-        {"id", "name", "requires", "inputs", "timeout", "commands", "metrics"},
+        {
+            "id",
+            "name",
+            "requires",
+            "inputs",
+            "timeout",
+            "commands",
+            "metrics",
+            "variants",
+        },
         where,
     )
     _string(case["id"], f"{where}.id")
@@ -99,23 +111,104 @@ def validate_case(case: dict[str, Any], where: str = "case") -> dict[str, Any]:
     if not isinstance(metrics, list):
         raise ConfigError(f"{where}.metrics: expected a list")
     for i, check in enumerate(metrics):
-        label = f"{where}.metrics[{i}]"
-        if not isinstance(check, dict):
-            raise ConfigError(f"{label}: expected an object")
+        _validate_check(check, f"{where}.metrics[{i}]")
+    if "variants" in case:
+        _validate_variants(case["variants"], case["commands"], f"{where}.variants")
+    return case
+
+
+def _finite_number(value: Any, where: str) -> float:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+    ):
+        raise ConfigError(f"{where}: expected a finite number")
+    return float(value)
+
+
+def _validate_check(check: Any, label: str) -> None:
+    """Metric check forms: tolerance, equivalence, or record-only."""
+    if not isinstance(check, dict):
+        raise ConfigError(f"{label}: expected an object")
+    if "equivalence" in check:
+        _keys(check, {"metric", "equivalence"}, {"metric", "equivalence"}, label)
+        _string(check["metric"], f"{label}.metric")
+        eq = check["equivalence"]
+        where = f"{label}.equivalence"
+        if not isinstance(eq, dict):
+            raise ConfigError(f"{where}: expected an object")
         _keys(
-            check, {"metric", "expected", "atol"}, {"metric", "expected", "atol"}, label
+            eq,
+            {"margin", "se_metric"},
+            {"margin", "se_metric", "reference", "power_factor"},
+            where,
+        )
+        if _finite_number(eq["margin"], f"{where}.margin") <= 0:
+            raise ConfigError(f"{where}.margin: must be positive")
+        _string(eq["se_metric"], f"{where}.se_metric")
+        if "reference" in eq:
+            _finite_number(eq["reference"], f"{where}.reference")
+        if (
+            "power_factor" in eq
+            and _finite_number(eq["power_factor"], f"{where}.power_factor") <= 0
+        ):
+            raise ConfigError(f"{where}.power_factor: must be positive")
+        return
+    if "record" in check:
+        _keys(
+            check,
+            {"metric", "record", "reason"},
+            {"metric", "record", "reason"},
+            label,
         )
         _string(check["metric"], f"{label}.metric")
-        for key in ("expected", "atol"):
-            if (
-                isinstance(check[key], bool)
-                or not isinstance(check[key], (int, float))
-                or not math.isfinite(check[key])
+        if check["record"] is not True:
+            raise ConfigError(f"{label}.record: must be true")
+        _string(check["reason"], f"{label}.reason")
+        return
+    _keys(check, {"metric", "expected", "atol"}, {"metric", "expected", "atol"}, label)
+    _string(check["metric"], f"{label}.metric")
+    for key in ("expected", "atol"):
+        _finite_number(check[key], f"{label}.{key}")
+    if check["atol"] < 0:
+        raise ConfigError(f"{label}.atol: must be non-negative")
+
+
+def _validate_variants(variants: Any, commands: list[Any], where: str) -> None:
+    if not isinstance(variants, dict):
+        raise ConfigError(f"{where}: expected an object")
+    names = {command["name"] for command in commands}
+    for name, spec in variants.items():
+        label = f"{where}.{name}"
+        if name not in VARIANTS:
+            raise ConfigError(
+                f"{where}: unknown variant {name!r}; expected one of {', '.join(VARIANTS)}"
+            )
+        if not isinstance(spec, dict):
+            raise ConfigError(f"{label}: expected an object")
+        _keys(spec, {"append_argv"}, {"append_argv", "expect", "description"}, label)
+        append = spec["append_argv"]
+        if not isinstance(append, dict):
+            raise ConfigError(f"{label}.append_argv: expected an object")
+        for command_name, extra in append.items():
+            if command_name not in names:
+                raise ConfigError(
+                    f"{label}.append_argv: unknown command {command_name!r}"
+                )
+            if not isinstance(extra, list) or any(
+                not isinstance(arg, str) for arg in extra
             ):
-                raise ConfigError(f"{label}.{key}: expected a finite number")
-        if check["atol"] < 0:
-            raise ConfigError(f"{label}.atol: must be non-negative")
-    return case
+                raise ConfigError(
+                    f"{label}.append_argv.{command_name}: expected a list of strings"
+                )
+        if name == "injection":
+            if spec.get("expect") != "FAIL":
+                raise ConfigError(f'{label}.expect: must be "FAIL" for injection')
+        elif "expect" in spec:
+            raise ConfigError(f"{label}.expect: only allowed for injection")
+        if "description" in spec:
+            _string(spec["description"], f"{label}.description")
 
 
 def _timeout(value: Any, where: str) -> float:
@@ -145,6 +238,61 @@ def _input_list(value: Any, where: str) -> list[str]:
     return value
 
 
+_PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
+
+
+def _substitute(value: Any, row: dict[str, Any], where: str) -> Any:
+    """Replace ``{{name}}`` by ``row[name]``; a string that is only a placeholder keeps the type."""
+    if isinstance(value, str):
+        whole = _PLACEHOLDER.fullmatch(value)
+        if whole:
+            if whole.group(1) not in row:
+                raise ConfigError(f"{where}: no matrix value for {value}")
+            return row[whole.group(1)]
+
+        def one(match: re.Match[str]) -> str:
+            if match.group(1) not in row:
+                raise ConfigError(f"{where}: no matrix value for {match.group(0)}")
+            return str(row[match.group(1)])
+
+        return _PLACEHOLDER.sub(one, value)
+    if isinstance(value, list):
+        return [_substitute(item, row, where) for item in value]
+    if isinstance(value, dict):
+        return {key: _substitute(item, row, where) for key, item in value.items()}
+    return value
+
+
+def expand_cases(value: dict[str, Any], where: str) -> list[dict[str, Any]]:
+    """Cases of one case file: the case itself, or one case per row of a template's matrix.
+
+    A template file is ``{"template": <case with {{name}} placeholders>, "matrix": [rows]}``;
+    each row maps placeholder names to values (telescope, site, file names, margins, ...).
+    """
+    if "template" not in value:
+        return [validate_case(value, where)]
+    _keys(value, {"template", "matrix"}, {"template", "matrix"}, where)
+    rows = value["matrix"]
+    if (
+        not isinstance(rows, list)
+        or not rows
+        or not all(isinstance(r, dict) for r in rows)
+    ):
+        raise ConfigError(f"{where}.matrix: expected a non-empty list of objects")
+    return [
+        validate_case(
+            _substitute(value["template"], row, f"{where}.matrix[{i}]"),
+            f"{where}.matrix[{i}]",
+        )
+        for i, row in enumerate(rows)
+    ]
+
+
+def load_case_file(path: Path) -> list[dict[str, Any]]:
+    """Cases of a case or template file."""
+    return expand_cases(_read_json(path), str(path))
+
+
 def load_suite(path: Path) -> dict[str, Any]:
     suite = _read_json(path)
     _keys(suite, {"id", "cases"}, {"id", "cases"}, str(path))
@@ -154,8 +302,17 @@ def load_suite(path: Path) -> dict[str, Any]:
     cases = []
     for i, entry in enumerate(suite["cases"]):
         if isinstance(entry, str):
-            case_path = (path.parent / entry).resolve()
-            cases.append(validate_case(_read_json(case_path), str(case_path)))
+            # "file.json" (all cases of the file) or "file.json#case-id" (one of a template).
+            file_part, _, case_id = entry.partition("#")
+            case_path = (path.parent / file_part).resolve()
+            loaded = load_case_file(case_path)
+            if case_id:
+                loaded = [case for case in loaded if case["id"] == case_id]
+                if not loaded:
+                    raise ConfigError(
+                        f"{path}.cases[{i}]: no case {case_id!r} in {case_path}"
+                    )
+            cases.extend(loaded)
         elif isinstance(entry, dict):
             cases.append(validate_case(entry, f"{path}.cases[{i}]"))
         else:
@@ -489,6 +646,70 @@ def _expand_case(case: dict[str, Any], environment: dict[str, Any]) -> dict[str,
     return expanded
 
 
+def _with_variant(case: dict[str, Any], variant: str) -> dict[str, Any]:
+    """Copy of the case with the variant's argv appended to the named commands."""
+    appended = case["variants"][variant].get("append_argv", {})
+    updated = copy.deepcopy(case)
+    for command in updated["commands"]:
+        command["argv"] = [*command["argv"], *appended.get(command["name"], [])]
+    return updated
+
+
+def _judge_injection(result: dict[str, Any], expect: str) -> dict[str, Any]:
+    """An injected error is detected when the gated status equals ``expect``.
+
+    The gated status comes from the equivalence checks when the case has any (an exact check
+    failing for an unrelated reason does not count as detection), else from the case status.
+    """
+    if result["status"] in ("ERROR", "BLOCKED"):
+        return result
+    gates_only = [m for m in result.get("metrics", []) if "equivalence" in m]
+    gated = _checks_status(gates_only) if gates_only else result["status"]
+    result["gated_status"] = gated
+    if gated == expect:
+        result["status"] = "PASS"
+        result["sensitivity"] = "detected"
+    else:
+        result["status"] = "FAIL"
+        result["sensitivity"] = "missed"
+    return result
+
+
+# Large simulation products that a case no longer needs once its metrics are written: photon
+# streams, CORSIKA and sim_telarray event files, camera event arrays. Set KEEP_INTERMEDIATE=1 to
+# keep them (debugging); otherwise a full suite needs several hundred GB.
+INTERMEDIATE_SUFFIXES = (
+    ".pst",
+    ".gst",
+    ".iact",
+    ".simtel",
+    ".simtel.gz",
+    ".simtel.zst",
+    ".hdata",
+    ".npz",
+    ".eventio",
+)
+INTERMEDIATE_MIN_BYTES = 5 * 1024 * 1024
+
+
+def remove_intermediate(case_dir: Path) -> dict[str, Any]:
+    """Delete large intermediate files below case_dir; returns their names and total size."""
+    removed: dict[str, Any] = {"files": [], "bytes": 0}
+    if os.environ.get("KEEP_INTERMEDIATE") == "1" or not case_dir.is_dir():
+        return removed
+    for path in sorted(case_dir.rglob("*")):
+        if (
+            path.is_file()
+            and not path.is_symlink()
+            and path.name.endswith(INTERMEDIATE_SUFFIXES)
+            and path.stat().st_size >= INTERMEDIATE_MIN_BYTES
+        ):
+            removed["bytes"] += path.stat().st_size
+            removed["files"].append(path.relative_to(case_dir).as_posix())
+            path.unlink()
+    return removed
+
+
 def _run_case(
     case: dict[str, Any],
     output: Path,
@@ -609,26 +830,139 @@ def _run_case(
                     result["metric_error"] = f"{metric_file} must contain an object"
                     break
                 values.update(loaded)
+        if (
+            result["status"] == "PASS"
+            and values.get("candidate_pipeline_complete") == 0
+        ):
+            # The adapter wrote only the blocked marker (no other metric): report why it
+            # was blocked, not the first metric it did not write.
+            result["status"] = "ERROR"
+            result["metric_error"] = (
+                "candidate pipeline incomplete: " + _blocked_reason(metric_files)
+            )
         if result["status"] == "PASS":
             for check in case["metrics"]:
-                actual = values.get(check["metric"])
-                if (
-                    isinstance(actual, bool)
-                    or not isinstance(actual, (int, float))
-                    or not math.isfinite(actual)
-                ):
+                try:
+                    result["metrics"].append(_check_metric(check, values))
+                except _MetricError as exc:
                     result["status"] = "ERROR"
-                    result["metric_error"] = (
-                        f"missing or non-numeric metric {check['metric']!r}"
-                    )
+                    result["metric_error"] = str(exc)
                     break
-                passed = abs(actual - check["expected"]) <= check["atol"]
-                result["metrics"].append(
-                    {**check, "actual": actual, "status": "PASS" if passed else "FAIL"}
-                )
-                if not passed:
-                    result["status"] = "FAIL"
+            if result["status"] == "PASS":
+                result["status"] = _checks_status(result["metrics"])
     return result
+
+
+def _blocked_reason(metric_files: list[Path]) -> str:
+    """The 'blocked' reason the adapter recorded in details.json next to its metrics.json."""
+    for metric_file in metric_files:
+        details = metric_file.parent / "details.json"
+        if not details.is_file():
+            continue
+        try:
+            loaded = json.loads(details.read_text(encoding="utf-8"))
+        except OSError, json.JSONDecodeError:
+            continue
+        if isinstance(loaded, dict) and loaded.get("blocked"):
+            return str(loaded["blocked"])
+    return "no reason recorded in details.json"
+
+
+class _MetricError(ValueError):
+    """A metric needed by a check is missing or not a finite number."""
+
+
+def _number(values: dict[str, Any], name: str) -> float:
+    actual = values.get(name)
+    if (
+        isinstance(actual, bool)
+        or not isinstance(actual, (int, float))
+        or not math.isfinite(actual)
+    ):
+        raise _MetricError(f"missing or non-numeric metric {name!r}")
+    return float(actual)
+
+
+def _undecidable(values: dict[str, Any], name: str) -> bool:
+    """True if the metric is present but null or non-finite (too few events)."""
+    if name not in values:
+        return False
+    actual = values[name]
+    if actual is None:
+        return True
+    return (
+        isinstance(actual, (int, float))
+        and not isinstance(actual, bool)
+        and not math.isfinite(actual)
+    )
+
+
+def _optional_number(actual: Any) -> float | None:
+    if isinstance(actual, (int, float)) and not isinstance(actual, bool):
+        return float(actual) if math.isfinite(actual) else None
+    return None
+
+
+def _check_metric(check: dict[str, Any], values: dict[str, Any]) -> dict[str, Any]:
+    """Evaluate one check; the returned entry carries its status (REC for record-only)."""
+    if "equivalence" in check:
+        eq = check["equivalence"]
+        reference = float(eq.get("reference", 0))
+        if _undecidable(values, check["metric"]) or _undecidable(
+            values, eq["se_metric"]
+        ):
+            # The adapter wrote the metric but had too few events for a value or an se.
+            return {
+                **check,
+                "actual": _optional_number(values.get(check["metric"])),
+                "reference": reference,
+                "se": None,
+                "lower": None,
+                "upper": None,
+                "status": "UNDERPOWERED",
+            }
+        actual = _number(values, check["metric"])
+        se = _number(values, eq["se_metric"])
+        try:
+            verdict = gates.equivalence(
+                actual - reference,
+                se,
+                eq["margin"],
+                eq.get("power_factor", 4.0),
+            )
+        except ValueError as exc:
+            raise _MetricError(f"equivalence check {check['metric']!r}: {exc}") from exc
+        return {
+            **check,
+            "actual": actual,
+            "reference": reference,
+            "se": se,
+            "lower": verdict["lower"],
+            "upper": verdict["upper"],
+            "status": verdict["verdict"],
+        }
+    if "record" in check:
+        actual = values.get(check["metric"])
+        if actual is not None:
+            actual = _number(values, check["metric"])
+        return {**check, "actual": actual, "status": "REC"}
+    actual = _number(values, check["metric"])
+    passed = abs(actual - check["expected"]) <= check["atol"]
+    return {**check, "actual": actual, "status": "PASS" if passed else "FAIL"}
+
+
+def _checks_status(entries: list[dict[str, Any]]) -> str:
+    """Case status from check entries: FAIL beats UNDERPOWERED beats PASS; REC ignored.
+
+    A case whose checks are all record-only has no gate: its status is RECORDED, not PASS.
+    """
+    statuses = {entry["status"] for entry in entries}
+    if statuses == {"REC"}:
+        return "RECORDED"
+    return next(
+        (s for s in ("FAIL", "UNDERPOWERED") if s in statuses),
+        "PASS",
+    )
 
 
 REPORT_STYLE = (
@@ -637,6 +971,7 @@ REPORT_STYLE = (
     "img{max-width:28rem;margin:.3rem .3rem 0 0;border:1px solid #ddd}"
     ".s{padding:0 .4rem;border-radius:.2rem;color:#fff;font-weight:bold}"
     ".PASS{background:#2a7f3f}.FAIL{background:#b3261e}.ERROR{background:#7a1f7a}.BLOCKED{background:#8a6d00}"
+    ".UNDERPOWERED{background:#b36b00}.REC{background:#555}.RECORDED{background:#555}"
 )
 
 
@@ -652,9 +987,17 @@ def _figures(output: Path, case_id: str) -> list[Path]:
 
 
 def _overall(cases: list[dict[str, Any]]) -> str:
-    """Worst status first: ERROR, BLOCKED, FAIL, otherwise PASS."""
+    """Worst status first: ERROR, BLOCKED, FAIL, UNDERPOWERED, otherwise PASS.
+
+    RECORDED cases (record-only checks) do not change the suite status unless every case is one.
+    """
     statuses = {case["status"] for case in cases}
-    return next((s for s in ("ERROR", "BLOCKED", "FAIL") if s in statuses), "PASS")
+    if statuses == {"RECORDED"}:
+        return "RECORDED"
+    return next(
+        (s for s in ("ERROR", "BLOCKED", "FAIL", "UNDERPOWERED") if s in statuses),
+        "PASS",
+    )
 
 
 def _write_reports(output: Path, summary: dict[str, Any]) -> None:
@@ -666,7 +1009,7 @@ def _write_reports(output: Path, summary: dict[str, Any]) -> None:
         "testsuite",
         name=summary["suite"],
         tests=str(len(cases)),
-        failures=str(sum(c["status"] == "FAIL" for c in cases)),
+        failures=str(sum(c["status"] in ("FAIL", "UNDERPOWERED") for c in cases)),
         errors=str(sum(c["status"] == "ERROR" for c in cases)),
         skipped=str(sum(c["status"] == "BLOCKED" for c in cases)),
     )
@@ -678,6 +1021,8 @@ def _write_reports(output: Path, summary: dict[str, Any]) -> None:
             ET.SubElement(
                 node, "failure", message="scientific metric outside tolerance"
             )
+        elif case["status"] == "UNDERPOWERED":
+            ET.SubElement(node, "failure", message="UNDERPOWERED")
         elif case["status"] in ("ERROR", "BLOCKED"):
             ET.SubElement(
                 node,
@@ -700,7 +1045,7 @@ def _write_reports(output: Path, summary: dict[str, Any]) -> None:
             details.append(
                 f"<li>{html.escape(metric['metric'])}: {metric['actual']} {_badge(metric['status'])}</li>"
             )
-        for key in ("reason", "error", "metric_error"):
+        for key in ("reason", "error", "metric_error", "sensitivity"):
             if case.get(key):
                 details.append(f"<li>{key}: {html.escape(str(case[key]))}</li>")
         for key in ("missing", "missing_modules", "missing_inputs"):
@@ -735,12 +1080,18 @@ def run(
     output: Path,
     environment_path: Path | None,
     resume: bool = False,
+    variant: str | None = None,
 ) -> dict[str, Any]:
+    if variant is not None and variant not in VARIANTS:
+        raise ConfigError(
+            f"unknown variant {variant!r}; expected one of {', '.join(VARIANTS)}"
+        )
     if suite_path:
         suite = load_suite(suite_path)
     else:
-        case = validate_case(_read_json(case_path), str(case_path))
-        suite = {"id": case["id"], "cases": [case]}
+        cases = load_case_file(case_path)
+        suite_id = cases[0]["id"] if len(cases) == 1 else case_path.stem
+        suite = {"id": suite_id, "cases": cases}
     environment = _environment(environment_path)
     output.mkdir(parents=True, exist_ok=True)
     provenance = _provenance(environment)
@@ -754,33 +1105,60 @@ def run(
             for case in prior.get("cases", [])
             if isinstance(case, dict)
         }
+    extra: dict[str, Any] = {"variant": variant} if variant is not None else {}
     results = []
     for case in suite["cases"]:
-        case = _expand_case(case, environment)
-        tools, _ = _tool_fingerprints(case, environment)
-        fingerprint = _fingerprint(case, provenance, tools)
-        cached = previous.get(case["id"])
-        if (
-            cached
-            and cached.get("status") == "PASS"
-            and cached.get("fingerprint") == fingerprint
-        ):
-            case_result = cached
+        if variant is not None and variant not in case.get("variants", {}):
+            case_result = {
+                "id": case["id"],
+                "name": case.get("name", case["id"]),
+                "status": "BLOCKED",
+                "reason": f"variant {variant} not defined",
+                "steps": [],
+                "metrics": [],
+            }
         else:
-            try:
-                case_result = _run_case(
-                    case, output, environment, provenance, missing_modules
-                )
-            except KeyboardInterrupt:
-                case_result = {
-                    "id": case["id"],
-                    "name": case.get("name", case["id"]),
-                    "status": "ERROR",
-                    "error": "interrupted",
-                    "interrupted": True,
-                    "steps": [],
-                    "metrics": [],
-                }
+            if variant is not None:
+                case = _with_variant(case, variant)
+            case = _expand_case(case, environment)
+            tools, _ = _tool_fingerprints(case, environment)
+            fingerprint = _fingerprint(case, provenance, tools)
+            cached = previous.get(case["id"])
+            if (
+                cached
+                # Same inputs and tools give the same verdict; FAIL and ERROR are rerun.
+                and cached.get("status") in ("PASS", "RECORDED", "UNDERPOWERED")
+                and cached.get("fingerprint") == fingerprint
+            ):
+                case_result = cached
+            else:
+                stale = output / _safe_id(case["id"])
+                if stale.is_dir():
+                    # Outputs of an earlier run of this case (resume): start from a clean
+                    # directory, since tools such as simtools refuse to overwrite their files.
+                    shutil.rmtree(stale)
+                try:
+                    case_result = _run_case(
+                        case, output, environment, provenance, missing_modules
+                    )
+                except KeyboardInterrupt:
+                    case_result = {
+                        "id": case["id"],
+                        "name": case.get("name", case["id"]),
+                        "status": "ERROR",
+                        "error": "interrupted",
+                        "interrupted": True,
+                        "steps": [],
+                        "metrics": [],
+                    }
+                if variant == "injection":
+                    _judge_injection(
+                        case_result, case["variants"]["injection"]["expect"]
+                    )
+                removed = remove_intermediate(output / _safe_id(case["id"]))
+                if removed["files"]:
+                    case_result["removed_intermediate"] = removed
+        case_result.update(extra)
         results.append(case_result)
         _write_reports(
             output,
@@ -789,6 +1167,7 @@ def run(
                 "status": _overall(results),
                 "provenance": provenance,
                 "cases": results,
+                **extra,
             },
         )
         if case_result.get("interrupted"):
@@ -801,6 +1180,7 @@ def run(
                         "reason": "run interrupted before case started",
                         "steps": [],
                         "metrics": [],
+                        **extra,
                     }
                 )
             break
@@ -810,6 +1190,7 @@ def run(
         "provenance": provenance,
         "cases": results,
         "interrupted": any(case.get("interrupted") for case in results),
+        **extra,
     }
     _write_reports(output, summary)
     return summary

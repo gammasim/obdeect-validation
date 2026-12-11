@@ -1,0 +1,27 @@
+{
+  "id": "site.geometry.reference-points",
+  "name": "SITE-GEO-05: UTM reference points (EPSG 32628 / 32719) vs layout document, 10 m tolerance",
+  "requires": ["obdeect"],
+  "commands": [
+    {
+      "name": "reference-points",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.site_geometry"]
+    }
+  ],
+  "metrics": [
+    {"metric": "north_model_vs_doc_m", "expected": 0, "atol": 10},
+    {"metric": "south_model_vs_doc_m", "expected": 0, "atol": 10},
+    {"metric": "north_epsg_matches_doc", "expected": 1, "atol": 0},
+    {"metric": "south_epsg_matches_doc", "expected": 1, "atol": 0},
+    {
+      "metric": "north_model_vs_latlon_m",
+      "record": true,
+      "reason": "reference point UTM vs latitude/longitude of the model (pyproj); about 0.25 m, recorded"
+    },
+    {
+      "metric": "south_model_vs_latlon_m",
+      "record": true,
+      "reason": "reference point UTM vs latitude/longitude of the model (pyproj)"
+    }
+  ]
+}

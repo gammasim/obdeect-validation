@@ -3,6 +3,8 @@
   "cases": [
     "../cases/chain/stream-roundtrip-threshold.json",
     "../cases/chain/atmosphere-substitution.json",
+    "../cases/chain/simtools-bypass1.json",
+    "../cases/chain/simtools-bypass3.json",
     "../cases/chain/optics-bypass1.json",
     "../cases/chain/optics-bypass1-40deg.json",
     "../cases/chain/optics-bypass1-60deg.json",

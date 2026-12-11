@@ -1,0 +1,23 @@
+{
+  "id": "cal.flasher.plausibility-calibox",
+  "name": "CAL-FL-11: CaliBox pulse plausibility (model 0.4/1.59 ns vs measured 2.8 ns) (record)",
+  "requires": [],
+  "commands": [
+    {
+      "name": "plausibility",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.cal_flasher", "plausibility"]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "model_fwhm_ns",
+      "record": true,
+      "reason": "model pulse FWHM far below the measured 2.8 ns at the diffuser exit: model plausibility check, reported to the model maintainers; not an obdeect FAIL"
+    },
+    {
+      "metric": "measured_width_ns",
+      "record": true,
+      "reason": "measurement value 2.8 +- 0.03 ns (plan CAL-FL-11)"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "site.atmosphere.layer-5km",
+  "name": "SITE-ATM-07: synthetic gray aerosol/cloud layer at 5 km, tau 0.3 (table check; differential response pending)",
+  "requires": ["obdeect"],
+  "commands": [
+    {
+      "name": "layer-table",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.site_atmosphere", "layer"]
+    }
+  ],
+  "metrics": [
+    {"metric": "layer_difference_max_abs_error", "expected": 0, "atol": 1e-06},
+    {"metric": "layer_difference_at_5500m", "expected": 0.3, "atol": 1e-06},
+    {"metric": "layer_difference_at_4500m", "expected": 0, "atol": 1e-06}
+  ]
+}

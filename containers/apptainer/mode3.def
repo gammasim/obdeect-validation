@@ -1,0 +1,76 @@
+Bootstrap: localimage
+From: {{ BASE }}
+
+# Apptainer equivalent of Dockerfile.simtools-prod + Dockerfile.mode3 (one image, one stage).
+# Built by containers/apptainer/build-image.sh, which stages the sources under {{ STAGE }}.
+
+%files
+    {{ STAGE }}/obdeect /opt/obdeect
+    {{ STAGE }}/simtools /opt/simtools-checkout
+    {{ STAGE }}/obdeect-validation /opt/obdeect-validation
+    {{ STAGE }}/hessio /opt/hessio-git
+    {{ STAGE }}/simtel /opt/mode3-src
+
+%post
+    set -eu
+    export PATH=/workdir/env/bin:/usr/local/bin:/usr/bin:/bin:$PATH
+    export SETUPTOOLS_SCM_PRETEND_VERSION_FOR_GAMMASIMTOOLS={{ SIMTOOLS_VERSION }}
+    python -m pip uninstall -y obdeect || true
+    python -m pip install --no-cache-dir \
+      /opt/obdeect/src/stream /opt/obdeect/src/propagation /opt/obdeect/src/sources \
+      /opt/obdeect/src/shower /opt/obdeect/src/ray_tracing /opt/obdeect/src/camera \
+      /opt/obdeect /opt/simtools-checkout "/opt/obdeect-validation[dev,references]" scipy
+
+    # hessio (pinned revision), as in Dockerfile.mode3
+    cp -a /opt/hessio-git /opt/hessio-src && cd /opt/hessio-src
+    sed -i 's|hessioxxx-prepare: build-doc doc/eventio_en.pdf doc/hessio_refman.pdf|hessioxxx-prepare:|' Makefile
+    touch Makefile.LaTeX Makefile.Common ChangeLog && mkdir -p doc
+    touch doc/eventio_en.pdf doc/hessio_refman.pdf
+    make hessioxxx-prepare
+    cd hessioxxx && make -j4 CDEBUGFLAGS='-O2 -DCTA_PROD6 -DMAXIMUM_TELESCOPES=99' EXTRA_DEFINES='-DCTA_PROD6 -DMAXIMUM_TELESCOPES=99'
+
+    # GSL headers only (libraries are in the base image)
+    wget -q https://ftp.gnu.org/gnu/gsl/gsl-2.8.tar.gz -O /tmp/gsl.tar.gz
+    echo "6a99eeed15632c6354895b1dd542ed5a855c0f15d9ad1326c6fe2b2c9e423190  /tmp/gsl.tar.gz" | sha256sum -c -
+    mkdir -p /tmp/gsl-source /opt/gsl-include/gsl
+    python3 -c "import tarfile; tarfile.open('/tmp/gsl.tar.gz').extractall('/tmp/gsl-source')"
+    find /tmp/gsl-source -name 'gsl*.h' -exec cp '{}' /opt/gsl-include/gsl/ \;
+
+    # sim_telarray reference build with Bypass_Optics=3
+    cd /opt/mode3-src && find common corsika hess -name '*.o' -delete
+    make -j4 sim_telarray HESSIO_PATH=/opt/hessio-src/hessioxxx \
+      EXTRA_DEFINES='-DCTA_PROD6 -DMAXIMUM_TELESCOPES=99 -DWITH_GSL -DWITH_GSL_RNG' \
+      EXTRA_CFLAGS=-I/opt/gsl-include CDEBUGFLAGS=-O2
+    grep -c "camera only" sim_telarray
+    mkdir -p /opt/mode3/lib
+    cp sim_telarray /opt/mode3/sim_telarray.bin
+    cp /workdir/simulation_software/sim_telarray/bin/pfp /opt/mode3/pfp
+    cp -L /opt/hessio-src/hessioxxx/lib/*.so* /opt/mode3/lib/
+    printf '%s\n' '#!/bin/sh' 'LD_LIBRARY_PATH=/opt/mode3/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} exec /opt/mode3/sim_telarray.bin "$@"' > /opt/mode3/sim_telarray
+    chmod 755 /opt/mode3/sim_telarray /opt/mode3/sim_telarray.bin /opt/mode3/pfp
+    cd /opt/mode3-src/LightEmission
+    make -j4 default HESSIO_PATH=/opt/hessio-src/hessioxxx
+    mkdir -p /opt/mode3/LightEmission /opt/mode3/LightEmission-lib
+    for program in octo fpls ff-gct ff-1m ls-beam fake-muon nsbls pixled xyls xyzls; do
+      if [ -x "$program" ]; then cp "$program" /opt/mode3/LightEmission/; fi
+    done
+    cp -L lib/libLightEmission.so /opt/mode3/LightEmission-lib/
+    printf '%s\n' "{{ SIMTEL_REF }}" > /opt/mode3/REFERENCE_COMMIT
+    printf '%s\n' "{{ OBDEECT_COMMIT }}" > /opt/mode3/OBDEECT_COMMIT
+
+    # The reference build replaces the base image's sim_telarray and LightEmission programs.
+    bin=/workdir/simulation_software/sim_telarray/bin
+    mv "$bin/sim_telarray" "$bin/sim_telarray.base"
+    cp /opt/mode3/sim_telarray "$bin/sim_telarray" && chmod 755 "$bin/sim_telarray"
+    le=/workdir/simulation_software/sim_telarray/LightEmission
+    mv "$le/lib/libLightEmission.so" "$le/lib/libLightEmission.so.base"
+    cp /opt/mode3/LightEmission-lib/libLightEmission.so "$le/lib/libLightEmission.so"
+    for path in /opt/mode3/LightEmission/*; do
+      program=$(basename "$path")
+      if [ -e "$le/$program" ]; then mv "$le/$program" "$le/$program.base"; fi
+      cp "$path" "$le/$program" && chmod 755 "$le/$program"
+    done
+    chmod -R a+rX /opt
+
+%environment
+    export PATH=/workdir/simulation_software/sim_telarray/LightEmission:/workdir/env/bin:/usr/local/bin:/usr/bin:/bin

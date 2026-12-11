@@ -28,8 +28,24 @@ def pedestal_metrics(aligned: dict, pedestal, tag: str) -> dict:
         sim["per_event_mean_adc"], native["per_event_mean_adc"]
     )
     rms_relative = native["rms_adc_median"] / sim["rms_adc_median"] - 1.0
+    n_events = len(sim["per_event_mean_adc"])
+
+    def rms_ratio_minus_one(idx):
+        s = cc.pedestal_summary(aligned["sim_samples"][idx], pedestal)
+        n = cc.pedestal_summary(aligned["native_samples"][idx], pedestal)
+        return n["rms_adc_median"] / s["rms_adc_median"] - 1.0
+
+    rms_se = cc.jackknife_se(n_events, rms_ratio_minus_one)
     prefix = f"pedestal_{tag}"
     return {
+        # Gate quantities: signed native - sim mean difference (ADC) and RMS ratio - 1, with
+        # event-cluster standard errors (paired mean; jackknife over events for the median RMS).
+        f"pedestal_{tag}_mean_diff_adc": mean_diff,
+        f"pedestal_{tag}_mean_diff_adc_se": mean_se,
+        f"pedestal_{tag}_mean_diff_adc_n": n_events,
+        f"pedestal_{tag}_rms_ratio_minus_one": rms_relative,
+        f"pedestal_{tag}_rms_ratio_minus_one_se": rms_se,
+        f"pedestal_{tag}_rms_ratio_minus_one_n": n_events,
         f"{prefix}_mean_sim_adc": sim["mean_adc"],
         f"{prefix}_mean_native_adc": native["mean_adc"],
         f"{prefix}_mean_difference_adc": mean_diff,

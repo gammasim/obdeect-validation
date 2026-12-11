@@ -1,0 +1,21 @@
+{
+  "id": "sst.optics.analytic-table-2d",
+  "name": "SST-OPT-05: SSTS-design 8.0.0 2-D mirror reflectivity (2.0.0) and camera filter (3.0.0) tables: obdeect compiled lookup equals numpy bilinear, obdeect only",
+  "requires": ["obdeect"],
+  "commands": [
+    {
+      "name": "analyse",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.optics_analytic", "--check", "table-2d"
+      ]
+    }
+  ],
+  "metrics": [{"metric": "max_abs_difference", "expected": 0, "atol": 0.0001}],
+  "variants": {
+    "injection": {
+      "append_argv": {"analyse": ["--inject-scale", "1.05"]},
+      "expect": "FAIL",
+      "description": "5 % error in the table lookup must be detected"
+    }
+  }
+}

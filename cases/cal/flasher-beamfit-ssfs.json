@@ -1,0 +1,32 @@
+{
+  "id": "cal.flasher.beamfit-ssfs",
+  "name": "CAL-FL-13: SST M2 flasher beam pattern, smooth 2-D Gaussian fit (record; G-EQ 0.5 % between tools needs the sim_telarray beam)",
+  "requires": ["obdeect"],
+  "timeout": 1800,
+  "commands": [
+    {
+      "name": "beamfit",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.cal_flasher", "beamfit", "SSFS-design",
+        "--photons", "4000000"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "fit_converged",
+      "record": true,
+      "reason": "fit converged; the 2-D Gaussian is only a smooth reference for the 25 deg filled cone"
+    },
+    {
+      "metric": "fit_chi2_ndf",
+      "record": true,
+      "reason": "chi2/ndf about 685: the filled cone edge is not Gaussian; the smooth fit is not a good model of the beam; recorded"
+    },
+    {
+      "metric": "fit_sigma_deg",
+      "record": true,
+      "reason": "fitted width (deg) of the M2 beam; RIX 53733 beam for the sim_telarray comparison"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "site.atmosphere.patat-south",
+  "name": "SITE-ATM-13: South 8.0.0 vertical extinction vs Patat et al. 2011 (record only)",
+  "commands": [
+    {
+      "name": "patat-comparison",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.site_atmosphere"]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "max_abs_difference_mag",
+      "record": true,
+      "reason": "measurement class C; Rayleigh scaled 2635->2150 m by atmprof pressure; the model table is 0.05-0.08 mag above Patat, outside the 0.01 mag Patat uncertainty; passed to model maintainers"
+    },
+    {
+      "metric": "within_patat_uncertainty_count",
+      "record": true,
+      "reason": "number of the 5 wavelengths within +-0.01 mag"
+    }
+  ]
+}

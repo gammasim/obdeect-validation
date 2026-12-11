@@ -1,0 +1,39 @@
+{
+  "id": "cal.flasher.emission-lsfn",
+  "name": "CAL-FL-01 (LSFN): LST CaliBox emission (filled cone 2.5 deg, Gauss-Exponential 0.4/1.59 ns, 355 nm) vs analytic",
+  "requires": ["obdeect"],
+  "timeout": 1800,
+  "commands": [
+    {
+      "name": "emission",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.cal_flasher", "emission", "LSFN-design"
+      ]
+    }
+  ],
+  "metrics": [
+    {"metric": "distribution_holm_rejections", "expected": 0, "atol": 0},
+    {"metric": "wavelength_mean_relative_deviation", "expected": 0, "atol": 0.001},
+    {"metric": "wavelength_std_nm", "expected": 0, "atol": 0.001},
+    {"metric": "acceptance_fraction", "expected": 1.0, "atol": 0.0},
+    {
+      "metric": "pulse_mean_normalised_deviation",
+      "equivalence": {"margin": 0.001, "se_metric": "pulse_mean_normalised_deviation_se"}
+    },
+    {
+      "metric": "pulse_std_normalised_deviation",
+      "equivalence": {"margin": 0.001, "se_metric": "pulse_std_normalised_deviation_se"}
+    },
+    {
+      "metric": "angular_mean_u_normalised_deviation",
+      "equivalence": {"margin": 0.001, "se_metric": "angular_mean_u_normalised_deviation_se"}
+    }
+  ],
+  "variants": {
+    "injection": {
+      "append_argv": {"emission": ["--inject-decay-scale", "1.1", "--inject-cone-scale", "1.04"]},
+      "expect": "FAIL",
+      "description": "pulse decay x1.1 and cone half angle x1.04 (plan: pulse tau x 1.1 FAILs CAL-FL-01)"
+    }
+  }
+}

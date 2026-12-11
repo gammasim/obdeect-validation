@@ -1,0 +1,25 @@
+{
+  "id": "lst.optics.incidence-lstn-01",
+  "name": "LST-OPT-10: focal-plane incidence angle over the FoV, LSTN-01 8.0.0 (mean 16 deg reference, G-ANA 0.5 deg); G-DIST vs sim_telarray not run",
+  "requires": ["obdeect"],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "analyse",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.optics_details", "--check", "incidence",
+        "--telescope", "LSTN-01"
+      ]
+    }
+  ],
+  "metrics": [
+    {"metric": "focal_inc_mean_deg", "expected": 16.0, "atol": 0.5},
+    {
+      "metric": "focal_inc_rms_deg",
+      "record": true,
+      "reason": "spread of the focal-plane incidence over the FoV"
+    },
+    {"metric": "primary_inc_mean_deg", "record": true, "reason": "incidence on M1 over the FoV"},
+    {"metric": "primary_inc_rms_deg", "record": true, "reason": "spread on M1"}
+  ]
+}

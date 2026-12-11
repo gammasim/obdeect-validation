@@ -1,0 +1,28 @@
+{
+  "id": "sst.import.camera-ssts01",
+  "name": "SST-IMP-04: curved pixel z and module normals vs focal-surface polynomial (pixels_parallel 2)",
+  "requires": ["obdeect"],
+  "timeout": 1800,
+  "commands": [
+    {
+      "name": "camera-pixels",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.import_checks", "camera-pixels",
+        "--telescope", "SSTS-01"
+      ]
+    }
+  ],
+  "metrics": [
+    {"metric": "id_missing_in_model", "expected": 0, "atol": 0},
+    {"metric": "pixel_count_error", "expected": 0, "atol": 0},
+    {"metric": "max_position_error_um", "expected": 0.0, "atol": 1.0},
+    {"metric": "max_z_error_um", "expected": 0.0, "atol": 1.0},
+    {"metric": "max_normal_error", "expected": 0.0, "atol": 1e-09},
+    {"metric": "module_mismatches", "expected": 0, "atol": 0},
+    {"metric": "enabled_mismatches", "expected": 0, "atol": 0},
+    {"metric": "qe_scale_max_error", "expected": 0.0, "atol": 1e-09},
+    {"metric": "gain_scale_max_error", "expected": 0.0, "atol": 1e-09},
+    {"metric": "pixel_size_error_um", "expected": 0.0, "atol": 1.0},
+    {"metric": "pixel_rotation_error_rad", "expected": 0.0, "atol": 1e-09}
+  ]
+}

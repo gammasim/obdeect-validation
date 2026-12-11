@@ -411,3 +411,323 @@ def test_camera_report_handles_missing_version_and_failed_step(tmp_path):
     (report / "summary.json").write_text(json.dumps(summary))
     text = collect_report.write_camera_readme(report).read_text()
     assert "simulate" in text and "1" in text
+
+
+# --- element reports -------------------------------------------------------------------
+
+LAYOUT = collect_report._read_json(collect_report.LAYOUT)
+
+
+def _eq(metric, actual, se, margin, status):
+    return {
+        "metric": metric,
+        "equivalence": {
+            "margin": margin,
+            "se_metric": f"{metric}_se",
+            "reference": 0,
+            "power_factor": 4,
+        },
+        "actual": actual,
+        "se": se,
+        "status": status,
+    }
+
+
+ELEMENT_CASES = [
+    (
+        "lst.imp.mirror-list",
+        "LST-IMP-01: mirror list vs ecsv",
+        "PASS",
+        [_eq("area_ratio", 0.0001, 0.0001, 0.005, "PASS")],
+        {"reference_class": "analytic"},
+    ),
+    (
+        "lst.opt.psf",
+        "LST-OPT-01: PSF vs off-axis",
+        "FAIL",
+        [
+            _eq("d80_bias", 0.03, 0.002, 0.02, "FAIL"),
+            _eq("centroid_bias", 0.0001, 0.0001, 0.002, "PASS"),
+        ],
+        {"reference_class": "sim_telarray"},
+    ),
+    (
+        "lst.cam.single-pe",
+        "LST-CAM-01: single pe",
+        "UNDERPOWERED",
+        [_eq("pe_mean_bias", 0.001, 0.02, 0.01, "UNDERPOWERED")],
+        {"reference_class": "sim_telarray"},
+    ),
+    (
+        "lst.trg.turn-on",
+        "LST-TRG-01: turn-on curve",
+        "ERROR",
+        [],
+        {"error": "flasher run failed", "reference_class": "sim_telarray"},
+    ),
+    (
+        "chain.optics-bypass1",
+        "Full chain with optics bypass",
+        "PASS",
+        [_eq("pe_ratio", 0.002, 0.001, 0.01, "PASS")],
+        {},
+    ),
+    (
+        "chain.optics-bypass1-mstn",
+        "NC-REQ-01: NectarCAM chain",
+        "PASS",
+        [_eq("hg_lg_ratio", 0.001, 0.001, 0.005, "PASS")],
+        {},
+    ),
+    (
+        "mst.imp.facets",
+        "MST-IMP-01: facet positions",
+        "PASS",
+        [
+            {
+                "metric": "events_generated",
+                "record": True,
+                "reason": "context",
+                "actual": 12,
+                "status": "REC",
+            }
+        ],
+        {"reference_class": "analytic"},
+    ),
+]
+
+
+def _element_run(tmp_path):
+    run = tmp_path / "run"
+    cases = []
+    for case_id, name, status, metrics, extra in ELEMENT_CASES:
+        case_dir = run / case_id
+        case_dir.mkdir(parents=True)
+        (case_dir / "metrics.json").write_text(json.dumps({"value": 1.0}))
+        details = {k: v for k, v in extra.items() if k in ("reference_class",)}
+        (case_dir / "details.json").write_text(json.dumps(details))
+        case = {"id": case_id, "name": name, "status": status, "metrics": metrics}
+        case.update({k: v for k, v in extra.items() if k == "error"})
+        cases.append(case)
+    (run / "lst.imp.mirror-list" / "fig.png").write_bytes(b"png")
+    summary = {
+        "suite": "elements",
+        "status": "FAIL",
+        "provenance": {
+            "platform": "test",
+            "git": [{"path": "/models", "head": "0123456789abcdef"}],
+        },
+        "cases": cases,
+    }
+    (run / "summary.json").write_text(json.dumps(summary))
+    container = {
+        "obdeect": {"version": "0.11.1", "commit": "abc123"},
+        "simtools": {"checkout": "simtools main"},
+        "reference_sim_telarray": {"revision": "master 7a57b358", "build": "in image"},
+        "simulation_models": "simulation-models main, productions/8.0.0",
+    }
+    (run / "container.json").write_text(json.dumps(container))
+    coverage = tmp_path / "plan-coverage.json"
+    coverage.write_text(
+        json.dumps(
+            {
+                "elements": {
+                    "lst": [
+                        {"id": "LST-IMP-01", "stage": "S1", "file": "lst.md"},
+                        {"id": "LST-OPT-01", "stage": "S2", "file": "lst.md"},
+                        {"id": "LST-CAM-01", "stage": "S3", "file": "lst.md"},
+                        {"id": "LST-TRG-01", "stage": "S4", "file": "lst.md"},
+                        {"id": "LST-SHW-01", "stage": "S5", "file": "lst.md"},
+                    ],
+                    "mst-structure": [
+                        {"id": "MST-IMP-01", "stage": "S1", "file": "mst-structure.md"}
+                    ],
+                }
+            }
+        )
+    )
+    return run, coverage
+
+
+def _variant_run(tmp_path, name, cases):
+    run = tmp_path / name
+    run.mkdir()
+    (run / "summary.json").write_text(json.dumps({"suite": name, "cases": cases}))
+    return run
+
+
+def test_case_ids_map_to_elements_and_stages():
+    def elements(case_id):
+        return collect_report._elements(LAYOUT, case_id)
+
+    def stage(case_id):
+        return collect_report._stage(LAYOUT, case_id)
+
+    assert elements("lst.imp.mirror-list") == ["lst"]
+    assert elements("mst.imp.facets") == ["mst-structure"]
+    assert elements("flashcam.trg.x") == ["mst-flashcam"]
+    assert elements("nectarcam.cam.x") == ["mst-nectarcam"]
+    assert elements("sst.shw.x") == ["sst"]
+    assert elements("sci.shw.x") == ["science"]
+    assert elements("camera.flasher-lstn01") == ["lst"]
+    assert elements("camera.flasher-mstn02") == ["mst-nectarcam"]
+    assert elements("camera.flasher-msts02") == ["mst-flashcam"]
+    assert elements("camera.flasher-ssts01") == ["sst"]
+    assert elements("optics.lst-7.0.0") == ["lst"]
+    assert elements("optics.mst-7.0.0") == ["mst-structure"]
+    assert elements("optics.sst-7.0.0") == ["sst"]
+    assert elements("chain.optics-bypass1-mstn") == ["mst-nectarcam", "mst-structure"]
+    assert elements("chain.optics-bypass1-msts") == ["mst-flashcam", "mst-structure"]
+    assert elements("chain.optics-bypass1-ssts") == ["sst"]
+    assert elements("chain.optics-bypass1") == ["lst"]
+    assert elements("chain.curvature-high-zenith") == ["sites"]
+    assert elements("propagation.extinction-analytic") == ["sites"]
+    assert elements("stream.led-eventio") == ["sites"]
+    assert elements("sources.night-sky") == ["sites"]
+    assert elements("sources.flasher-dish") == ["calibration"]
+    assert elements("sources.laser-beam") == ["calibration"]
+    assert elements("performance.stages") == []
+    assert stage("lst.imp.mirror-list") == "S1"
+    assert stage("lst.shw.x") == "S5"
+    assert stage("sst.dbg.x") == "debugging"
+    assert stage("optics.lst-7.0.0") == "S2"
+    assert stage("propagation.extinction-analytic") == "environment"
+    assert stage("performance.stages") == "-"
+
+
+def test_element_reports_overall_counts_and_provenance(tmp_path):
+    run, coverage = _element_run(tmp_path)
+    out = tmp_path / "out"
+    written = collect_report.write_element_reports(run, out, coverage_path=coverage)
+    assert out / "overall" / "README.md" in written
+    overall = (out / "overall" / "README.md").read_text()
+    # verdicts per element: PASS, FAIL, UNDERPOWERED, ERROR, BLOCKED, REC-only, other, total
+    assert "| LST (large-sized telescope) | 2 | 1 | 1 | 1 | 0 | 0 | 0 | 5 |" in overall
+    assert (
+        "| MST structure (optics, North and South) | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 2 |"
+        in overall
+    )
+    assert "| MST NectarCAM | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |" in overall
+    # coverage matrix: LST-IMP-01 passes (S1), LST-OPT-01 does not (S2)
+    assert "| LST (large-sized telescope) | 1/1 | 0/1 | 0/1 | 0/1 | 0/1 |" in overall
+    assert "| `lst.opt.psf` | lst | S2 optics | FAIL |" in overall
+    assert "| `lst.trg.turn-on` | lst |" in overall
+    assert "`chain.optics-bypass1` |" not in overall.split("## Open issues")[1]
+    # six equivalence gates in the run: expected false failures 6 x 0.05
+    assert "6 equivalence gates x 0.05 = 0.3 expected false FAIL verdicts" in overall
+    assert "obdeect: 0.11.1 (commit abc123)" in overall
+    assert "revision master 7a57b358" in overall and "model version 8.0.0" in overall
+    assert collect_report.SIGN_OFF in overall
+
+
+def test_element_report_summary_gaps_and_variants(tmp_path):
+    run, coverage = _element_run(tmp_path)
+    null = _variant_run(
+        tmp_path,
+        "null",
+        [
+            {"id": "lst.imp.mirror-list", "status": "PASS", "metrics": []},
+            {
+                "id": "lst.opt.psf",
+                "status": "PASS",
+                "metrics": [_eq("d80_bias", 0.001, 0.002, 0.02, "PASS")],
+            },
+        ],
+    )
+    injection = _variant_run(
+        tmp_path,
+        "injection",
+        [
+            {
+                "id": "lst.opt.psf",
+                "status": "PASS",
+                "gated_status": "FAIL",
+                "sensitivity": "detected",
+                "metrics": [],
+            },
+            {
+                "id": "lst.imp.mirror-list",
+                "status": "FAIL",
+                "gated_status": "PASS",
+                "sensitivity": "missed",
+                "metrics": [],
+            },
+        ],
+    )
+    out = tmp_path / "out"
+    collect_report.write_element_reports(
+        run, out, coverage_path=coverage, null_run=null, injection_run=injection
+    )
+    lst = (out / "lst" / "README.md").read_text()
+    mst = (out / "mst-structure" / "README.md").read_text()
+    # summary row: test id, stage, reference class, gate, verdict
+    assert (
+        "| LST-OPT-01 | [lst.opt.psf](#lst-opt-psf) | S2 optics | sim_telarray | G-EQ | "
+        "`d80_bias` 0.03 ± 0.002; `centroid_bias` 0.0001 ± 0.0001 | ±0.02; ±0.002 | FAIL | – |"
+        in lst
+    )
+    assert (
+        "| LST-CAM-01 | [lst.cam.single-pe](#lst-cam-single-pe) | S3 camera stimuli | sim_telarray | G-EQ | "
+        "`pe_mean_bias` 0.001 ± 0.02 | ±0.01 | UNDERPOWERED | – |" in lst
+    )
+    # plan gaps: failed, errored and not implemented IDs; passing IDs are not listed
+    assert "| LST-OPT-01 | S2 optics | FAIL | lst.opt.psf |" in lst
+    assert "| LST-TRG-01 | S4 trigger | ERROR | lst.trg.turn-on |" in lst
+    assert "| LST-SHW-01 | S5 showers | not implemented | – |" in lst
+    assert "| LST-IMP-01 | S1 model import |" not in lst.split("## Coverage gaps")[1]
+    # null and injection results of this element
+    assert (
+        "| `lst.imp.mirror-list` | PASS |" in lst and "| `lst.opt.psf` | PASS |" in lst
+    )
+    assert "| `lst.opt.psf` | PASS | FAIL | detected |" in lst
+    assert "| `lst.imp.mirror-list` | FAIL | PASS | missed |" in lst
+    # recorded-only check with its reason, REC-only verdict, figure copied with the case
+    assert "`events_generated` = 12 (context)" in mst and "REC-only" in mst
+    assert (out / "lst" / "lst.imp.mirror-list" / "fig.png").is_file()
+    assert "(lst.imp.mirror-list/fig.png)" in lst
+    # a case of another element is not shown here, but a multi-element case is shown in both
+    assert (
+        "chain.optics-bypass1-mstn" in (out / "mst-nectarcam" / "README.md").read_text()
+    )
+    assert "chain.optics-bypass1-mstn" not in lst
+    assert collect_report.SIGN_OFF in lst
+
+
+def test_element_report_without_variant_runs_says_so(tmp_path):
+    run, coverage = _element_run(tmp_path)
+    out = tmp_path / "out"
+    collect_report.write_element_reports(run, out, coverage_path=coverage)
+    lst = (out / "lst" / "README.md").read_text()
+    assert "No null run given (`--null-run`)." in lst
+    assert "No injection run given (`--injection-run`)." in lst
+
+
+def test_extract_plan_coverage_reads_plan_rows(tmp_path):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "extract_plan_coverage", SCRIPT.with_name("extract_plan_coverage.py")
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    coverage = LAYOUT["coverage"]
+    plans = tmp_path / "plans"
+    plans.mkdir()
+    for filename in coverage["plan_files"]:
+        (plans / filename).write_text("")
+    (plans / "lst.md").write_text(
+        "| Test | Text |\n| LST-IMP-01 | Mirror |\n| LST-OPT-01 | PSF |\n"
+        "not a row LST-CAM-01\n"
+    )
+    (plans / "sites-atmosphere.md").write_text("| SITE-ATM-11 | ozone |\n")
+    data = module.extract(plans, coverage)
+    assert [row["id"] for row in data["elements"]["lst"]] == [
+        "LST-IMP-01",
+        "LST-OPT-01",
+    ]
+    assert data["elements"]["lst"][0]["stage"] == "S1"
+    assert data["elements"]["sites"][0]["stage"] == "differential"
+    committed = json.loads(
+        (SCRIPT.parents[1] / "fixtures" / "plan-coverage.json").read_text()
+    )
+    assert "lst" in committed["elements"] and "sst" in committed["elements"]

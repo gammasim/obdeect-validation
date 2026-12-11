@@ -1,0 +1,27 @@
+{
+  "template": {
+    "id": "mst.optics.incidence-{{tag}}",
+    "name": "MST-OPT-09: incidence angle on camera plane and M1 over the FoV, {{telescope}} 8.0.0 (G-DIST vs sim_telarray not run)",
+    "requires": ["obdeect"],
+    "timeout": 3600,
+    "commands": [
+      {
+        "name": "analyse",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.optics_details", "--check", "incidence",
+          "--telescope", "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "focal_inc_mean_deg",
+        "record": true,
+        "reason": "focal-plane incidence mean over the FoV; feeds the light-guide tests"
+      },
+      {"metric": "focal_inc_rms_deg", "record": true, "reason": "focal-plane incidence spread"},
+      {"metric": "primary_inc_mean_deg", "record": true, "reason": "M1 incidence mean"}
+    ]
+  },
+  "matrix": [{"tag": "mstn02", "telescope": "MSTN-02"}, {"tag": "msts02", "telescope": "MSTS-02"}]
+}

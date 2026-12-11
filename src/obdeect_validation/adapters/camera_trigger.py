@@ -41,8 +41,15 @@ def turnon_point(chain: dict, setup) -> dict:
     input_numbers = set(native_numbers)
     triggered_sim = sim_numbers & input_numbers
     n = len(native_numbers)
+    reference_flags = [number in sim_numbers for number in native_numbers]
+    candidate_flags = [number in triggered_native for number in native_numbers]
+    fraction_diff, fraction_se = cc.paired_fraction_difference(
+        reference_flags, candidate_flags
+    )
     return {
         "events": n,
+        "fraction_diff": fraction_diff,
+        "fraction_diff_se": fraction_se,
         "triggered_sim": len(triggered_sim),
         "triggered_native": len(triggered_native),
         "fraction_sim": len(triggered_sim) / n,
@@ -54,9 +61,29 @@ def turnon_point(chain: dict, setup) -> dict:
     }
 
 
+#: Absolute margin of the trigger efficiency comparison (plan README: 0.02 absolute).
+TRIGGER_FRACTION_MARGIN = 0.02
+
+
 def turnon_metrics(points: list[dict]) -> dict:
     outside = sum(1 for p in points if abs(p["z"]) > SIGMA)
+    # Worst intensity: largest |difference| / margin (margin is the same for all points).
+    scored = [p for p in points if "fraction_diff" in p]
+    worst = max(
+        scored,
+        key=lambda p: abs(p["fraction_diff"]) / TRIGGER_FRACTION_MARGIN,
+        default=None,
+    )
+    extra = {}
+    if worst is not None and "fraction_diff" in worst:
+        extra = {
+            "trigger_fraction_diff_worst": worst["fraction_diff"],
+            "trigger_fraction_diff_worst_se": worst["fraction_diff_se"],
+            "trigger_fraction_diff_worst_n": worst["events"],
+            "trigger_fraction_diff_worst_photons_per_led": worst.get("photons_per_led"),
+        }
     return {
+        **extra,
         "turnon_points": len(points),
         "turnon_points_outside_3sigma": outside,
         "turnon_max_abs_z": max((abs(p["z"]) for p in points), default=0.0),
@@ -89,8 +116,16 @@ def main(argv=None) -> int:
     points = []
     try:
         for photons in intensities:
+            # Injection (--inject-scale) changes the candidate photon count, not the photoelectrons:
+            # the trigger decision is made by obdeect, so it must see the scaled photon stream.
             chain = cc.run_chain(
-                setup, root, f"turnon-{photons}", photons, setup.events, nsb=False
+                setup,
+                root,
+                f"turnon-{photons}",
+                photons,
+                setup.events,
+                nsb=False,
+                photon_injection=True,
             )
             points.append({"photons_per_led": photons, **turnon_point(chain, setup)})
         metrics.update(turnon_metrics(points))

@@ -1,0 +1,33 @@
+{
+  "id": "mst.req.efficiency-msts-02",
+  "name": "FC-REQ-01: total efficiency 300-550 nm, MSTS-02 8.0.0 (camera tables of the telescope; REC vs 0.510), obdeect chain; sim_telarray testeff not run",
+  "requires": ["obdeect"],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "analyse",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.optics_details", "--check", "efficiency",
+        "--telescope", "MSTS-02"
+      ]
+    }
+  ],
+  "metrics": [
+    {"metric": "total_efficiency_300_550", "record": true, "reason": "with QE"},
+    {
+      "metric": "total_efficiency_optics_no_qe_300_550",
+      "record": true,
+      "reason": "optics x filter x light guide"
+    },
+    {
+      "metric": "total_efficiency_optics_minus_reference_pp",
+      "record": true,
+      "reason": "difference to 0.510 (without QE)"
+    },
+    {
+      "metric": "total_efficiency_minus_reference_pp",
+      "record": true,
+      "reason": "difference to 0.510 (with QE)"
+    }
+  ]
+}

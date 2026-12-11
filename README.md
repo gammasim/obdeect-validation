@@ -8,7 +8,8 @@ harness alone is not a validation.
 ## Run a suite
 
 Install Podman and place checkouts of `obdeect`, `simtools`, `sim_telarray` and
-`simulation-models-dev` alongside this repository. From their parent directory, run:
+`simulation-models` alongside this repository (`VALIDATION_MODELS_DIR` selects another model
+checkout, e.g. `simulation-models-dev`). From their parent directory, run:
 
 ```sh
 export HESSIO_REPO=/path/to/hessio
@@ -35,13 +36,16 @@ with the same cases. The `full` suite includes these cases along with the other
 validation stages. Both select the mode-3 reference automatically. The `camera`
 suite selects the camera environment; `full` uses the workspace environment.
 
-For the 0.11.0 release run, check out the released obdeect `v0.11.0` tag in the adjacent
-`obdeect` checkout, and use a simtools checkout with the native camera exporter,
-simulation models 7.0.0, and a hessio clone containing commit
-`604578331f4696703001e4af3b95a19cdcaa3852`. The image builds from those local
-checkouts: verify the recorded versions in the result provenance. The default base is
-the pinned simtools-dev image; the separate mode-3 reference is built from sim_telarray
-`b8f2494`, including the 2D-table fix and the camera-only array-trigger patch. The
+The validation is version-independent. It uses the newest obdeect `main` and simtools `main`
+from the adjacent checkouts; the commits are recorded in the result provenance
+(`container.json`). Simulation models are 8.0.0, with 7.0.0 run as a regression. The
+reference sim_telarray build is set by `SIMTEL_REF` (default: commit `65363872`, local branch
+`202612-validation-reference`) and is composed of `ctao` + `2D-table-reflectivity`
+(c89a5d45) + `mirror-scattering-rotation` (af61df39) + `202611-xyzls-near-horizontal`
+(91612c3c) + the 2-D table upper-envelope fix e038a617 (re-applied: `ctao` reverted it in
+baa36819, so the `2D-table-reflectivity` branch alone no longer contains the code change). It is built into the mode-3 image and used by all suites, for direct
+sim_telarray runs and for camera-only (Bypass_Optics=3) runs. The recorded commit and
+composition are in `container.json` under `reference_sim_telarray`. The
 [shower case](cases/camera/shower-lsts-release.json) generates its 3,000 showers during
 the run. It needs CORSIKA interaction tables; by default the launcher mounts
 `corsika7-interaction-tables/interaction-tables` from the workspace root. Set
@@ -50,20 +54,104 @@ the run. It needs CORSIKA interaction tables; by default the launcher mounts
 ```sh
 export HESSIO_REPO=/path/to/hessio
 export VALIDATION_MODELS_DIR=/path/to/simulation-models
-bash obdeect-validation/containers/run-validation.sh full obdeect-validation/results/0.11.0-full
+bash obdeect-validation/containers/run-validation.sh full obdeect-validation/results/full
 ```
 
-Run `camera` in place of `full` to select only the camera comparisons. Do not reuse
-an image built from a different obdeect checkout with `SKIP_BUILD=1` for the release run.
+Run `camera` in place of `full` to select only the camera comparisons. `SKIP_BUILD=1`
+reuses the existing images; do not use it after changing obdeect, simtools or `SIMTEL_REF`.
 See [camera validation](docs/camera-validation.md) for the stimuli, gates and coverage
 limits. SST camera parity still needs a qualified case and fixture.
 
 ## Results and reports
 
 The output directory contains `summary.json`, case metrics, logs and simulation outputs.
+Large intermediate files (photon streams, CORSIKA and sim_telarray event files over 5 MB) are
+removed after each case and listed in the case result; set `KEEP_INTERMEDIATE=1` to keep them.
 A case passes only when all its declared gates pass. Exit status is 0 for pass, 1 for a
-scientific difference, 2 for an execution or configuration error, and 3 for a missing
-prerequisite. A blocked case is not a pass.
+scientific difference, 2 for an execution or configuration error, 3 for a missing
+prerequisite, and 4 for an underpowered comparison. A blocked case is not a pass. A case
+whose checks are all record-only has the status RECORDED: it reports values but validates
+nothing.
+
+Per-element reports (LST, MST structure, FlashCam, NectarCAM, SST, sites, calibration devices)
+and the overall report with the coverage of the validation plan come from:
+
+```sh
+python3 scripts/collect_report.py --elements results/acceptance reports/<obdeect-commit>/acceptance \
+  --null-run results/acceptance-null --injection-run results/acceptance-injection
+```
+
+## Acceptance suites and cadence
+
+`suites/acceptance.json` holds the acceptance cases (simulation models 8.0.0), split into
+`suites/fast.json` (cases that need only obdeect and the model files),
+`suites/acceptance-container.json` and `suites/acceptance-optics-scan.json` (container). The suites are generated from the case files with
+`python3 scripts/make_suites.py`; do not edit them by hand. `full.json` (7.0.0) is the regression
+suite.
+
+A case that differs between telescopes only in a few values is one template file:
+`{"template": <case with {{name}} placeholders>, "matrix": [{"tag": "lstn01", ...}, ...]}`, one
+case per matrix row (for example `cases/camera/single-pe-8.0.0.json`). A placeholder that is a
+whole JSON string keeps the type of its value. A suite entry `file.json#case-id` selects one case
+of a template. Format new case files with `python3 scripts/format_json.py FILE...` (one line per
+item that fits; runner defaults omitted).
+
+- On every merge to obdeect `main`: `obdeect-validate run --suite suites/fast.json --output
+  results/fast --environment environments/host.json` (host, minutes).
+- Weekly and before a review: `bash obdeect-validation/containers/run-validation.sh acceptance
+  results/acceptance`, then the same with `VARIANT=null` and `VARIANT=injection` (container,
+  hours), and the science tests of simtools-tests (`obdeect-parity`, HTCondor).
+
+## Gates
+
+Each entry of a case's `metrics` list is one check. Three forms exist:
+
+1. Tolerance (the original form): the metric must match `expected` within `atol`.
+
+   ```json
+   {"metric": "energy_ratio", "expected": 1.0, "atol": 0.02}
+   ```
+
+2. Equivalence: the difference of the metric to `reference` (default 0) must lie
+   within `±margin`. The standard error comes from a second metric, `se_metric`.
+
+   ```json
+   {"metric": "bias", "equivalence": {"margin": 0.02, "se_metric": "bias_se", "reference": 0, "power_factor": 4}}
+   ```
+
+   With `value`, `se` and `margin`, the 90 % interval `value ± 1.6449 se` gives the verdict:
+   FAIL if the interval lies entirely outside `±margin`; UNDERPOWERED if `se > margin /
+   power_factor`; PASS if the interval lies inside `±margin`; otherwise FAIL (the interval
+   straddles the margin). A case with an UNDERPOWERED check and no FAIL is UNDERPOWERED:
+   the data are too few to decide, which is neither a pass nor a scientific difference.
+
+3. Record only: the value is written to the report with status `REC` and never changes
+   the case status. A missing value is stored as `null`. A reason is required.
+
+   ```json
+   {"metric": "events_generated", "record": true, "reason": "context for the reader"}
+   ```
+
+Case status precedence, worst first: ERROR, BLOCKED, FAIL, UNDERPOWERED, PASS.
+
+Cases may define `variants` to check the harness itself. Select one with `--variant`:
+
+```json
+"variants": {
+  "null": {"append_argv": {"produce": ["--reference-as-candidate"]}, "description": "reference compared with itself"},
+  "injection": {"append_argv": {"produce": ["--scale", "1.05"]}, "expect": "FAIL", "description": "5 % error must be detected"}
+}
+```
+
+`null` changes nothing in the evaluation; the appended arguments make the adapter compare
+the reference against itself. For `injection`, the gated status must equal `expect`
+(`FAIL` here): the case becomes PASS with `sensitivity: "detected"`, otherwise FAIL with
+`sensitivity: "missed"`; the gated outcome is kept in `gated_status`. Cases without the
+selected variant are BLOCKED with the reason `variant <name> not defined`. Run one with:
+
+```sh
+obdeect-validate run --suite suites/smoke.json --output results/null --variant null
+```
 
 Collect a camera report from the repository directory:
 
@@ -95,3 +183,46 @@ The host-only `regression` suite uses [environments/host.json](environments/host
 and requires its reference programs and case inputs on the host. Cases and suites are JSON;
 keep their inputs and seeds explicit, and do not change a reference or tolerance simply to
 make a failing comparison pass.
+
+## HTCondor jobs (statistics beyond a local run)
+
+`containers/htcondor/make_jobs.py --sif mode3.sif --models <simulation-models> --output <dir>
+[--events 100000] [--submit]` writes one job per trigger bias-curve case (LSTN-01 long, FlashCam
+MSTS-02, NectarCAM MSTN-02, SSTS-01) with `--events` raised (default 1e5 per threshold), plus
+`jobs.sub` and `job.sh` (apptainer). Results: `<dir>/results/<case id>/`. The SIF is made from the
+`obdeect-validation:mode3` image (`podman save` on the build machine, then `apptainer build
+mode3.sif docker-archive:mode3.tar`). Not covered because their statistics are not a case-file
+value: flasher photon-density maps (`cal.flasher.map-*`, counts in `adapters/source_camera.py`,
+about 1.5e10 emitted photons) and the 8.0.0 shower chain cases (need larger CORSIKA inputs).
+
+## Container engines (podman or apptainer)
+
+`containers/run-validation.sh` runs with podman (default if installed) or apptainer
+(`CONTAINER_RUNTIME=apptainer VALIDATION_SIF_DIR=<dir with the SIFs>`); mounts, environment, variants and `RESUME` are
+the same. Without podman, build the image once (no root; needs `--fakeroot`, about 30 GB):
+`BUILD_DIR=<dir> bash obdeect-validation/containers/apptainer/build-image.sh` (run from the
+workspace root; `SIMTEL_REF` defaults to the local branch `202612-validation-reference`). The
+HTCondor jobs above use the same SIF.
+
+Memory: the obdeect camera run holds all events of a point in memory (about 0.2-0.4 MB per
+event, 18-37 GB for 1e5 NectarCAM events). `make_jobs.py --chunks 10` therefore runs 10
+independent chunks per case (different seeds, 8 GB each) as a DAG and merges them with
+`adapters/trigger_bias_merge.py` (counts and exposure are added; the merge job runs the original
+gates): `condor_submit <dir>/chunks.sub`, and after all chunks have finished `condor_submit <dir>/merge.sub`;
+the merged result is in `<dir>/results/<case>-merged/`. (A DAG does not work: DAGMan has no
+Kerberos credential on the DESY pool.)
+
+### One HTCondor job per case
+
+A suite run in one job is sequential: the 100-entry `acceptance-container` suite needs more than a
+day, although every case takes minutes (the slowest about 1 h). Cases share no state, so
+`containers/htcondor/make_case_jobs.py --suite suites/X.json --sif S.sif --models M --variants gate null
+injection --max-hours 5 --output DIR` writes one job per case and variant (`DIR/cases.sub`; a job
+over `--max-hours` is removed by HTCondor). Step timeouts of at least 1200 s are raised to 4.5 h in the
+per-case copies (`--long-step-timeout`). Results: `DIR/<gate|null|injection>/<case id>/`.
+`condor_submit DIR/cases.sub`; re-running the generator with the same output directory queues only the
+cases without a verdict (resubmit after fixes). Merge the results into one run directory for the
+reports: `python3 scripts/merge_runs.py DIR/gate RUN --suite suites/X.json --container DIR/container.json`
+(missing cases show as BLOCKED), then `scripts/collect_report.py --elements RUN REPORT
+[--null-run ...] [--injection-run ...]`. The optics scans (5 seeds in one process, 12 h timeout)
+are not sharded yet; check their wall time first.

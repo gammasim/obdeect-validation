@@ -1,0 +1,27 @@
+{
+  "id": "cal.flasher.map-ssfs",
+  "name": "CAL-FL-09: SST M2 flasher (secondary) photon density and arrival-time maps vs LightEmission ff-gct (G-EQ 0.5 % per radial bin, 0.05 ns per ring)",
+  "requires": ["obdeect", "ff-gct"],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "map",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.cal_flasher", "map", "SSFS-design",
+        "--map-radius-m", "1.0", "--bins", "10"
+      ]
+    }
+  ],
+  "metrics": [
+    {"metric": "radial_bins_outside_margin", "expected": 0, "atol": 0},
+    {"metric": "time_bins_outside_margin_0p05ns", "expected": 0, "atol": 0},
+    {
+      "metric": "radial_worst_difference",
+      "equivalence": {"margin": 0.005, "se_metric": "radial_worst_difference_se"}
+    },
+    {
+      "metric": "time_worst_difference_ns",
+      "equivalence": {"margin": 0.05, "se_metric": "time_worst_difference_se_ns"}
+    }
+  ]
+}

@@ -89,7 +89,9 @@ def header_pointing(source):
     N->E telescope azimuth [deg].
 
     The shower azimuth in the event header equals the CORSIKA PHIP. Telescope (N->E) azimuth =
-    PHIP + 180 (PHIP 0 is N->E 180, as the default chain). All showers must share the azimuth.
+    PHIP + 180 (PHIP 0 is N->E 180, as the default chain). Showers of a fixed-direction run share
+    one azimuth; a diffuse run (view cone, varying azimuth) has none: then telescope_azimuth_deg
+    is None and the pointing azimuth must be given explicitly (pointing()).
     """
     zeniths, azimuths = [], []
     with IACTFile(source) as stream:
@@ -99,15 +101,19 @@ def header_pointing(source):
     if not zeniths:
         raise ValueError(f"no showers in {source}")
     azimuths = np.asarray(azimuths)
-    if np.ptp(azimuths) > ZENITH_TOLERANCE_DEG:
-        raise ValueError(f"showers of {source} have different azimuths")
+    fixed = bool(np.ptp(azimuths) <= ZENITH_TOLERANCE_DEG)
     return {
         "zenith_min_deg": min(zeniths),
         "zenith_max_deg": max(zeniths),
         "zenith_mean_deg": float(np.mean(zeniths)),
         "n_showers": len(zeniths),
-        "telescope_azimuth_deg": float((azimuths[0] + 180.0) % 360.0),
-        "header_azimuth_deg": float(azimuths[0]),
+        "azimuth_fixed": fixed,
+        "azimuth_min_deg": float(azimuths.min()),
+        "azimuth_max_deg": float(azimuths.max()),
+        "telescope_azimuth_deg": float((azimuths[0] + 180.0) % 360.0)
+        if fixed
+        else None,
+        "header_azimuth_deg": float(azimuths[0]) if fixed else None,
     }
 
 
@@ -115,8 +121,9 @@ def pointing(source, zenith=None, azimuth=None):
     """Telescope pointing [deg] as command-line text, and the header summary.
 
     zenith None: the mean shower zenith of the run (CORSIKA THETAP range). An explicit zenith must
-    lie within the shower zenith range. azimuth None: the N->E azimuth from the header; an explicit
-    azimuth must equal it.
+    lie within the shower zenith range. azimuth None: the N->E azimuth from the header (fixed
+    azimuth runs only; a diffuse run needs an explicit one). An explicit azimuth must equal the
+    header one for a fixed-azimuth run; for a diffuse run it is the telescope pointing.
     """
     header = header_pointing(source)
     tol = ZENITH_TOLERANCE_DEG
@@ -132,8 +139,14 @@ def pointing(source, zenith=None, azimuth=None):
             f"{header['zenith_min_deg']:.6f}..{header['zenith_max_deg']:.6f} deg of {source}"
         )
     if azimuth is None:
+        if not header["azimuth_fixed"]:
+            raise ValueError(
+                f"showers of {source} have different azimuths (diffuse run, azimuth "
+                f"{header['azimuth_min_deg']:.3f}..{header['azimuth_max_deg']:.3f} deg): "
+                "give the telescope azimuth explicitly"
+            )
         azimuth = header["telescope_azimuth_deg"]
-    elif (
+    elif header["azimuth_fixed"] and (
         abs((float(azimuth) - header["telescope_azimuth_deg"] + 180.0) % 360.0 - 180.0)
         > tol
     ):
@@ -306,6 +319,36 @@ def bypass_from_log(log):
             f"expected one Bypass_Optics value in {log}, found {sorted(values)}"
         )
     return int(values.pop())
+
+
+def atmosphere_table(root, requested=None):
+    """sim_telarray atmospheric_transmission file of both chains (showers package option).
+
+    requested None: the unit table (optical depth 0), the default of this adapter. Otherwise the
+    given sim_telarray .dat table, which both sim_telarray runs use. The obdeect propagation stage
+    keeps the zero-depth table either way (pathlen 0), so the obdeect atmosphere is not exercised.
+    """
+    if requested is None:
+        return common.write_zero_depth_table(root, UNIT_ATMOSPHERE)
+    path = Path(requested).resolve()
+    if not path.is_file():
+        raise FileNotFoundError(f"atmosphere table not found: {path}")
+    return path
+
+
+def atmosphere_record(requested=None):
+    """Where the atmosphere enters the chains (details.json factors.atmosphere)."""
+    if requested is None:
+        return {
+            "reference": "unit table (optical depth 0)",
+            "candidate": "unit table (optical depth 0), no obdeect atmosphere stage",
+        }
+    return {
+        "file": str(Path(requested).resolve()),
+        "reference": "sim_telarray atmospheric_transmission (this table)",
+        "candidate": "sim_telarray camera stage with this table; obdeect propagation keeps the "
+        "zero-depth table (pathlen 0), so the obdeect atmosphere stage is not exercised",
+    }
 
 
 def propagation_table(root):
@@ -486,8 +529,118 @@ def candidate_stream(
     return iact, bypass_from_log(root / "to-simtel.log")
 
 
+#: Seed of the second reference run of a null test (the first run uses common.SIMTEL_SEED).
+NULL_SEED = common.SIMTEL_SEED + 1
+#: Absolute margin of the trigger probability difference (plan README: trigger efficiency 0.02).
+TRIGGER_PROB_MARGIN = 0.02
+
+
+def inject_candidate(events, scale, time_shift_ns):
+    """Scale the candidate photoelectrons and shift its photon-frame times, in place (injected error).
+
+    Analysis level: the candidate camera events (sim_telarray output of the obdeect chain) are
+    modified before the comparison; triggers are not recomputed.
+    """
+    for event in events.values():
+        for data in event.get("photoelectrons", {}).values():
+            data["photoelectrons"] = (
+                np.asarray(data["photoelectrons"], dtype=float) * scale
+            )
+            data["n_pe"] = float(data["n_pe"]) * scale
+            if time_shift_ns and len(data["time"]):
+                data["time"] = np.asarray(data["time"], dtype=float) + time_shift_ns
+
+
+def per_event_pairs(a, b):
+    """Per matched event (= cluster): mean image chi2, mean arrival-time difference (when both have times)
+    and the summed photoelectrons of both sides, over the telescopes of the event."""
+    chi2, times, pe_ref, pe_cand = [], [], [], []
+    for key in sorted(set(a) & set(b), key=int):
+        ea, eb = a[key], b[key]
+        event_chi2, event_times = [], []
+        ref_sum = cand_sum = 0.0
+        for tel in set(ea.get("photoelectrons", {})) & set(
+            eb.get("photoelectrons", {})
+        ):
+            ap, bp = ea["photoelectrons"][tel], eb["photoelectrons"][tel]
+            av = np.asarray(ap["photoelectrons"], dtype=float)
+            bv = np.asarray(bp["photoelectrons"], dtype=float)
+            ref_sum += float(ap["n_pe"])
+            cand_sum += float(bp["n_pe"])
+            mask = (av + bv) > 0
+            if mask.any():
+                event_chi2.append(
+                    float(np.mean((av[mask] - bv[mask]) ** 2 / (av[mask] + bv[mask])))
+                )
+            if len(ap["time"]) and len(bp["time"]):
+                event_times.append(float(np.mean(bp["time"]) - np.mean(ap["time"])))
+        pe_ref.append(ref_sum)
+        pe_cand.append(cand_sum)
+        if event_chi2:
+            chi2.append(float(np.mean(event_chi2)))
+        if event_times:
+            times.append(float(np.mean(event_times)))
+    return {"chi2": chi2, "times": times, "pe_ref": pe_ref, "pe_cand": pe_cand}
+
+
+def gate_quantities(a, b, comparison, triggers):
+    """Gate quantities with event-cluster standard errors (clusters = matched events).
+
+    chain_pe_bias: candidate/reference photoelectron ratio - 1 (existing photoelectron_relative_bias
+    and its se). chain_time_bias_ns: mean photon-frame arrival-time difference (candidate - reference).
+    chain_image_chi2: mean reduced chi2 of the images (0 for identical images). The worst trigger
+    entry is the telescope with the largest |difference| / TRIGGER_PROB_MARGIN.
+    """
+    from obdeect_validation import gates
+
+    rows = per_event_pairs(a, b)
+    chi2_mean, chi2_se = gates.cluster_mean_se(rows["chi2"])[0:2]
+    time_mean, time_se = gates.cluster_mean_se(rows["times"])[0:2]
+    out = {
+        "chain_pe_bias": comparison["photoelectron_relative_bias"],
+        "chain_pe_bias_se": comparison["photoelectron_relative_bias_se"],
+        "chain_pe_bias_n": len(rows["pe_ref"]),
+        "chain_time_bias_ns": time_mean,
+        "chain_time_bias_ns_se": time_se,
+        "chain_time_bias_ns_n": len(rows["times"]),
+        "chain_image_chi2": chi2_mean,
+        "chain_image_chi2_se": chi2_se,
+        "chain_image_chi2_n": len(rows["chi2"]),
+    }
+    if triggers:
+        worst = max(
+            triggers.values(),
+            key=lambda row: abs(row["difference"]) / TRIGGER_PROB_MARGIN,
+        )
+        out.update(
+            {
+                "chain_trigger_prob_diff_worst": worst["difference"],
+                "chain_trigger_prob_diff_worst_se": worst["se"],
+                "chain_trigger_prob_diff_worst_n": len(a),
+            }
+        )
+    return out
+
+
 def _add_arguments(parser):
     cli.input_argument(parser, default=common.SHOWERS)
+    parser.add_argument(
+        "--null-reference",
+        action="store_true",
+        help="null test: the direct sim_telarray reference with a second seed replaces the candidate",
+    )
+    parser.add_argument(
+        "--inject-scale",
+        type=float,
+        default=1.0,
+        help="injected error: candidate detected photoelectrons x scale (analysis level)",
+    )
+    parser.add_argument(
+        "--inject-time-shift-ns",
+        type=float,
+        default=0.0,
+        help="injected error: candidate photon-frame times + shift [ns] (analysis level)",
+    )
     parser.add_argument(
         "--config",
         type=Path,
@@ -509,6 +662,12 @@ def _add_arguments(parser):
         "--stage-timing",
         action="store_true",
         help="record per-event, per-telescope photon times at each candidate stream stage",
+    )
+    parser.add_argument(
+        "--atmosphere-table",
+        type=Path,
+        default=None,
+        help="sim_telarray atmospheric_transmission (.dat) table of both chains; default unit table",
     )
     parser.add_argument(
         "--azimuth",
@@ -533,7 +692,7 @@ def analyse(root, args):
         config_dir / f"CTAO-{args.telescope}.cfg"
     ).read_text()  # telescope parameters; CTAO.cfg is the array header
     zenith, azimuth, header = pointing(source, args.zenith, args.azimuth)
-    unit = common.write_zero_depth_table(root, UNIT_ATMOSPHERE)
+    unit = atmosphere_table(root, getattr(args, "atmosphere_table", None))
     extra = [
         "-I" + str(config_dir),
         "-DTELESCOPE=1",
@@ -548,6 +707,7 @@ def analyse(root, args):
     keys = camera_keys(source)
     mirror_class = camera_class(cfg_text)
     factors = factor_record(cfg_text, config_dir, bypass=2 if mirror_class == 2 else 1)
+    factors["atmosphere"] = atmosphere_record(getattr(args, "atmosphere_table", None))
     details = {
         "factors": factors,
         "config": str(config),
@@ -610,18 +770,46 @@ def analyse(root, args):
                 "after_optics": root / "traced.gst",
             }
         )
-    output = cs.simulate(
-        root,
-        iact,
-        f"bypass{bypass}",
-        bypass=bypass,
-        config=str(config),
-        extra=extra,
-        zenith=zenith,
-        azimuth=azimuth,
-        altitude=f"{altitude:g}",
-    )
-    b = cs.camera_events(output)
+    if getattr(args, "null_reference", False):
+        # Null test: the direct reference again with a second seed replaces the candidate.
+        second = cs.simulate(
+            root,
+            source,
+            "direct-null",
+            bypass=0,
+            config=str(config),
+            extra=[*extra, "-C", f"random_seed={NULL_SEED}"],
+            zenith=zenith,
+            azimuth=azimuth,
+            altitude=f"{altitude:g}",
+        )
+        b = cs.camera_events(second)
+        details["null_reference"] = {
+            "candidate": "sim_telarray direct run, second seed (null test)",
+            "second_seed": NULL_SEED,
+        }
+    else:
+        output = cs.simulate(
+            root,
+            iact,
+            f"bypass{bypass}",
+            bypass=bypass,
+            config=str(config),
+            extra=extra,
+            zenith=zenith,
+            azimuth=azimuth,
+            altitude=f"{altitude:g}",
+        )
+        b = cs.camera_events(output)
+    inject_scale = float(getattr(args, "inject_scale", 1.0))
+    time_shift = float(getattr(args, "inject_time_shift_ns", 0.0))
+    if inject_scale != 1.0 or time_shift:
+        inject_candidate(b, inject_scale, time_shift)
+        details["injection"] = {
+            "photoelectron_scale": inject_scale,
+            "time_shift_ns": time_shift,
+            "level": "detected photoelectrons and photon-frame times of the candidate camera events (analysis level)",
+        }
     unmapped = (set(a) | set(b)) - set(keys)
     if unmapped:
         raise ValueError(
@@ -648,6 +836,7 @@ def analyse(root, args):
         any(row["flag"] for row in triggers.values())
     )
     metrics.update(centroid_offsets(a, b))
+    metrics.update(gate_quantities(a, b, comparison, triggers))
     return metrics, details
 
 

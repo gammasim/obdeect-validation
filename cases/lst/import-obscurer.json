@@ -1,0 +1,32 @@
+{
+  "template": {
+    "id": "lst.import.obscurer-{{tag}}",
+    "name": "LST-IMP-04: camera body obscurer vs camera_body_diameter ({{telescope}})",
+    "requires": ["obdeect"],
+    "timeout": 1800,
+    "commands": [
+      {
+        "name": "obscurer",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.import_checks", "obscurer", "--telescope",
+          "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {"metric": "camera_body_diameter_error_cm", "expected": 0.0, "atol": 1e-09},
+      {
+        "metric": "camera_body_plane_offset_cm",
+        "record": true,
+        "reason": "camera plate sits focus_offset below the focal plane"
+      }
+    ]
+  },
+  "matrix": [
+    {"tag": "lstn01", "telescope": "LSTN-01"},
+    {"tag": "lstn02", "telescope": "LSTN-02"},
+    {"tag": "lstn03", "telescope": "LSTN-03"},
+    {"tag": "lstn04", "telescope": "LSTN-04"},
+    {"tag": "lsts01", "telescope": "LSTS-01"}
+  ]
+}

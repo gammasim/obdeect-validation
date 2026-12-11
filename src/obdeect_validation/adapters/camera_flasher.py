@@ -71,6 +71,13 @@ def flasher_metrics(aligned: dict, pedestal, window) -> dict:
         ),
         "adc_per_pe_native": float(native_charge.sum() / native_pe_event.sum()),
         "adc_per_pe_reference": float(sim_charge.sum() / sim_pe_event.sum()),
+        # Gate quantities (signed relative difference native/sim - 1, event-cluster se, n events).
+        "pe_bias": pe_bias,
+        "pe_bias_se": pe_se,
+        "pe_bias_n": len(native_pe_event),
+        "charge_bias": charge_bias,
+        "charge_bias_se": charge_se,
+        "charge_bias_n": len(native_charge),
     }
 
 

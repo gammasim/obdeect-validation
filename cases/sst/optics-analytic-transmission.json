@@ -1,0 +1,22 @@
+{
+  "id": "sst.optics.analytic-transmission",
+  "name": "MST-OPT-10 formula on SSTS-design 3.0.0 (8.0.0, 0.96 1 0.0368 6.795 0.45): T(theta) equals the sim_telarray formula, 0-5 deg, obdeect only",
+  "requires": ["obdeect"],
+  "commands": [
+    {
+      "name": "analyse",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.optics_analytic", "--check", "transmission",
+        "--model", "SSTS-design"
+      ]
+    }
+  ],
+  "metrics": [{"metric": "max_abs_difference", "expected": 0, "atol": 1e-06}],
+  "variants": {
+    "injection": {
+      "append_argv": {"analyse": ["--inject-scale", "1.05"]},
+      "expect": "FAIL",
+      "description": "5 % error in obdeect transmission must be detected"
+    }
+  }
+}

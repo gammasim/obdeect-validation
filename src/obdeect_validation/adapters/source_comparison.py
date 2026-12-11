@@ -7,10 +7,12 @@ The flasher, point-source and beam-scan cases are in source_camera.
 
 from __future__ import annotations
 
+import argparse
 import math
 import re
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -74,6 +76,19 @@ LASER = {
 
 
 # ---------------------------------------------------------------- statistics helpers
+
+
+def weighted_yield_ratio_se(native_w, reference_w) -> float:
+    """Relative se of the ratio of two weighted Poisson sums (bunches of weight w).
+
+    var(sum w) = sum w^2 for Poisson bunch counts, so the relative variance of each total is
+    sum(w^2) / sum(w)^2 (1/N for unit weights; scale-invariant, so injection does not change it).
+    """
+    terms = 0.0
+    for w in (native_w, reference_w):
+        w = np.asarray(w, dtype=float)
+        terms += float(np.sum(w * w)) / float(np.sum(w)) ** 2
+    return math.sqrt(terms)
 
 
 def ks_statistic(a, b):
@@ -388,6 +403,47 @@ def write_outputs(metrics, details, plot, plot_path, rows=2, columns=2):
     plotting.save(fig, plot_path)
 
 
+#: nsbls run number of the second reference run of the night-sky null test (the first is run 1).
+NULL_RUN = 2
+NO_VARIANT = SimpleNamespace(
+    null_reference=False, inject_scale=1.0, inject_time_shift_ns=0.0
+)
+
+
+def variant_arguments(parser):
+    """Null and injection variants of the light-source cases (muon-track, night-sky)."""
+    parser.add_argument(
+        "--null-reference",
+        action="store_true",
+        help="null test: the reference runs again with another seed and replaces obdeect",
+    )
+    parser.add_argument(
+        "--inject-scale",
+        type=float,
+        default=1.0,
+        help="injected error: candidate photon weights (yield) x scale",
+    )
+    parser.add_argument(
+        "--inject-time-shift-ns",
+        type=float,
+        default=0.0,
+        help="injected error: candidate photon times + shift [ns]",
+    )
+
+
+def injected_photons(data, variant):
+    """Candidate photons with weights x inject_scale and times + inject_time_shift_ns (analysis level).
+
+    The injection is applied to the obdeect photon stream after it is read, before the comparison.
+    """
+    if variant.inject_scale == 1.0 and variant.inject_time_shift_ns == 0.0:
+        return data
+    out = dict(data)
+    out["w"] = np.asarray(data["w"], dtype=float) * variant.inject_scale
+    out["t"] = np.asarray(data["t"], dtype=float) + variant.inject_time_shift_ns
+    return out
+
+
 def time_difference(native_times, reference_times):
     """Mean native - reference time and its standard error [ns]."""
     mean = float(np.mean(native_times) - np.mean(reference_times))
@@ -434,7 +490,12 @@ def propagate_to_simtel(
 # ---------------------------------------------------------------- muon-track
 
 
-def muon_track(work):
+def muon_track(work, variant=NO_VARIANT):
+    if variant.null_reference:
+        raise RuntimeError(
+            "null test not possible for muon-track: fake-muon has no seed option, so the "
+            "reference cannot be run twice with different seeds in this adapter"
+        )
     table = index_table(work)
     native_file = work / "native_sources.gst"
     run_tool(
@@ -476,6 +537,7 @@ def muon_track(work):
     )
 
     native, reference = read_native(native_file), read_reference(reference_file)
+    native = injected_photons(native, variant)
     n_events = MUON["events"]
     dirs_n, dirs_r = unit_vectors(native), unit_vectors(reference)
     wl1, wl2 = MUON["wavelength_nm"]
@@ -488,7 +550,7 @@ def muon_track(work):
     )
     analytic = muon_expected_hits(table)
     yield_ratio = native_total / reference_total
-    yield_se = math.sqrt(1.0 / native_total + 1.0 / reference_total)
+    yield_se = weighted_yield_ratio_se(native["w"], reference["w"])
     metrics.update(
         {
             "native_photons_per_event": native_total / n_events,
@@ -591,7 +653,7 @@ def muon_track(work):
 
     # Time: arrival at the telescope plane z = 0 (IACT time = emission time + optical path to z = 0, air
     # delay included). Native arrival is the propagated stream (--profile); the expectation is analytic.
-    t_native = read_native(prop_file)["t"]
+    t_native = read_native(prop_file)["t"] + variant.inject_time_shift_ns
     t_expected_native = muon_arrival_expected_ns(native["z"], -dirs_n[:, 2], table)
     t_expected_reference = muon_arrival_expected_ns(
         reference["zem"] - MUON["altitude_m"], -dirs_r[:, 2], table
@@ -608,6 +670,17 @@ def muon_track(work):
         "time_mean_difference_ns",
         float(np.mean(t_native) - np.mean(reference["t"])),
         max(0.05, 5 * se_diff),
+    )
+    # Gate quantities: signed obdeect - reference (yield relative, time absolute [ns]) and their se.
+    metrics.update(
+        {
+            "yield_ratio_minus_one": yield_ratio - 1.0,
+            "yield_ratio_minus_one_se": yield_se,
+            "yield_ratio_minus_one_n": int(n_events),
+            "time_bias_ns": float(np.mean(t_native) - np.mean(reference["t"])),
+            "time_bias_ns_se": float(se_diff),
+            "time_bias_ns_n": int(t_native.size),
+        }
     )
     # Judged: obdeect against the analytic arrival time (same geometry and n(h)).
     se_expected = math.sqrt(
@@ -762,7 +835,7 @@ CAMERA_NIGHT = [
 # ---------------------------------------------------------------- night-sky
 
 
-def night_sky(work):
+def night_sky(work, variant=NO_VARIANT):
     cfg_dir = REFERENCE / "cfg/common"
     window_ns = NIGHT["pulse_fwhm_ns"] / FWHM_TO_SIGMA
     photons = round(
@@ -795,41 +868,52 @@ def night_sky(work):
         ),
         work / "native-sources.log",
     )
+
+    def nsbls(run, out, log):
+        """Reference night-sky photons (nsbls) with run number run (its random seed)."""
+        run_tool(
+            [
+                tool("nsbls"),
+                f"-I{cfg_dir}",
+                "--events",
+                str(NIGHT["events"]),
+                "--photons",
+                str(photons),
+                "--spectrum",
+                str(NIGHT["spectrum_nm"]),
+                "--pulse-width",
+                str(NIGHT["pulse_fwhm_ns"]),
+                "-b",
+                str(NIGHT["bunch_size"]),
+                "-r",
+                str(NIGHT["radius_m"]),
+                "-v",
+                str(NIGHT["viewcone_deg"]),
+                "--altitude",
+                str(NIGHT["altitude_m"]),
+                "-A",
+                "1",
+                "--run",
+                str(run),
+                "-o",
+                str(out),
+            ],
+            log,
+        )
+
     reference_file = work / "reference.iact.gz"
-    run_tool(
-        [
-            tool("nsbls"),
-            f"-I{cfg_dir}",
-            "--events",
-            str(NIGHT["events"]),
-            "--photons",
-            str(photons),
-            "--spectrum",
-            str(NIGHT["spectrum_nm"]),
-            "--pulse-width",
-            str(NIGHT["pulse_fwhm_ns"]),
-            "-b",
-            str(NIGHT["bunch_size"]),
-            "-r",
-            str(NIGHT["radius_m"]),
-            "-v",
-            str(NIGHT["viewcone_deg"]),
-            "--altitude",
-            str(NIGHT["altitude_m"]),
-            "-A",
-            "1",
-            "--run",
-            "1",
-            "-o",
-            str(reference_file),
-        ],
-        work / "nsbls.log",
-    )
+    nsbls(1, reference_file, work / "nsbls.log")
     camera_native = propagate_to_simtel(
         work, native_file, NIGHT["altitude_m"], NIGHT["band_nm"], NIGHT["seed"]
     )
 
     native, reference = read_native(native_file), read_reference(reference_file)
+    if variant.null_reference:
+        # nsbls run 2 (another seed) is the candidate; the camera part below stays obdeect's.
+        null_file = work / "reference-null.iact.gz"
+        nsbls(NULL_RUN, null_file, work / "nsbls-null.log")
+        native = read_reference(null_file)
+    native = injected_photons(native, variant)
     n_events = NIGHT["events"]
     dirs_n, dirs_r = unit_vectors(native), unit_vectors(reference)
     radius, viewcone = NIGHT["radius_m"], math.radians(NIGHT["viewcone_deg"])
@@ -979,6 +1063,19 @@ def night_sky(work):
     )
     mean_diff, se_diff = time_difference(t_centre, t_ref_centre)
     flag(metrics, "time_mean_difference_ns", mean_diff, max(0.05, 5 * se_diff))
+    # Gate quantities: signed obdeect - reference yield (relative) and time (absolute [ns]) with se.
+    # The yield se is the Poisson error of the weighted bunch sums, the time se is unpaired.
+    yield_se = weighted_yield_ratio_se(native["w"], reference["w"])
+    metrics.update(
+        {
+            "yield_ratio_minus_one": native_total / reference_total - 1.0,
+            "yield_ratio_minus_one_se": yield_se,
+            "yield_ratio_minus_one_n": int(n_events),
+            "time_bias_ns": float(mean_diff),
+            "time_bias_ns_se": float(se_diff),
+            "time_bias_ns_n": int(t_centre.size),
+        }
+    )
     metrics["time_reference_sd_ns"] = float(np.std(t_ref_centre))
     metrics["time_reference_observation_plane_sd_ns"] = float(np.std(t_ref_obs))
     metrics["time_native_sd_ns"] = float(np.std(t_centre))
@@ -1320,17 +1417,28 @@ def laser_beam(work):
 # ---------------------------------------------------------------- entry point
 
 
-def main(case):
+def main(case, argv=None):
+    """Run one light-source case in the current directory.
+
+    Variant flags (muon-track and night-sky only; laser-beam has no yield or time gate):
+    --null-reference, --inject-scale, --inject-time-shift-ns (see variant_arguments).
+    """
     work = Path.cwd().resolve()
-    if case == "muon-track":
-        muon_track(work)
-    elif case == "night-sky":
-        night_sky(work)
+    if case in ("muon-track", "night-sky"):
+        parser = argparse.ArgumentParser(prog=case)
+        variant_arguments(parser)
+        variant = parser.parse_args(argv or [])
+        if case == "muon-track":
+            muon_track(work, variant)
+        else:
+            night_sky(work, variant)
     elif case == "laser-beam":
+        if argv:
+            raise ValueError("laser-beam takes no variant flags")
         laser_beam(work)
     else:
         raise ValueError(f"unknown source case: {case}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[2:])

@@ -1,0 +1,23 @@
+{
+  "id": "cal.illuminator.geometry",
+  "name": "CAL-IL-01 / CAL-IL-09: illuminator positions, targets and beam pointing from model 8.0.0",
+  "requires": [],
+  "commands": [
+    {
+      "name": "geometry",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.cal_illuminator", "geometry"]
+    }
+  ],
+  "metrics": [
+    {"metric": "illuminators_checked", "expected": 6, "atol": 0},
+    {"metric": "positions_matching_plan_within_0p5m", "expected": 1, "atol": 0},
+    {"metric": "illn_01_position_max_abs_diff_m", "expected": 0.0, "atol": 0.5},
+    {"metric": "illn_02_position_max_abs_diff_m", "expected": 0.0, "atol": 0.5},
+    {"metric": "ills_01_position_max_abs_diff_m", "expected": 0.0, "atol": 0.5},
+    {
+      "metric": "min_target_distance_m",
+      "record": true,
+      "reason": "distance of the nearest target telescope from the illuminators (plan: beam reaches each target); ILLN-02 and ILLS-02..04 targets are the nearest model telescope of the site"
+    }
+  ]
+}

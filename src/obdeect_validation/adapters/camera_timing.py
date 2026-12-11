@@ -17,7 +17,6 @@ Metrics:
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import numpy as np
@@ -25,26 +24,8 @@ import numpy as np
 from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import common
 
-LOCAL_TRIGGER = re.compile(r"trigger \(local\) time=\s*([-\d.]+)")
-TIME_OFFSET = re.compile(r"time_offset=\s*([-\d.]+)")
-
-
-def sim_photon_frame_times(log_text: str) -> list[float]:
-    """Local trigger + time_offset of every triggered event, in the order of the log."""
-    local, offset = [], []
-    for line in log_text.splitlines():
-        match = LOCAL_TRIGGER.search(line)
-        if match:
-            local.append(float(match.group(1)))
-        if "time_offset=" in line and "nominal_delay" in line:
-            found = TIME_OFFSET.search(line)
-            if found:
-                offset.append(float(found.group(1)))
-    if len(local) != len(offset):
-        raise RuntimeError(
-            f"sim_telarray log: {len(local)} local trigger times but {len(offset)} time offsets"
-        )
-    return [a + b for a, b in zip(local, offset)]
+#: Photon-frame trigger times of a sim_telarray log (defined in camera_common, re-exported here).
+sim_photon_frame_times = cc.sim_photon_frame_times
 
 
 def timing_metrics(chain: dict, setup) -> dict:
@@ -70,6 +51,8 @@ def timing_metrics(chain: dict, setup) -> dict:
             float(
                 native["trigger_time"][native_row[n]]
                 + native["time_origin"][native_row[n]]
+                # analysis-level injection (candidate trigger time shift)
+                + getattr(setup, "inject_time_shift_ns", 0.0)
             ),
         )
         for n, t_sim in zip(sim_numbers, sim_times)
@@ -85,6 +68,10 @@ def timing_metrics(chain: dict, setup) -> dict:
     return {
         "trigger_time_bias_ns": mean,
         "trigger_time_bias_se_ns": se,
+        # Gate quantities: signed native - sim trigger time difference [ns] and its event-cluster se.
+        "trigger_time_diff_ns": mean,
+        "trigger_time_diff_ns_se": se,
+        "trigger_time_diff_ns_n": len(pairs),
         "trigger_time_bias_limit_exceeded": cc.time_bias_exceeded(mean, se),
         "trigger_time_sd_sim_ns": float(sim.std(ddof=1)),
         "trigger_time_sd_native_ns": float(nat.std(ddof=1)),
