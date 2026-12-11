@@ -26,10 +26,10 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-import sys  # noqa: E402
+import sys
 
 sys.path.insert(0, str(ROOT / "src"))
-from obdeect_validation.runner import load_case_file  # noqa: E402
+from obdeect_validation.runner import load_case_file
 
 # (case file, case id) with an ``--events`` argument; ~1e5 events per threshold for 1 % rates.
 JOBS = [
@@ -197,8 +197,10 @@ def main() -> int:
                 f"log = {out}/logs/$(case).log",
                 "should_transfer_files = NO",
                 f"+MaxRuntimeHours = {args.max_hours:g}",
-                "periodic_remove = (JobStatus == 2) && "
-                f"((time() - EnteredCurrentStatus) > {int(args.max_hours * 3600)})",
+                (
+                    "periodic_remove = (JobStatus == 2) && "
+                    f"((time() - EnteredCurrentStatus) > {int(args.max_hours * 3600)})"
+                ),
                 queue,
             ]
         )

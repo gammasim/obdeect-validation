@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from obdeect_validation.runner import _safe_id, load_suite  # noqa: E402
+from obdeect_validation.runner import _safe_id, load_suite
 
 VARIANT_DIRS = {"gate": None, "null": "null", "injection": "injection"}
 
@@ -42,10 +42,13 @@ def raise_long_timeouts(case: dict, floor: float, threshold: float) -> int:
     changed = 0
     for node in nodes:
         value = node.get("timeout")
-        if isinstance(value, (int, float)) and not isinstance(value, bool):
-            if threshold <= value < floor:
-                node["timeout"] = floor
-                changed += 1
+        if (
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and threshold <= value < floor
+        ):
+            node["timeout"] = floor
+            changed += 1
     return changed
 
 
@@ -56,7 +59,7 @@ def finished(result_dir: Path) -> bool:
         return False
     try:
         status = json.loads(summary.read_text(encoding="utf-8")).get("status")
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return False
     return status in ("PASS", "FAIL", "UNDERPOWERED", "RECORDED")
 

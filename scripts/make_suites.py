@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from obdeect_validation.runner import load_case_file  # noqa: E402
+from obdeect_validation.runner import load_case_file
 
 ELEMENT_PREFIXES = ("lst.", "mst.", "flashcam.", "nectarcam.", "sst.", "site.", "cal.")
 VERSIONED_DIRS = ("camera", "chain", "optics")

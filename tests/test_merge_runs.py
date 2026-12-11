@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import merge_runs  # noqa: E402
+import merge_runs
 
 
 def one_case_run(root: Path, case_id: str, status: str) -> None:

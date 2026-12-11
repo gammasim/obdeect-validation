@@ -38,8 +38,7 @@ from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import camera_methods as cm
 from obdeect_validation.adapters import camera_pedestal as pedestal
 from obdeect_validation.adapters import camera_timing as timing
-from obdeect_validation.adapters import common
-from obdeect_validation.adapters import site_nsb
+from obdeect_validation.adapters import common, site_nsb
 
 MODES = ("single-pe", "linearity", "pedestal-nsb", "pixel-flat")
 #: Pe threshold of the afterpulse tail (LST-CAM-09).

@@ -20,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from obdeect_validation.runner import _overall, _safe_id, _write_reports, load_suite  # noqa: E402
+from obdeect_validation.runner import _overall, _safe_id, _write_reports, load_suite
 
 
 def collect(results: Path) -> dict[str, tuple[dict, Path]]:

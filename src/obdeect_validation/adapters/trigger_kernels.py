@@ -22,10 +22,10 @@ from __future__ import annotations
 
 import argparse
 import math
+import os
 import re
 import subprocess
 from dataclasses import dataclass, field
-import os
 from pathlib import Path
 
 import numpy as np

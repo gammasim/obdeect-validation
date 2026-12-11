@@ -25,8 +25,7 @@ from obdeect_validation.adapters import (
     source_comparison,
 )
 from obdeect_validation.adapters import simtools_validate_optics as optics
-from obdeect_validation.runner import load_case_file
-from obdeect_validation.runner import _read_json
+from obdeect_validation.runner import _read_json, load_case_file
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTERS = ROOT / "src/obdeect_validation/adapters"

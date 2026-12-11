@@ -7,10 +7,10 @@ import hashlib
 import html
 import importlib.metadata
 import json
-import re
 import math
 import os
 import platform
+import re
 import shutil
 import signal
 import subprocess
@@ -861,7 +861,7 @@ def _blocked_reason(metric_files: list[Path]) -> str:
             continue
         try:
             loaded = json.loads(details.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except OSError, json.JSONDecodeError:
             continue
         if isinstance(loaded, dict) and loaded.get("blocked"):
             return str(loaded["blocked"])
