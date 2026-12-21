@@ -73,9 +73,9 @@ git_commit() {
 }
 if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
   OBDEECT_COMMIT=$(git_commit obdeect)
-  SIMTOOLS_COMMIT=$(git_commit simtools)
+  SIMTOOLS_COMMIT=$(git_commit "${SIMTOOLS_DIR:-simtools}")
   # PEP 440 version from the nearest simtools tag, as in containers/apptainer/build-image.sh.
-  SIMTOOLS_VERSION=$(git -C simtools describe --tags --long 2>/dev/null \
+  SIMTOOLS_VERSION=$(git -C "${SIMTOOLS_DIR:-simtools}" describe --tags --long 2>/dev/null \
     | sed -nE 's/^v?([0-9]+(\.[0-9]+)*)-([0-9]+)-g([0-9a-f]+)$/\1.post\3+g\4/p' || true)
   if [[ -z "$SIMTOOLS_VERSION" ]]; then
     echo "warning: no simtools tag found by git describe; recording simtools version 0.0.0+unknown" >&2

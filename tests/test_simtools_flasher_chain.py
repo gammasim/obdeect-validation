@@ -138,3 +138,16 @@ def test_chi2_p_value_rejects_one_deviating_pixel():
     metrics = sfc.pixel_comparison(reference, candidate)
 
     assert metrics["image_chi2_p_value"] < 0.001
+
+
+def test_effective_focal_length_prefers_the_effective_value_and_converts_to_degrees():
+    assert sfc.effective_focal_length_mm(
+        {"effective_focal_length": 29.237, "focal_length": 28.0}
+    ) == pytest.approx(29237.0)
+    assert sfc.effective_focal_length_mm(
+        {"effective_focal_length": 0.0, "focal_length": 28.0}
+    ) == pytest.approx(28000.0)
+    with pytest.raises(ValueError):
+        sfc.effective_focal_length_mm({"focal_length": 0.0})
+    # 0.73 mm at 29.237 m: the reference-vs-reference centroid shift in the module docstring
+    assert sfc.mm_to_deg(0.73, 29237.0) == pytest.approx(0.00143, abs=1e-5)

@@ -140,8 +140,10 @@ _rt_docker_build() {
 # Apptainer: the .def file mirrors the Dockerfile; ignore file (context.ignore) is not applied, %files
 # copies the listed paths only. Run from the workspace root (%files paths are relative to it).
 # The Dockerfile's USER 1000:1000 has no equivalent: apptainer runs as the calling user.
+# simtools is the checkout SIMTOOLS_DIR (default: simtools), the build context "simtools".
 rt_build_simtools_prod() {
-  local base=$1 tag=$2 sif def
+  local base=$1 tag=$2 sif def simtools_dir
+  simtools_dir=$(cd "${SIMTOOLS_DIR:-simtools}" && pwd)
   local -a _rt_provenance_args=(
     --build-arg "SIMTOOLS_VERSION=${SIMTOOLS_VERSION:-0.0.0}"
     --build-arg "OBDEECT_COMMIT=${OBDEECT_COMMIT:-unknown}"
@@ -150,6 +152,7 @@ rt_build_simtools_prod() {
   if [[ "$CONTAINER_RUNTIME" == docker ]]; then
     _rt_docker_build obdeect-validation/containers/Dockerfile.simtools-prod \
       "${_rt_provenance_args[@]}" \
+      --build-context "simtools=$simtools_dir" \
       --build-arg "SIMTOOLS_PROD_IMAGE=$base" \
       --tag "$tag"
     return 0
@@ -158,6 +161,7 @@ rt_build_simtools_prod() {
     "$CONTAINER_RUNTIME" build --rm \
       --ignorefile obdeect-validation/containers/context.ignore \
       "${_rt_provenance_args[@]}" \
+      --build-context "simtools=$simtools_dir" \
       --build-arg "SIMTOOLS_PROD_IMAGE=$base" \
       --file obdeect-validation/containers/Dockerfile.simtools-prod \
       --tag "$tag" .
@@ -172,7 +176,7 @@ rt_build_simtools_prod() {
     cat <<EOF
 %files
     obdeect /opt/obdeect
-    simtools /opt/simtools-checkout
+    $simtools_dir /opt/simtools-checkout
     obdeect-validation/pyproject.toml /opt/obdeect-validation/pyproject.toml
     obdeect-validation/src /opt/obdeect-validation/src
     obdeect-validation/cases /opt/obdeect-validation/cases

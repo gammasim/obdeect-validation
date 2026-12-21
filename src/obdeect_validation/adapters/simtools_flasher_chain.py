@@ -29,8 +29,8 @@ gate for this case. Reference-vs-reference check (South ILLS-01/LSTS-01, 40 even
 seeds 1 and 2, same simulation settings): per-pixel reduced chi2 70.4 with 74 of 138 pixels
 beyond 5 sigma; centroid x differs by 0.73 +- 0.21 mm, width by 1.03 +- 0.09 mm (0.7 %). The
 reference-vs-candidate per-pixel chi2 (28.5) is of the same order, so it is recorded only.
-The moment values, per event means: centroid x and y in pixel pitches with their standard
-errors; length and width (sqrt of the eigenvalues of the second moments) as relative differences.
+The moment values, per event means: centroid x and y in degrees (camera mm over the effective
+focal length of the simtel file) and in pixel pitches, with their standard errors; length and width (sqrt of the eigenvalues of the second moments) as relative differences.
 No standard error is written for length and width: the reference-vs-reference width differs by
 1.03 +- 0.09 mm (0.7 %), i.e. 12 standard errors, so the event scatter does not bound the
 run-to-run (mirror realisation) spread of the size. Total p.e. ratio: as above.
@@ -114,19 +114,39 @@ def pixel_comparison(reference_events, candidate_events, min_pe=MIN_PIXEL_PE):
     }
 
 
-def camera_positions_mm(path, telescope=TELESCOPE):
-    """Pixel x and y [mm] of one telescope (sim_telarray camera settings, metres)."""
+def _camera_settings(path):
+    """sim_telarray camera settings of the first telescope in the file."""
     with SimTelFile(str(path)) as stream:
         for _ in stream:
             break
         description = stream.telescope_descriptions[
             next(iter(stream.telescope_descriptions))
         ]
-        settings = description["camera_settings"]
-        return (
-            np.asarray(settings["pixel_x"], dtype=np.float64) * 1000.0,
-            np.asarray(settings["pixel_y"], dtype=np.float64) * 1000.0,
-        )
+        return description["camera_settings"]
+
+
+def camera_positions_mm(path, telescope=TELESCOPE):
+    """Pixel x and y [mm] of one telescope (sim_telarray camera settings, metres)."""
+    settings = _camera_settings(path)
+    return (
+        np.asarray(settings["pixel_x"], dtype=np.float64) * 1000.0,
+        np.asarray(settings["pixel_y"], dtype=np.float64) * 1000.0,
+    )
+
+
+def effective_focal_length_mm(settings) -> float:
+    """Effective focal length [mm] of camera settings (metres); the nominal one if not set."""
+    value = float(settings.get("effective_focal_length", 0.0) or 0.0)
+    if not value > 0.0:
+        value = float(settings["focal_length"])
+    if not value > 0.0:
+        raise ValueError("camera settings have no positive focal length")
+    return value * 1000.0
+
+
+def mm_to_deg(value_mm: float, focal_length_mm: float) -> float:
+    """Angle [deg] of a camera-plane offset [mm] at the focal length [mm] (small angles)."""
+    return float(np.degrees(value_mm / focal_length_mm))
 
 
 def event_moments(images, x, y):
@@ -161,6 +181,12 @@ def moment_comparison(reference_path, candidate_path):
             "reference and candidate cameras differ: moment gate not applicable"
         )
     nearest = _nearest_pitch_mm(x, y)
+    focal = effective_focal_length_mm(_camera_settings(reference_path))
+    focal_cand = effective_focal_length_mm(_camera_settings(candidate_path))
+    if not np.isclose(focal, focal_cand, rtol=1e-6):
+        raise ValueError(
+            "reference and candidate focal lengths differ: moment gate not applicable"
+        )
     ref = event_moments(event_images(reference_path), x, y)
     cand = event_moments(event_images(candidate_path), x, y)
     ref_mean, ref_error = _mean_and_error(ref)
@@ -168,6 +194,11 @@ def moment_comparison(reference_path, candidate_path):
     difference = cand_mean - ref_mean
     error = np.hypot(ref_error, cand_error)
     return {
+        "centroid_x_difference_deg": mm_to_deg(difference[1], focal),
+        "centroid_x_difference_deg_se": mm_to_deg(error[1], focal),
+        "centroid_y_difference_deg": mm_to_deg(difference[2], focal),
+        "centroid_y_difference_deg_se": mm_to_deg(error[2], focal),
+        "effective_focal_length_mm": focal,
         "centroid_x_difference_pitch": float(difference[1] / nearest),
         "centroid_x_difference_pitch_se": float(error[1] / nearest),
         "centroid_y_difference_pitch": float(difference[2] / nearest),
@@ -240,6 +271,10 @@ def moment_camera_comparison(reference_path, candidate_path):
         "event_count_delta": int(candidate_events - reference_events),
         "pe_ratio": camera["pe_ratio"],
         "pe_ratio_se": camera["pe_ratio_se"],
+        "centroid_x_difference_deg": moments["centroid_x_difference_deg"],
+        "centroid_x_difference_deg_se": moments["centroid_x_difference_deg_se"],
+        "centroid_y_difference_deg": moments["centroid_y_difference_deg"],
+        "centroid_y_difference_deg_se": moments["centroid_y_difference_deg_se"],
         "centroid_x_difference_pitch": moments["centroid_x_difference_pitch"],
         "centroid_x_difference_pitch_se": moments["centroid_x_difference_pitch_se"],
         "centroid_y_difference_pitch": moments["centroid_y_difference_pitch"],

@@ -45,14 +45,24 @@
         "basis": "validation plan §2 (2026-12-06): photoelectrons per telescope event 1 %"
       },
       {
+        "metric": "centroid_x_difference_deg",
+        "equivalence": {"margin": 0.005, "se_metric": "centroid_x_difference_deg_se"},
+        "basis": "validation plan §2 addition (2026-12-21): image centroid 0.005 deg; sim_telarray against itself with two mirror realisations differs by 0.0014 +- 0.0004 deg (adapter docstring), so the plan's PSF centroid 0.002 deg would fail the null test"
+      },
+      {
         "metric": "centroid_x_difference_pitch",
-        "equivalence": {"margin": 0.1, "se_metric": "centroid_x_difference_pitch_se"},
-        "basis": "not justified yet: former MOMENT_CENTROID_PITCH 0.1 pixel pitch and 5 standard errors"
+        "record": true,
+        "reason": "the same centroid difference in pixel pitches"
+      },
+      {
+        "metric": "centroid_y_difference_deg",
+        "equivalence": {"margin": 0.005, "se_metric": "centroid_y_difference_deg_se"},
+        "basis": "validation plan §2 addition (2026-12-21): image centroid 0.005 deg; sim_telarray against itself with two mirror realisations differs by 0.0014 +- 0.0004 deg (adapter docstring), so the plan's PSF centroid 0.002 deg would fail the null test"
       },
       {
         "metric": "centroid_y_difference_pitch",
-        "equivalence": {"margin": 0.1, "se_metric": "centroid_y_difference_pitch_se"},
-        "basis": "not justified yet: former MOMENT_CENTROID_PITCH 0.1 pixel pitch and 5 standard errors"
+        "record": true,
+        "reason": "the same centroid difference in pixel pitches"
       },
       {
         "metric": "length_relative_difference",
