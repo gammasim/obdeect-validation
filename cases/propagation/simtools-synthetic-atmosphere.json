@@ -9,13 +9,31 @@
     }
   ],
   "metrics": [
-    {"metric": "wavelength_count", "expected": 2, "atol": 0},
-    {"metric": "height_count", "expected": 3, "atol": 0},
-    {"metric": "zenith_count", "expected": 3, "atol": 0},
-    {"metric": "transmission_max_absolute_error", "expected": 0, "atol": 2e-6},
-    {"metric": "telescope_path_depth_max_absolute_error", "expected": 0, "atol": 2e-6},
-    {"metric": "optical_model_count", "expected": 2, "atol": 0},
-    {"metric": "optical_model_path_max_absolute_error_m", "expected": 0, "atol": 1e-9},
-    {"metric": "path_extinction_max_absolute_error", "expected": 0, "atol": 2e-6}
-  ]
+    {
+      "metric": "transmission_max_absolute_error",
+      "expected": 0,
+      "atol": 2e-06,
+      "basis": "not justified yet: ECSV table vs exponential vertical depth (float32 table); no source in the adapter"
+    },
+    {
+      "metric": "telescope_path_depth_max_absolute_error",
+      "expected": 0,
+      "atol": 2e-06,
+      "basis": "not justified yet: telescope path depth vs closed form; no source in the adapter"
+    },
+    {
+      "metric": "optical_model_path_max_absolute_error_m",
+      "expected": 0,
+      "atol": 1e-09,
+      "basis": "path length of the optical model, float64 round-off"
+    },
+    {
+      "metric": "path_extinction_max_absolute_error",
+      "expected": 0,
+      "atol": 2e-06,
+      "basis": "not justified yet: path extinction vs closed form; no source in the adapter"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "analytic"
 }

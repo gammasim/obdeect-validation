@@ -1,11 +1,7 @@
 {
   "id": "performance.air-shower-array",
-  "name": "Air shower, North array (LSTN-01..04, MSTN-03, MSTN-15; 7.0.0): CORSIKA IACT -> sim_telarray with all six telescopes versus an obdeect tee candidate (one QE-envelope propagation per telescope group, FIFO fan-out to one sim_telarray camera stage per telescope, Bypass_Optics=3); chain time without compiles; per-telescope photoelectron bias; timing budgets",
-  "requires": [
-    "obdeect",
-    "simtools-generate-array-config",
-    "python3"
-  ],
+  "name": "Air shower, North array (LSTN-01..04, MSTN-03, MSTN-15; 7.0.0): tee candidate versus sim_telarray with full optics; per-telescope photoelectron bias (1 %), photon checks, timing ratios (records)",
+  "requires": ["obdeect", "simtools-generate-array-config", "python3"],
   "inputs": [
     "{validation}/inputs/gamma-20deg-100-3000GeV-array-north-100showers.iact",
     "{validation}/inputs/gamma-20deg-100-3000GeV-array-north-100showers.corsika.log"
@@ -15,103 +11,78 @@
     {
       "name": "generate-sim_telarray-config",
       "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "North",
-        "--array_element_list",
-        "LSTN-01",
-        "LSTN-02",
-        "LSTN-03",
-        "LSTN-04",
-        "MSTN-03",
-        "MSTN-15",
-        "--model_version",
-        "7.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
+        "simtools-generate-array-config", "--site", "North", "--array_element_list", "LSTN-01",
+        "LSTN-02", "LSTN-03", "LSTN-04", "MSTN-03", "MSTN-15", "--model_version", "7.0.0",
+        "--simulation_models_path", "/models", "--output_path", "cfg"
       ],
       "timeout": 1800
     },
     {
       "name": "measure-air-shower-array",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.performance_array",
-        "air-shower-array",
-        "--config",
-        "cfg/model/7.0.0/CTAO.cfg"
+        "{python}", "-m", "obdeect_validation.adapters.performance_array", "air-shower-array",
+        "--config", "cfg/model/7.0.0/CTAO.cfg"
       ],
       "timeout": 14400
     }
   ],
   "metrics": [
     {
-      "metric": "reference_completed",
-      "expected": 1,
-      "atol": 0
+      "metric": "physics_tel1_photoelectron_relative_bias",
+      "equivalence": {"margin": 0.01, "se_metric": "physics_tel1_photoelectron_relative_bias_se"},
+      "basis": "validation plan §2 (2026-12-06): mean photoelectron ratio per telescope event, 1 %"
     },
     {
-      "metric": "candidate_tee_completed",
-      "expected": 1,
-      "atol": 0
+      "metric": "physics_tel2_photoelectron_relative_bias",
+      "equivalence": {"margin": 0.01, "se_metric": "physics_tel2_photoelectron_relative_bias_se"},
+      "basis": "validation plan §2 (2026-12-06): mean photoelectron ratio per telescope event, 1 %"
     },
     {
-      "metric": "physics_completed",
-      "expected": 1,
-      "atol": 0
+      "metric": "physics_tel3_photoelectron_relative_bias",
+      "equivalence": {"margin": 0.01, "se_metric": "physics_tel3_photoelectron_relative_bias_se"},
+      "basis": "validation plan §2 (2026-12-06): mean photoelectron ratio per telescope event, 1 %"
     },
     {
-      "metric": "array_chain_wall_budget_exceeded",
+      "metric": "physics_tel4_photoelectron_relative_bias",
+      "equivalence": {"margin": 0.01, "se_metric": "physics_tel4_photoelectron_relative_bias_se"},
+      "basis": "validation plan §2 (2026-12-06): mean photoelectron ratio per telescope event, 1 %"
+    },
+    {
+      "metric": "physics_tel5_photoelectron_relative_bias",
+      "equivalence": {"margin": 0.01, "se_metric": "physics_tel5_photoelectron_relative_bias_se"},
+      "basis": "validation plan §2 (2026-12-06): mean photoelectron ratio per telescope event, 1 %"
+    },
+    {
+      "metric": "physics_tel6_photoelectron_relative_bias",
+      "equivalence": {"margin": 0.01, "se_metric": "physics_tel6_photoelectron_relative_bias_se"},
+      "basis": "validation plan §2 (2026-12-06): mean photoelectron ratio per telescope event, 1 %"
+    },
+    {
+      "metric": "photon_checks_failed",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact count of photon checks that failed (deterministic)"
     },
     {
-      "metric": "array_chain_cpu_budget_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "array_chain_wall_ratio",
+      "record": true,
+      "reason": "host-dependent timing: record only, no pass/fail"
     },
     {
-      "metric": "equal_statistics_budget_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "array_chain_cpu_ratio",
+      "record": true,
+      "reason": "host-dependent timing: record only, no pass/fail"
     },
     {
-      "metric": "photon_gate_budget_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "array_chain_wall_ratio_min",
+      "record": true,
+      "reason": "host-dependent timing: record only, no pass/fail"
     },
     {
-      "metric": "tel1_camera_only_missing",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "tel2_camera_only_missing",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "tel3_camera_only_missing",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "tel4_camera_only_missing",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "tel5_camera_only_missing",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "tel6_camera_only_missing",
-      "expected": 0,
-      "atol": 0
+      "metric": "array_chain_cpu_ratio_min",
+      "record": true,
+      "reason": "host-dependent timing: record only, no pass/fail"
     }
-  ]
+  ],
+  "tier": "performance"
 }

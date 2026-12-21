@@ -1,9 +1,10 @@
 """Metric functions of the shower and stereo case (arrays only; no simulation is run)."""
 
+import math
+
 import numpy as np
 import pytest
 
-from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import camera_shower as shower
 
 
@@ -28,18 +29,6 @@ def test_readout_mask_agreement_identical_and_discordant():
 def test_readout_mask_agreement_rejects_shape_mismatch():
     with pytest.raises(ValueError):
         shower.readout_mask_agreement(np.zeros((2, 4), bool), np.zeros((3, 4), bool))
-
-
-def test_trigger_z_zero_for_equal_counts_and_flags_a_shift():
-    native = np.zeros((1000, 2), bool)
-    sim = np.zeros((1000, 2), bool)
-    native[:600, 0] = True
-    sim[:600, 0] = True
-    native[:100, 1] = True
-    sim[:700, 1] = True  # 100 vs 700 of 1000
-    z = shower.trigger_z(native, sim, 1000)
-    assert z[0] == pytest.approx(0.0)
-    assert abs(z[1]) > cc.SIGMA
 
 
 def test_pe_chi2_per_event_is_zero_for_identical_pixels():
@@ -101,55 +90,6 @@ def test_image_size_sums_signal_pixels_only():
     assert shower.image_size(charge, mask) == pytest.approx(40.0)
 
 
-def test_time_difference_stats_mean_and_limit():
-    native = np.array([10.1, 20.1, 30.1, 40.1])
-    sim = np.array([10.0, 20.0, 30.0, 40.0])
-    stats = shower.time_difference_stats(native, sim, [1, 2, 3, 4])
-    assert stats["mean_ns"] == pytest.approx(0.1)
-    assert stats["pairs"] == 4 and stats["clusters"] == 4
-    # no spread between clusters: se 0, so the 0.05 ns floor decides
-    assert stats["exceeded"] == 1
-
-
-def test_time_difference_stats_clusters_reduce_the_se():
-    rng = np.random.default_rng(3)
-    sim = rng.normal(0, 1, 40)
-    native = sim + 0.01
-    clusters = np.repeat(np.arange(10), 4)  # 10 showers of 4 pairs
-    stats = shower.time_difference_stats(native, sim, clusters)
-    assert stats["mean_ns"] == pytest.approx(0.01)
-    assert stats["clusters"] == 10
-    assert stats["exceeded"] == 0  # 0.01 ns is inside the 0.05 ns floor
-
-
-def test_time_difference_stats_single_cluster_is_blocked():
-    stats = shower.time_difference_stats([1.0, 1.0], [0.0, 0.0], [7, 7])
-    assert stats["exceeded"] == 1  # no standard error from one cluster: never a pass
-
-
-def test_pe_bias_exceeded_se_is_photon_floor_when_clusters_agree():
-    # residuals vanish (cluster SE 0), so the photon-count SE sets the limit: sqrt(2020) / 1000
-    native = np.array([102.0, 204.0, 306.0, 408.0])
-    sim = np.array([100.0, 200.0, 300.0, 400.0])
-    result = shower.pe_bias_exceeded(native, sim, [1, 2, 3, 4])
-    assert result["bias"] == pytest.approx(0.02)
-    assert result["se_cluster"] == pytest.approx(0.0, abs=1e-12)
-    assert result["se_photon"] == pytest.approx(np.sqrt(2020.0) / 1000.0)
-    assert result["se"] == pytest.approx(result["se_photon"])
-    assert result["exceeded"] == 0  # 2 % < max(1 %, 3 x 4.5 %)
-
-
-def test_pe_bias_exceeded_large_sample_flags_a_real_bias():
-    rng = np.random.default_rng(7)
-    sim = rng.uniform(900.0, 1100.0, 400) * 50.0  # 400 events of about 5e4 pe
-    native = sim * 1.05  # 5 % bias, far above the photon SE (~0.1 %)
-    clusters = np.repeat(np.arange(100), 4)
-    result = shower.pe_bias_exceeded(native, sim, clusters)
-    assert result["bias"] == pytest.approx(0.05)
-    assert result["se"] < 0.01
-    assert result["exceeded"] == 1
-
-
 def test_photon_count_se_known_value():
     # N = S = 100 per cluster: sum(N + S) = 400, sum(S) = 200
     assert shower.photon_count_se([100.0], [100.0]) == pytest.approx(
@@ -170,97 +110,6 @@ def test_mcnemar_exact_p_known_values():
     assert shower.mcnemar_exact_p(10, 0) == pytest.approx(2 / 1024)
     assert shower.mcnemar_exact_p(7, 3) == pytest.approx(2 * 176 / 1024)
     assert shower.mcnemar_exact_p(3, 7) == pytest.approx(shower.mcnemar_exact_p(7, 3))
-
-
-def test_shower_trigger_mcnemar_does_not_judge_a_single_discordant_shower():
-    native = np.array(
-        [True, True, False, False, False, False, False, False, False, False]
-    )
-    sim = np.array(
-        [True, False, False, False, False, False, False, False, False, False]
-    )
-    result = shower.shower_trigger_mcnemar(native, sim)
-    assert (result["native_only"], result["sim_only"]) == (1, 0)
-    assert result["exceeded"] == 0
-
-
-def test_shower_trigger_mcnemar_judges_one_sided_excess():
-    native = np.zeros(200, bool)
-    sim = np.zeros(200, bool)
-    native[:20] = True  # 20 native-only showers, none sim-only
-    result = shower.shower_trigger_mcnemar(native, sim)
-    assert result["exceeded"] == 1
-
-
-def test_shower_trigger_mcnemar_accepts_symmetric_discordance():
-    # many discordant showers but split evenly: the count alone is not a failure
-    native = np.zeros(3000, bool)
-    sim = np.zeros(3000, bool)
-    native[:24] = True
-    sim[24:54] = True  # 24 native-only, 30 sim-only (as in the 3000-shower comparison)
-    result = shower.shower_trigger_mcnemar(native, sim)
-    assert result["native_only"] + result["sim_only"] == 54
-    assert result["p_value"] == pytest.approx(shower.mcnemar_exact_p(24, 30))
-    assert result["p_value"] > 0.4
-    assert result["exceeded"] == 0
-
-
-def test_summarize_metrics_gates_cluster_limits_below_min_clusters():
-    stats = {
-        "showers": 10,
-        "shower_trigger": {"exceeded": 0},
-        "trigger_z": [0.1, -4.0, 0.5, 0.0],
-        "pe_bias": {"exceeded": 1, "clusters": 2},
-        "pe_chi2": 2.5,
-        "image_size": {"exceeded": 1, "clusters": 2},
-        "local_time": {"exceeded": 0, "clusters": 2},
-        "central_time": {"exceeded": 0, "clusters": 2},
-    }
-    metrics = shower.summarize_metrics(stats)
-    assert metrics["candidate_pipeline_complete"] == 1
-    assert metrics["showers"] == 10
-    assert metrics["shower_trigger_mcnemar_exceeded"] == 0
-    assert metrics["trigger_efficiency_outside_3sigma"] == 1
-    assert metrics["pe_chi2_limit_exceeded"] == 1
-    for name in (
-        "pe_bias_limit_exceeded",
-        "image_size_limit_exceeded",
-        "local_time_limit_exceeded",
-        "central_time_limit_exceeded",
-    ):
-        assert name not in metrics  # not judged with 2 showers
-    stats["pe_bias"]["clusters"] = shower.MIN_CLUSTERS
-    assert shower.summarize_metrics(stats)["pe_bias_limit_exceeded"] == 1
-
-
-def test_pe_bias_exceeded_inside_floor():
-    native = np.array([100.5, 200.5, 300.5, 400.5])
-    sim = np.array([100.0, 200.0, 300.0, 400.0])
-    result = shower.pe_bias_exceeded(native, sim, [1, 1, 2, 2])
-    assert result["exceeded"] == 0
-
-
-def test_summarize_metrics_counts_failures():
-    stats = {
-        "showers": 10,
-        "shower_trigger": {"exceeded": 1},
-        "trigger_z": [0.1, -4.0, 0.5, 0.0],
-        "pe_bias": {"exceeded": 0, "clusters": 12},
-        "pe_chi2": 2.5,
-        "image_size": {"exceeded": 1, "clusters": 12},
-        "local_time": {"exceeded": 0, "clusters": 12},
-        "central_time": {"exceeded": 0, "clusters": 12},
-    }
-    metrics = shower.summarize_metrics(stats)
-    assert metrics["candidate_pipeline_complete"] == 1
-    assert metrics["showers"] == 10
-    assert metrics["shower_trigger_mcnemar_exceeded"] == 1
-    assert metrics["trigger_efficiency_outside_3sigma"] == 1
-    assert metrics["pe_chi2_limit_exceeded"] == 1
-    assert metrics["image_size_limit_exceeded"] == 1
-    assert metrics["pe_bias_limit_exceeded"] == 0
-    assert metrics["local_time_limit_exceeded"] == 0
-    assert "shower_count_delta" not in metrics
 
 
 def test_multiplicity_histogram_handles_empty_input():
@@ -312,3 +161,149 @@ def test_dump_events_maps_native_and_sim_event_numbers_alike(tmp_path, monkeypat
     events[0]["central"] = {"triggered_telescopes": [1], "trigger_times": [5.0]}
     rows = shower.dump_events(tmp_path / "x")
     assert rows["event"] == [1] and rows["triggered"] == [True]
+
+
+def test_trigger_paired_rows_give_the_paired_fraction_difference_per_telescope():
+    native = np.zeros((1000, 2), bool)
+    sim = np.zeros((1000, 2), bool)
+    native[:600, 0] = True
+    sim[:600, 0] = True
+    native[:100, 1] = True
+    sim[:700, 1] = True  # 100 vs 700 of 1000
+    rows = shower.trigger_paired_rows(native, sim)
+    assert rows[0]["value"] == pytest.approx(0.0)
+    assert rows[1]["value"] == pytest.approx(-0.6)
+    assert rows[1]["telescope"] == 2
+    assert rows[1]["se"] > 0
+
+
+def test_time_difference_stats_mean_and_clusters():
+    native = np.array([10.1, 20.1, 30.1, 40.1])
+    sim = np.array([10.0, 20.0, 30.0, 40.0])
+    stats = shower.time_difference_stats(native, sim, [1, 2, 3, 4])
+    assert stats["mean_ns"] == pytest.approx(0.1)
+    assert stats["pairs"] == 4 and stats["clusters"] == 4
+    assert stats["se_ns"] == pytest.approx(0.0, abs=1e-12)
+
+
+def test_time_difference_stats_clusters_reduce_the_se():
+    rng = np.random.default_rng(3)
+    sim = rng.normal(0, 1, 40)
+    native = sim + 0.01
+    clusters = np.repeat(np.arange(10), 4)  # 10 showers of 4 pairs
+    stats = shower.time_difference_stats(native, sim, clusters)
+    assert stats["mean_ns"] == pytest.approx(0.01)
+    assert stats["clusters"] == 10
+    assert stats["se_ns"] == pytest.approx(0.0, abs=1e-12)
+
+
+def test_time_difference_stats_single_cluster_has_no_se():
+    stats = shower.time_difference_stats([1.0, 1.0], [0.0, 0.0], [7, 7])
+    assert math.isnan(stats["se_ns"])
+
+
+def test_pe_bias_ratio_se_is_photon_floor_when_clusters_agree():
+    # residuals vanish (cluster SE 0), so the photon-count SE sets the uncertainty: sqrt(2020) / 1000
+    native = np.array([102.0, 204.0, 306.0, 408.0])
+    sim = np.array([100.0, 200.0, 300.0, 400.0])
+    result = shower.pe_bias_ratio(native, sim, [1, 2, 3, 4])
+    assert result["bias"] == pytest.approx(0.02)
+    assert result["se_cluster"] == pytest.approx(0.0, abs=1e-12)
+    assert result["se_photon"] == pytest.approx(np.sqrt(2020.0) / 1000.0)
+    assert result["se"] == pytest.approx(result["se_photon"])
+
+
+def test_pe_bias_ratio_large_sample_recovers_a_real_bias():
+    rng = np.random.default_rng(7)
+    sim = rng.uniform(900.0, 1100.0, 400) * 50.0  # 400 events of about 5e4 pe
+    native = sim * 1.05  # 5 % bias, far above the photon SE (~0.1 %)
+    clusters = np.repeat(np.arange(100), 4)
+    result = shower.pe_bias_ratio(native, sim, clusters)
+    assert result["bias"] == pytest.approx(0.05)
+    assert result["se"] < 0.01
+
+
+def test_shower_trigger_mcnemar_p_is_one_for_a_single_discordant_shower():
+    native = np.array(
+        [True, True, False, False, False, False, False, False, False, False]
+    )
+    sim = np.array(
+        [True, False, False, False, False, False, False, False, False, False]
+    )
+    result = shower.shower_trigger_mcnemar(native, sim)
+    assert (result["native_only"], result["sim_only"]) == (1, 0)
+    assert result["p_value"] == pytest.approx(1.0)
+
+
+def test_shower_trigger_mcnemar_p_is_small_for_one_sided_excess():
+    native = np.zeros(200, bool)
+    sim = np.zeros(200, bool)
+    native[:20] = True  # 20 native-only showers, none sim-only
+    assert shower.shower_trigger_mcnemar(native, sim)["p_value"] < 0.0027
+
+
+def test_shower_trigger_mcnemar_p_is_large_for_symmetric_discordance():
+    # many discordant showers but split evenly: the count alone is not a failure
+    native = np.zeros(3000, bool)
+    sim = np.zeros(3000, bool)
+    native[:24] = True
+    sim[24:54] = True  # 24 native-only, 30 sim-only (as in the 3000-shower comparison)
+    result = shower.shower_trigger_mcnemar(native, sim)
+    assert result["native_only"] + result["sim_only"] == 54
+    assert result["p_value"] == pytest.approx(shower.mcnemar_exact_p(24, 30))
+    assert result["p_value"] > 0.4
+
+
+def _stats(clusters=12, pe_bias=0.0):
+    rows = [
+        {"telescope": 1, "value": 0.0, "se": 0.01},
+        {"telescope": 2, "value": -0.3, "se": 0.01},
+    ]
+    block = {"mean_ns": 0.01, "se_ns": 0.02, "pairs": 40, "clusters": clusters}
+    return {
+        "showers": 10,
+        "shower_trigger": {"p_value": 0.5},
+        "trigger_rows": rows,
+        "pe_bias": {"bias": pe_bias, "se": 0.005, "clusters": clusters},
+        "pe_chi2": 2.5,
+        "image_size": {"bias": 0.002, "se": 0.004, "clusters": clusters},
+        "local_time": block,
+        "central_time": block,
+    }
+
+
+MARGINS = {"trigger_efficiency": 0.02}
+
+
+def test_summarize_metrics_writes_values_and_worst_telescope():
+    metrics = shower.summarize_metrics(_stats(), MARGINS)
+    assert metrics["candidate_pipeline_complete"] == 1
+    assert metrics["showers"] == 10
+    assert metrics["shower_trigger_mcnemar_p"] == pytest.approx(0.5)
+    assert metrics["pe_chi2"] == pytest.approx(2.5)
+    assert metrics["trigger_efficiency_worst_diff"] == pytest.approx(-0.3)
+    assert metrics["trigger_efficiency_worst_telescope"] == 2
+    assert metrics["pe_bias"] == pytest.approx(0.0)
+    assert metrics["image_size_rel"] == pytest.approx(0.002)
+    assert metrics["local_time_diff_ns_se"] == pytest.approx(0.02)
+    assert metrics["central_time_diff_ns"] == pytest.approx(0.01)
+    assert not any(key.endswith("_limit_exceeded") for key in metrics)
+
+
+def test_summarize_metrics_writes_cluster_quantities_only_with_min_clusters():
+    small = shower.summarize_metrics(_stats(clusters=2), MARGINS)
+    for name in (
+        "pe_bias",
+        "image_size_rel",
+        "local_time_diff_ns",
+        "central_time_diff_ns",
+    ):
+        assert name not in small  # too few showers: not written, so not judged
+    assert "trigger_efficiency_worst_diff" in small
+    large = shower.summarize_metrics(_stats(clusters=shower.MIN_CLUSTERS), MARGINS)
+    assert large["pe_bias"] == pytest.approx(0.0)
+
+
+def test_summarize_metrics_needs_the_trigger_efficiency_margin():
+    with pytest.raises(ValueError, match="margin"):
+        shower.summarize_metrics(_stats(), {})

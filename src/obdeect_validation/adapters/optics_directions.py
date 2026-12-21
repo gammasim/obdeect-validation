@@ -78,7 +78,6 @@ SQRT3_2 = math.sqrt(3.0) / 2.0
 STATUS_COLOURS = {
     "mirror back (primary)": plotting.NATIVE,
     "obscurer": plotting.CYCLE[5],
-    "non_sequential": plotting.CYCLE[2],
     "direct_focal": plotting.CYCLE[3],
     "missed_primary": plotting.LIMIT,
 }
@@ -715,6 +714,9 @@ def summarise(sections: list[dict]) -> dict:
     beams = [b for s in sections for b in s["beams"]]
     real_pulls = [b["mirror_back_pull"] for s in real for b in s["beams"]]
     fixture_pulls = [b["mirror_back_pull"] for s in fixture for b in s["beams"]]
+    if not real_pulls or not fixture_pulls:
+        # An empty set would give a pull maximum of 0 and pass the case silently.
+        raise AdapterError("no mirror-back cases in the models or the fixture")
     return {
         "detected_count": sum(b["detected"] for b in beams),
         "status_sum_error": sum(b["status_sum_error"] for b in beams)
@@ -762,7 +764,6 @@ def plot_start_map(path: Path, arrays: dict) -> None:
     masks = {
         "mirror back (primary)": primary,
         "obscurer": obscurer,
-        "non_sequential": status == STATUS_NAMES.index("non_sequential"),
         "direct_focal": status == STATUS_NAMES.index("direct_focal"),
         "missed_primary": status == STATUS_NAMES.index("missed_primary"),
     }

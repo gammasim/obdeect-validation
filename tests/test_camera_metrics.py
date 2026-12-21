@@ -8,6 +8,7 @@ import pytest
 
 from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import camera_flasher as flasher
+from obdeect_validation.adapters import camera_methods as cm
 from obdeect_validation.adapters import camera_timing as timing
 from obdeect_validation.adapters import camera_trigger as trigger
 
@@ -43,13 +44,32 @@ def test_clustered_ratio_bias_needs_two_events():
         cc.clustered_ratio_bias([1.0], [1.0])
 
 
-def test_limit_exceeded_uses_floor_or_three_se():
-    assert cc.limit_exceeded(0.005, 0.0, 0.01) == 0  # inside the 1 % floor
-    assert cc.limit_exceeded(0.015, 0.001, 0.01) == 1  # outside the floor
-    assert (
-        cc.limit_exceeded(0.012, 0.005, 0.01) == 0
-    )  # 3 se = 0.015 is the larger limit
-    assert cc.limit_exceeded(0.016, 0.005, 0.01) == 1
+def test_pixel_split_injection_changes_the_relative_pixel_spread(tmp_path):
+    # A uniform scale keeps std/mean; scaling every second pixel must move it (pixel-flat gate).
+    rng = np.random.default_rng(7)
+    pe = rng.normal(50.0, 2.0, size=(20, 12))
+    samples = rng.normal(100.0, 5.0, size=(20, 2, 12, 8))
+    src = tmp_path / "native.npz"
+    np.savez(
+        src,
+        event=np.arange(20),
+        triggered=np.ones(20, dtype=bool),
+        readout_index=np.zeros(20),
+        samples=samples,
+        pe_pixel=pe,
+        trigger_time=np.zeros(20),
+        time_origin=np.zeros(20),
+    )
+    base = cm.pixel_relative_spread(pe.mean(axis=0))
+    uniform = cc.injection_scale_native(src, 1.2, tmp_path / "u.npz")
+    split = cc.injection_pixel_split_native(src, 1.2, tmp_path / "s.npz")
+    with np.load(uniform) as d:
+        assert cm.pixel_relative_spread(d["pe_pixel"].mean(axis=0)) == pytest.approx(
+            base
+        )
+    with np.load(split) as d:
+        assert cm.pixel_relative_spread(d["pe_pixel"].mean(axis=0)) > 1.5 * base
+        assert np.allclose(d["pe_pixel"][:, 1::2], pe[:, 1::2])
 
 
 def test_mean_se_known_sample():
@@ -68,7 +88,7 @@ def test_pixel_ratio_stats_counts_zero_mismatch_and_uses_signal_pixels():
     assert stats["median"] == pytest.approx(1.1)
 
 
-def test_binomial_z_detects_a_shift_beyond_three_sigma():
+def test_binomial_z_detects_a_shift_beyond_the_family_wise_limit():
     # 600 of 1000 vs 700 of 1000: sigma = sqrt(0.6*0.4/1000 + 0.7*0.3/1000) ~ 0.0218
     z = cc.binomial_z(600, 1000, 700, 1000)
     assert z == pytest.approx(0.1 / math.sqrt(0.6 * 0.4 / 1000 + 0.7 * 0.3 / 1000))
@@ -121,15 +141,6 @@ def test_paired_difference_is_candidate_minus_reference():
     assert se == pytest.approx(0.0)
 
 
-def test_time_bias_exceeded_floor_and_se():
-    assert cc.time_bias_exceeded(0.04, 0.001) == 0
-    assert cc.time_bias_exceeded(0.06, 0.001) == 1
-    assert (
-        cc.time_bias_exceeded(0.05, 0.02) == 0
-    )  # bound max(0.05, 3 * 0.02 = 0.06) = 0.06
-    assert cc.time_bias_exceeded(0.09, 0.02) == 1  # above 0.06
-
-
 def test_sim_event_number_is_100_times_the_stream_event():
     assert cc.sim_event_number(100) == 1
     assert cc.sim_event_number(500) == 5
@@ -165,7 +176,7 @@ def test_timing_pairs_in_reference_order_and_counts_sim_only_trigger(
         "time_origin": [0.0, 0.0, 0.0],
     }
     sim_events = {300: None, 100: None, 200: None}
-    monkeypatch.setattr(cc, "read_native", lambda path: native)
+    monkeypatch.setattr(cc, "read_camera_npz", lambda path: native)
     monkeypatch.setattr(cc, "read_eventio", lambda path: {})
     monkeypatch.setattr(cc, "telescope_events", lambda data, telescope_id: sim_events)
     monkeypatch.setattr(
@@ -184,27 +195,26 @@ def test_timing_pairs_in_reference_order_and_counts_sim_only_trigger(
         {"native": None, "simtel": None, "simtel_log": log},
         SimpleNamespace(telescope_id=1),
     )
-    assert results["trigger_time_bias_ns"] == pytest.approx(0.1)
-    assert results["trigger_time_bias_se_ns"] == pytest.approx(0.0)
+    assert results["trigger_time_diff_ns"] == pytest.approx(0.1)
+    assert results["trigger_time_diff_ns_se"] == pytest.approx(0.0)
     assert results["trigger_time_count_delta"] == 1
 
 
-def test_turnon_metrics_counts_points_beyond_three_sigma():
+def test_turnon_metrics_reports_unexpected_reference_events_only():
     points = [
-        {"z": 0.5, "only_native": 0, "only_sim": 0, "unexpected_reference_events": 0},
-        {"z": -3.4, "only_native": 1, "only_sim": 0, "unexpected_reference_events": 0},
-        {"z": 2.9, "only_native": 0, "only_sim": 2, "unexpected_reference_events": 0},
+        {"events": 10, "unexpected_reference_events": 0},
+        {"events": 10, "unexpected_reference_events": 2},
     ]
-    metrics = trigger.turnon_metrics(points)
-    assert metrics["turnon_points"] == 3
-    assert metrics["turnon_points_outside_3sigma"] == 1
-    assert metrics["turnon_max_abs_z"] == pytest.approx(3.4)
-    assert metrics["turnon_discordant_triggers"] == 3
+    metrics = trigger.turnon_metrics(points, 0.02)
+    assert metrics["turnon_unexpected_reference_events"] == 2
+    assert "trigger_fraction_diff_worst" not in metrics
 
 
-def test_turnon_distinguishes_discordant_triggers_from_unknown_event_ids(monkeypatch):
+def test_turnon_distinguishes_unknown_event_ids_from_discordant_triggers(monkeypatch):
     monkeypatch.setattr(
-        cc, "read_native", lambda path: {"event": [1, 2], "triggered": [True, False]}
+        cc,
+        "read_camera_npz",
+        lambda path: {"event": [1, 2], "triggered": [True, False]},
     )
     monkeypatch.setattr(cc, "read_eventio", lambda path: {})
     monkeypatch.setattr(
@@ -213,9 +223,10 @@ def test_turnon_distinguishes_discordant_triggers_from_unknown_event_ids(monkeyp
     point = trigger.turnon_point(
         {"native": None, "simtel": None}, SimpleNamespace(telescope_id=1)
     )
-    assert point["z"] == 0
-    assert point["only_native"] == point["only_sim"] == 1
-    assert trigger.turnon_metrics([point])["turnon_unexpected_reference_events"] == 1
+    assert point["unexpected_reference_events"] == 1
+    assert (
+        trigger.turnon_metrics([point], 0.02)["turnon_unexpected_reference_events"] == 1
+    )
 
 
 def test_flasher_metrics_on_identical_synthetic_runs_gives_no_bias():
@@ -238,15 +249,13 @@ def test_flasher_metrics_on_identical_synthetic_runs_gives_no_bias():
         "sim_only": [],
     }
     metrics = flasher.flasher_metrics(aligned, slice(0, 4), slice(0, 20))
-    assert metrics["photoelectron_relative_bias"] == pytest.approx(0.0)
-    assert metrics["photoelectron_bias_limit_exceeded"] == 0
-    assert metrics["charge_relative_bias"] == pytest.approx(0.0)
-    assert metrics["charge_bias_limit_exceeded"] == 0
+    assert metrics["pe_bias"] == pytest.approx(0.0)
+    assert metrics["charge_bias"] == pytest.approx(0.0)
     assert metrics["pixel_zero_mismatch"] == 0
     assert metrics["event_count_delta"] == 0
 
 
-def test_flasher_metrics_flags_a_two_percent_pe_excess():
+def test_flasher_metrics_write_a_two_percent_pe_excess():
     rng = np.random.default_rng(4)
     events, pixels = 40, 30
     sim_pe = rng.poisson(50.0, size=(events, pixels)).astype(float)
@@ -264,5 +273,6 @@ def test_flasher_metrics_flags_a_two_percent_pe_excess():
         "sim_only": [],
     }
     metrics = flasher.flasher_metrics(aligned, slice(0, 3), slice(0, 10))
-    assert metrics["photoelectron_relative_bias"] == pytest.approx(0.02)
-    assert metrics["photoelectron_bias_limit_exceeded"] == 1
+    assert metrics["pe_bias"] == pytest.approx(0.02)
+    assert metrics["pe_bias_se"] > 0
+    assert not any(key.endswith("_limit_exceeded") for key in metrics)

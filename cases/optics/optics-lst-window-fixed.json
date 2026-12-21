@@ -1,23 +1,34 @@
 {
   "id": "optics.lst-window-fixed",
-  "name": "STUDY (report only, no gated metrics; needs obdeect window tracing, obdeect branch lst-window): Window on, 6.55 cm focus",
-  "requires": [
-    "simtools-validate-optics"
-  ],
-  "inputs": [
-    "{validation}/fixtures/optics-inputs/optics-lst-window-fixed.json"
-  ],
+  "name": "Study (needs obdeect window tracing, obdeect branch lst-window): Window on, 6.55 cm focus",
+  "tier": "study",
+  "requires": ["simtools-validate-optics"],
+  "inputs": ["{validation}/fixtures/optics-inputs/optics-lst-window-fixed.json"],
   "commands": [
     {
       "name": "obdeect-window-study",
       "timeout": 7200,
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.optics_window_study",
-        "--config",
+        "{python}", "-m", "obdeect_validation.adapters.optics_window_study", "--config",
         "{validation}/fixtures/optics-inputs/optics-lst-window-fixed.json"
       ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "on_axis_d80_cm",
+      "record": true,
+      "reason": "window-on D80 on axis at the same focus"
+    },
+    {
+      "metric": "max_abs_rel_psf_cm",
+      "record": true,
+      "reason": "largest window-on/off D80 change over the offsets"
+    },
+    {
+      "metric": "max_abs_rel_eff_area",
+      "record": true,
+      "reason": "largest window-on/off effective-area change"
     }
   ]
 }

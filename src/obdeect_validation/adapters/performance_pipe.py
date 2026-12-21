@@ -1,11 +1,11 @@
-"""Stream pipe throughput: cat | tee and cat | obdeect stream to-simtel, budget >= 1 GB/s.
+"""Stream pipe throughput: cat | tee and cat | obdeect stream to-simtel, in GB/s (records).
 
 The native photon stream of the CORSIKA input (made once, not timed) is read from a file by cat and
 piped into the member under test. Throughput = bytes of the native stream / pipe wall time (decimal
 GB, 1e9 bytes/s); the pipe wall is the time from the start of the pipe to the last exit. The cat | tee
 pipe is the floor of the pipe itself (tee writes a copy to disk, stdout goes to /dev/null).
-Gates: cat_tee_pipe_throughput_budget_exceeded and to_simtel_pipe_throughput_budget_exceeded
-(performance_budget.PIPE_LIMIT_GB_PER_S). Peak RSS and CPU of the pipe members are reported.
+Values: cat_tee_pipe_gb_per_s and to_simtel_pipe_gb_per_s; the reference is
+performance_budget.PIPE_LIMIT_GB_PER_S (1 GB/s). Peak RSS and CPU of the pipe members are reported.
 
 The pipe files go to a container-local directory (PERF_WORK_DIR, default a new temporary directory),
 not to the case directory: on macOS a bind-mounted results directory is a slow file system and
@@ -140,7 +140,7 @@ def main() -> None:
     budgets, reasons = performance_budget.pipe_budgets(throughput)
     metrics.update(budgets)
     details["budget_reasons"] = reasons
-    common.write_results(metrics, details, root)
+    pcm.write_results_checked(metrics, details, root)
     if work_dir is None:
         shutil.rmtree(work, ignore_errors=True)
 

@@ -653,6 +653,11 @@ def main(argv=None) -> int:
     metrics["kernel_mismatches"] = sum(
         v for k, v in metrics.items() if k.endswith("_mismatches")
     )
+    cases = sum(v for k, v in metrics.items() if k.endswith("_cases"))
+    fired = sum(v for k, v in metrics.items() if k.endswith("_fired"))
+    metrics["kernel_cases"] = cases
+    # A sweep in which nothing fires would agree trivially: the gate needs a firing fraction.
+    metrics["kernel_fired_fraction"] = fired / cases if cases else float("nan")
     common.write_results(metrics, details, root)
     return 0
 

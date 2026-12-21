@@ -43,7 +43,7 @@ def trace_consumer(model, output):
     return build
 
 
-def compile_model(root, name, zenith):
+def compile_to_file(root, name, zenith):
     model = root / f"{name}.json"
     common.command(
         cli.compile_model(model, name, VERSION, zenith_deg=zenith),
@@ -168,8 +168,8 @@ def analyse(root, args):
         cli.weighted_propagation(cut, band, native, prop, seed=PROPAGATION_SEED),
         log=root / "propagation.log",
     )
-    lst_model = compile_model(root, LST, ZENITH_DEG)
-    mst_model = compile_model(root, MST, ZENITH_DEG)
+    lst_model = compile_to_file(root, LST, ZENITH_DEG)
+    mst_model = compile_to_file(root, MST, ZENITH_DEG)
 
     # (a) one stream, four FIFO branches: two byte copies, two LST traces.
     branches = [

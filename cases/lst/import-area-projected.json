@@ -1,0 +1,34 @@
+{
+  "template": {
+    "id": "lst.import.area-projected-{{tag}}",
+    "name": "LST-IMP-02: projected mirror area vs 387.7 m2 measurement, and hexagon sum vs the mirror_list file (LST-1, {{telescope}})",
+    "tier": "acceptance",
+    "reference": "measurement",
+    "requires": ["obdeect"],
+    "timeout": 1800,
+    "commands": [
+      {
+        "name": "area",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.import_checks", "area", "--telescope",
+          "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "hexagon_area_rel_error",
+        "expected": 0,
+        "atol": 1e-09,
+        "basis": "validation plan lst.md LST-IMP-02: G-ANA vs file (float64 rounding)"
+      },
+      {
+        "metric": "projected_area_m2",
+        "expected": 387.7,
+        "atol": 3.877,
+        "basis": "validation plan lst.md LST-IMP-02: G-MEAS 387.7 m2 (Appendix, sigma 1 %); gate at 1 %"
+      }
+    ]
+  },
+  "matrix": [{"tag": "lstn01", "telescope": "LSTN-01"}]
+}

@@ -2,14 +2,50 @@
   "id": "propagation.curvature-geometry",
   "name": "Spherical sky-frame geometry: emission altitude, arrival, drops, flat limit",
   "requires": ["obdeect"],
-  "commands": [{"name": "curvature-geometry", "argv": ["{python}", "-m", "obdeect_validation.adapters.curvature_geometry"]}],
+  "commands": [
+    {
+      "name": "curvature-geometry",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.curvature_geometry"]
+    }
+  ],
   "metrics": [
-    {"metric": "sample_count", "expected": 1296, "atol": 0},
-    {"metric": "max_zem_error_m", "expected": 0, "atol": 5e-3},
-    {"metric": "max_position_error_m", "expected": 0, "atol": 1e-3},
-    {"metric": "max_time_error_ns", "expected": 0, "atol": 2e-3},
-    {"metric": "flat_limit_max_difference", "expected": 0, "atol": 1e-3},
-    {"metric": "dropped_count_mismatch", "expected": 0, "atol": 0},
-    {"metric": "lateral_shift_relative_error", "expected": 0, "atol": 1e-2}
-  ]
+    {
+      "metric": "max_zem_error_m",
+      "expected": 0,
+      "atol": 0.005,
+      "basis": "20 times the float32 half-ulp of zem at 5 km (adapter LIMITS)"
+    },
+    {
+      "metric": "max_position_error_m",
+      "expected": 0,
+      "atol": 0.001,
+      "basis": "float32 storage of G positions below 2.5e4 m: half ulp 9.8e-4 m (adapter LIMITS)"
+    },
+    {
+      "metric": "max_time_error_ns",
+      "expected": 0,
+      "atol": 0.002,
+      "basis": "float32 time below 2^15 ns: twice the half ulp 9.8e-4 ns (adapter LIMITS)"
+    },
+    {
+      "metric": "flat_limit_max_difference",
+      "expected": 0,
+      "atol": 0.001,
+      "basis": "one float32 ulp at 8 to 16 km (adapter LIMITS)"
+    },
+    {
+      "metric": "dropped_count_mismatch",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: n_upward x n_telescopes photons dropped, none others"
+    },
+    {
+      "metric": "lateral_shift_relative_error",
+      "expected": 0,
+      "atol": 0.01,
+      "basis": "ten times the closed-form difference (z + H)/R, about 1e-3 (adapter LIMITS)"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "analytic"
 }

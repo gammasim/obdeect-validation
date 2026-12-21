@@ -1,4 +1,4 @@
-"""Optics scan adapter: uncertainties, worst-case rule, requirement observables (synthetic data)."""
+"""Optics scan adapter: uncertainties, worst-case rule, requirement records (synthetic data)."""
 
 import math
 
@@ -9,6 +9,8 @@ from astropy.table import QTable
 
 from obdeect_validation.adapters import optics_scan as scan
 from obdeect_validation.adapters import simtools_validate_optics as sv
+
+MARGINS = {"psf_d80": 0.02, "eff_area": 0.005, "eff_flen": 0.0005}
 
 
 def _table(offsets, psf_cm, eff_area, eff_flen, psf_deg=None):
@@ -99,33 +101,7 @@ def test_seed_statistics_single_seed_has_no_se_and_skips_undefined():
     assert scan.seed_statistics([[None]]) == [None]
 
 
-def test_worst_offset_uses_largest_value_over_margin():
-    offsets = [(0.0, 0.0), (1.0, 0.0), (2.0, 0.0)]
-    stats = [
-        {"mean": 0.030, "se": 0.001, "k": 5},  # ratio 0.030 / 0.04 = 0.75 (margin 0.04)
-        {"mean": -0.025, "se": 0.002, "k": 5},  # ratio 0.025 / 0.04 = 0.625
-        {"mean": 0.035, "se": 0.004, "k": 5},  # ratio 0.875 -> worst
-    ]
-    worst = scan.worst_offset(stats, offsets, 0.04)
-    assert worst["value"] == pytest.approx(0.035)
-    assert worst["se"] == pytest.approx(0.004)
-    assert worst["angle_deg"] == pytest.approx(2.0)
-    assert worst["n_offsets"] == 3
-
-
-def test_worst_offset_signed_value_kept_for_negative_worst():
-    offsets = [(0.0, 0.0), (1.0, 0.0)]
-    stats = [None, {"mean": -0.5, "se": 0.1, "k": 3}]
-    worst = scan.worst_offset(stats, offsets, 0.2)
-    assert worst["value"] == pytest.approx(-0.5)
-    assert worst["n_offsets"] == 1
-
-
-def test_worst_offset_none_when_nothing_defined():
-    assert scan.worst_offset([None], [(0.0, 0.0)], 0.01) is None
-
-
-def test_per_seed_deltas_area_psf_and_centroid():
+def test_per_seed_deltas_area_psf_and_focal_length():
     sim = _sim()
     obd = _table(
         OFFSETS,
@@ -134,24 +110,13 @@ def test_per_seed_deltas_area_psf_and_centroid():
         [None, 1600.8, 1600.0],
         psf_deg=[0.05, 0.1, 0.2],
     )
-    deltas = scan.per_seed_deltas(sim, obd, reference_flen_cm=1600.0)
+    deltas = scan.per_seed_deltas(sim, obd)
+    assert set(deltas) == {"psf_d80", "eff_area", "eff_flen"}
     assert deltas["psf_d80"][0] == pytest.approx(0.02)
-    assert deltas["psf_r80"][0] == pytest.approx(0.02)  # R80 = D80 / 2 in both backends
     assert deltas["eff_area"][0] == pytest.approx(-0.005)
     assert deltas["eff_area"][2] == pytest.approx(0.01)
     assert deltas["eff_flen"][0] is None  # zero offset has no focal length
     assert deltas["eff_flen"][1] == pytest.approx(0.0005)
-    assert deltas["centroid_shift_deg"][0] is None
-    # centroid shift: angle atan(f tan(theta)/f_ref); f_obd = 1600.8 at 1 deg, f_ref = 1600
-    expected = scan.centroid_angle_deg(1600.8, 1.0, 1600.0) - scan.centroid_angle_deg(
-        1600.0, 1.0, 1600.0
-    )
-    assert deltas["centroid_shift_deg"][1] == pytest.approx(expected)
-    assert expected > 0
-
-
-def test_centroid_angle_equals_offset_when_focal_length_matches():
-    assert scan.centroid_angle_deg(1600.0, 2.0, 1600.0) == pytest.approx(2.0)
 
 
 def test_injection_scales_candidate_only():
@@ -166,12 +131,23 @@ def test_injection_scales_candidate_only():
 
 def test_null_reference_gives_zero_difference_for_identical_tables():
     sim = _sim()
-    deltas = scan.per_seed_deltas(sim, _sim(), 1600.0)
-    for key in ("psf_d80", "eff_area", "centroid_shift_deg"):
+    deltas = scan.per_seed_deltas(sim, _sim())
+    for key in ("psf_d80", "eff_area", "eff_flen"):
         assert all(v in (None, 0.0) or abs(v) < 1e-15 for v in deltas[key])
 
 
-# ---- requirement observables -----------------------------------------------------------------
+def test_parse_margins_requires_the_three_gated_quantities():
+    assert (
+        scan.parse_margins('{"psf_d80": 0.02, "eff_area": 0.005, "eff_flen": 0.0005}')
+        == MARGINS
+    )
+    with pytest.raises(scan.AdapterError, match="exactly"):
+        scan.parse_margins('{"psf_d80": 0.02}')
+    with pytest.raises(scan.AdapterError, match="positive"):
+        scan.parse_margins('{"psf_d80": 0, "eff_area": 0.005, "eff_flen": 0.0005}')
+
+
+# ---- requirement records -----------------------------------------------------------------------
 
 
 def test_requirement_values_theta80_region_and_area_fov():
@@ -198,29 +174,6 @@ def test_requirement_deltas_per_seed_relative_to_sim():
     out = scan.requirement_deltas(sim, obd)
     assert out["theta80"][0] == pytest.approx(0.1)
     assert out["area_min_fov"][0] == pytest.approx(-0.01)
-
-
-def test_se_of_scalar_per_seed_values():
-    assert scan._se_of([1.0, 3.0, 2.0, 4.0]) == pytest.approx(
-        np.std([1, 3, 2, 4], ddof=1) / 2
-    )
-    assert scan._se_of([1.0]) is None
-    assert scan._se_of([1.0, None, 3.0]) == pytest.approx(
-        np.std([1, 3], ddof=1) / math.sqrt(2)
-    )
-
-
-def test_interpolate_axis_along_positive_x():
-    table = _table(
-        [(0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (0.0, 1.0)],
-        psf_cm=[1, 1, 1, 1],
-        eff_area=[90.0, 80.0, 70.0, 5.0],
-        eff_flen=[None, 1.0, 1.0, 1.0],
-        psf_deg=[0.1, 0.2, 0.3, 0.4],
-    )
-    assert scan.interpolate_axis(table, "eff_area", 1.5) == pytest.approx(75.0)
-    with pytest.raises(scan.AdapterError):
-        scan.interpolate_axis(table, "eff_area", 3.0)
 
 
 def test_family_and_fov_inputs():
@@ -267,7 +220,7 @@ def _synthetic_seeds(bias, seeds=4):
     return offsets, sims, cands
 
 
-def test_analyse_recovers_bias_and_reports_se():
+def test_analyse_recovers_bias_and_reports_se_and_dof():
     offsets, sims, cands = _synthetic_seeds(bias=0.01)
     metrics, details = scan._analyse(
         sims,
@@ -276,30 +229,22 @@ def test_analyse_recovers_bias_and_reports_se():
         family="MST",
         fov_radius=3.85,
         reference_flen=1644.51,
+        margins=MARGINS,
         params={"seeds": len(sims)},
     )
     assert metrics["psf_d80_rel_worst"] == pytest.approx(0.01, abs=0.005)
-    assert (
-        metrics["psf_d80_rel_worst_se"] is not None
-        and metrics["psf_d80_rel_worst_se"] > 0
-    )
+    assert metrics["psf_d80_rel_worst_se"] > 0
+    assert metrics["psf_d80_rel_dof"] == 3
     assert metrics["eff_area_rel_worst"] == pytest.approx(0.01, abs=0.005)
     assert metrics["eff_flen_rel_worst"] == pytest.approx(0.01, abs=0.005)
-    assert metrics["psf_r80_rel_worst"] == pytest.approx(metrics["psf_d80_rel_worst"])
-    assert metrics["centroid_shift_deg_worst"] is not None
-    assert metrics["area_req_met_sim"] == 1
-    assert metrics["theta80_req_met_sim"] == 1
     assert metrics["seeds"] == 4
-    assert set(details["worst"]) >= {
-        "psf_d80",
-        "eff_area",
-        "eff_flen",
-        "centroid_shift_deg",
-    }
-    assert (
-        details["rows"][0]["psf_d80_se"] is not None
-        or details["rows"][0]["psf_d80_mean"] is None
-    )
+    # the retired quantities and the flags are not written
+    assert not [
+        k for k in metrics if "psf_r80" in k or "centroid" in k or "req_met" in k
+    ]
+    assert not [k for k in metrics if "exceeded" in k or "meas_" in k]
+    assert set(details["worst"]) == {"psf_d80", "eff_area", "eff_flen"}
+    assert details["worst"]["psf_d80"]["margin"] == MARGINS["psf_d80"]
 
 
 def test_analyse_null_candidate_identical_gives_zero_worst():
@@ -311,6 +256,7 @@ def test_analyse_null_candidate_identical_gives_zero_worst():
         family="LST",
         fov_radius=2.16,
         reference_flen=2923.7,
+        margins=MARGINS,
         params={"seeds": len(sims)},
     )
     assert abs(metrics["eff_area_rel_worst"]) < 0.01
@@ -327,10 +273,42 @@ def test_analyse_injection_detected_by_margin():
         family="MST",
         fov_radius=3.85,
         reference_flen=1644.51,
+        margins=MARGINS,
         params={"seeds": len(sims)},
     )
     assert metrics["eff_area_rel_worst"] == pytest.approx(-0.02, abs=0.002)
-    assert abs(metrics["eff_area_rel_worst"]) / 0.005 > 1
+    assert abs(metrics["eff_area_rel_worst"]) / MARGINS["eff_area"] > 1
+
+
+def test_analyse_worst_is_the_fail_offset_not_the_largest_pass(tmp_path):
+    """A small, well-measured difference at one offset must not hide a failing offset."""
+    offsets = [(0.0, 0.0), (1.0, 0.0)]
+    sims, cands = [], []
+    for seed in range(3):
+        sims.append(
+            _table(offsets, [1.0, 1.0], [100.0, 100.0], [None, 1600.0], [0.1, 0.1])
+        )
+        # offset 1 (on axis is undefined for flen): D80 +0.001 (PASS), offset 2 +0.03 (FAIL)
+        cands.append(
+            _table(
+                offsets,
+                [1.001 + 0.0001 * seed, 1.03 + 0.0001 * seed],
+                [100.0, 100.0],
+                [None, 1600.0],
+                [0.1, 0.1],
+            )
+        )
+    metrics, _ = scan._analyse(
+        sims,
+        cands,
+        offsets=offsets,
+        family="LST",
+        fov_radius=2.0,
+        reference_flen=1600.0,
+        margins=MARGINS,
+        params={"seeds": 3},
+    )
+    assert metrics["psf_d80_rel_worst"] == pytest.approx(0.03, abs=0.001)
 
 
 def test_execute_with_fake_runner_writes_seed_outputs(tmp_path):
@@ -376,6 +354,7 @@ def test_execute_with_fake_runner_writes_seed_outputs(tmp_path):
         site="North",
         fov_diameter_deg=7.703,
         output=tmp_path / "work",
+        margins=MARGINS,
         source_distance_km=10.0,
         seeds=2,
         step_deg=0.5,
@@ -388,6 +367,7 @@ def test_execute_with_fake_runner_writes_seed_outputs(tmp_path):
     assert metrics["eff_area_rel_worst"] == pytest.approx(0.0, abs=1e-9)
     assert metrics["eff_flen_rel_worst"] == pytest.approx(0.02, abs=1e-6)
     assert metrics["psf_d80_rel_worst_se"] == pytest.approx(0.0, abs=1e-9)
+    assert metrics["psf_d80_rel_dof"] == 1
     assert (tmp_path / "work" / "offsets.ecsv").exists()
 
 
@@ -398,6 +378,7 @@ def test_execute_requires_two_seeds(tmp_path):
             site="North",
             fov_diameter_deg=4.327,
             output=tmp_path,
+            margins=MARGINS,
             seeds=1,
             runner=lambda *a: 0,
         )
@@ -418,6 +399,7 @@ def test_null_variant_changes_only_simulation_seed(tmp_path):
             site="North",
             fov_diameter_deg=4.327,
             output=tmp_path,
+            margins=MARGINS,
             seeds=2,
             null_reference=True,
             runner=runner,

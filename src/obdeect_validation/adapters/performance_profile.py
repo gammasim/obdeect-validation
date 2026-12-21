@@ -387,7 +387,7 @@ def main():
                 details["profile"][stage]["failure"] = str(error)
                 metrics[f"{stage}_profile_completed"] = 0
     finally:
-        common.write_results(metrics, details, case_dir)
+        pcm.write_results_checked(metrics, details, case_dir)
         if (
             os.environ.get("PERF_KEEP_WORK") != "1"
         ):  # keep the inputs to rerun stages with other binaries

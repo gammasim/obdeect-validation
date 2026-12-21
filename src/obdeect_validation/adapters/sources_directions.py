@@ -641,6 +641,13 @@ def run_all(
         )
         if laser[key]
     )
+    if plane["rows"] != PLANE_PHOTONS:
+        raise RuntimeError(
+            f"plane wave: {plane['rows']} rows, expected {PLANE_PHOTONS}"
+        )
+    tilt_checks = 2
+    laser_checks = 3
+    tilt_hits = int(laser["tilt_at_limit_accepted"]) + int(laser["tilt_over_rejected"])
     below, above = isotropic["below"], isotropic["above"]
     metrics = {
         "kept_fraction_pull_max_abs": max(
@@ -662,6 +669,11 @@ def run_all(
         "radial_chi2_ndf": max(
             above["radial"]["chi2_ndf"], below["radial"]["chi2_ndf"]
         ),
+        # Holm over the two radial tests (both heights) of the case: min(1, m * min p), m = 2.
+        "radial_holm_min_p": min(
+            1.0,
+            2 * min(above["radial"]["p_value"], below["radial"]["p_value"]),
+        ),
         "max_time_error_ulp": max(
             above["max_time_error_ulp"], below["max_time_error_ulp"]
         ),
@@ -669,17 +681,15 @@ def run_all(
         "plane_wave_start_error_m": plane["start_error_m"],
         "plane_wave_target_outside_count": plane["target_outside_count"],
         "plane_wave_target_r2_pull": abs(plane["target_r2_pull"]),
-        "plane_wave_rows_delta": abs(plane["rows"] - PLANE_PHOTONS),
-        "rejected_cases": rejected_plane,
+        "plane_wave_rejection_miss_count": len(rejections) - rejected_plane,
         "laser_direction_error_deg": laser["direction_error_deg"],
         "laser_start_error_m": laser["start_error_m"],
         "laser_start_height_error_m": laser["start_height_error_m"],
         "laser_time_error_ulp": laser["time_error_ulp"],
         "laser_cone_excess_deg": laser["cone_excess_deg"],
-        "laser_tilt_limit_ok": int(laser["tilt_at_limit_accepted"])
-        + int(laser["tilt_over_rejected"]),
-        "laser_rejected_cases": laser_rejected,
-        "laser_horizontal_accepted": int(laser["horizontal_accepted"]),
+        "laser_tilt_miss_count": tilt_checks - tilt_hits,
+        "laser_rejection_miss_count": laser_checks - laser_rejected,
+        "laser_horizontal_not_accepted_count": 1 - int(laser["horizontal_accepted"]),
         "laser_horizontal_start_error_m": laser["horizontal_start_error_m"],
         "laser_horizontal_cz_max_abs": laser["horizontal_cz_max_abs"],
         "laser_horizontal_time_error_ulp": laser["horizontal_time_error_ulp"],

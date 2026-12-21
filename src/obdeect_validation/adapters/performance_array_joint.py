@@ -212,9 +212,8 @@ def physics_per_telescope(root, reference, candidate, metrics, details, prefix):
                 details,
                 prefix,
             )
-        except ValueError as error:  # no matched samples: exceeded, reported
+        except ValueError as error:  # no matched samples: not measured, reported
             completed = 0
-            metrics[f"{prefix}physics_{key}_photoelectron_bias_limit_exceeded"] = 1
             details["failures"][f"{prefix}physics_{key}"] = str(error)[:200]
             comparison = {}
         metrics.update({f"{prefix}physics_{key}_{k}": v for k, v in comparison.items()})
@@ -397,7 +396,7 @@ def main():
         }
         if walls:
             pc._plot(root / "wall-by-stage.png", walls)
-        common.write_results(metrics, details, root)
+        pcm.write_results_checked(metrics, details, root)
         if not details["failures"] and not os.environ.get("PERF_JOINT_KEEP_WORK"):
             shutil.rmtree(work_root, ignore_errors=True)
 

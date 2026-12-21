@@ -36,11 +36,18 @@ def trace_argv(model, threads, stream_in=None, stream_out=None):
     )
 
 
+def comparison_mismatches(result):
+    """Exact identity failures of one comparison: mismatched photons, column sets, too few photons."""
+    return (
+        result["photon_mismatches"]
+        + (1 - result["column_sets_equal"])
+        + int(result["photons_compared"] < MIN_PHOTONS)
+    )
+
+
 def compare(metrics, details, name, left, right):
+    """Photon-by-photon comparison, recorded in details; the gate is the total over all comparisons."""
     result = e2e.compare_rows(left, right)
-    metrics[f"{name}_photon_mismatch"] = result["photon_mismatches"]
-    metrics[f"{name}_column_set_mismatch"] = 1 - result["column_sets_equal"]
-    metrics[f"{name}_empty_comparison"] = int(result["photons_compared"] < MIN_PHOTONS)
     details.setdefault("comparisons", {})[name] = result
     return result
 
@@ -148,7 +155,8 @@ def analyse(root, args):
         log_dir=root / "pipe-stages",
         timeout=600,
     )
-    metrics["pipe_stage_failures"] = sum(e2e.classify(stage) != "ok" for stage in pipe)
+    if any(e2e.classify(stage) != "ok" for stage in pipe):
+        raise RuntimeError("pipe stages failed: see details.pipe_stage_verdicts")
     details["pipe_stage_verdicts"] = [e2e.describe(stage) for stage in pipe]
     compare(
         metrics,
@@ -221,8 +229,10 @@ def analyse(root, args):
     details["stage_verdicts"] = {
         name: e2e.describe(stage) for name, stage in stages.items()
     }
-    metrics["file_stage_failures"] = sum(
-        e2e.classify(stage) != "ok" for stage in stages.values()
+    if any(e2e.classify(stage) != "ok" for stage in stages.values()):
+        raise RuntimeError("file stages failed: see details.stage_verdicts")
+    metrics["determinism_mismatch_total"] = sum(
+        comparison_mismatches(result) for result in details["comparisons"].values()
     )
     e2e.summary_figure(
         root / "summary.png", metrics, "determinism (threads, chunks, pipes, fused API)"

@@ -10,11 +10,32 @@
     }
   ],
   "metrics": [
-    {"metric": "sample_count", "expected": 140, "atol": 0},
-    {"metric": "dropped", "expected": 0, "atol": 0},
-    {"metric": "max_position_error_ulp", "expected": 0, "atol": 1},
-    {"metric": "max_time_error_ulp", "expected": 0, "atol": 1},
-    {"metric": "max_direction_error", "expected": 0, "atol": 0},
-    {"metric": "round_trip_max_error_over_budget", "expected": 0, "atol": 1}
-  ]
+    {
+      "metric": "dropped",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: no upward photon in the plane mode is dropped"
+    },
+    {
+      "metric": "max_position_error_ulp",
+      "expected": 0,
+      "atol": 1,
+      "basis": "float32 ulp of the crossing point (straight-line geometry)"
+    },
+    {
+      "metric": "max_time_error_ulp",
+      "expected": 0,
+      "atol": 1,
+      "basis": "float32 ulp of the crossing time (straight-line geometry)"
+    },
+    {"metric": "max_direction_error", "expected": 0, "atol": 0, "basis": "exact: direction is kept"},
+    {
+      "metric": "round_trip_max_error_over_budget",
+      "expected": 0,
+      "atol": 1,
+      "basis": "G to sky round trip over the float32 budget (ratio)"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "analytic"
 }

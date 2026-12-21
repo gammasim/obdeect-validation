@@ -21,5 +21,6 @@
       "record": true,
       "reason": "raw secondary comparison (importer rotates the secondary frame)"
     }
-  ]
+  ],
+  "tier": "contract"
 }

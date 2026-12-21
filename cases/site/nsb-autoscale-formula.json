@@ -21,12 +21,19 @@
     }
   ],
   "metrics": [
-    {"metric": "obdeect_minus_formula_max_abs", "expected": 0, "atol": 1e-09},
-    {"metric": "autoscale_formula_at_zenith_20deg", "expected": 1.033, "atol": 0.0005},
     {
-      "metric": "north_dark_band_over_lons",
-      "record": true,
-      "reason": "dark-sky check is SITE-NSB-07 (measurement, record only)"
+      "metric": "obdeect_minus_formula_max_abs",
+      "expected": 0,
+      "atol": 1e-09,
+      "basis": "not justified yet: obdeect camera implementation vs closed form, float64 level; no source in the adapter"
+    },
+    {
+      "metric": "autoscale_formula_at_zenith_20deg",
+      "expected": 1.033,
+      "atol": 0.0005,
+      "basis": "not justified yet: closed-form value 1.033 at 20 deg, atol 5e-4"
     }
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "analytic"
 }

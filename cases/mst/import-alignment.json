@@ -15,10 +15,14 @@
     ],
     "metrics": [
       {"metric": "sigma_rel_error", "expected": 0.0, "atol": 0.05},
-      {"metric": "ad_pvalue_ok", "expected": 1, "atol": 0},
-      {"metric": "sigma_cm", "record": true, "reason": "residual distance sigma, cm"},
-      {"metric": "mean_cm", "record": true, "reason": "residual mean, cm"}
-    ]
+      {
+        "metric": "distribution_pvalue",
+        "min": 0.001,
+        "basis": "not justified yet: Anderson-Darling p-value over seeds, alpha 0.001 set in the adapter (no plan value)"
+      },
+      {"metric": "sigma_cm", "record": true, "reason": "pooled spread of the drawn values, cm"}
+    ],
+    "tier": "contract"
   },
   "matrix": [
     {"tag": "mstn02", "telescope": "MSTN-02"},

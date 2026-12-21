@@ -104,7 +104,7 @@ def run_point(
         json.dumps(scaled_model(model, threshold, nsb_level)), encoding="utf-8"
     )
     native = native_run(setup, model_path, pst, root / f"{tag}-native.npz", workers)
-    native_count = int(np.count_nonzero(cc.read_native(native)["triggered"]))
+    native_count = int(np.count_nonzero(cc.read_camera_npz(native)["triggered"]))
     out_dir = root / f"{tag}-simtel"
     out_dir.mkdir(parents=True, exist_ok=True)
     for stale in (out_dir / "sim.simtel", out_dir / "sim.hdata"):
@@ -202,6 +202,18 @@ def add_arguments(parser) -> None:
         "--nsb-levels", default="1", help="comma-separated NSB multipliers (default 1)"
     )
     parser.add_argument(
+        "--rate-margin",
+        type=float,
+        required=True,
+        help="equivalence margin of the relative rate bias (case gate)",
+    )
+    parser.add_argument(
+        "--min-rate-hz",
+        type=float,
+        required=True,
+        help="reference rate (Hz) above which a threshold enters the bias comparison",
+    )
+    parser.add_argument(
         "--exposure-per-event-ns",
         type=float,
         default=1000.0,
@@ -242,7 +254,9 @@ def analyse(root: Path, args) -> tuple[dict, dict]:
                 }
             )
         table["nsb"][label] = {"native": native_counts, "reference": ref_counts}
-    result = bc.analyse_table(table, proton_file=None)
+    result = bc.analyse_table(
+        table, margin=args.rate_margin, min_rate=args.min_rate_hz, proton_file=None
+    )
     details = {
         "reference_class": "sim_telarray (Bypass_Optics=3, camera-only, zero signal photons)",
         "trigger_kind": model["trigger"]["kind"],

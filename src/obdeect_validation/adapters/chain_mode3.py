@@ -8,21 +8,19 @@ LSTN-01 7.0.0 (CTAO.cfg from simtools) and the production atmosphere atmospheric
 The chain runs through performance_chain.physics_check (the envelope pipe, and its unthinned control).
 This adapter adds the pass/fail metrics. Every limit is stated here; none was set to make a run pass.
 
-Metrics (each judged metric is a count of failed checks, expected 0):
+Metrics (values and standard errors; the case file holds the margins and decides):
 - camera_event_id_delta: showers present on one side only.
-- photoelectron_bias_limit_exceeded: relative p.e. bias sum(cand - ref) / sum(ref) over telescope events,
-  with cluster-robust standard error (clusters = showers). Limit: |bias| <= max(1 %, 3 se). The 1 % floor
-  is the camera limit of the validation plan (step 5); the 3 se term is the statistical limit.
-- image_shape_limit_exceeded: mean per-pixel chi2 / ndf of the paired images (compare_camera) <= 2
-  (chain_showers.SHAPE_CHI2_LIMIT).
-- arrival_time_bias_limit_exceeded: mean pixel-time difference (cand - ref) over showers, cluster standard
-  error over showers. Limit: |mean| <= max(0.05 ns, 3 se). The floor is chain_showers.TIME_BIAS_FLOOR_NS.
+- photoelectron_relative_bias and _se: relative p.e. bias sum(cand - ref) / sum(ref) over showers, with
+  cluster-robust standard error (clusters = showers). Gated by equivalence in the case.
+- mean_image_reduced_chi2: mean per-pixel chi2 of the paired images (compare_camera), gated by a range.
+- arrival_time_bias_ns and _se_ns: mean pixel-time difference (cand - ref) over showers, cluster standard
+  error over showers. Gated by equivalence in the case.
 - trigger_pattern_mismatches: showers whose sim_telarray trigger pattern differs (expected 0).
-- thinned_photons_limit_exceeded: rows that propagation keeps after envelope thinning (trace-stream
-  "photons in" of telescope 1) against the expectation sum_i w'_i E(floor(lambda_i)), where w' are the
-  weights of the unthinned weighted propagation (the same input and seed) and E the envelope. Limit:
-  |observed - expected| <= 3 sigma, sigma^2 = sum_i w'_i E_i. Thinning keeps a bunch of weight w with
-  probability p = p_atm E, so Var = sum w p (1 - p) <= sum w' E: this sigma is an upper bound.
+- thinned_photons_z: (observed - expected) / sigma, rows that propagation keeps after envelope thinning
+  (trace-stream "photons in" of telescope 1) against the expectation sum_i w'_i E(floor(lambda_i)), where
+  w' are the weights of the unthinned weighted propagation (the same input and seed) and E the envelope.
+  sigma^2 = sum_i w'_i E_i. Thinning keeps a bunch of weight w with probability p = p_atm E, so
+  Var = sum w p (1 - p) <= sum w' E: this sigma is an upper bound, and the gate is |z| <= 3.
 - atmosphere_log_failures: sim_telarray logs (reference and candidate) without the production atmosphere
   line "Read atmospheric transmission data from file ...". CTAO.cfg sets the atmosphere only under
   #if TELESCOPE == 0, so the line is the evidence.
@@ -54,17 +52,13 @@ from obdeect_validation.adapters import common
 from obdeect_validation.adapters import obdeect_cli as cli
 from obdeect_validation.adapters import performance_chain as pc
 
-PE_BIAS_FLOOR = 0.01  # relative; camera limit of plan step 5
-SIGMA = 3.0  # statistical limit in standard errors
-TIME_BIAS_FLOOR_NS = cs.TIME_BIAS_FLOOR_NS
 BYPASS3_LINE = "Bypass_Optics=3 (camera only)"
 #: Comparison outputs replaced by the clustered metrics of this module.
 REPLACED = (
     "photoelectron_relative_bias",
     "photoelectron_relative_bias_se",
-    "photoelectron_bias_limit_exceeded",
     "mean_arrival_time_difference_ns",
-    "arrival_time_bias_limit_exceeded",
+    "mean_arrival_time_difference_se_ns",
 )
 
 
@@ -115,11 +109,6 @@ def clustered_time_bias(rows):
             "arrival-time bias needs at least two showers with pixel times"
         )
     return float(np.mean(means)), float(np.std(means, ddof=1) / np.sqrt(len(means)))
-
-
-def bias_limit_exceeded(value, se, floor):
-    """1 if |value| is above max(floor, SIGMA * se)."""
-    return int(abs(value) > max(floor, SIGMA * se))
 
 
 def thinned_expectation(weights, wavelengths, envelope):
@@ -264,10 +253,10 @@ def analyse(root, args):
         "counts": {},
         "physics": {},
         "physics_limits": {
-            "photoelectron_relative_bias": f"max({PE_BIAS_FLOOR}, {SIGMA:g} se), clustered by shower",
-            "arrival_time_bias_ns": f"max({TIME_BIAS_FLOOR_NS}, {SIGMA:g} se over showers)",
-            "image_reduced_chi2": f"<= {cs.SHAPE_CHI2_LIMIT:g}",
-            "thinned_photons": f"|observed - expected| <= {SIGMA:g} sigma",
+            "photoelectron_relative_bias": "gated in the case (equivalence, clustered by shower)",
+            "arrival_time_bias_ns": "gated in the case (equivalence, cluster se over showers)",
+            "image_reduced_chi2": "gated in the case (range)",
+            "thinned_photons": "thinned_photons_z gated in the case (|z| <= 3)",
         },
     }
     try:
@@ -291,14 +280,8 @@ def analyse(root, args):
             {
                 "photoelectron_relative_bias": bias,
                 "photoelectron_relative_bias_se": bias_se,
-                "photoelectron_bias_limit_exceeded": bias_limit_exceeded(
-                    bias, bias_se, PE_BIAS_FLOOR
-                ),
                 "arrival_time_bias_ns": time_bias,
                 "arrival_time_bias_se_ns": time_se,
-                "arrival_time_bias_limit_exceeded": bias_limit_exceeded(
-                    time_bias, time_se, TIME_BIAS_FLOOR_NS
-                ),
                 "showers_clustered": len(rows),
             }
         )
@@ -316,9 +299,7 @@ def analyse(root, args):
                 "thinned_photons_observed": observed,
                 "thinned_photons_expected": expected,
                 "thinned_photons_sigma": sigma,
-                "thinned_photons_limit_exceeded": int(
-                    abs(observed - expected) > SIGMA * sigma
-                ),
+                "thinned_photons_z": float((observed - expected) / sigma),
             }
         )
         details["counts"]["thinned_photons"] = {

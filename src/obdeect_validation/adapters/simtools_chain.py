@@ -6,11 +6,11 @@ all efficiency factors to the CORSIKA photons). Candidate: the same run with the
 Both use the same CORSIKA input and seeds (50 gamma showers, 100-3000 GeV, LSTN-01 7.0.0, North,
 zenith 20 deg, azimuth 180 deg), so events are matched by event id.
 
-Limits (shared with ``chain_showers``): photoelectron relative bias within max(1 %, 5 standard
-errors); mean image reduced chi2 at most 2; mean arrival-time bias within max(0.05 ns, 5 standard
-errors). Triggers: paired per-shower trigger difference is flagged when |mean| > 5 standard errors
-(``chain_optics.trigger_difference``). A trigger mismatch for a shower near threshold is expected
-between two chains with different random sequences; it counts only through that 5-sigma limit.
+Outputs are values and standard errors; the case file holds the margins: photoelectron relative bias,
+mean arrival-time bias (cluster se over showers), mean image reduced chi2 (range), and the worst
+telescope of the paired trigger-probability difference (``chain_optics.trigger_difference``). A trigger
+mismatch for a shower near threshold is expected between two chains with different random sequences;
+it is not a count gate.
 
 The candidate must read the atmospheric table that the chain prescribes: for bypass 1 the
 zero-depth table (obdeect applies the extinction, sim_telarray none); for bypass 3 the site table
@@ -21,6 +21,7 @@ expected name is given by the case.
 import gzip
 from pathlib import Path
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import chain_optics as co
 from obdeect_validation.adapters import chain_showers as cs
 from obdeect_validation.adapters import common
@@ -82,10 +83,13 @@ def run_comparison(
     shower_ids = generated_shower_ids(reduced_path)
     triggers = co.trigger_difference(a, b, shower_ids)
     details["trigger_probability_per_telescope"] = triggers
-    metrics["trigger_probability_limit_exceeded"] = int(
-        any(r["flag"] for r in triggers.values())
+    worst = gates.worst_by_verdict(
+        [{"value": r["difference"], "se": r["se"]} for r in triggers.values()],
+        co.TRIGGER_PROB_MARGIN,
     )
-    metrics["atmosphere_table_limit_exceeded"] = atmosphere_check(
+    metrics["trigger_probability_diff_worst"] = worst["value"]
+    metrics["trigger_probability_diff_worst_se"] = worst["se"]
+    metrics["atmosphere_table_failures"] = atmosphere_check(
         candidate_log, expected_atmosphere
     )
     details["expected_atmosphere"] = expected_atmosphere

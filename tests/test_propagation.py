@@ -60,11 +60,10 @@ def test_propagation_summary_parses_obdeect_message():
     }
 
 
-def test_limits_use_five_sigma_or_floor():
-    assert chain.ratio_limit(1e6, 1e6) == pytest.approx(max(0.01, 5 * math.sqrt(2e-6)))
-    assert chain.ratio_limit(1e12, 1e12) == 0.01
-    assert chain.limit_exceeded(0.011, 0.01) == 1
-    assert chain.limit_exceeded(0.009, 0.01) == 0
+def test_poisson_ratio_se_of_stage_counts():
+    # Stage ratios carry only the Poisson error; the 1 % floor is the case's equivalence margin.
+    assert chain.poisson_ratio_se(1e6, 1e6) == pytest.approx(math.sqrt(2e-6))
+    assert chain.poisson_ratio_se(1e12, 1e12) == pytest.approx(math.sqrt(2e-12))
 
 
 def test_expected_transmission_with_constant_depth_is_exponential_in_airmass():

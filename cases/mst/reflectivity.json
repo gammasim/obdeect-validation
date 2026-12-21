@@ -25,7 +25,8 @@
         "record": true,
         "reason": "difference to 91.4 % (percentage points)"
       }
-    ]
+    ],
+    "tier": "study"
   },
   "matrix": [{"tag": "mstn02", "telescope": "MSTN-02"}, {"tag": "msts02", "telescope": "MSTS-02"}]
 }

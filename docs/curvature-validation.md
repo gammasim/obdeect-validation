@@ -1,10 +1,10 @@
 # Validation of the curved and spherical atmosphere
 
-Suite `suites/curvature.json`. It validates the curvature modes of the obdeect atmosphere stage
+The cases are in `cases/propagation` and `cases/chain` (suites `acceptance` and `contracts`). They validate the curvature modes of the obdeect atmosphere stage
 (`none`, `corsika`, `spherical`; see obdeect `docs/propagation/curvature.md`). Limits are fixed
 before results are seen, with a justification in the adapter (`LIMITS`).
 
-## Cases without showers (also in the `propagation` suite)
+## Cases without showers
 
 | Case | Reference | Checks |
 |---|---|---|

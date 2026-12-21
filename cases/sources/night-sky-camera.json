@@ -10,7 +10,13 @@
     }
   ],
   "metrics": [
-    {"metric": "camera_events", "expected": 4, "atol": 0},
-    {"metric": "camera_pe_ratio_limit_exceeded", "expected": 0, "atol": 0}
-  ]
+    {"metric": "camera_events", "record": true, "reason": "number of sim_telarray events (context)"},
+    {
+      "metric": "camera_pe_ratio_to_expected",
+      "equivalence": {"margin": 0.05, "reference": 1, "se_metric": "camera_pe_ratio_to_expected_se"},
+      "basis": "scattered_light: 5 % covers the geometry approximations not modelled (hexagon footprint, facet-to-focus slope, focal-plane mapping; night_sky_camera.py docstring)"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "analytic"
 }

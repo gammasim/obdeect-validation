@@ -1,30 +1,65 @@
 {
   "id": "optics.cumulative-psf-and-angles",
   "name": "Cumulative PSF (LSTN-01, on axis, measured curve) and mean incidence angles (SSTS-01, 1 deg): simtools sim_telarray vs obdeect, 3 seeds",
+  "tier": "acceptance",
+  "reference": "sim_telarray",
   "requires": ["simtools-validate-optics", "simtools-derive-incident-angle"],
   "commands": [
     {
       "name": "cumulative-psf",
       "cwd": "psf",
       "timeout": 14400,
-      "argv": ["{python}", "-m", "obdeect_validation.adapters.optics_psf_angles", "psf", "--config", "{validation}/fixtures/optics-inputs/optics-cumulative-psf-angles.json"]
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.optics_psf_angles", "psf", "--config",
+        "{validation}/fixtures/optics-inputs/optics-cumulative-psf-angles.json"
+      ]
     },
     {
       "name": "incidence-angles",
       "cwd": "angles",
       "timeout": 14400,
-      "argv": ["{python}", "-m", "obdeect_validation.adapters.optics_psf_angles", "angles", "--config", "{validation}/fixtures/optics-inputs/optics-cumulative-psf-angles.json"]
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.optics_psf_angles", "angles", "--config",
+        "{validation}/fixtures/optics-inputs/optics-cumulative-psf-angles.json"
+      ]
     }
   ],
   "metrics": [
-    {"metric": "psf_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "angle_focal_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "angle_primary_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "angle_secondary_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "angle_exceeded_limits", "expected": 0, "atol": 0},
-    {"metric": "psf_underpowered", "expected": 0, "atol": 0},
-    {"metric": "angle_focal_underpowered", "expected": 0, "atol": 0},
-    {"metric": "angle_primary_underpowered", "expected": 0, "atol": 0},
-    {"metric": "angle_secondary_underpowered", "expected": 0, "atol": 0}
+    {
+      "metric": "psf_d80_rel",
+      "equivalence": {
+        "margin": 0.02,
+        "se_metric": "psf_d80_rel_se",
+        "dof_metric": "psf_d80_rel_dof"
+      },
+      "basis": "optics requirement: on-axis D80 acceptable at most 2 % (goal 1 %); seed-mean paired relative difference, K-1 dof"
+    },
+    {
+      "metric": "angle_focal_delta_deg",
+      "equivalence": {
+        "margin": 0.05,
+        "se_metric": "angle_focal_delta_deg_se",
+        "dof_metric": "angle_focal_dof"
+      },
+      "basis": "not justified yet: 0.05 deg agreement from docs/ray-tracing/VALIDATION.md (cited by the adapter, not in this checkout); seed-mean paired difference, K-1 dof"
+    },
+    {
+      "metric": "angle_primary_delta_deg",
+      "equivalence": {
+        "margin": 0.05,
+        "se_metric": "angle_primary_delta_deg_se",
+        "dof_metric": "angle_primary_dof"
+      },
+      "basis": "not justified yet: 0.05 deg agreement from docs/ray-tracing/VALIDATION.md (cited by the adapter, not in this checkout); seed-mean paired difference, K-1 dof"
+    },
+    {
+      "metric": "angle_secondary_delta_deg",
+      "equivalence": {
+        "margin": 0.05,
+        "se_metric": "angle_secondary_delta_deg_se",
+        "dof_metric": "angle_secondary_dof"
+      },
+      "basis": "not justified yet: 0.05 deg agreement from docs/ray-tracing/VALIDATION.md (cited by the adapter, not in this checkout); seed-mean paired difference, K-1 dof"
+    }
   ]
 }

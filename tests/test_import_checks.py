@@ -72,3 +72,15 @@ def test_species_site_from_name():
     assert ic._site("LSTN-01") == "North"
     assert ic._site("MSTS-02") == "South"
     assert ic._site("SSTS-01") == "South"
+
+
+def test_per_seed_spread_test_uses_seeds_as_samples():
+    rng = np.random.default_rng(1)
+    per_seed = [rng.normal(0.0, 2.0, size=120) for _ in range(20)]
+    good = ic._per_seed_spread_test(per_seed, 2.0, 7)
+    assert good["distribution_test"] == "ad"
+    assert good["distribution_samples"] == 20  # one value per seed, not per facet
+    assert good["distribution_pvalue"] > 0.001
+    wrong = ic._per_seed_spread_test(per_seed, 3.0, 7)
+    assert wrong["distribution_pvalue"] == 0.0  # floored: p <= 0.001
+    assert wrong["distribution_floored"] == 1.0

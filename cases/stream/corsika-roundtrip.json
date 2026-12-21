@@ -5,26 +5,24 @@
     {
       "name": "roundtrip-and-variants",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.stream_chain",
-        "--input",
+        "{python}", "-m", "obdeect_validation.adapters.stream_chain", "--input",
         "{validation}/inputs/gamma-20deg-100-3000GeV.iact"
       ],
       "timeout": 3600
     }
   ],
-  "requires": [
-    "obdeect",
-    "sim_telarray"
-  ],
+  "requires": ["obdeect", "sim_telarray"],
   "metrics": [
     {"metric": "photon_event_telescope_key_delta", "expected": 0, "atol": 0},
     {"metric": "bunch_count_delta", "expected": 0, "atol": 0},
-    {"metric": "codec_bounds_exceeded", "expected": 0, "atol": 0},
+    {"metric": "codec_fields_over_bound", "expected": 0, "atol": 0},
     {"metric": "camera_event_id_delta", "expected": 0, "atol": 0},
     {"metric": "trigger_pattern_mismatches", "expected": 0, "atol": 0},
-    {"metric": "photoelectron_bias_limit_exceeded", "expected": 0, "atol": 0},
+    {
+      "metric": "photoelectron_relative_bias",
+      "equivalence": {"margin": 0.01, "se_metric": "photoelectron_relative_bias_se"},
+      "basis": "validation plan §2 (2026-12-06): photons/photoelectrons per telescope event 1 %; cluster se over showers"
+    },
     {"metric": "variant_cat_file_photon_mismatch", "expected": 0, "atol": 0},
     {"metric": "variant_cat_stdin_photon_mismatch", "expected": 0, "atol": 0},
     {"metric": "variant_tee_photon_mismatch", "expected": 0, "atol": 0},
@@ -32,6 +30,7 @@
     {"metric": "variant_from_corsika_stdin_photon_mismatch", "expected": 0, "atol": 0},
     {"metric": "variant_to_simtel_stdin_key_delta", "expected": 0, "atol": 0},
     {"metric": "variant_to_simtel_stdin_bunch_delta", "expected": 0, "atol": 0},
-    {"metric": "variant_to_simtel_stdin_codec_bounds_exceeded", "expected": 0, "atol": 0}
-  ]
+    {"metric": "variant_to_simtel_stdin_codec_fields_over_bound", "expected": 0, "atol": 0}
+  ],
+  "tier": "contract"
 }

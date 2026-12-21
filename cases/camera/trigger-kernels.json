@@ -1,0 +1,54 @@
+{
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "tier": "acceptance",
+    "reference": "independent",
+    "requires": ["cc", "obdeect"],
+    "timeout": 900,
+    "commands": [
+      {
+        "name": "trigger-kernel",
+        "timeout": 900,
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.trigger_kernels", "--sweep", "{{sweep}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "kernel_mismatches",
+        "expected": 0,
+        "atol": 0,
+        "basis": "exact: obdeect kernel and sim_telarray reference agree on the fired flag and first-sample time of every synthetic case"
+      },
+      {
+        "metric": "kernel_fired_fraction",
+        "min": 0.05,
+        "basis": "not justified yet: lower bound so that a sweep in which nothing fires fails; 0.05 is a placeholder, to be set from the sweep design"
+      },
+      {
+        "metric": "kernel_cases",
+        "record": true,
+        "reason": "number of synthetic cases (information only)"
+      }
+    ]
+  },
+  "matrix": [
+    {
+      "id": "flashcam.trg.digital-sum-kernel",
+      "sweep": "dsum",
+      "name": "FC-TRG-01, FC-TRG-08: FlashCam digital-sum kernel vs sim_telarray algorithm (three parameter generations)"
+    },
+    {
+      "id": "nectarcam.trg.discriminator-kernel",
+      "sweep": "majority",
+      "name": "NC-TRG-01: NectarCAM discriminator and majority kernel, pulse trains (ToT 1.9/2.1 ns, pairs 2.9/3.1 ns apart)"
+    },
+    {
+      "id": "lst.trg.analog-sum-kernel",
+      "sweep": "asum",
+      "name": "LST-TRG-03: LST analog-sum kernel: step and double pulses, shaping, clipping, offset"
+    }
+  ]
+}

@@ -3,16 +3,14 @@
 One LED per pixel at uniform random camera-frame positions; each event gives the same photons to
 both simulators (camera_common.make_photons). Reference = sim_telarray, candidate = native.
 
-Metrics (each judged metric has a predeclared limit in the case JSON):
+Metrics (the case file holds every limit; the adapter writes values and standard errors only):
 - candidate_pipeline_complete: 1 when both chains and the metrics ran.
 - event_count_delta: events on one side only (native triggered events vs sim_telarray events).
-- photoelectron_relative_bias: sum(native pe) / sum(sim pe) - 1 over matched events, with the
-  cluster-robust standard error (clusters = events). photoelectron_bias_limit_exceeded: 1 if
-  |bias| > max(1 %, 3 se) (plan: PE bias limit).
+- pe_bias, pe_bias_se: sum(native pe) / sum(sim pe) - 1 over matched events, with the
+  cluster-robust standard error (clusters = events).
 - pixel_zero_mismatch: pixels with signal on one side only (pixel assignment; expected 0).
-- charge_relative_bias: sum(native charge) / sum(sim charge) - 1, charge = high-gain window sum
-  minus the pedestal (case window and pedestal_samples). charge_bias_limit_exceeded: 1 if
-  |bias| > max(1 %, 3 se). The charge per pe is the ratio of these charge and pe sums.
+- charge_bias, charge_bias_se: sum(native charge) / sum(sim charge) - 1, charge = high-gain window sum
+  minus the pedestal (case window and pedestal_samples).
 - pixel_ratio_median, pixel_ratio_std: per-pixel native/sim mean pe over pixels with >= 5 pe
   (information; the QE scatter of each simulator is the expected spread, see the design note).
 
@@ -56,22 +54,12 @@ def flasher_metrics(aligned: dict, pedestal, window) -> dict:
         "events_matched": len(aligned["numbers"]),
         "event_count_delta": len(aligned["native_only_triggered"])
         + len(aligned["sim_only"]),
-        "photoelectron_relative_bias": pe_bias,
-        "photoelectron_relative_bias_se": pe_se,
-        "photoelectron_bias_limit_exceeded": cc.limit_exceeded(
-            pe_bias, pe_se, cc.PE_BIAS_FLOOR
-        ),
         "pixel_zero_mismatch": pixels["zero_mismatch"],
         "pixel_ratio_median": pixels.get("median", float("nan")),
         "pixel_ratio_std": pixels.get("std", float("nan")),
-        "charge_relative_bias": charge_bias,
-        "charge_relative_bias_se": charge_se,
-        "charge_bias_limit_exceeded": cc.limit_exceeded(
-            charge_bias, charge_se, cc.CHARGE_BIAS_FLOOR
-        ),
         "adc_per_pe_native": float(native_charge.sum() / native_pe_event.sum()),
         "adc_per_pe_reference": float(sim_charge.sum() / sim_pe_event.sum()),
-        # Gate quantities (signed relative difference native/sim - 1, event-cluster se, n events).
+        # Gate quantities: signed relative difference native/sim - 1, event-cluster se, n events.
         "pe_bias": pe_bias,
         "pe_bias_se": pe_se,
         "pe_bias_n": len(native_pe_event),

@@ -23,7 +23,6 @@ import tempfile
 from pathlib import Path
 
 from obdeect_validation.adapters import chain_optics as co
-from obdeect_validation.adapters import common
 from obdeect_validation.adapters import obdeect_cli as cli
 from obdeect_validation.adapters import performance_chain as chain
 from obdeect_validation.adapters import performance_common as pcm
@@ -394,7 +393,7 @@ def main():
     if completed:
         _plot(root / "photons-per-second.png", completed, metrics)
 
-    common.write_results(metrics, details, root)
+    pcm.write_results_checked(metrics, details, root)
 
     if work_dir is None:
         shutil.rmtree(work, ignore_errors=True)

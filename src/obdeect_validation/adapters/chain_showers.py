@@ -9,14 +9,15 @@ import numpy as np
 from eventio import SimTelFile
 from eventio.iact import IACTFile
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import common
 from obdeect_validation.adapters import obdeect_cli as cli
 from obdeect_validation.adapters.common import command
 
-PE_BIAS_FLOOR = 0.01  # mean p.e. per telescope-event within 1 % (plan step 5)
-TIME_BIAS_FLOOR_NS = 0.05
+PE_BIAS_FLOOR = (
+    0.01  # used by chain_mode3 and chain_optics descriptions; the case holds the margin
+)
 SHAPE_CHI2_LIMIT = 2.0
-SIGMA = 5.0  # limit = max(floor, SIGMA * standard error)
 
 
 FLAT_TELESCOPES = (
@@ -191,7 +192,7 @@ def compare_photons(reference, candidate):
             )
             per_field[field] = max(per_field.get(field, 0), float(error))
     metrics["max_codec_normalized_error"] = max(per_field.values(), default=0)
-    metrics["codec_bounds_exceeded"] = sum(value > 1 for value in per_field.values())
+    metrics["codec_fields_over_bound"] = sum(value > 1 for value in per_field.values())
     return metrics, per_field
 
 
@@ -262,18 +263,6 @@ def camera_events(path):
     return events
 
 
-def bias_exceeded(value, standard_error, floor):
-    """Integer flag: |value| above max(floor, SIGMA * standard_error)."""
-    return int(abs(value) > max(floor, SIGMA * standard_error))
-
-
-def _standard_error(values):
-    values = np.asarray(values, dtype=float)
-    if values.size < 2:
-        raise ValueError("camera comparison needs at least two matched samples")
-    return float(np.std(values, ddof=1) / np.sqrt(values.size))
-
-
 #: Telescopes of the three-telescope runs (simulate): sim_telarray index -> legend label, in the
 #: order of the TELESCOPE lines of the CORSIKA input; CTA-PROD6-LST.cfg (-DLST1), North site.
 PROD6_LSTS = {
@@ -291,7 +280,10 @@ def compare_camera(left, right, output, names=PROD6_LSTS):
     if not left or not right:
         raise ValueError("camera comparison requires nonempty triggered event samples")
     keys = sorted(set(left) & set(right), key=int)
-    pairs, images, times, adc, shape_chi2 = [], [], [], [], []
+    pairs, images, adc, shape_chi2 = [], [], [], []
+    # Per-event lists: the telescopes of one shower are correlated, so the standard errors below
+    # use events (showers) as clusters.
+    times_by_event, chi2_by_event = {}, {}
     trigger_changes = 0
     for key in keys:
         a, b = left[key], right[key]
@@ -309,23 +301,30 @@ def compare_camera(left, right, output, names=PROD6_LSTS):
             images.append(float(np.abs(av - bv).sum() / max(av.sum(), 1)))
             mask = (av + bv) > 0
             if mask.any():
-                shape_chi2.append(
-                    float(np.mean((av[mask] - bv[mask]) ** 2 / (av[mask] + bv[mask])))
+                chi2 = float(
+                    np.mean((av[mask] - bv[mask]) ** 2 / (av[mask] + bv[mask]))
                 )
+                shape_chi2.append(chi2)
+                chi2_by_event.setdefault(int(key), []).append(chi2)
             if len(ap["time"]) and len(bp["time"]):
-                times.append(float(np.mean(bp["time"]) - np.mean(ap["time"])))
+                times_by_event.setdefault(int(key), []).append(
+                    float(np.mean(bp["time"]) - np.mean(ap["time"]))
+                )
         for tel in set(a["telescope_events"]) & set(b["telescope_events"]):
             av = a["telescope_events"][tel]["adc_samples"].astype(float)
             bv = b["telescope_events"][tel]["adc_samples"].astype(float)
             adc.append(float(np.mean(bv - av)))
     if not pairs:
         raise ValueError("no matched photoelectron samples")
-    if not shape_chi2 or not times:
+    if not shape_chi2 or not times_by_event:
         raise ValueError("no matched images or pixel times to compare")
     array = np.asarray(pairs)
     difference = array[:, 3] - array[:, 2]
-    bias = float(difference.sum() / array[:, 2].sum())
-    se = _standard_error(difference) / float(np.mean(array[:, 2]))
+    # Photo-electron bias: ratio of sums over events (clusters), with a cluster-robust se.
+    events = np.unique(array[:, 0])
+    reference_sums = [array[array[:, 0] == e, 2].sum() for e in events]
+    candidate_sums = [array[array[:, 0] == e, 3].sum() for e in events]
+    bias, se = gates.ratio_bias(candidate_sums, reference_sums)
     np.savetxt(
         output / "paired-photoelectrons.csv",
         array,
@@ -334,21 +333,22 @@ def compare_camera(left, right, output, names=PROD6_LSTS):
         comments="",
     )
     plot_camera(array, difference, output / "camera-comparison.png", names)
-    mean_time = float(np.mean(times))
+    mean_time = float(np.mean([t for ts in times_by_event.values() for t in ts]))
+    _, time_se = gates.cluster_mean_se(
+        [float(np.mean(ts)) for ts in times_by_event.values()]
+    )
     return {
         "matched_event_telescope_samples": len(pairs),
         "photoelectron_relative_bias": bias,
         "photoelectron_relative_bias_se": se,
-        "photoelectron_bias_limit_exceeded": bias_exceeded(bias, se, PE_BIAS_FLOOR),
         "mean_image_reduced_chi2": float(np.mean(shape_chi2)),
-        "image_shape_limit_exceeded": int(np.mean(shape_chi2) > SHAPE_CHI2_LIMIT),
         "mean_arrival_time_difference_ns": mean_time,
-        "arrival_time_bias_limit_exceeded": bias_exceeded(
-            mean_time, _standard_error(times), TIME_BIAS_FLOOR_NS
-        ),
+        "mean_arrival_time_difference_se_ns": time_se,
         "max_image_relative_l1_difference": max(images),
         "mean_image_relative_l1_difference": float(np.mean(images)),
-        "max_mean_arrival_time_difference_ns": max(map(abs, times)),
+        "max_mean_arrival_time_difference_ns": max(
+            abs(t) for ts in times_by_event.values() for t in ts
+        ),
         "mean_adc_sample_difference": float(np.mean(adc)),
         "trigger_pattern_mismatches": int(trigger_changes),
     }
@@ -377,7 +377,13 @@ def plot_camera(array, difference, path, names):
     axes[0, 0].set(xlabel="sim_telarray reference p.e.", ylabel="candidate p.e.")
     axes[0, 0].legend()
     relative = difference / np.maximum(array[:, 2], 1.0)
-    axes[0, 1].hist(relative, bins=30, color=plotting.NATIVE, alpha=0.85)
+    # Nearly identical values (float rounding) give a zero-width range: widen it so the bins exist.
+    low, high = float(relative.min()), float(relative.max())
+    if high - low < 1e-9:
+        low, high = low - 1e-3, high + 1e-3
+    axes[0, 1].hist(
+        relative, bins=np.linspace(low, high, 31), color=plotting.NATIVE, alpha=0.85
+    )
     axes[0, 1].axvline(0, color=plotting.ANALYTIC, linewidth=1)
     axes[0, 1].set(
         xlabel="(candidate - reference) / reference p.e.",

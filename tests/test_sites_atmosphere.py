@@ -57,8 +57,14 @@ def test_interpolation_matches_grid_values_and_midpoints():
 def test_ecsv_ragged_grid_keeps_complete_wavelengths(tmp_path):
     lines = [
         "# %ECSV 1.0",
-        "# - {Description: x}",
-        "# H2= 2.150, H1= 2.250 2.350",
+        "# ---",
+        "# datatype:",
+        "# - {name: wavelength, datatype: float64}",
+        "# - {name: altitude, datatype: float64}",
+        "# - {name: extinction, datatype: float64}",
+        "# meta: !!omap",
+        "# - {context: 'H2= 2.150, H1= 2.250 2.350'}",
+        "# schema: astropy-2.0",
         "wavelength altitude extinction",
     ]
     rows = [

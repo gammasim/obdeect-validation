@@ -7,8 +7,7 @@ used). Native: trigger_time of the npz (earliest group, ADC frame of the event) 
 (photon frame), as sim_telarray's local trigger time plus time_offset.
 
 Metrics:
-- trigger_time_bias_ns: mean over triggered events of (native - sim), limit
-  |mean| <= max(0.05 ns, 3 se) (trigger_time_bias_limit_exceeded). Standard error over events.
+- trigger_time_diff_ns (+ _se): mean over matched events of (native - sim); standard error over events.
 - trigger_time_sd_sim_ns, trigger_time_sd_native_ns: spread of each side (information).
 - trigger_time_matched_events: events with a trigger time on both sides.
 - trigger_time_count_delta: triggered events on one side only.
@@ -29,7 +28,7 @@ sim_photon_frame_times = cc.sim_photon_frame_times
 
 
 def timing_metrics(chain: dict, setup) -> dict:
-    native = cc.read_native(chain["native"])
+    native = cc.read_camera_npz(chain["native"])
     native_row = {
         int(number): i
         for i, number in enumerate(native["event"])
@@ -66,13 +65,10 @@ def timing_metrics(chain: dict, setup) -> dict:
     nat = np.array([p[1] for p in pairs])
     mean, _, se = cc.paired_difference(sim, nat)
     return {
-        "trigger_time_bias_ns": mean,
-        "trigger_time_bias_se_ns": se,
         # Gate quantities: signed native - sim trigger time difference [ns] and its event-cluster se.
         "trigger_time_diff_ns": mean,
         "trigger_time_diff_ns_se": se,
         "trigger_time_diff_ns_n": len(pairs),
-        "trigger_time_bias_limit_exceeded": cc.time_bias_exceeded(mean, se),
         "trigger_time_sd_sim_ns": float(sim.std(ddof=1)),
         "trigger_time_sd_native_ns": float(nat.std(ddof=1)),
         "trigger_time_corr": float(np.corrcoef(sim, nat)[0, 1]),

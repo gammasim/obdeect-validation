@@ -36,8 +36,6 @@
   ],
   "inputs": [
     "../fixtures/optics-inputs/optics-lst.json",
-    "../fixtures/optics-inputs/optics-mst.json",
-    "../fixtures/optics-inputs/optics-sst.json",
     "../src/obdeect_validation/adapters/compare-led-camera.txt",
     "/reference/cfg/CTA/CTA-PROD6-LST.cfg",
     "/reference/cfg/common/atm_profile_model_1.dat",

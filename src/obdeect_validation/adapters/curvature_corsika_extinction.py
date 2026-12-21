@@ -25,6 +25,7 @@ from pathlib import Path
 
 import numpy as np
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import atmosphere_chain as chain
 from obdeect_validation.adapters import common, curved_showers
 from obdeect_validation.adapters import curved_extinction as ce
@@ -40,11 +41,11 @@ RATIO_TOLERANCE = 1.0e-9
 # Limits fixed before looking at results. Each entry: (rule, justification).
 LIMITS = {
     "curved_transmission": (
-        "|observed - curved expectation| <= max(1e-3, 5 se)",
+        "equivalence |observed - curved expectation| within 1e-3 (90 % interval, worst row by verdict)",
         (
             "The only randomness of obdeect's weighted mean is the wavelength draw; se is the exact "
             "per-bunch wavelength variance of the expectation. 1e-3 is a numerical floor (about ten "
-            "times the float32 accumulation and quadrature error), 5 se the sampling error."
+            "times the float32 accumulation and quadrature error)."
         ),
     ),
     "predicted_ratio": (
@@ -367,15 +368,21 @@ def main(argv=None) -> int:
         print(f"curvature_corsika_extinction: {exc}", file=sys.stderr)
         return 2
 
+    worst = gates.worst_by_verdict(
+        [
+            {"value": row["difference"], "se": row["curved_standard_error"]}
+            for row in rows
+        ],
+        margin=TRANSMISSION_FLOOR,
+    )
     metrics = {
         "file_count": len(rows),
         "propagation_dropped_photons": sum(
             row["propagation"]["dropped"] for row in rows
         ),
-        "curved_transmission_limit_exceeded": sum(
-            row["limit_exceeded"] for row in rows
-        ),
-        "predicted_ratio_monotonic_violations": ratio_violations(
+        "curved_transmission_worst": worst["value"],
+        "curved_transmission_worst_se": worst["se"],
+        "predicted_ratio_nonmonotonic_count": ratio_violations(
             [row["zenith_deg"] for row in rows],
             [row["predicted_ratio"] for row in rows],
         ),

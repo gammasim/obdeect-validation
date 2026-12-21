@@ -5,11 +5,10 @@ the same flasher events, so the NSB-off and NSB-on pedestals share one photon se
 use the NSB of the model (native --nsb with the zenith auto-scale; sim_telarray with
 nsb_scaling_factor=1, the same auto-scale). Reference = sim_telarray, candidate = native.
 
-Metrics (per NSB setting, tag "off" or "nsb"):
-- pedestal_<tag>_mean_difference_adc: mean over events of (native - sim) per-event pedestal mean,
-  limit |mean| <= max(0.5 ADC, 3 se) (pedestal_<tag>_mean_difference_limit_exceeded).
-- pedestal_<tag>_rms_relative: median over pixels of the pedestal RMS, native/sim - 1, limit 2 %
-  (plan: pedestal RMS within 2 %; pedestal_<tag>_rms_limit_exceeded).
+Metrics (per NSB setting, tag "off" or "nsb"; the case file holds the limits):
+- pedestal_<tag>_mean_diff_adc (+ _se): mean over events of (native - sim) per-event pedestal mean.
+- pedestal_<tag>_rms_ratio_minus_one (+ _se): median over pixels of the pedestal RMS, native/sim - 1;
+  the se is a jackknife over events.
 - pedestal_<tag>_event_count_delta: events on one side only.
 """
 
@@ -27,7 +26,6 @@ def pedestal_metrics(aligned: dict, pedestal, tag: str) -> dict:
     mean_diff, _, mean_se = cc.paired_difference(
         sim["per_event_mean_adc"], native["per_event_mean_adc"]
     )
-    rms_relative = native["rms_adc_median"] / sim["rms_adc_median"] - 1.0
     n_events = len(sim["per_event_mean_adc"])
 
     def rms_ratio_minus_one(idx):
@@ -37,26 +35,18 @@ def pedestal_metrics(aligned: dict, pedestal, tag: str) -> dict:
 
     rms_se = cc.jackknife_se(n_events, rms_ratio_minus_one)
     prefix = f"pedestal_{tag}"
+    rms_relative = native["rms_adc_median"] / sim["rms_adc_median"] - 1.0
     return {
         # Gate quantities: signed native - sim mean difference (ADC) and RMS ratio - 1, with
         # event-cluster standard errors (paired mean; jackknife over events for the median RMS).
         f"pedestal_{tag}_mean_diff_adc": mean_diff,
         f"pedestal_{tag}_mean_diff_adc_se": mean_se,
-        f"pedestal_{tag}_mean_diff_adc_n": n_events,
         f"pedestal_{tag}_rms_ratio_minus_one": rms_relative,
         f"pedestal_{tag}_rms_ratio_minus_one_se": rms_se,
-        f"pedestal_{tag}_rms_ratio_minus_one_n": n_events,
         f"{prefix}_mean_sim_adc": sim["mean_adc"],
         f"{prefix}_mean_native_adc": native["mean_adc"],
-        f"{prefix}_mean_difference_adc": mean_diff,
-        f"{prefix}_mean_difference_se_adc": mean_se,
-        f"{prefix}_mean_difference_limit_exceeded": int(
-            abs(mean_diff) > max(cc.PEDESTAL_MEAN_FLOOR_ADC, cc.SIGMA * mean_se)
-        ),
         f"{prefix}_rms_sim_adc": sim["rms_adc_median"],
         f"{prefix}_rms_native_adc": native["rms_adc_median"],
-        f"{prefix}_rms_relative": rms_relative,
-        f"{prefix}_rms_limit_exceeded": int(abs(rms_relative) > cc.PEDESTAL_RMS_LIMIT),
         f"{prefix}_event_count_delta": len(aligned["native_only_triggered"])
         + len(aligned["sim_only"]),
     }

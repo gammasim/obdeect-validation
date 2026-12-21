@@ -429,7 +429,7 @@
     },
     "sources.isotropic-to-plane": {
       "title": "Isotropic light to the plane, upward plane wave and upward laser beam (analytic)",
-      "headline": "kept fraction pull {kept_fraction_pull_max_abs:.2f} σ, radial χ²/ndf {radial_chi2_ndf:.2f}, arrival time {max_time_error_ulp:.1f} ulp, plane wave direction {plane_wave_direction_error_deg:.1e}°, rejected {rejected_cases} of 2 plane waves and {laser_rejected_cases} of 3 laser cases",
+      "headline": "kept fraction pull {kept_fraction_pull_max_abs:.2f} σ, radial χ²/ndf {radial_chi2_ndf:.2f}, arrival time {max_time_error_ulp:.1f} ulp, plane wave direction {plane_wave_direction_error_deg:.1e}°, missed rejections {plane_wave_rejection_miss_count} (plane waves) and {laser_rejection_miss_count} (laser)",
       "description": "Isotropic point source at height H = 100 m above the plane z = 0 and at −H below it, 2e5 photons each, moved to the plane with `to_plane_z0`. Photons that move away from the plane are dropped and counted (`not_on_plane`). Kept fraction 1/2 (binomial), kept + not_on_plane = N exactly, radial density on the plane H/(r² + H²)^(3/2) in equal-probability radial bins, and arrival times sqrt(r² + H²)/c to float32 rounding. Then an upward plane wave (source below the disc): direction, start plane and target disc; a horizontal `towards_source` and a start plane on the wrong side must be rejected. Last, the upward laser beam preset: direction, start height on the beam, cone bound, tilt limit from the zenith; a horizontal beam is accepted with a start distance (on the beam at the laser height, exact to float32) and rejected with a start height; tilts above the limit and start heights below the laser must be rejected. All references are analytic and written in the adapter.",
       "rows": [
         {
@@ -454,7 +454,7 @@
         },
         {
           "label": "Plane wave rejected (horizontal, wrong-side start)",
-          "text": "{rejected_cases} of 2"
+          "text": "{plane_wave_rejection_miss_count} missed of 2"
         },
         {
           "label": "Laser: direction error [deg]; start error [m]",
@@ -462,7 +462,7 @@
         },
         {
           "label": "Laser rejected (horizontal, tilt above limit, start below laser)",
-          "text": "{laser_rejected_cases} of 3"
+          "text": "{laser_rejection_miss_count} missed of 3"
         }
       ],
       "figures": [
@@ -500,24 +500,24 @@
           "caption": "Wavelength against 1/λ², Cherenkov angle residual, arrival time against the analytic distribution (black), and camera p.e. per triggered event."
         }
       ],
-      "differences": "Time (bottom left): fake-muon writes times in steps of 1/32 ns (comb); obdeect follows the analytic distribution (black; mean difference {time_native_vs_analytic_mean_difference_ns:+.1e} ns, KS {time_native_vs_analytic_ks:.4f}, critical {time_native_vs_analytic_ks_critical:.4f}). Cherenkov angle (top right): the edges differ by about 1e-7 in cos θ, far below what an image resolves. Wavelength and camera p.e. agree."
+      "differences": "Time (bottom left): fake-muon writes times in steps of 1/32 ns (comb); obdeect follows the analytic distribution (black; mean difference {time_native_vs_analytic_mean_difference_ns:+.1e} ns, KS {time_native_vs_analytic_ks:.4f}, p {time_native_vs_analytic_ks_pvalue:.2g}). Cherenkov angle (top right): the edges differ by about 1e-7 in cos θ, far below what an image resolves. Wavelength and camera p.e. agree."
     },
     "sources.night-sky": {
       "title": "Night sky vs analytic and nsbls",
-      "headline": "rate error {rate_native_relative_error:.1e}, area-uniform KS {projected_area_uniform_native_vs_analytic_ks:.4f}, camera p.e. vs nsbls {camera_pe_ratio:.2f} (recorded only)",
+      "headline": "rate {rate_native_per_sr_ns_cm2:.3g} (configured {rate_configured_per_sr_ns_cm2:.3g}) /(sr ns cm²), area-uniform KS {projected_area_uniform_native_vs_analytic_ks:.4f}, camera p.e. vs nsbls {camera_pe_ratio:.2f} (recorded only)",
       "description": "Night-sky background source against the analytic flux and nsbls; camera photoelectrons through sim_telarray.",
       "rows": [
         {
           "label": "Rate, relative error vs configured",
-          "text": "{rate_native_relative_error:.1e}"
+          "text": "{rate_native_per_sr_ns_cm2:.3g} (configured {rate_configured_per_sr_ns_cm2:.3g})"
         },
         {
           "label": "Area-uniform entry (KS, critical)",
-          "text": "{projected_area_uniform_native_vs_analytic_ks:.4f} ({projected_area_uniform_native_vs_analytic_ks_critical:.4f})"
+          "text": "{projected_area_uniform_native_vs_analytic_ks:.4f} (p {projected_area_uniform_native_vs_analytic_ks_pvalue:.2g})"
         },
         {
           "label": "Flat pulse (KS, critical)",
-          "text": "{time_native_vs_pulse_ks:.4f} ({time_native_vs_pulse_ks_critical:.4f})"
+          "text": "{time_native_vs_pulse_ks:.4f} (p {time_native_vs_pulse_ks_pvalue:.2g})"
         },
         {
           "label": "Camera p.e. vs nsbls (recorded only)",
@@ -530,7 +530,7 @@
           "caption": "Angular distribution in the cone, projected entry point (uniform expected), time at the centre plane, and camera p.e. per triggered event."
         }
       ],
-      "differences": "The nsbls curves differ because nsbls is wrong, not obdeect. Projected entry point (top right): an isotropic flux is flat in ρ²; obdeect is flat (KS {projected_area_uniform_native_vs_analytic_ks:.4f}, critical {projected_area_uniform_native_vs_analytic_ks_critical:.4f}), nsbls piles up at the centre (KS {projected_area_uniform_reference_vs_analytic_ks:.2f}) because it draws the radius as 1 − sqrt(u) instead of sqrt(u) and rotates the entry point with the wrong azimuth (`IactLightEmission.cc` ~l.1395). Time (bottom left): the wrong entry points give nsbls a spread of {time_reference_sd_ns:.1f} ns; obdeect has the configured pulse ({time_native_sd_ns:.2f} ns). Camera (bottom right): nsbls puts more light on the dish centre, so its camera sees more; obdeect / nsbls = {camera_pe_ratio:.2f}, recorded only. With the nsbls sampler in obdeect (2026-11-13 report) the camera ratio was 0.998 ± 0.009."
+      "differences": "The nsbls curves differ because nsbls is wrong, not obdeect. Projected entry point (top right): an isotropic flux is flat in ρ²; obdeect is flat (KS {projected_area_uniform_native_vs_analytic_ks:.4f}, p {projected_area_uniform_native_vs_analytic_ks_pvalue:.2g}), nsbls piles up at the centre (KS {projected_area_uniform_reference_vs_analytic_ks:.2f}) because it draws the radius as 1 − sqrt(u) instead of sqrt(u) and rotates the entry point with the wrong azimuth (`IactLightEmission.cc` ~l.1395). Time (bottom left): the wrong entry points give nsbls a spread of {time_reference_sd_ns:.1f} ns; obdeect has the configured pulse ({time_native_sd_ns:.2f} ns). Camera (bottom right): nsbls puts more light on the dish centre, so its camera sees more; obdeect / nsbls = {camera_pe_ratio:.2f}, recorded only. With the nsbls sampler in obdeect (2026-11-13 report) the camera ratio was 0.998 ± 0.009."
     },
     "optics.upward-absorption": {
       "title": "Light from below on the optics: blocked fraction against the projected primary",
@@ -1819,26 +1819,6 @@
         }
       ]
     },
-    "propagation.direction-losses": {
-      "title": "Loss accounting of mixed directions",
-      "headline": "{sample_count} photons in eight categories: reason counts off by {reason_count_error}, balance error {balance_error}",
-      "description": "A population of downward and upward photons above and below the plane, horizontal photons, photons below ground and an upward photon that turns over (profile). The expected reason of each category is written in the adapter; the counts per reason, the outputs of the reaching photons and the balance photons in = out + dropped are checked exactly.",
-      "rows": [
-        {
-          "label": "Photons",
-          "text": "{sample_count}"
-        },
-        {
-          "label": "Count errors per reason / output / reaching up / down",
-          "text": "{reason_count_error} / {photons_out_error} / {reaching_upward_count_error} / {reaching_downward_count_error}"
-        },
-        {
-          "label": "Balance / dropped-sum error",
-          "text": "{balance_error} / {dropped_sum_error}"
-        }
-      ],
-      "figures": []
-    },
     "propagation.curvature-chapman": {
       "title": "Curved extinction vs Chapman integral",
       "headline": "transmission vs Chapman ≤ {max_transmission_relative_error_vs_chapman:.1e}, flat limit {flat_limit_max_relative_error:.1e}",
@@ -1988,7 +1968,7 @@
     },
     "propagation.curvature-corsika-extinction": {
       "title": "Curved extinction of CURVED CORSIKA showers",
-      "headline": "{file_count} files, {curved_transmission_limit_exceeded} beyond limit, 65°: obdeect {showers[0][observed_transmission]:.4f} vs curved {showers[0][curved_expectation]:.4f}",
+      "headline": "{file_count} files, worst difference {curved_transmission_worst:+.1e} ± {curved_transmission_worst_se:.1e}, 65°: obdeect {showers[0][observed_transmission]:.4f} vs curved {showers[0][curved_expectation]:.4f}",
       "description": "CURVED CORSIKA showers at 65° and 75° through `obdeect propagation run --curvature corsika` (production table): the photon-weighted mean transmission of obdeect against the curved slant-depth expectation of the same bunches (independent numpy code); the plane-parallel expectation, which sim_telarray applies, is shown for scale.",
       "rows": [
         {
@@ -2000,8 +1980,8 @@
           "text": "{showers[1][observed_transmission]:.4f} / {showers[1][curved_expectation]:.4f} / {showers[1][plane_expectation]:.4f}"
         },
         {
-          "label": "Files beyond limit",
-          "text": "{curved_transmission_limit_exceeded}"
+          "label": "Worst difference obdeect − curved (transmission)",
+          "text": "{curved_transmission_worst:+.1e} ± {curved_transmission_worst_se:.1e}"
         },
         {
           "label": "Dropped photons",
@@ -2054,10 +2034,6 @@
           "text": "{showers[1][pe_ratio][measured_ratio]:.4f} / {showers[1][pe_ratio][predicted_ratio]:.4f} ± {showers[1][pe_ratio][ratio_error]:.4f}"
         },
         {
-          "label": "Ratio checks beyond limit / sim_telarray plane-parallel checks beyond limit",
-          "text": "{pe_ratio_vs_prediction_limit_exceeded} / {simtel_plane_parallel_limit_exceeded}"
-        },
-        {
           "label": "Dropped photons",
           "text": "{propagation_dropped_photons}"
         }
@@ -2085,26 +2061,6 @@
     "sources.night-sky-camera": {
       "title": "Night-sky camera p.e. vs analytic expectation",
       "description": "Night-sky background through sim_telarray's camera, against the analytic expectation (rate x area x solid angle x efficiencies). No nsbls comparison."
-    },
-    "determinism.mixed-directions": {
-      "title": "Determinism with mixed directions",
-      "headline": "{mismatch_count} mismatched photons of {sample_count} ({survivor_count_error} survivor-count errors); seed-change control detects {control_seed_change_detected}",
-      "description": "Photons of all direction classes through the atmosphere stage (refraction, extinction, wavelengths drawn per photon index) with CLI threads 1 and 4, the Python API with threads 4 and 500-row chunks, one chunk per photon, and a shuffled input in which each photon keeps its original index. Compared photon by photon; the reaching photons are identified by their input classification.",
-      "rows": [
-        {
-          "label": "Photons / reaching",
-          "text": "{sample_count} / {survivor_count}"
-        },
-        {
-          "label": "Mismatched photons",
-          "text": "{mismatch_count}"
-        },
-        {
-          "label": "Seed-change control (1 = detected)",
-          "text": "{control_seed_change_detected}"
-        }
-      ],
-      "figures": []
     },
     "determinism.photons": {
       "title": "Determinism of trace-stream and propagation",
@@ -2214,7 +2170,7 @@
     },
     "optics.sphere-vs-plane": {
       "title": "Ray tracing from the telescope sphere: plane rows and sphere entry rows of the same photons",
-      "headline": "segmented fixture: detected sets identical ({fixture_detected_plane} photons), position difference {fixture_max_position_difference_m:.1e} m, time {fixture_max_time_difference_ns:.1e} ns; LST: {lst_detected_set_mismatch} set mismatches, time budget ratio {lst_time_residual_budget_ratio:.2f}; horizontal rows traced {horizontal_rows_traced}; enclosure rejects 0.5 m {enclosure_small_rejected}",
+      "headline": "segmented fixture: detected sets identical ({fixture_detected_plane} photons), position difference {fixture_max_position_difference_m:.1e} m, time {fixture_max_time_difference_ns:.1e} ns; LST: {lst_detected_set_mismatch} set mismatches, time budget ratio {lst_time_residual_budget_ratio:.2f}",
       "description": "A parallel beam from a star at zenith 20 degrees (downward photons, the telescope pointed along the beam) is propagated in plane mode (G rows on the plane through the telescope centre) and in sphere mode (entry rows), and both go through trace-stream with the same optical model. The detected sets must be identical; camera positions and directions must agree within float32 rounding of the rows (budget four spacings, two roundings per path). Times: plane rows are moved to the ground input plane at vacuum speed and their traced path is multiplied by the group index n_g, while sphere rows start at their entry point; the expected difference is (1 - n_g) D / c per photon, D = (P - E) . d along the ray (P: plane row moved to the input plane, E: sphere entry). The residual after this convention is gated on float32 rounding; the raw difference is reported with its size (LST: up to 6.8e-3 ns, the convention explains 6.2e-3 ns, n_g = 1.000226). The segmented fixture is always compared; LSTN-01 when the simulation models are present (VALIDATION_MODELS or /models). Horizontal sphere rows of the tilted fixture telescope are traced without rejection, and the enclosure check rejects a 0.5 m sphere and accepts the fixture sphere of 9 m (camera front 8.52 m from the centre).",
       "rows": [
         {
@@ -2228,14 +2184,6 @@
         {
           "label": "Largest time difference [ns]: fixture / LST",
           "text": "{fixture_max_time_difference_ns:.1e} / {lst_max_time_difference_ns:.1e}"
-        },
-        {
-          "label": "Horizontal sphere rows traced",
-          "text": "{horizontal_rows_traced}"
-        },
-        {
-          "label": "Enclosure: 0.5 m rejected, fixture accepted",
-          "text": "{enclosure_small_rejected}, {enclosure_fixture_accepted}"
         }
       ]
     }

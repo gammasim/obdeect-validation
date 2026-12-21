@@ -3,15 +3,15 @@
 For K seed pairs (instrument and simulation seed, the same pair for both backends) the scan runs
 simtools-validate-optics with sim_telarray and with obdeect over the offset grid (x and y axes,
 plus the diagonals when requested). Per offset and per seed the relative differences
-obdeect/sim_telarray - 1 of PSF D80, R80, effective area and effective focal length are formed, and
-the centroid shift in degrees. The mean over the seeds is the value; its standard error is the
-spread over the seeds, se = std / sqrt(K) (sample std, ddof 1). The worst offset of each quantity
-is the one with the largest |mean| / margin; its value and se are the gate quantities.
+obdeect/sim_telarray - 1 of PSF D80, effective area and effective focal length are formed. The mean
+over the seeds is the value; its standard error is the spread over the seeds, se = std / sqrt(K),
+with K - 1 degrees of freedom. The worst offset of each quantity by equivalence verdict
+(gates.worst_by_verdict, margins from the case) gives the gate quantities <name>_worst,
+<name>_worst_se and <name>_dof.
 
-Requirement-level observables are computed from the same per-seed scan output for both backends:
-theta80 (D80 in degrees over the central 80 % of the FoV diameter, B-MST-0130), the minimum effective
-mirror area over the FoV (B-MST-0110, SST > 5 m2) and the mean effective focal length. Measurement
-values from the instrument documents are written as record-only comparisons.
+Records: theta80 (largest D80 in degrees over offsets within 0.4 x FoV diameter, B-MST-0130), the
+minimum effective mirror area over the FoV (B-MST-0110, SST > 5 m2) and the mean effective focal
+length against the model value.
 
 Not in this adapter: the photon arrival-time spread (B-MST-0140), the total efficiency (A-PERF-2025)
 and the D95 containment (simtools does not write it; the photon lists would be needed).
@@ -24,11 +24,13 @@ inject_psf_scale the candidate D80 (analysis level, after simtools).
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import sys
 from pathlib import Path
 from typing import Any
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import common
 from obdeect_validation.adapters import simtools_validate_optics as sv
 
@@ -41,34 +43,17 @@ INSTRUMENT_SEED_BASE = 1000
 SIMULATION_SEED_BASE = 2000
 #: Null test: the candidate sim_telarray run uses simulation seed base + k + this shift.
 NULL_SIMULATION_SHIFT = 500
-#: Equivalence margins of the plan (validation-plan/README.md section 2 and mst/lst/sst plans).
-MARGINS = {
-    "psf_d80": 0.02,
-    "psf_r80": 0.02,
-    "eff_area": 0.005,
-    "eff_flen": 0.0005,
-    "centroid_shift_deg": 0.002,
+#: Gated quantities (name in the adapter -> name of the gate quantity in the case file).
+GATE_NAMES = {
+    "psf_d80": "psf_d80_rel",
+    "eff_area": "eff_area_rel",
+    "eff_flen": "eff_flen_rel",
 }
-THETA80_REQUIREMENT_DEG = 0.18
-#: Requirement on the minimum effective area over the FoV (m2) per telescope family.
-AREA_REQUIREMENT_M2 = {"MST": 88.0, "SST": 5.0}
+#: Requirement-level observables (records).
+THETA80_DEFINITION = "max D80 (deg) over offsets <= 0.4 FoV diameter (0.8 FoV radius)"
+SITE_FOR_FAMILY = {"LST": "North", "MST": "North", "SST": "South"}
 #: Model effective focal length (cm), 8.0.0 (lst.md, mst-structure.md, sst.md).
 MODEL_FOCAL_LENGTH_CM = {"LST": 2923.7, "MST": 1644.51, "SST": 215.191}
-#: Measurement values from the instrument documents (sources.md). Each entry:
-#: (name, offset deg, quantity, reference value, 1-sigma or None). Record only.
-MEASUREMENTS = {
-    "MST": (
-        ("eff_area_0deg_m2", 0.0, "eff_area", 90.68, 1.0),
-        ("eff_area_2p8deg_m2", 2.8, "eff_area", 89.98, 1.0),
-        ("psf_d80_0deg_deg", 0.0, "psf_deg", 0.0599, None),
-        ("psf_d80_2p8deg_deg", 2.8, "psf_deg", 0.1743, None),
-    ),
-    "SST": (
-        ("eff_area_0deg_m2", 0.0, "eff_area", 7.913, None),
-        ("r80_0deg_deg", 0.0, "psf_half_deg", 0.090, 0.004),
-    ),
-}
-SITE_FOR_FAMILY = {"LST": "North", "MST": "North", "SST": "South"}
 
 
 class AdapterError(ValueError):
@@ -134,7 +119,7 @@ def relative_difference(
 def seed_statistics(
     values_per_seed: list[list[float | None]],
 ) -> list[dict[str, Any] | None]:
-    """Per offset: mean over the seeds, se = std / sqrt(K) (None below two seeds), K and the spread.
+    """Per offset: mean over the seeds, se = std / sqrt(K) (None below two seeds), and K.
 
     values_per_seed[k][i] is the value of offset i for seed k (None when undefined). Returns one entry
     per offset (None when no seed has a value there).
@@ -147,105 +132,35 @@ def seed_statistics(
         if not values:
             stats.append(None)
             continue
-        count = len(values)
-        mean = sum(values) / count
-        if count < 2:
-            se = None
-        else:
-            std = math.sqrt(sum((v - mean) ** 2 for v in values) / (count - 1))
-            se = std / math.sqrt(count)
+        mean, se = gates.cluster_mean_se(values)
         stats.append(
             {
                 "mean": mean,
-                "se": se,
-                "k": count,
-                "std": None if se is None else se * math.sqrt(count),
+                "se": None if math.isinf(se) else se,
+                "k": len(values),
             }
         )
     return stats
 
 
-def worst_offset(
-    stats: list[dict[str, Any] | None],
-    offsets: list[tuple[float, float]],
-    margin: float,
-) -> dict[str, Any] | None:
-    """Offset with the largest |mean| / margin: its value, se, offset and the number of offsets used."""
-    best = None
-    used = 0
-    for index, entry in enumerate(stats):
-        if entry is None:
-            continue
-        used += 1
-        ratio = abs(entry["mean"]) / margin
-        if best is None or ratio > best[0]:
-            best = (ratio, index, entry)
-    if best is None:
-        return None
-    _, index, entry = best
-    off_x, off_y = offsets[index]
-    return {
-        "value": entry["mean"],
-        "se": entry["se"],
-        "k": entry["k"],
-        "margin": margin,
-        "angle_deg": math.hypot(off_x, off_y),
-        "off_x_deg": off_x,
-        "off_y_deg": off_y,
-        "n_offsets": used,
-    }
-
-
-def centroid_angle_deg(
-    eff_flen_cm: float, angle_deg: float, reference_cm: float
-) -> float:
-    """Angular position (deg) of the image centroid in the focal plane with the model focal length.
-
-    The centroid radius is r = eff_flen * tan(theta) (simtools definition); the angle is
-    atan(r / f_ref).
-    """
-    radius = eff_flen_cm * math.tan(math.radians(angle_deg))
-    return math.degrees(math.atan(radius / reference_cm))
-
-
 def per_seed_deltas(
-    sim: dict[str, list], obd: dict[str, list], reference_flen_cm: float
+    sim: dict[str, list], obd: dict[str, list]
 ) -> dict[str, list[float | None]]:
-    """Per offset relative differences (obdeect/sim_telarray - 1) and the centroid shift in deg.
-
-    Keys: psf_d80, psf_r80 (half of the D80 in both backends: relative value identical), eff_area,
-    eff_flen, centroid_shift_deg (obdeect minus sim_telarray centroid angle).
-    """
-    out: dict[str, list[float | None]] = {
-        "psf_d80": [],
-        "psf_r80": [],
-        "eff_area": [],
-        "eff_flen": [],
-        "centroid_shift_deg": [],
+    """Per offset relative differences obdeect/sim_telarray - 1 of D80, effective area and focal length."""
+    return {
+        "psf_d80": [
+            relative_difference(o, s)
+            for o, s in zip(obd["psf_cm"], sim["psf_cm"], strict=True)
+        ],
+        "eff_area": [
+            relative_difference(o, s)
+            for o, s in zip(obd["eff_area"], sim["eff_area"], strict=True)
+        ],
+        "eff_flen": [
+            relative_difference(o, s)
+            for o, s in zip(obd["eff_flen"], sim["eff_flen"], strict=True)
+        ],
     }
-    for index in range(len(sim["off_x"])):
-        out["psf_d80"].append(
-            relative_difference(obd["psf_cm"][index], sim["psf_cm"][index])
-        )
-        half_obd = None if obd["psf_cm"][index] is None else obd["psf_cm"][index] / 2.0
-        half_sim = None if sim["psf_cm"][index] is None else sim["psf_cm"][index] / 2.0
-        out["psf_r80"].append(relative_difference(half_obd, half_sim))
-        out["eff_area"].append(
-            relative_difference(obd["eff_area"][index], sim["eff_area"][index])
-        )
-        out["eff_flen"].append(
-            relative_difference(obd["eff_flen"][index], sim["eff_flen"][index])
-        )
-        angle = math.hypot(sim["off_x"][index], sim["off_y"][index])
-        flen_obd, flen_sim = obd["eff_flen"][index], sim["eff_flen"][index]
-        if angle <= 1e-12 or flen_obd is None or flen_sim is None:
-            out["centroid_shift_deg"].append(None)
-        else:
-            out["centroid_shift_deg"].append(
-                centroid_angle_deg(flen_obd, angle, reference_flen_cm)
-                - centroid_angle_deg(flen_sim, angle, reference_flen_cm)
-            )
-    return out
 
 
 def requirement_values(
@@ -298,33 +213,6 @@ def mean_of(values: list[float | None]) -> float | None:
     return sum(defined) / len(defined) if defined else None
 
 
-def interpolate_axis(table: dict[str, list], quantity: str, angle_deg: float) -> float:
-    """Linear interpolation of a quantity along the +x axis (offsets with y = 0, x >= 0)."""
-    points = sorted(
-        (x, value)
-        for x, y, value in zip(
-            table["off_x"], table["off_y"], table[quantity], strict=True
-        )
-        if abs(y) < 1e-12 and x >= -1e-12 and value is not None
-    )
-    xs = [p[0] for p in points]
-    ys = [p[1] for p in points]
-    if not xs or angle_deg < xs[0] - 1e-9 or angle_deg > xs[-1] + 1e-9:
-        raise AdapterError(f"offset {angle_deg} deg outside the scanned +x axis")
-    return float(_interp(angle_deg, xs, ys))
-
-
-def _interp(x: float, xs: list[float], ys: list[float]) -> float:
-    for (x0, y0), (x1, y1) in zip(
-        zip(xs, ys, strict=False), zip(xs[1:], ys[1:], strict=False), strict=False
-    ):
-        if x0 <= x <= x1:
-            if x1 == x0:
-                return y0
-            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
-    return ys[-1]
-
-
 def apply_injection(
     table: dict[str, list], inject_scale: float, inject_psf_scale: float
 ) -> dict[str, list]:
@@ -342,6 +230,24 @@ def apply_injection(
             None if v is None else v * inject_psf_scale for v in out["psf_deg"]
         ]
     return out
+
+
+def parse_margins(text: str) -> dict[str, float]:
+    """Equivalence margins from the command line: JSON object with psf_d80, eff_area, eff_flen."""
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise AdapterError(f"--margins is not JSON: {exc}") from exc
+    if not isinstance(value, dict) or set(value) != set(GATE_NAMES):
+        raise AdapterError(f"--margins must define exactly {', '.join(GATE_NAMES)}")
+    for key, margin in value.items():
+        if (
+            isinstance(margin, bool)
+            or not isinstance(margin, (int, float))
+            or not margin > 0
+        ):
+            raise AdapterError(f"--margins.{key} must be a positive number")
+    return {key: float(margin) for key, margin in value.items()}
 
 
 # --------------------------------------------------------------------------------------------
@@ -427,6 +333,7 @@ def execute(
     site: str,
     fov_diameter_deg: float,
     output: Path,
+    margins: dict[str, float],
     source_distance_km: float = 10.0,
     seeds: int = DEFAULT_SEEDS,
     step_deg: float = DEFAULT_STEP_DEG,
@@ -440,8 +347,10 @@ def execute(
     inject_psf_scale: float = 1.0,
     runner=sv.run_simtools,
 ) -> tuple[dict[str, float | int | None], dict[str, Any]]:
-    """Run the scan for K seed pairs, compute the gate quantities and requirement observables.
+    """Run the scan for K seed pairs, compute the gate quantities and records.
 
+    margins: equivalence margin per gated quantity (psf_d80, eff_area, eff_flen; the case holds the
+    same values); used to choose the worst offset.
     runner(application, options, backend, directory) runs one simtools application (tests replace it).
     Returns (metrics, details); the caller writes them.
     """
@@ -499,6 +408,7 @@ def execute(
         family=family,
         fov_radius=fov_radius,
         reference_flen=reference_flen,
+        margins=margins,
         params={
             "telescope": telescope,
             "site": site,
@@ -535,199 +445,101 @@ def _analyse(
     family: str,
     fov_radius: float,
     reference_flen: float,
+    margins: dict[str, float],
     params: dict[str, Any],
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Pure analysis of the per-seed tables (sorted by offset, candidate already injected)."""
+    if len(sim_tables) != len(cand_tables) or len(sim_tables) < 2:
+        raise AdapterError("two backends and at least two seeds are needed")
+    k_seeds = len(sim_tables)
     sorted_offsets = [
         (t["off_x"][i], t["off_y"][i])
         for t in sim_tables[:1]
         for i in range(len(t["off_x"]))
     ]
-    if sorted_offsets and len(sorted_offsets) != len(offsets):
+    if len(sorted_offsets) != len(offsets):
         raise AdapterError("scan offsets do not match the tables")
     deltas = [
-        per_seed_deltas(s, c, reference_flen)
-        for s, c in zip(sim_tables, cand_tables, strict=True)
+        per_seed_deltas(s, c) for s, c in zip(sim_tables, cand_tables, strict=True)
     ]
-    gate: dict[str, dict] = {}
+
+    metrics: dict[str, Any] = {"n_offsets": len(sorted_offsets), "seeds": k_seeds}
     rows_stats: dict[str, list] = {}
-    for quantity in (
-        "psf_d80",
-        "psf_r80",
-        "eff_area",
-        "eff_flen",
-        "centroid_shift_deg",
-    ):
+    worst_info: dict[str, Any] = {}
+    for quantity, name in GATE_NAMES.items():
         stats = seed_statistics([d[quantity] for d in deltas])
         rows_stats[quantity] = stats
-        margin = MARGINS.get(quantity, MARGINS.get(quantity.replace("_deg", "")))
-        gate[quantity] = worst_offset(stats, sorted_offsets, margin)
+        defined = [(i, s) for i, s in enumerate(stats) if s is not None]
+        if not defined:
+            raise AdapterError(f"no defined values for {quantity}")
+        rows = [{"value": s["mean"], "se": s["se"]} for _, s in defined]
+        worst = gates.worst_by_verdict(rows, margins[quantity], dof=k_seeds - 1)
+        index = defined[worst["index"]][0]
+        off_x, off_y = sorted_offsets[index]
+        metrics[f"{name}_worst"] = worst["value"]
+        metrics[f"{name}_worst_se"] = worst["se"]
+        metrics[f"{name}_dof"] = k_seeds - 1
+        worst_info[quantity] = {
+            "verdict": worst["verdict"],
+            "margin": margins[quantity],
+            "off_x_deg": off_x,
+            "off_y_deg": off_y,
+            "angle_deg": math.hypot(off_x, off_y),
+        }
 
-    # Requirement-level observables (per seed, both backends).
+    # Records: requirement-level observables (per seed, both backends) and the focal length.
     sim_req = [requirement_values(t, fov_radius) for t in sim_tables]
     obd_req = [requirement_values(t, fov_radius) for t in cand_tables]
     req_deltas = requirement_deltas(sim_req, obd_req)
-    metrics: dict[str, Any] = {
-        "n_offsets": len(sorted_offsets),
-        "seeds": params["seeds"],
-    }
+    metrics["theta80_rel"] = mean_of(req_deltas["theta80"])
+    metrics["area_min_fov_rel"] = mean_of(req_deltas["area_min_fov"])
+    flen_sim = mean_of([r["flen_mean_cm"] for r in sim_req])
+    flen_obd = mean_of([r["flen_mean_cm"] for r in obd_req])
+    metrics["f_eff_model_rel_sim"] = flen_sim / reference_flen - 1.0
+    metrics["f_eff_model_rel_obd"] = flen_obd / reference_flen - 1.0
+
     details: dict[str, Any] = {
         "reference_class": "sim_telarray (parity, class B)",
         "statistics": (
-            "se = std / sqrt(K) of the per-seed values (K seed pairs, same pair for both backends)"
+            "se = std / sqrt(K) of the per-seed values (K seed pairs, same pair for both backends); "
+            "dof = K - 1 for the equivalence quantile"
         ),
-        "margins": MARGINS,
-        "worst_rule": "largest |mean| / margin over offsets",
-        "statistical_uncertainty": {
-            "psf_d80": "seed spread (K seeds)",
-            "psf_r80": "seed spread; R80 = D80 / 2, so the relative value equals the D80 value",
-            "eff_area": "seed spread (K seeds)",
-            "eff_flen": "seed spread (K seeds)",
-            "centroid_shift_deg": (
-                "seed spread; centroid angle atan(eff_flen tan(theta) / f_ref), f_ref the model "
-                "focal length; radial only (simtools writes no centroid positions)"
-            ),
-        },
+        "margins": margins,
+        "worst_rule": "worst offset by equivalence verdict (gates.worst_by_verdict)",
+        "worst": worst_info,
         "not_implemented": {
             "D95": "simtools writes no 95 % containment (photon lists needed)",
             "time_spread": "B-MST-0140 needs arrival times; not in simtools optics validation",
             "total_efficiency": "A-PERF-2025 total efficiency: separate camera workflow",
         },
         "params": params,
-        "worst": gate,
-    }
-    for quantity, stats in rows_stats.items():
-        worst = gate[quantity]
-        name = {
-            "psf_d80": "psf_d80_rel",
-            "psf_r80": "psf_r80_rel",
-            "eff_area": "eff_area_rel",
-            "eff_flen": "eff_flen_rel",
-            "centroid_shift_deg": "centroid_shift_deg",
-        }[quantity]
-        if worst is None:
-            raise AdapterError(f"no defined values for {quantity}")
-        metrics[f"{name}_worst"] = worst["value"]
-        metrics[f"{name}_worst_se"] = worst["se"]
-        metrics[f"{name}_worst_angle_deg"] = worst["angle_deg"]
-        metrics[f"{name}_margin"] = worst["margin"]
-        metrics[f"{name}_n_offsets"] = worst["n_offsets"]
-        metrics[f"{name}_exceeded_offsets"] = sum(
-            1
-            for entry in stats
-            if entry is not None and abs(entry["mean"]) > worst["margin"]
-        )
-
-    theta_sim = [r["theta80_deg"] for r in sim_req]
-    theta_obd = [r["theta80_deg"] for r in obd_req]
-    area_sim = [r["area_min_fov_m2"] for r in sim_req]
-    area_obd = [r["area_min_fov_m2"] for r in obd_req]
-    metrics["theta80_sim_deg"] = mean_of(theta_sim)
-    metrics["theta80_obd_deg"] = mean_of(theta_obd)
-    metrics["theta80_rel"] = mean_of(req_deltas["theta80"])
-    metrics["theta80_rel_se"] = _se_of(req_deltas["theta80"])
-    metrics["theta80_req_met_sim"] = int(
-        metrics["theta80_sim_deg"] < THETA80_REQUIREMENT_DEG
-    )
-    metrics["theta80_req_met_obd"] = int(
-        metrics["theta80_obd_deg"] < THETA80_REQUIREMENT_DEG
-    )
-    metrics["area_min_fov_sim_m2"] = mean_of(area_sim)
-    metrics["area_min_fov_obd_m2"] = mean_of(area_obd)
-    metrics["area_min_fov_rel"] = mean_of(req_deltas["area_min_fov"])
-    metrics["area_min_fov_rel_se"] = _se_of(req_deltas["area_min_fov"])
-    if family in AREA_REQUIREMENT_M2:
-        requirement = AREA_REQUIREMENT_M2[family]
-        metrics["area_min_fov_req_m2"] = requirement
-        metrics["area_req_met_sim"] = int(metrics["area_min_fov_sim_m2"] > requirement)
-        metrics["area_req_met_obd"] = int(metrics["area_min_fov_obd_m2"] > requirement)
-    flen_sim = mean_of([r["flen_mean_cm"] for r in sim_req])
-    flen_obd = mean_of([r["flen_mean_cm"] for r in obd_req])
-    metrics["f_eff_sim_cm"] = flen_sim
-    metrics["f_eff_obd_cm"] = flen_obd
-    metrics["f_eff_model_rel_sim"] = flen_sim / reference_flen - 1.0
-    metrics["f_eff_model_rel_obd"] = flen_obd / reference_flen - 1.0
-
-    # Measurement comparisons (record only): values of the mean over seeds at the given offsets.
-    measurement_rows = []
-    for name, angle, quantity, reference, sigma in MEASUREMENTS.get(family, ()):
-        try:
-            sim_value = _mean_interp(sim_tables, quantity, angle)
-            obd_value = _mean_interp(cand_tables, quantity, angle)
-        except AdapterError:
-            # The reference offset lies outside this scan (for example a short test scan).
-            sim_value = obd_value = None
-        metrics[f"meas_{name}_ref"] = reference
-        metrics[f"meas_{name}_sim"] = sim_value
-        metrics[f"meas_{name}_obd"] = obd_value
-        measurement_rows.append(
+        "requirements": {
+            "theta80": {"definition": THETA80_DEFINITION, "status": "record"},
+            "area_min_fov": {
+                "definition": "min effective area over offsets <= FoV radius",
+                "status": "record",
+            },
+        },
+        "rows": [
             {
-                "name": name,
-                "angle_deg": angle,
-                "reference": reference,
-                "sigma": sigma,
-                "sim": sim_value,
-                "obd": obd_value,
+                "off_x_deg": x,
+                "off_y_deg": y,
+                "angle_deg": math.hypot(x, y),
+                **{
+                    f"{q}_mean": (
+                        rows_stats[q][i]["mean"] if rows_stats[q][i] else None
+                    )
+                    for q in rows_stats
+                },
+                **{
+                    f"{q}_se": (rows_stats[q][i]["se"] if rows_stats[q][i] else None)
+                    for q in rows_stats
+                },
             }
-        )
-    details["measurements"] = measurement_rows
-    details["requirements"] = {
-        "theta80": {
-            "definition": "max D80 (deg) over offsets <= 0.4 FoV diameter",
-            "limit_deg": THETA80_REQUIREMENT_DEG,
-            "status": "record",
-        },
-        "area_min_fov": {
-            "definition": "min effective area over offsets <= FoV radius",
-            "limit_m2": AREA_REQUIREMENT_M2.get(family),
-            "status": "record",
-        },
+            for i, (x, y) in enumerate(sorted_offsets)
+        ],
     }
-    details["rows"] = [
-        {
-            "off_x_deg": x,
-            "off_y_deg": y,
-            "angle_deg": math.hypot(x, y),
-            **{
-                f"{q}_mean": (rows_stats[q][i]["mean"] if rows_stats[q][i] else None)
-                for q in rows_stats
-            },
-            **{
-                f"{q}_se": (rows_stats[q][i]["se"] if rows_stats[q][i] else None)
-                for q in rows_stats
-            },
-        }
-        for i, (x, y) in enumerate(sorted_offsets)
-    ]
     return metrics, details
-
-
-def _se_of(per_seed: list[float | None]) -> float | None:
-    """Standard error of the seed mean of one scalar observable: std / sqrt(K), None below 2 seeds."""
-    values = [v for v in per_seed if v is not None]
-    if len(values) < 2:
-        return None
-    mean = sum(values) / len(values)
-    std = math.sqrt(sum((v - mean) ** 2 for v in values) / (len(values) - 1))
-    return std / math.sqrt(len(values))
-
-
-def _mean_interp(tables: list[dict[str, list]], quantity: str, angle: float) -> float:
-    """Seed-mean of a quantity interpolated along +x at angle (used for the measurement comparisons)."""
-    values = [
-        interpolate_axis(
-            t, quantity if quantity != "psf_half_deg" else "psf_deg", angle
-        )
-        for t in tables
-    ]
-    if quantity == "psf_half_deg":
-        values = [v / 2.0 for v in values]
-    return sum(values) / len(values)
-
-
-# --------------------------------------------------------------------------------------------
-# Command line
-# --------------------------------------------------------------------------------------------
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -742,6 +554,11 @@ def main(argv: list[str] | None = None) -> int:
         type=float,
         default=10.0,
         help="source distance, km (1e7 km stands for infinity)",
+    )
+    parser.add_argument(
+        "--margins",
+        required=True,
+        help='equivalence margins as JSON, e.g. {"psf_d80": 0.02, "eff_area": 0.005, "eff_flen": 0.0005}',
     )
     parser.add_argument("--seeds", type=int, default=DEFAULT_SEEDS)
     parser.add_argument("--step", type=float, default=DEFAULT_STEP_DEG)
@@ -764,6 +581,7 @@ def main(argv: list[str] | None = None) -> int:
             site=site,
             fov_diameter_deg=args.fov_diameter,
             output=args.work,
+            margins=parse_margins(args.margins),
             source_distance_km=args.source_distance_km,
             seeds=args.seeds,
             step_deg=args.step,

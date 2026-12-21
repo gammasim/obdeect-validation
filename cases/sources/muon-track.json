@@ -1,113 +1,106 @@
 {
   "id": "sources.muon-track",
   "name": "Muon track versus fake-muon: yield, Cherenkov angle, spectrum, time, camera p.e.",
-  "requires": [
-    "obdeect",
-    "fake-muon",
-    "python3"
-  ],
+  "requires": ["obdeect", "fake-muon", "python3"],
   "commands": [
     {
       "name": "compare-muon-track",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.source_comparison",
-        "muon-track"
-      ],
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.source_comparison", "muon-track"],
       "timeout": 1800
     }
   ],
   "metrics": [
     {
       "metric": "camera_events_native",
-      "expected": 10,
-      "atol": 0
+      "record": true,
+      "reason": "number of triggered camera events (context)"
     },
     {
       "metric": "camera_events_reference",
-      "expected": 10,
-      "atol": 0
+      "record": true,
+      "reason": "number of triggered camera events (context)"
     },
     {
-      "metric": "yield_ratio_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "yield_ratio_native_reference",
+      "equivalence": {"margin": 0.01, "reference": 1, "se_metric": "yield_ratio_se"},
+      "basis": "validation plan §2 (2026-12-06): photons per event 1 %"
     },
     {
-      "metric": "native_analytic_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "native_analytic_ratio_minus_one",
+      "equivalence": {"margin": 0.01, "se_metric": "native_analytic_ratio_minus_one_se"},
+      "basis": "validation plan §2 (2026-12-06): photons per event 1 %"
     },
     {
-      "metric": "reference_analytic_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "reference_analytic_ratio_minus_one",
+      "equivalence": {"margin": 0.01, "se_metric": "reference_analytic_ratio_minus_one_se"},
+      "basis": "validation plan §2 (2026-12-06): photons per event 1 %"
     },
     {
-      "metric": "cherenkov_cos_residual_native_mean_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "cherenkov_cos_residual_native_mean",
+      "equivalence": {"margin": 1e-06, "se_metric": "cherenkov_cos_residual_native_mean_se"},
+      "basis": "float32 budget: cz rounded to float32 (6e-8) per photon, bias of the mean at most 6e-8; margin 1e-6 kept, about 17x that; equivalence with its standard error"
     },
     {
-      "metric": "cherenkov_cos_residual_reference_mean_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "cherenkov_cos_residual_reference_mean",
+      "equivalence": {"margin": 1e-06, "se_metric": "cherenkov_cos_residual_reference_mean_se"},
+      "basis": "float32 budget: cz rounded to float32 (6e-8) per photon, bias of the mean at most 6e-8; margin 1e-6 kept, about 17x that; equivalence with its standard error"
     },
     {
-      "metric": "wavelength_native_vs_analytic_ks_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "wavelength_native_vs_analytic_ks_pvalue",
+      "min": 0.0001,
+      "basis": "KS p-value: family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT)"
     },
     {
-      "metric": "wavelength_reference_vs_analytic_ks_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "wavelength_reference_vs_analytic_ks_pvalue",
+      "min": 0.0001,
+      "basis": "KS p-value: family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT)"
     },
     {
-      "metric": "wavelength_native_vs_reference_ks_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "wavelength_native_vs_reference_ks_pvalue",
+      "min": 0.0001,
+      "basis": "KS p-value: family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT)"
     },
     {
-      "metric": "azimuth_native_vs_analytic_ks_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "azimuth_native_vs_analytic_ks_pvalue",
+      "min": 0.0001,
+      "basis": "KS p-value: family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT)"
     },
     {
-      "metric": "azimuth_reference_vs_analytic_ks_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "azimuth_reference_vs_analytic_ks_pvalue",
+      "min": 0.0001,
+      "basis": "KS p-value: family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT)"
     },
     {
-      "metric": "cz_mean_difference_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "cz_mean_difference",
+      "equivalence": {"margin": 6e-08, "se_metric": "cz_mean_difference_se"},
+      "basis": "float32 quantum of the stored direction cosine (6e-8)"
     },
     {
-      "metric": "obs_plane_xy_radius_native_vs_reference_ks_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "obs_plane_xy_radius_native_vs_reference_ks_pvalue",
+      "min": 0.0001,
+      "basis": "KS p-value: family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT)"
     },
     {
-      "metric": "time_mean_difference_ns_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "time_native_vs_analytic_mean_difference_ns",
+      "equivalence": {"margin": 0.1, "se_metric": "time_native_vs_analytic_mean_difference_ns_se"},
+      "basis": "validation plan §2 (2026-12-06): mean photon / p.e. arrival time 0.1 ns (timing parameters, trigger coincidence)"
     },
     {
-      "metric": "time_native_vs_analytic_mean_difference_ns_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "time_native_vs_analytic_ks_pvalue",
+      "min": 0.0001,
+      "basis": "KS p-value: family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT)"
     },
     {
-      "metric": "time_native_vs_analytic_ks_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "camera_pe_ratio",
+      "equivalence": {"margin": 0.01, "reference": 1, "se_metric": "camera_pe_ratio_se"},
+      "basis": "validation plan §2 (2026-12-06): photoelectrons per telescope event 1 %"
     },
     {
-      "metric": "camera_pe_ratio_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "time_mean_difference_ns",
+      "record": true,
+      "reason": "native minus reference mean arrival time (context; judged against the analytic time)"
     }
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "analytic"
 }

@@ -1,6 +1,6 @@
 {
   "id": "site.atmosphere.aerosol-pair",
-  "name": "SITE-ATM-14: aerosol power law and volcanic episode table pair (generator; response run in the container)",
+  "name": "SITE-ATM-14: aerosol power law and volcanic episode table pair: optical depth added at 291 and 999 nm (record only; generator, response run in the container)",
   "commands": [
     {
       "name": "aerosol-pair",
@@ -8,13 +8,17 @@
     }
   ],
   "metrics": [
-    {"metric": "table_pair_written", "expected": 2, "atol": 0},
-    {"metric": "volcanic_delta_v_mag", "expected": 0.065, "atol": 1e-12},
     {
       "metric": "added_tau_min",
       "record": true,
-      "reason": "optical depth added at 291 nm and 999 nm (lambda^-1.39 law)"
+      "reason": "optical depth added at 999 nm (lambda^-1.39 law, smallest)"
     },
-    {"metric": "added_tau_max", "record": true, "reason": "optical depth added at 291 nm (largest)"}
-  ]
+    {"metric": "added_tau_max", "record": true, "reason": "optical depth added at 291 nm (largest)"},
+    {
+      "metric": "volcanic_delta_v_mag",
+      "record": true,
+      "reason": "volcanic episode offset of the pair, input value 0.065 mag (echo of the input, record only)"
+    }
+  ],
+  "tier": "study"
 }

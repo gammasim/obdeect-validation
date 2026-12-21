@@ -29,8 +29,8 @@ from pathlib import Path
 import numpy as np
 
 from obdeect_validation.adapters import chain_optics as co
-from obdeect_validation.adapters import common, performance_chain
 from obdeect_validation.adapters import obdeect_cli as cli
+from obdeect_validation.adapters import performance_chain
 from obdeect_validation.adapters import performance_common as pcm
 
 EVENTS = 10
@@ -417,7 +417,7 @@ def main():
             args.input.resolve(), work, args.config.resolve(), args.events, args.reps
         )
         _plot(root / "scaling.png", fits, thread_rows)
-        common.write_results(metrics, details, root)
+        pcm.write_results_checked(metrics, details, root)
 
 
 if __name__ == "__main__":

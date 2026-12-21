@@ -316,3 +316,21 @@ def add_arguments(
     parser.add_argument("--input", type=Path, default=input_default)
     parser.add_argument("--events", type=int, default=events_default, help=events_help)
     parser.add_argument("--reps", type=int, default=reps_default)
+
+
+def incomplete_stages(metrics: dict) -> list[str]:
+    """Names of stages that did not complete: '*_completed' metrics equal to 0 and a
+    'stages_failed' count above 0. Completion is not a case gate (it is not a pass/fail value)."""
+    names = [k for k, v in metrics.items() if k.endswith("_completed") and v == 0]
+    if metrics.get("stages_failed", 0):
+        names.append("stages_failed")
+    return sorted(names)
+
+
+def write_results_checked(metrics: dict, details: dict | None, root) -> None:
+    """Write metrics.json and details.json, then fail (non-zero exit, case ERROR) if a stage did
+    not complete. The results are written first, so the reasons stay with the case."""
+    common.write_results(metrics, details, root)
+    missing = incomplete_stages(metrics)
+    if missing:
+        raise RuntimeError(f"incomplete: {', '.join(missing)}; see details.json")

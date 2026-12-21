@@ -1,21 +1,57 @@
 {
-    "id": "sources.targets",
-    "name": "Photon targets (disc, sphere, automatic sphere threshold, line with sphere target): weight sums against the analytic light fraction, zero-weight and non-finite rows, rows per hit photon, count, threshold continuity",
-    "requires": ["obdeect", "python3"],
-    "commands": [
-        {
-            "name": "targets",
-            "argv": ["{python}", "-m", "obdeect_validation.adapters.sources_targets"],
-            "timeout": 1800
-        }
-    ],
-    "metrics": [
-        {"metric": "weight_sum_pull_max", "expected": 0, "atol": 5},
-        {"metric": "zero_weight_rows", "expected": 0, "atol": 0},
-        {"metric": "rows_per_hit_photon_max", "expected": 1, "atol": 0.5},
-        {"metric": "nonfinite_weights", "expected": 0, "atol": 0},
-        {"metric": "sphere_threshold_jump", "expected": 0, "atol": 0},
-        {"metric": "expected_count_pull_max", "expected": 0, "atol": 5},
-        {"metric": "sphere_nonisotropic_accepted", "expected": 0, "atol": 0}
-    ]
+  "id": "sources.targets",
+  "name": "Photon targets of point and line sources (disc, sphere, automatic sphere, line): light at target, row waste, finiteness",
+  "requires": ["obdeect", "python3"],
+  "commands": [
+    {
+      "name": "targets",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.sources_targets"],
+      "timeout": 1800
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "weight_sum_pull_max",
+      "expected": 0,
+      "atol": 5.0,
+      "basis": "5 sigma: the weight sum estimates the light at the target (sources_targets.py docstring, check 1)"
+    },
+    {
+      "metric": "zero_weight_rows",
+      "expected": 0,
+      "atol": 0,
+      "basis": "zero-weight rows carry no light and cost stream space (sources_targets.py docstring, check 2)"
+    },
+    {
+      "metric": "rows_per_hit_photon_max",
+      "expected": 1,
+      "atol": 0.5,
+      "basis": "rows per photon reaching the target within 1.5 (50 % margin for the count rounding; docstring, check 3)"
+    },
+    {
+      "metric": "nonfinite_weights",
+      "expected": 0,
+      "atol": 0,
+      "basis": "a NaN or inf weight propagates into every sum (docstring, check 4)"
+    },
+    {
+      "metric": "sphere_threshold_max_pull",
+      "expected": 0,
+      "atol": 5.0,
+      "basis": "5 sigma on the light either side of the automatic-sphere threshold (docstring, check 5)"
+    },
+    {
+      "metric": "expected_count_pull_max",
+      "expected": 0,
+      "atol": 5.0,
+      "basis": "5 standard errors with sigma 0.5 (rounding bound of the count; docstring, check 6)"
+    },
+    {
+      "metric": "sphere_nonisotropic_accepted",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact count: non-isotropic point profiles with a sphere target are rejected by design"
+    }
+  ],
+  "tier": "contract"
 }

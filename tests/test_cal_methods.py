@@ -105,6 +105,16 @@ def test_frank_tamm_matches_source_comparison():
     assert ours == pytest.approx(theirs, rel=1e-6)
 
 
+def test_holm_min_adjusted_p_rejects_exactly_when_holm_does():
+    for pvalues in ([0.0001, 0.5], [0.002, 0.003], [0.9, 0.4], [1e-5, 1e-5, 0.3]):
+        adjusted = cm.holm_min_adjusted_p(pvalues)
+        rejected = any(gates.holm(pvalues, 0.001))
+        assert (adjusted <= 0.001) == rejected
+    assert cm.holm_min_adjusted_p([0.0001, 0.5]) == pytest.approx(0.0002)
+    assert cm.holm_min_adjusted_p([0.9]) == 0.9
+    assert cm.holm_min_adjusted_p([0.9, 0.8]) == pytest.approx(1.0)
+
+
 def test_poisson_relative_error():
     assert cm.poisson_relative_error(100, 10000, 0.01) == pytest.approx(
         math.sqrt(0.99 / (0.01 * 10000))

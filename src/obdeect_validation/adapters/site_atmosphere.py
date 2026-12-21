@@ -9,6 +9,7 @@ inside the analysis functions. The chain execution for the differential response
 from __future__ import annotations
 
 import math
+import re
 import subprocess
 from pathlib import Path
 
@@ -42,24 +43,15 @@ def read_ecsv_table(path: Path) -> dict:
     Returns the observatory level H2 [m], the integer wavelengths [nm], the altitude levels H1 [m]
     and the optical depth matrix tau[wavelength, altitude] (vertical from H2).
     """
-    text = Path(path).read_text(encoding="utf-8").splitlines()
-    header_line = next((line for line in text if "H2=" in line and "H1=" in line), None)
-    if header_line is None:
+    table, meta = common.read_ecsv(path)
+    match = re.search(r"H2=\s*([0-9.]+)\s*,\s*H1=", meta)
+    if match is None:
         raise ValueError(f"{path}: no 'H2= ..., H1=' description in the table metadata")
-    h2_km = float(header_line.split("H2=", 1)[1].split(",")[0].strip())
-    rows = []
-    columns = None
-    for line in text:
-        if line.startswith("#") or not line.strip():
-            continue
-        if columns is None:
-            columns = line.split()
-            continue
-        fields = line.split()
-        rows.append([float(value) for value in fields])
-    data = np.asarray(rows, dtype=float)
+    h2_km = float(match.group(1))
+    columns = list(table)
     if columns != ["wavelength", "altitude", "extinction"]:
         raise ValueError(f"{path}: unexpected columns {columns}")
+    data = np.column_stack([np.asarray(table[name], dtype=float) for name in columns])
     wavelengths = np.unique(data[:, 0])
     heights_km = np.unique(data[:, 1])
     tau = np.full((wavelengths.size, heights_km.size), np.nan)

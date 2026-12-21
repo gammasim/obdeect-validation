@@ -7,9 +7,9 @@ optical model (all obscurers on) over the effective area of its obscurer-free co
 the same photons and seed, geometry only. The obdeect census (``OpticalModel.obscurer_hits``) counts
 the light each obscurer absorbs as the first obscurer on the path; the mass balance
 ``detected = unobscured - first`` says the ratio equals ``1 - sum(first) / unobscured``.
-Gate: exact identity, tolerance 1e-6 absolute on the ratio. Both sides sum the same float32 weights
-of the same photons in float64, so only round-off can separate them; the tolerance is that
-round-off bound, chosen before the run.
+Metric: analytic_max_abs_residual (largest |ratio - (1 - first share)| over the offsets); the case
+gates it with a tolerance. Both sides sum the same float32 weights of the same photons in float64,
+so only round-off can separate them.
 
 ``compare`` (container: simtools-validate-optics with both backends). Three variants per seed:
 as modelled (``base``), secondary baffle removed (``secondary_mirror_baffle`` set to r1 = 0,
@@ -17,16 +17,15 @@ the sim_telarray keyword ``secondary_baffle``) and parameterised structure shado
 (``telescope_transmission`` set to 1, i.e. no shadowing). The modified parameters are passed with
 simtools ``overwrite_model_parameters``; the checkout is not changed. Per offset and backend:
 
-    rho_baffle    = A(base) / A(no baffle)
+    rho_baffle    = A(base) / A(no baffle)        loss = 1 - rho
     rho_structure = A(base) / A(no structure)
 
-averaged over the seeds. Gate per offset and variant: |rho_obdeect - rho_sim_telarray| <=
-limit, with limit 0.02, the optics requirement set by the project (goal 1 %, acceptable at most
-2 %; offsets above the goal are reported). sigma is the pooled single-run seed-to-seed spread of rho
-over the seeds of both backends (sqrt((s_obd^2 + s_sim^2) / 2)); the limit is not widened by it: an
-offset with 3 sigma above the limit is reported as underpowered and fails. The
-limit is applied to the ratio itself, not to the lost light: a 1 % relative gate on the loss would
-be stricter (about 0.02 % absolute for the SCT baffle at 1 deg); that choice is left open.
+The gate quantity is the relative loss difference per offset, (1 - rho_obdeect) / (1 - rho_sim) - 1
+(the same seed pairs for both backends, so the difference is taken per seed); its value is the mean
+over the seeds, se the seed spread / sqrt(K), dof = K - 1. The worst offset is chosen by
+equivalence verdict (gates.worst_by_verdict) with the margin given on the command line (the case
+file holds the same value). Gating the ratio itself would hide a loss of about 2 % behind a 2 %
+absolute margin.
 
 The sim_telarray side of ``compare`` has not been run in this workspace (no sim_telarray build on
 the host); see the case documentation.
@@ -41,6 +40,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import common
 from obdeect_validation.adapters.simtools_validate_optics import (
     AdapterError,
@@ -48,10 +48,7 @@ from obdeect_validation.adapters.simtools_validate_optics import (
     run_simtools,
 )
 
-LIMIT = 0.02  # optics requirement: acceptable at most 2 % (relative)
-GOAL = 0.01  # optics requirement: goal 1 % (reported, not gated)
-SIGMA_FACTOR = 3.0
-ANALYTIC_TOLERANCE = 1e-6
+ANALYTIC_NAME = "analytic_max_abs_residual"
 BACKENDS = ("sim_telarray", "obdeect")
 VARIANTS = ("base", "no_baffle", "no_structure")
 SEEDS_REQUIRED = 3
@@ -185,11 +182,8 @@ def execute_analytic(config: dict[str, Any], output: Path) -> dict[str, float | 
     rows = analytic_rows(
         model, offsets, int(analytic["photons"]), int(analytic["seed"])
     )
-    residual = max(abs(row["residual"]) for row in rows)
     metrics: dict[str, float | int] = {
-        "analytic_n_offsets": len(rows),
-        "analytic_max_abs_residual": residual,
-        "analytic_limit_exceeded": int(residual > ANALYTIC_TOLERANCE),
+        ANALYTIC_NAME: max(abs(row["residual"]) for row in rows),
     }
     details = {
         "telescope": options["telescope"],
@@ -197,7 +191,6 @@ def execute_analytic(config: dict[str, Any], output: Path) -> dict[str, float | 
         "model_sha256": model.sha256,
         "photons_per_offset": int(analytic["photons"]),
         "seed": int(analytic["seed"]),
-        "tolerance": ANALYTIC_TOLERANCE,
         "rows": rows,
         "definition": (
             "area_ratio = A(all obscurers) / A(obscurer-free copy), geometry only; "
@@ -255,11 +248,31 @@ def _ratios(areas: dict[str, dict]) -> dict[str, dict[tuple[float, float], float
     }
 
 
+def _loss_gate(
+    obdeect: list[float], sim_telarray: list[float]
+) -> dict[str, float | int | None]:
+    """Relative loss difference of one offset over the paired seeds: (1 - rho_obd)/(1 - rho_sim) - 1."""
+    deltas = []
+    for o, s in zip(obdeect, sim_telarray, strict=True):
+        loss_sim = 1.0 - s
+        if not loss_sim > 0.0:
+            raise StudyError(
+                "sim_telarray shows no loss at this offset; relative loss difference undefined"
+            )
+        deltas.append((1.0 - o) / loss_sim - 1.0)
+    mean, se = gates.cluster_mean_se(deltas)
+    return {
+        "value": mean,
+        "se": None if math.isinf(se) else se,
+        "dof": len(deltas) - 1,
+    }
+
+
 def compare_rows(
     per_backend: dict[str, list[dict[str, dict[tuple[float, float], float]]]],
     offsets: list[tuple[float, float]],
 ) -> list[dict[str, Any]]:
-    """Per field offset and ratio: seed means of both backends, the gate and its inputs."""
+    """Per field offset and ratio: the relative loss difference over the paired seeds."""
     rows = []
     for offset in offsets:
         row: dict[str, Any] = {
@@ -268,29 +281,20 @@ def compare_rows(
             "angle_deg": math.hypot(*offset),
         }
         for ratio in ("rho_baffle", "rho_structure"):
-            stats = {}
-            for backend, runs in per_backend.items():
-                values = [run[ratio][offset] for run in runs]
-                mean, std = common.mean_std(values)
-                stats[backend] = {"mean": mean, "std": std}
-            obd, sim = stats["obdeect"], stats["sim_telarray"]
-            sigma = math.sqrt((obd["std"] ** 2 + sim["std"] ** 2) / 2.0)
-            delta = obd["mean"] - sim["mean"]
+            obd = [run[ratio][offset] for run in per_backend["obdeect"]]
+            sim = [run[ratio][offset] for run in per_backend["sim_telarray"]]
             row[ratio] = {
-                "sim_telarray": sim["mean"],
-                "obdeect": obd["mean"],
-                "delta": delta,
-                "sigma_seed": sigma,
-                "threshold": LIMIT,
-                "exceeded": abs(delta) > LIMIT,
-                "underpowered": SIGMA_FACTOR * sigma > LIMIT,
-                "goal_exceeded": abs(delta) > GOAL,
+                **_loss_gate(obd, sim),
+                "rho_obdeect_mean": sum(obd) / len(obd),
+                "rho_sim_telarray_mean": sum(sim) / len(sim),
             }
         rows.append(row)
     return rows
 
 
-def execute_compare(config: dict[str, Any], output: Path) -> dict[str, float | int]:
+def execute_compare(
+    config: dict[str, Any], output: Path, margin: float
+) -> dict[str, float | int]:
     options = dict(config["simtools_config"]["configuration"])
     seeds = [int(s) for s in config["compare"]["seeds"]]
     overrides = variant_overrides(options["telescope"])
@@ -313,31 +317,26 @@ def execute_compare(config: dict[str, Any], output: Path) -> dict[str, float | i
             per_backend[backend].append(_ratios(areas))
     offsets = sorted(per_backend[BACKENDS[0]][0]["rho_baffle"])
     rows = compare_rows(per_backend, offsets)
-    metrics: dict[str, float | int] = {"n_offsets": len(rows)}
+    dof = len(seeds) - 1
+    metrics: dict[str, float | int | None] = {"n_offsets": len(rows)}
     for ratio, label in (("rho_baffle", "baffle"), ("rho_structure", "structure")):
-        metrics[f"{label}_max_abs_delta"] = max(
-            abs(row[ratio]["delta"]) for row in rows
+        worst = gates.worst_by_verdict(
+            [{"value": row[ratio]["value"], "se": row[ratio]["se"]} for row in rows],
+            margin,
+            dof=dof,
         )
-        metrics[f"{label}_limit_exceeded"] = sum(
-            int(row[ratio]["exceeded"]) for row in rows
-        )
-        metrics[f"{label}_underpowered"] = sum(
-            int(row[ratio]["underpowered"]) for row in rows
-        )
-        metrics[f"{label}_goal_exceeded_offsets"] = sum(
-            int(row[ratio]["goal_exceeded"]) for row in rows
-        )
-    metrics["exceeded_limits"] = (
-        metrics["baffle_limit_exceeded"] + metrics["structure_limit_exceeded"]
-    )
+        metrics[f"{label}_loss_rel_worst"] = worst["value"]
+        metrics[f"{label}_loss_rel_worst_se"] = worst["se"]
+        metrics[f"{label}_loss_rel_dof"] = dof
     details = {
         "telescope": options["telescope"],
-        "limit": LIMIT,
-        "sigma_factor": SIGMA_FACTOR,
+        "margin": margin,
         "seeds": seeds,
         "variants": overrides,
-        "rule": "|rho_obdeect - rho_sim_telarray| <= limit per offset; underpowered if 3 * pooled seed sigma > limit",
-        "goal": GOAL,
+        "rule": (
+            "relative loss difference (1 - rho_obdeect) / (1 - rho_sim_telarray) - 1 per offset "
+            "over paired seeds; worst offset by equivalence verdict"
+        ),
         "rows": rows,
     }
     output.mkdir(parents=True, exist_ok=True)
@@ -350,11 +349,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("part", choices=("analytic", "compare"))
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path.cwd())
+    parser.add_argument(
+        "--margin",
+        type=float,
+        default=None,
+        help="compare: equivalence margin of the relative loss difference (the case holds the same value)",
+    )
     args = parser.parse_args(argv)
     try:
         config = _config(args.config)
-        run = execute_analytic if args.part == "analytic" else execute_compare
-        print(json.dumps(run(config, args.output), indent=2, sort_keys=True))
+        if args.part == "analytic":
+            result = execute_analytic(config, args.output)
+        else:
+            if args.margin is None or not args.margin > 0:
+                raise StudyError("compare needs --margin > 0")
+            result = execute_compare(config, args.output, args.margin)
+        print(json.dumps(result, indent=2, sort_keys=True))
         return 0
     except (StudyError, OSError, ValueError) as exc:
         print(f"optics obscurer study: {exc}", file=sys.stderr)

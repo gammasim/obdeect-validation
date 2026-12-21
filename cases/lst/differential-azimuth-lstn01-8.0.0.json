@@ -1,6 +1,6 @@
 {
   "id": "lst.shw.differential-azimuth-lstn01-8.0.0",
-  "name": "LST-SHW-01/README 2a: azimuth 0 vs 180 deg differential response (LSTN-01, ratio of responses, margin 1 %): obdeect chain under variant A and B (model 8.0.0)",
+  "name": "LST-SHW-01, README §2a: azimuth 0 vs 180 deg differential response of the obdeect-to-sim_telarray bias (LSTN-01, ratio of responses, margin 1 %, model 8.0.0)",
   "requires": ["obdeect", "simtools-generate-array-config"],
   "commands": [
     {
@@ -18,7 +18,7 @@
         "--config", "cfg/model/8.0.0/CTAO.cfg", "--telescope", "LSTN-01", "--site", "North",
         "--model-version", "8.0.0", "--input-a",
         "{validation}/inputs/gamma-20deg-az180-100-3000GeV.iact", "--input-b",
-        "{validation}/inputs/gamma-20deg-100-3000GeV.iact"
+        "{validation}/inputs/gamma-20deg-100-3000GeV.iact", "--margin", "0.01"
       ],
       "timeout": 7200
     }
@@ -26,17 +26,8 @@
   "metrics": [
     {
       "metric": "differential_value",
-      "equivalence": {"margin": 0.01, "se_metric": "differential_se"}
-    },
-    {
-      "metric": "bias_a",
-      "record": true,
-      "reason": "chain bias of variant A (candidate/reference - 1)"
-    },
-    {
-      "metric": "bias_b",
-      "record": true,
-      "reason": "chain bias of variant B (candidate/reference - 1)"
+      "equivalence": {"margin": 0.01, "se_metric": "differential_se"},
+      "basis": "validation plan README §2 (2026-12-06): photons/pe per telescope event (mean ratio) 1 %"
     }
   ],
   "variants": {
@@ -49,5 +40,7 @@
   "inputs": [
     "{validation}/inputs/gamma-20deg-100-3000GeV.iact",
     "{validation}/inputs/gamma-20deg-az180-100-3000GeV.iact"
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "sim_telarray"
 }

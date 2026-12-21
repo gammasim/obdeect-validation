@@ -39,8 +39,6 @@ from obdeect_validation.adapters import obdeect_cli as cli
 from obdeect_validation.adapters.curvature_corsika_extinction import MissingInputError
 
 SITE_ALTITUDE_M = chain.SITE_ALTITUDE_M
-SIGMA = 5.0
-RATIO_FLOOR = 0.01
 DETECTED = "Detected"
 NOT_ABSORBED = "Not absorbed/max. Q.E."
 QE_TABLE = "cfg/CTA/qe_lst1_20200318_high+low.dat"  # LST-1 config: first column = high-QE pixels
@@ -51,31 +49,8 @@ MIRROR_TABLE = (
 # element quantum_efficiency array, at the bin centre (rpolate_1d at lambda + 0.5).
 WINDOW_TABLE = "cfg/CTA/transmission_lst_window_No7-10_ave.dat"
 
+
 # Limits fixed before looking at results. Each entry: (rule, justification).
-LIMITS = {
-    "pe_ratio_prediction": (
-        "|measured - predicted| <= max(0.01, 5 se_ratio), measured and predicted = detected p.e. ratio",
-        (
-            "The 1 % floor is that of the 20 deg chain case (atmosphere_chain). The prediction carries "
-            "the detection weight (quantum efficiency x mirror reflectivity), the quantity sim_telarray "
-            "counts as 'Detected'. se_ratio combines the Poisson errors of both detected counts with "
-            "the wavelength-draw errors of the two programs, so 5 se covers the sampling."
-        ),
-    ),
-    "simtel_plane_parallel": (
-        "|N_ref / N_unit - E_qe(plane-parallel)| <= max(0.01, 5 se), N = 'Not absorbed/max. Q.E.'",
-        (
-            "sim_telarray's own atmosphere against the plane-parallel expectation of the same bunches, "
-            "weighted by the quantum efficiency that this stage counts (the ratio to the unit run removes "
-            "the normalisation). The curved-to-plane difference of the mean transmission at 75 deg is "
-            "about 0.2 % (synthetic estimate, curvature_corsika_extinction notes), below the 1 % floor: "
-            "the check bounds a plane-parallel sim_telarray at the 1 % level and does not resolve the "
-            "curved correction."
-        ),
-    ),
-}
-
-
 def read_two_column(path) -> np.ndarray:
     """(wavelength nm, value) rows of a sim_telarray table; comments and extra columns are ignored."""
     rows = []
@@ -173,15 +148,12 @@ def ratio_check(measured, predicted, predicted_error, reference, candidate) -> d
         math.sqrt(1.0 / reference + 1.0 / candidate),
     )
     error = predicted * relative
-    limit = max(RATIO_FLOOR, SIGMA * error)
     difference = measured - predicted
     return {
         "measured_ratio": measured,
         "predicted_ratio": predicted,
         "ratio_error": error,
         "difference": difference,
-        "limit": limit,
-        "limit_exceeded": int(abs(difference) > limit),
         "relative_difference": difference / predicted,
     }
 
@@ -404,20 +376,16 @@ def main(argv=None) -> int:
         print(f"chain_curvature: {exc}", file=sys.stderr)
         return 2
 
-    metrics = {
-        "file_count": len(rows),
-        "pe_ratio_vs_prediction_limit_exceeded": sum(
-            row["pe_ratio"]["limit_exceeded"] for row in rows
-        ),
-        "simtel_plane_parallel_limit_exceeded": sum(
-            row["simtel_plane"]["limit_exceeded"] for row in rows
-        ),
-        "propagation_dropped_photons": sum(
-            row["propagation"]["dropped"] for row in rows
-        ),
-    }
+    metrics = {"file_count": len(rows)}
+    for row in rows:
+        zenith = round(row["zenith_deg"])
+        for check, name in (("pe_ratio", "pe_ratio"), ("simtel_plane", "simtel_plane")):
+            metrics[f"{name}_difference_{zenith}deg"] = row[check]["difference"]
+            metrics[f"{name}_difference_se_{zenith}deg"] = row[check]["ratio_error"]
+    metrics["propagation_dropped_photons"] = sum(
+        row["propagation"]["dropped"] for row in rows
+    )
     details = {
-        "limits": LIMITS,
         "site_altitude_m": SITE_ALTITUDE_M,
         "pathlen_m": chain.PATHLEN_M,
         "seed": chain.SEED,

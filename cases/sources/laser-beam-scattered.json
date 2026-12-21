@@ -10,11 +10,44 @@
     }
   ],
   "metrics": [
-    {"metric": "scattered_yield_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "fractional_wavelength_interpolation_relative_error", "expected": 0, "atol": 1e-6},
-    {"metric": "air_delay_reference_error_ns", "expected": 0, "atol": 1e-4},
-    {"metric": "cos_theta_mean_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "cos2_theta_mean_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "altitude_mean_limit_exceeded", "expected": 0, "atol": 0}
-  ]
+    {
+      "metric": "scattered_yield_ratio",
+      "equivalence": {
+        "margin": 0.01,
+        "reference": 1,
+        "se_metric": "scattered_yield_ratio_se",
+        "dof_metric": "scattered_yield_dof"
+      },
+      "basis": "validation plan §2 (2026-12-06): photons per event 1 %; 4 API seeds, K-1 dof"
+    },
+    {
+      "metric": "cos_theta_mean_delta",
+      "equivalence": {"margin": 0.01, "se_metric": "cos_theta_mean_delta_se"},
+      "basis": "aim-point approximation of the analytic reference: the obdeect aim point is on the sphere disc, the reference uses the centre; the angle differs by up to R/D = 0.01 rad (scattered_light.py docstring); the margin is the size of this known approximation"
+    },
+    {
+      "metric": "cos2_theta_mean_delta",
+      "equivalence": {"margin": 0.01, "se_metric": "cos2_theta_mean_delta_se"},
+      "basis": "aim-point approximation of the analytic reference: angle up to R/D = 0.01 rad (scattered_light.py docstring); the margin is the size of this known approximation"
+    },
+    {
+      "metric": "altitude_mean_delta_m",
+      "equivalence": {"margin": 1.0, "se_metric": "altitude_mean_delta_se_m"},
+      "basis": "validation plan §2 addition (2026-12-21): mean altitude of single-scattering points 1 m (existing value, accepted by the user)"
+    },
+    {
+      "metric": "fractional_wavelength_interpolation_relative_error",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "rounding of three tabulated values (midpoint check, scattered_light.py): float32 storage gives 6e-8 relative per value; 1e-6 kept (loose if the table is float64)"
+    },
+    {
+      "metric": "air_delay_reference_error_ns",
+      "expected": 0,
+      "atol": 0.0001,
+      "basis": "1e-4 ns = 3 cm of light path, about 3e-5 of the 3-4 ns air delay over 5 km; float64 trapezoid on 20001 points is far below this; kept"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "analytic"
 }

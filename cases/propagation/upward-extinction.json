@@ -10,12 +10,43 @@
     }
   ],
   "metrics": [
-    {"metric": "sample_count", "expected": 300, "atol": 0},
-    {"metric": "plane_max_abs_error", "expected": 0, "atol": 1e-6},
-    {"metric": "spherical_max_abs_error", "expected": 0, "atol": 1e-6},
-    {"metric": "flat_limit_max_abs_error", "expected": 0, "atol": 1e-6},
-    {"metric": "plane_downward_bitwise_mismatch", "expected": 0, "atol": 0},
-    {"metric": "spherical_downward_bitwise_mismatch", "expected": 0, "atol": 0},
-    {"metric": "dropped_upward", "expected": 0, "atol": 0}
-  ]
+    {
+      "metric": "plane_max_abs_error",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "not justified yet: log10-linear table reference vs obdeect, plane-parallel; no source in the adapter"
+    },
+    {
+      "metric": "spherical_max_abs_error",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "not justified yet: slant-integral reference vs obdeect, spherical; no source in the adapter"
+    },
+    {
+      "metric": "flat_limit_max_abs_error",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "not justified yet: flat limit against the plane-parallel result; no source in the adapter"
+    },
+    {
+      "metric": "plane_downward_bitwise_mismatch",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: downward rows are bit-identical in the plane-parallel mode"
+    },
+    {
+      "metric": "spherical_downward_bitwise_mismatch",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: downward rows are bit-identical in the spherical mode"
+    },
+    {
+      "metric": "dropped_upward",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: no upward photon is dropped"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "independent"
 }

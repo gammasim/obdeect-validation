@@ -132,12 +132,25 @@ def test_holm_step_down_stops_at_first_retained() -> None:
     assert gates.holm([0.2, 0.0004, 0.0006], alpha=0.001) == [False, False, False]
 
 
-def test_ks_and_anderson_return_numbers() -> None:
+def test_anderson_returns_a_number() -> None:
     a = [0.1 * i for i in range(50)]
-    statistic, p = gates.ks_2samp(a, a)
-    assert statistic == pytest.approx(0.0)
-    assert 0.0 <= p <= 1.0
     assert isinstance(gates.anderson_darling_2samp(a, a), float)
+
+
+def test_distribution_pvalue_floors_explicitly_and_records_it() -> None:
+    a = [float(i) for i in range(200)]
+    b = [
+        float(i) + 500.0 for i in range(200)
+    ]  # clearly different: AD p at the SciPy floor
+    result = gates.distribution_pvalue(a, b)
+    assert result["test"] == "ad"
+    assert result["floored"] is True
+    assert result["pvalue"] == 0.0
+    assert result["pvalue_scipy"] == pytest.approx(gates.AD_PVALUE_FLOOR)
+    assert gates.holm([result["pvalue"]] * 8, alpha=0.001) == [True] * 8
+    same = gates.distribution_pvalue(a, a)
+    assert same["floored"] is False
+    assert same["pvalue"] == same["pvalue_scipy"] > 0.001
 
 
 # --- validate_case ---------------------------------------------------------------
@@ -325,7 +338,7 @@ def test_overall_precedence_end_to_end(tmp_path: Path) -> None:
     suite_file = tmp_path / "suite.json"
     suite_file.write_text(json.dumps(suite), encoding="utf-8")
     summary = runner.run(suite_file, None, tmp_path / "out", None)
-    assert [c["status"] for c in summary["cases"]] == ["UNDERPOWERED", "PASS"]
+    assert [c["status"] for c in summary["cases"]] == ["UNDERPOWERED", "RECORDED"]
     assert summary["status"] == "UNDERPOWERED"
 
 
@@ -399,16 +412,29 @@ def test_injection_missed_when_gated_passes(tmp_path: Path) -> None:
     assert summary["status"] == "FAIL"
 
 
-def test_injection_judged_by_equivalence_checks_only(tmp_path: Path) -> None:
-    # An exact check failing for an unrelated reason is not a detection when the gate passes.
+def test_injection_judged_by_all_gates_or_the_named_ones(tmp_path: Path) -> None:
+    # Without "detect" every gate counts (a tolerance gate can detect the injected error);
+    # with "detect" only the named gates count, so an unrelated failure is not a detection.
     exact = {"metric": "count", "expected": 1.0, "atol": 0.0}
+    command = _metrics_command({"delta": 0.0, "se": 0.01, "count": 2.0})
     variants = {"injection": {"append_argv": {}, "expect": "FAIL"}}
-    case = _case(
-        [EQUIV, exact],
-        _metrics_command({"delta": 0.0, "se": 0.01, "count": 2.0}),
-        variants=variants,
+    result = _case_result(
+        _run(
+            tmp_path / "all",
+            _case([EQUIV, exact], command, variants=variants),
+            "injection",
+        )
     )
-    result = _case_result(_run(tmp_path, case, "injection"))
+    assert result["gated_status"] == "FAIL"
+    assert result["sensitivity"] == "detected"
+    variants = {"injection": {"append_argv": {}, "expect": "FAIL", "detect": ["delta"]}}
+    result = _case_result(
+        _run(
+            tmp_path / "named",
+            _case([EQUIV, exact], command, variants=variants),
+            "injection",
+        )
+    )
     assert result["gated_status"] == "PASS"
     assert result["sensitivity"] == "missed"
 

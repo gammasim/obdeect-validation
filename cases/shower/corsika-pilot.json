@@ -2,57 +2,47 @@
   "id": "shower.corsika-pilot",
   "name": "Gamma-ray air showers against CORSIKA, 1 TeV and 20 degrees",
   "inputs": [
-    "/shower-input/arrival-comparison.json",
-    "/shower-input/focal-comparison.json",
+    "/shower-input/arrival-comparison.json", "/shower-input/focal-comparison.json",
     "/shower-input/camera-all-comparison.json"
   ],
   "commands": [
     {
       "name": "bootstrap-corsika",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.shower_bootstrap",
-        "/shower-input",
-        "--seed",
-        "20261130",
-        "--camera",
-        "/shower-input/camera-all-comparison.json",
-        "--output",
-        "bootstrap-comparison.json"
+        "{python}", "-m", "obdeect_validation.adapters.shower_bootstrap", "/shower-input", "--seed",
+        "20261130", "--camera", "/shower-input/camera-all-comparison.json", "--output",
+        "bootstrap-comparison.json", "--relative-tolerance", "0.2", "--centroid-tolerance-deg",
+        "0.05", "--arrival-tolerance-ns", "2.0"
       ]
     },
     {
       "name": "evaluate-corsika",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.shower_verdict",
-        "--bootstrap",
+        "{python}", "-m", "obdeect_validation.adapters.shower_verdict", "--bootstrap",
         "bootstrap-comparison.json"
       ]
     }
   ],
   "metrics": [
     {
-      "metric": "events",
-      "expected": 12,
-      "atol": 0
-    },
-    {
       "metric": "outside_tolerance",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact count of events outside tolerance; tolerances 20 % (totals), 0.05 deg (centroid), 2 ns (arrival) are passed to shower_bootstrap: not justified yet"
     },
     {
       "metric": "inconclusive",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact count of undecided events (shower_verdict)"
     },
     {
       "metric": "unqualified",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact count of events without a qualifying bootstrap (shower_verdict)"
     }
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "corsika"
 }

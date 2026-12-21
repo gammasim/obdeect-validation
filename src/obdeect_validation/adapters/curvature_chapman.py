@@ -96,7 +96,7 @@ LIMITS = {
             "tested only where it is reached (the residual at larger zenith is in details.json)."
         ),
     ),
-    "curved_below_plane_violations": (
+    "curved_below_plane_count": (
         0,
         (
             "curvature shortens the slant path, so the curved transmission is not below the "
@@ -405,7 +405,7 @@ def analyse(root: Path) -> tuple[dict, dict]:
         "max_transmission_relative_error_vs_reference": max(rel_ref),
         "max_transmission_relative_error_vs_chapman": max(rel_chap),
         "flat_limit_max_relative_error": max(rel_flat),
-        "curved_below_plane_violations": violations,
+        "curved_below_plane_count": violations,
     }
     details = {
         "limits": LIMITS,

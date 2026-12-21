@@ -24,21 +24,25 @@ existing image. Some cases require inputs outside Git; see the
 Missing inputs block the affected cases. The full suite requires the camera prerequisites
 listed below.
 
-Suites in [suites/](suites/) cover individual stages, the full chain, curvature,
-end-to-end behavior, camera, shower and performance. Use `full` for the broad validation,
-or set `CASE=cases/<group>/<case>.json` to run a single case in a separate output directory.
-The `performance` suite is report-only; `optics-window` is an ungated study.
+The suites in [suites/](suites/) follow the case tiers: `acceptance` (physics against a
+reference), `contracts` (software behaviour), `studies` (recorded values, no gates) and
+`performance` (timing). `model-7.0.0` holds the model 7.0.0 regression rows. Use `full`
+(acceptance, contracts and the 7.0.0 rows) for the broad validation, or set
+`CASE=cases/<group>/<case>.json` to run a single case in a separate output directory.
 
 ## Camera validation
 
-The `camera` suite contains the 17 full camera cases; `camera-release` is an alias
-with the same cases. The `full` suite includes these cases along with the other
-validation stages. Both select the mode-3 reference automatically. The `camera`
+The `camera` suite contains the gated cases of `cases/camera`. The `full` suite includes
+these cases along with the other validation stages. Both select the mode-3 reference automatically. The `camera`
 suite selects the camera environment; `full` uses the workspace environment.
+
+The validation reads sim_telarray and obdeect files with its own eventio readers on purpose:
+they are deliberately independent of simtools, so they give an independent check of the files
+that simtools and obdeect write.
 
 The validation is version-independent. It uses the newest obdeect `main` and simtools `main`
 from the adjacent checkouts; the commits are recorded in the result provenance
-(`container.json`). Simulation models are 8.0.0, with 7.0.0 run as a regression. The
+(`container.json`). Simulation models are 8.0.0; the `model-7.0.0` suite reruns a few cases at 7.0.0. The
 reference sim_telarray build is set by `SIMTEL_REF` (default: commit `65363872`, local branch
 `202612-validation-reference`) and is composed of `ctao` + `2D-table-reflectivity`
 (c89a5d45) + `mirror-scattering-rotation` (af61df39) + `202611-xyzls-near-horizontal`
@@ -86,8 +90,8 @@ python3 scripts/collect_report.py --elements results/acceptance reports/<obdeect
 `suites/acceptance.json` holds the acceptance cases (simulation models 8.0.0), split into
 `suites/fast.json` (cases that need only obdeect and the model files),
 `suites/acceptance-container.json` and `suites/acceptance-optics-scan.json` (container). The suites are generated from the case files with
-`python3 scripts/make_suites.py`; do not edit them by hand. `full.json` (7.0.0) is the regression
-suite.
+`python3 scripts/make_suites.py`; do not edit them by hand. Only `smoke.json` and the host-only
+`regression.json` are written by hand.
 
 A case that differs between telescopes only in a few values is one template file:
 `{"template": <case with {{name}} placeholders>, "matrix": [{"tag": "lstn01", ...}, ...]}`, one
@@ -102,37 +106,68 @@ item that fits; runner defaults omitted).
   results/acceptance`, then the same with `VARIANT=null` and `VARIANT=injection` (container,
   hours), and the science tests of simtools-tests (`obdeect-parity`, HTCondor).
 
-## Gates
+## Cases and gates
 
-Each entry of a case's `metrics` list is one check. Three forms exist:
+A case answers one question and states, in its file, what it compares and how closely:
 
-1. Tolerance (the original form): the metric must match `expected` within `atol`.
+```json
+{"id": "optics.scan-lstn-01-10km", "tier": "acceptance", "reference": "sim_telarray",
+ "metrics": [{"metric": "psf_d80_rel_worst", "basis": "optics requirement: D80 within 2 %",
+              "equivalence": {"margin": 0.02, "se_metric": "psf_d80_rel_worst_se",
+                              "dof_metric": "psf_d80_rel_worst_dof"}}]}
+```
+
+- `tier`: `acceptance` (a physics or computational cross-check; these cases are the validation
+  verdict), `contract` (software behaviour: formats, determinism, robustness, model-import round
+  trips), `study` (values for the reader, no gates) or `performance` (run time on a quiet host).
+- `reference` (acceptance cases): `analytic`, `independent` (a re-implementation that shares no code
+  with obdeect), `corsika`, `sim_telarray`, `lightemission`, `simtools` or `measurement`.
+- `basis` (every acceptance gate): one line on where the tolerance comes from (a requirement, the
+  precision of the reference, a float32 budget).
+
+Adapters write values, standard errors and sample sizes; they never decide pass or fail. Each entry
+of `metrics` is one check. Four forms exist:
+
+1. Tolerance: the metric must match `expected` within `atol` (deterministic comparisons).
 
    ```json
-   {"metric": "energy_ratio", "expected": 1.0, "atol": 0.02}
+   {"metric": "max_position_error_m", "expected": 0, "atol": 1e-6, "basis": "float32 budget"}
    ```
 
-2. Equivalence: the difference of the metric to `reference` (default 0) must lie
-   within `±margin`. The standard error comes from a second metric, `se_metric`.
+2. Range: the metric must lie in `[min, max]` (either bound may be left out), for chi2/ndf,
+   p-values and one-sided limits.
+
+   ```json
+   {"metric": "image_chi2_ndf", "max": 2.0, "basis": "..."}
+   ```
+
+3. Equivalence (statistical comparisons): the difference of the metric to `reference` (default 0)
+   must lie within `±margin`. The standard error comes from a second metric, `se_metric`; with
+   `dof_metric` (standard error from K seeds, dof = K - 1) the Student t quantile replaces the
+   normal one.
 
    ```json
    {"metric": "bias", "equivalence": {"margin": 0.02, "se_metric": "bias_se", "reference": 0, "power_factor": 4}}
    ```
 
-   With `value`, `se` and `margin`, the 90 % interval `value ± 1.6449 se` gives the verdict:
-   FAIL if the interval lies entirely outside `±margin`; UNDERPOWERED if `se > margin /
-   power_factor`; PASS if the interval lies inside `±margin`; otherwise FAIL (the interval
-   straddles the margin). A case with an UNDERPOWERED check and no FAIL is UNDERPOWERED:
-   the data are too few to decide, which is neither a pass nor a scientific difference.
+   With `value`, `se` and `margin`, the 90 % interval `value ± q se` (q = 1.6449, or t(0.95, dof))
+   gives the verdict: FAIL if the interval lies entirely outside `±margin`; UNDERPOWERED if `se >
+   margin / power_factor`; PASS if the interval lies inside `±margin`; otherwise FAIL (the interval
+   straddles the margin). A case with an UNDERPOWERED check and no FAIL is UNDERPOWERED: the data
+   are too few to decide, which is neither a pass nor a scientific difference. Over several points
+   (offsets, levels, thresholds) the adapter reports the worst point by verdict
+   (`gates.worst_by_verdict`), not the largest difference.
 
-3. Record only: the value is written to the report with status `REC` and never changes
-   the case status. A missing value is stored as `null`. A reason is required.
+4. Record only: the value is written to the report with status `REC` and never changes the case
+   status. A missing value is stored as `null`. A reason is required.
 
    ```json
    {"metric": "events_generated", "record": true, "reason": "context for the reader"}
    ```
 
-Case status precedence, worst first: ERROR, BLOCKED, FAIL, UNDERPOWERED, PASS.
+Case status precedence, worst first: ERROR, BLOCKED, FAIL, UNDERPOWERED, PASS. A case without
+gates (no checks, or record checks only) is RECORDED: it reports values but validates nothing.
+`tests/test_case_contract.py` checks these rules for every case file.
 
 Cases may define `variants` to check the harness itself. Select one with `--variant`:
 
@@ -144,9 +179,10 @@ Cases may define `variants` to check the harness itself. Select one with `--vari
 ```
 
 `null` changes nothing in the evaluation; the appended arguments make the adapter compare
-the reference against itself. For `injection`, the gated status must equal `expect`
-(`FAIL` here): the case becomes PASS with `sensitivity: "detected"`, otherwise FAIL with
-`sensitivity: "missed"`; the gated outcome is kept in `gated_status`. Cases without the
+the reference against itself. For `injection`, the gated status (from the gates listed in the
+variant's `detect`, or from all gates) must equal `expect` (`FAIL` here): the case becomes PASS with
+`sensitivity: "detected"`, otherwise FAIL with `sensitivity: "missed"`; the gated outcome is kept in
+`gated_status`. Name in `detect` the gates the injected error must trip. Cases without the
 selected variant are BLOCKED with the reason `variant <name> not defined`. Run one with:
 
 ```sh

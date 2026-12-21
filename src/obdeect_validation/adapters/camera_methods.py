@@ -21,8 +21,6 @@ from obdeect_validation import gates
 #: Distribution test: Anderson-Darling p-values, Holm over this many pixel groups, alpha.
 DIST_ALPHA = 0.001
 DIST_GROUPS = 8
-#: Smallest p-value that scipy.stats.anderson_ksamp reports (floor).
-AD_FLOOR = 0.001
 #: Afterpulse tail threshold [pe] (LST-CAM-09).
 AFTERPULSE_PE = 4.0
 #: Overlap window of the HG/LG charge ratio [pe] (NC-REQ-02).
@@ -109,25 +107,37 @@ def spectrum_distribution_test(
 ) -> dict:
     """Two-sample Anderson-Darling per pixel group (pixel index mod groups), Holm over the groups.
 
-    charges_*: (events, pixels). A rejection makes the verdict FAIL (G-DIST, p-value alone never passes).
+    charges_*: (events, pixels). Pixels of one event share the light, gain and noise draw, so
+    their charges are not independent samples. Each event contributes ONE value per pixel group,
+    the mean charge over the pixels of the group, and the sample size is the number of events.
+    A rejection makes the verdict FAIL (G-DIST, p-value alone never passes). A p-value that SciPy
+    floors at 0.001 is a rejection candidate (p <= 0.001) and is flagged in ``floored``.
     """
     cn = np.asarray(charges_native, dtype=float)
     cs = np.asarray(charges_sim, dtype=float)
     if cn.shape != cs.shape or cn.ndim != 2:
         raise ValueError("charges must be two (events, pixels) arrays of equal shape")
     pvalues = []
+    effective = []
+    floored = []
     for g in range(groups):
         idx = np.arange(cn.shape[1]) % groups == g
-        pvalues.append(
-            gates.anderson_darling_2samp(cn[:, idx].ravel(), cs[:, idx].ravel())
+        result = gates.distribution_pvalue(
+            cn[:, idx].mean(axis=1), cs[:, idx].mean(axis=1)
         )
-    # SciPy floors the Anderson-Darling p-value at 0.001: a floored value means "below 0.001", so it
-    # enters Holm as 0 (otherwise Holm over 8 groups could never reject at alpha = 0.001).
-    effective = [0.0 if p <= AD_FLOOR + 1e-12 else p for p in pvalues]
+        effective.append(result["pvalue"])
+        pvalues.append(result["pvalue_scipy"])
+        floored.append(result["floored"])
     rejected = gates.holm(effective, alpha)
     return {
+        "test": "ad",
+        "events": int(cn.shape[0]),
         "p_values": pvalues,
+        "floored": floored,
         "min_p": float(min(pvalues)),
+        # Holm-adjusted smallest p-value: m * p_(1) (rejects at alpha exactly when a group is rejected).
+        "holm_min_p": float(min(1.0, len(effective) * min(effective))),
+        "min_p_floored": bool(any(floored)),
         "rejected": int(sum(rejected)),
         "reject": int(any(rejected)),
     }

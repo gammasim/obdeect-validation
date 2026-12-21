@@ -1,49 +1,72 @@
-"""The public full suite includes the substantive camera comparisons."""
+"""The suites are generated from the case tiers and cover every case."""
 
+import importlib.util
 import json
 from pathlib import Path
 
+from obdeect_validation.runner import load_case_file, load_suite
+
 ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location(
+    "make_suites", ROOT / "scripts/make_suites.py"
+)
+make_suites = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(make_suites)
 
 
-def test_full_suite_includes_all_camera_validation_cases():
-    camera = json.loads((ROOT / "suites/camera.json").read_text())["cases"]
-    full = json.loads((ROOT / "suites/full.json").read_text())["cases"]
-    assert len(camera) >= 17
-    assert set(camera) <= set(full)
-    assert all("smoke" not in case for case in camera)
-    assert "../cases/camera/shower-lsts-release.json" in camera
+def _ids(name: str) -> set[str]:
+    return {
+        case["id"] for case in load_suite(ROOT / "suites" / f"{name}.json")["cases"]
+    }
 
 
-def test_non_sct_telescope_variants_have_camera_and_optics_comparisons():
+def test_generated_suites_are_up_to_date():
+    for name, entries in make_suites.build().items():
+        committed = json.loads((ROOT / "suites" / f"{name}.json").read_text())["cases"]
+        assert committed == entries, f"suites/{name}.json: run scripts/make_suites.py"
+
+
+def test_every_case_is_in_exactly_one_tier_suite():
+    tiers = ("acceptance", "contracts", "studies", "performance", "model-7.0.0")
+    seen: dict[str, str] = {}
+    for name in tiers:
+        for case_id in _ids(name):
+            assert case_id not in seen, f"{case_id} in {seen.get(case_id)} and {name}"
+            seen[case_id] = name
+    all_ids = {
+        case["id"]
+        for path in (ROOT / "cases").rglob("*.json")
+        for case in load_case_file(path)
+    }
+    assert set(seen) == all_ids
+
+
+def test_acceptance_parts_partition_acceptance():
+    parts = [
+        _ids(name)
+        for name in ("fast", "acceptance-container", "acceptance-optics-scan")
+    ]
+    assert sum(len(part) for part in parts) == len(_ids("acceptance"))
+    assert set().union(*parts) == _ids("acceptance")
+
+
+def test_acceptance_covers_the_telescope_types_in_camera_and_optics():
     expected = {"LSTN-01", "LSTS-01", "MSTN-02", "MSTS-02", "SSTS-01"}
-    suites = ROOT / "suites"
-    full = set(json.loads((suites / "full.json").read_text())["cases"])
-    camera = set(json.loads((suites / "camera.json").read_text())["cases"])
-    release = set(json.loads((suites / "camera-release.json").read_text())["cases"])
-    optics = json.loads((suites / "optics.json").read_text())["cases"]
+    camera, optics = set(), set()
+    for case in load_suite(ROOT / "suites/acceptance.json")["cases"]:
+        text = json.dumps(case["commands"])
+        if not case["id"].startswith(("camera.", "optics.")):
+            continue
+        found = {
+            name
+            for name in expected
+            if name in text or name.lower().replace("-", "") in text
+        }
+        (camera if case["id"].startswith("camera.") else optics).update(found)
+    assert expected <= camera
+    assert expected <= optics
 
-    assert camera == release
-    camera_telescopes = set()
-    for path in camera:
-        case = json.loads((suites / path).read_text())
-        for command in case["commands"]:
-            args = command["argv"]
-            if "obdeect_validation.adapters.camera_flasher" in args:
-                camera_telescopes.add(args[args.index("--telescope") + 1])
-    assert expected <= camera_telescopes
 
-    optics_telescopes = set()
-    for path in optics:
-        case = json.loads((suites / path).read_text())
-        for command in case["commands"]:
-            args = command["argv"]
-            if "obdeect_validation.adapters.simtools_validate_optics" not in args:
-                continue
-            assert path in full
-            fixture = args[args.index("--config") + 1].removeprefix("{validation}/")
-            config = json.loads((ROOT / fixture).read_text())["simtools_config"][
-                "configuration"
-            ]
-            optics_telescopes.add(config["telescope"])
-    assert expected <= optics_telescopes
+def test_hand_written_suites_load():
+    for name in ("smoke", "regression"):
+        assert load_suite(ROOT / "suites" / f"{name}.json")["cases"]

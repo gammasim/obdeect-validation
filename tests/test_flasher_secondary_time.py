@@ -42,8 +42,8 @@ def test_time_block_identical_samples_have_no_flags():
     block = sc._time_block(x, np.ones(200), x, np.ones(200))
     assert block["t_mean_delta"] == pytest.approx(0.0)
     assert block["t_rms_delta"] == pytest.approx(0.0)
-    assert block["t_mean_limit_exceeded"] == 0
-    assert block["t_rms_limit_exceeded"] == 0
+    assert block["t_mean_delta_se"] > 0
+    assert not any(k.endswith("limit_exceeded") for k in block)
 
 
 def test_ff_gct_time_keeps_photons_heading_away_and_applies_same_selection():
@@ -69,18 +69,17 @@ def test_ff_gct_time_keeps_photons_heading_away_and_applies_same_selection():
     # Identical arrival times on both sides (the excluded reference bunch at 100 ns is not used).
     assert m["t_mean_delta"] == pytest.approx(0.0, abs=1e-12)
     assert m["t_rms_delta"] == pytest.approx(0.0, abs=1e-12)
-    assert m["t_mean_limit_exceeded"] == 0
-    assert m["t_rms_limit_exceeded"] == 0
+    assert m["t_mean_delta_se"] > 0
 
 
-def test_ff_gct_time_flags_a_shifted_reference():
+def test_ff_gct_time_writes_a_shifted_reference_as_offset():
     rng = np.random.default_rng(3)
     cz = rng.uniform(0.3, 1.0, 4000) * rng.choice([-1.0, 1.0], 4000)
     native, reference = _samples(cz)
     reference["t"] = reference["t"] + 0.5
     m = sc.ff_gct_time_metrics(native, reference)
-    assert m["t_mean_delta"] == pytest.approx(-0.5)
-    assert m["t_mean_limit_exceeded"] == 1
+    assert m["t_mean_delta"] == pytest.approx(-0.5, abs=0.02)
+    assert m["t_mean_delta_se"] > 0
 
 
 def test_ff_gct_time_rejects_photons_parallel_to_plane():

@@ -1,0 +1,25 @@
+{
+  "template": {
+    "id": "{{family}}.import.focus-{{tag}}",
+    "name": "{{family}} compiled focus offset vs model focus_offset ({{telescope}})",
+    "tier": "contract",
+    "requires": ["obdeect"],
+    "timeout": 1800,
+    "commands": [
+      {
+        "name": "focus",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.import_checks", "focus", "--telescope",
+          "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [{"metric": "compiled_minus_model_mm", "expected": 0.0, "atol": 1.0}]
+  },
+  "matrix": [
+    {"family": "mst", "tag": "mstn02", "telescope": "MSTN-02"},
+    {"family": "mst", "tag": "mstn03", "telescope": "MSTN-03"},
+    {"family": "mst", "tag": "msts02", "telescope": "MSTS-02"},
+    {"family": "mst", "tag": "msts03", "telescope": "MSTS-03"}
+  ]
+}

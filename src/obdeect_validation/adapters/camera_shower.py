@@ -8,28 +8,21 @@ with obdeect.camera.eventio.read. Reference = sim_telarray, candidate = native.
 
 The metric functions at the end take arrays only and are unit-tested in tests/test_camera_shower.py.
 
-Limits (the camera validation plan; none set to make a run pass):
-- trigger efficiency per telescope: binomial difference within 3 sigma (camera_common.binomial_z).
-- shower trigger (any telescope), paired over the same showers: exact McNemar test of the
-  discordant showers, p < 2 (1 - Phi(3)) judged as the 3 sigma limits. The number of discordant
-  showers is not a test (independent random numbers).
-- photoelectron bias: sum(native) / sum(sim) - 1 over telescope events, se = max(cluster-robust SE,
-  photon-count SE), |bias| <= max(1 %, 3 se). Cluster-limited metrics are judged only with at least
-  MIN_CLUSTERS showers; below that they are information (details), see science-tests.md.
-- per-pixel photoelectron reduced chi2 (chain_showers definition: mean of (n-s)^2/(n+s) over pixels
-  with n+s > 0, averaged over telescope events) <= 2.
-- image size from ADC: sum over signal pixels (pe >= 1 on either side) of the pedestal-subtracted
-  window charge; bias limit as the pe bias.
-- local trigger time: mean (native - sim) over telescope pairs, |mean| <= max(0.05 ns, 3 se).
-- central time: mean over the telescopes triggered on both sides, same limit.
+The case file holds every limit; the adapter writes values and standard errors only.
 
-Metrics (judged ones are counts of failed checks, expected 0):
+Metrics:
 - candidate_pipeline_complete (1 when the chain ran and both outputs were read).
-- shower_trigger_mcnemar_exceeded: exact McNemar p of the shower trigger below the 3 sigma tail.
-- trigger_efficiency_outside_3sigma: telescopes with |z| > 3.
-- pe_chi2_limit_exceeded (per-pixel, not cluster-limited: judged at any size).
-- pe_bias_limit_exceeded, image_size_limit_exceeded, local_time_limit_exceeded,
-  central_time_limit_exceeded: judged only with >= MIN_CLUSTERS showers (not in metrics otherwise).
+- shower_trigger_mcnemar_p: exact McNemar p of the shower trigger (any telescope), paired over the
+  same showers. The number of discordant showers is not a test (independent random numbers).
+- trigger_efficiency_worst_diff, _se, _telescope: per telescope, paired fraction difference native -
+  sim of the telescope trigger over the showers; the worst telescope by verdict (gates.worst_by_verdict).
+- pe_chi2: per-pixel photoelectron reduced chi2 (mean of (n-s)^2/(n+s) over pixels with n+s > 0,
+  averaged over telescope events).
+- pe_bias, pe_bias_se: sum(native) / sum(sim) - 1 over telescope events, se = max(cluster-robust SE,
+  photon-count SE). Cluster-limited metrics are written only with at least MIN_CLUSTERS showers.
+- image_size_rel, image_size_rel_se: the same ratio for the image size (sum of pedestal-subtracted
+  window charge over signal pixels, pe >= 1 on either side).
+- local_time_diff_ns, central_time_diff_ns (+ _se): mean (native - sim) over telescope pairs.
 Information (not judged): multiplicity histograms, readout-mask agreement, accepted fractions.
 """
 
@@ -43,19 +36,15 @@ from pathlib import Path
 
 import numpy as np
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import common
 
 SIGMA = cc.SIGMA
-PE_BIAS_FLOOR = cc.PE_BIAS_FLOOR
-TIME_BIAS_FLOOR_NS = cc.TIME_BIAS_FLOOR_NS
-PE_CHI2_LIMIT = 2.0
 SIGNAL_PE = 1.0
 TELESCOPES = (1, 2, 3, 4)
 #: Cluster-robust limits need at least this many showers (K - 1 degrees of freedom in the SE).
 MIN_CLUSTERS = 10
-#: Two-sided 3 sigma tail: the McNemar p-value limit (0.0027), as the binomial limits.
-MCNEMAR_P_LIMIT = math.erfc(SIGMA / math.sqrt(2.0))
 #: sim_telarray FADC sample interval of the LSTS model (electronics.sampling_rate 1.024 GHz), as in the
 #: 3000-shower comparison (header relative_trigger_time + start_readout x sample = local trigger).
 SAMPLE_NS = 1.0 / 1.024
@@ -87,14 +76,22 @@ def readout_mask_agreement(native, sim) -> dict:
     }
 
 
-def trigger_z(native, sim, showers: int) -> list[float]:
-    """Per-telescope binomial z of the triggered counts (native vs sim) over showers."""
+def trigger_paired_rows(native, sim) -> list[dict]:
+    """Per telescope: paired fraction difference native - sim of the trigger over the showers.
+
+    One shower is one cluster (the telescopes of a shower are correlated), so the se is the
+    paired cluster se of gates.paired_fraction_difference.
+    """
     a = np.asarray(native, dtype=bool)
     b = np.asarray(sim, dtype=bool)
-    return [
-        cc.binomial_z(int(b[:, k].sum()), showers, int(a[:, k].sum()), showers)
-        for k in range(a.shape[1])
-    ]
+    ones = np.ones(a.shape[0])
+    rows = []
+    for k in range(a.shape[1]):
+        diff, se = gates.paired_fraction_difference(
+            a[:, k].astype(float), ones, b[:, k].astype(float), ones
+        )
+        rows.append({"telescope": k + 1, "value": diff, "se": se})
+    return rows
 
 
 def pe_chi2_per_event(native_pe, sim_pe) -> float:
@@ -166,9 +163,6 @@ def time_difference_stats(native_times, sim_times, clusters) -> dict:
         "se_ns": se,
         "pairs": int(diff.size),
         "clusters": int(k),
-        "exceeded": int(abs(mean) > max(TIME_BIAS_FLOOR_NS, SIGMA * se))
-        if k > 1
-        else 1,
     }
 
 
@@ -186,9 +180,7 @@ def shower_trigger_mcnemar(native_any, sim_any) -> dict:
     """Paired shower trigger (any telescope) of the same showers, native vs sim.
 
     b = native only, c = sim only. Equal expected trigger numbers (sum of P_native = sum of P_sim)
-    means b ~ Binomial(b + c, 1/2) (exact McNemar). Judged like the 3 sigma binomial limits:
-    exceeded when p < MCNEMAR_P_LIMIT. The count of discordant showers (b + c) is not a test:
-    the two sides draw independent random numbers, so it is nonzero even for equal rates.
+    means b ~ Binomial(b + c, 1/2) (exact McNemar p-value).
     """
     a = np.asarray(native_any, dtype=bool)
     s = np.asarray(sim_any, dtype=bool)
@@ -200,7 +192,6 @@ def shower_trigger_mcnemar(native_any, sim_any) -> dict:
         "native_only": native_only,
         "sim_only": sim_only,
         "p_value": p,
-        "exceeded": int(p < MCNEMAR_P_LIMIT),
     }
 
 
@@ -228,7 +219,7 @@ def ratio_limit(native, sim, clusters, native_counts, sim_counts) -> dict:
     """Relative bias sum(native)/sum(sim) - 1; se = max(cluster-robust SE, photon-count SE).
 
     native/sim: values per telescope event; native_counts/sim_counts: the photoelectron counts behind
-    them (for the pe bias the same arrays). exceeded when |bias| > max(1 %, 3 se).
+    them (for the pe bias the same arrays).
     """
     n_c = _cluster_sums(native, clusters)
     s_c = _cluster_sums(sim, clusters)
@@ -243,59 +234,63 @@ def ratio_limit(native, sim, clusters, native_counts, sim_counts) -> dict:
         "se_cluster": se_cluster,
         "se_photon": se_photon,
         "clusters": len(n_c),
-        "exceeded": cc.limit_exceeded(bias, se, PE_BIAS_FLOOR),
     }
 
 
-def pe_bias_exceeded(native_sum, sim_sum, clusters) -> dict:
+def pe_bias_ratio(native_sum, sim_sum, clusters) -> dict:
     """Photoelectron bias of the telescope events (clusters = showers); see ratio_limit."""
     return ratio_limit(native_sum, sim_sum, clusters, native_sum, sim_sum)
 
 
-#: Cluster-limited metrics: (judged name, stats key). Judged only with MIN_CLUSTERS clusters.
+#: Cluster-limited metrics: (stats key, metric prefix). Written only with MIN_CLUSTERS clusters.
 CLUSTER_LIMITED = (
-    ("pe_bias_limit_exceeded", "pe_bias"),
-    ("image_size_limit_exceeded", "image_size"),
-    ("local_time_limit_exceeded", "local_time"),
-    ("central_time_limit_exceeded", "central_time"),
+    ("image_size", "image_size_rel"),
+    ("local_time", "local_time_diff_ns"),
+    ("central_time", "central_time_diff_ns"),
 )
 
 
-def summarize_metrics(stats: dict) -> dict:
-    """Judged counts (expected 0) from the stats dictionary of a shower comparison.
+def summarize_metrics(stats: dict, margins: dict | None = None) -> dict:
+    """Values and standard errors of a shower comparison (the case holds the margins).
 
-    Cluster-limited metrics appear only with at least MIN_CLUSTERS showers; at smaller sizes they stay
-    in the stats (details) as information and are not judged.
+    margins: {"trigger_efficiency": margin of the worst telescope}; required when the telescopes
+    are summarised. Cluster-limited metrics appear only with at least MIN_CLUSTERS showers; at
+    smaller sizes they stay in the stats (details) as information.
     """
+    if margins is None or "trigger_efficiency" not in margins:
+        raise ValueError("summarize_metrics needs the trigger_efficiency margin")
     metrics = {
         "candidate_pipeline_complete": 1,
         "showers": stats["showers"],
-        "shower_trigger_mcnemar_exceeded": int(stats["shower_trigger"]["exceeded"]),
-        "trigger_efficiency_outside_3sigma": int(
-            sum(abs(z) > SIGMA for z in stats["trigger_z"])
-        ),
-        "pe_chi2_limit_exceeded": int(stats["pe_chi2"] > PE_CHI2_LIMIT),
+        "shower_trigger_mcnemar_p": float(stats["shower_trigger"]["p_value"]),
+        "pe_chi2": float(stats["pe_chi2"]),
     }
-    # Gate quantities (signed native/sim - 1 and local time difference [ns]); se as the adapter computes.
+    worst = gates.worst_by_verdict(stats["trigger_rows"], margins["trigger_efficiency"])
+    metrics["trigger_efficiency_worst_diff"] = worst["value"]
+    metrics["trigger_efficiency_worst_se"] = worst["se"]
+    metrics["trigger_efficiency_worst_telescope"] = worst["telescope"]
+    # Gate quantities (signed native/sim - 1 and time differences [ns]); se as the adapter computes.
     pe = stats.get("pe_bias", {})
-    if "bias" in pe:
+    if "bias" in pe and int(pe.get("clusters", 0)) >= MIN_CLUSTERS:
         metrics["pe_bias"] = float(pe["bias"])
         metrics["pe_bias_se"] = float(pe["se"])
         metrics["pe_bias_n"] = int(pe["clusters"])
-    local = stats.get("local_time", {})
-    if "mean_ns" in local and int(local.get("clusters", 0)) >= 2:
-        metrics["local_time_diff_ns"] = float(local["mean_ns"])
-        metrics["local_time_diff_ns_se"] = float(local["se_ns"])
-        metrics["local_time_diff_ns_n"] = int(local["clusters"])
     if "worker_invariance" in stats:
         comparison = stats["worker_invariance"]
         metrics["worker_output_mismatch"] = int(
             bool(comparison["different_npz_fields"])
             or not comparison["eventio_identical"]
         )
-    for name, key in CLUSTER_LIMITED:
-        if int(stats[key].get("clusters", 0)) >= MIN_CLUSTERS:
-            metrics[name] = int(stats[key]["exceeded"])
+    for key, name in CLUSTER_LIMITED:
+        block = stats.get(key, {})
+        if int(block.get("clusters", 0)) < MIN_CLUSTERS:
+            continue
+        if key == "image_size":
+            metrics[name] = float(block["bias"])
+            metrics[f"{name}_se"] = float(block["se"])
+        else:
+            metrics[name] = float(block["mean_ns"])
+            metrics[f"{name}_se"] = float(block["se_ns"])
     return metrics
 
 
@@ -314,6 +309,11 @@ def parse_args(argv=None) -> argparse.Namespace:
         description="LSTS shower and stereo comparison: native camera vs sim_telarray mode 3"
     )
     parser.add_argument("--corsika", type=Path, required=True, help="CORSIKA IACT file")
+    parser.add_argument(
+        "--margins",
+        default="{}",
+        help='equivalence margins of the worst-point gate, JSON, e.g. {"trigger_efficiency": 0.02}',
+    )
     parser.add_argument(
         "--corsika-sha256", default=None, help="expected sha256 of --corsika"
     )
@@ -408,7 +408,7 @@ def main(argv=None) -> int:
         if provenance is not None:
             details["generated_input_provenance"] = provenance
         stats = run_chain(args, root, details)
-        metrics = summarize_metrics(stats)
+        metrics = summarize_metrics(stats, json.loads(args.margins))
         details["stats"] = stats
     except (
         RuntimeError,
@@ -794,7 +794,7 @@ def compare_outputs(
 
     inject_scale multiplies the native detected photoelectrons (injected error, analysis level).
     """
-    native = read_native(native_npz)
+    native = cc.read_camera_npz(native_npz)
     nat = dump_events(native_eventio)
     sim = dump_events(simtel)
     numbers = sorted({int(e) for e in native["event"]})
@@ -908,12 +908,12 @@ def compare_outputs(
         "multiplicity_native": multiplicity_histogram(n_trig),
         "multiplicity_sim": multiplicity_histogram(s_trig),
         "readout_mask": readout_mask_agreement(n_ro, s_ro),
-        "trigger_z": trigger_z(n_trig, s_trig, showers),
+        "trigger_rows": trigger_paired_rows(n_trig, s_trig),
         "trigger_counts": {
             "native": n_trig.sum(axis=0).tolist(),
             "sim": s_trig.sum(axis=0).tolist(),
         },
-        "pe_bias": pe_bias_exceeded(pe_native_sum, pe_sim_sum, cl),
+        "pe_bias": pe_bias_ratio(pe_native_sum, pe_sim_sum, cl),
         "pe_chi2": pe_chi2_per_event(np.array(pn), np.array(ps)),
         "mean_pe_image_by_telescope": {
             t: {"pairs": len(a), **mean_pe_image_agreement(a, b)}
@@ -922,22 +922,10 @@ def compare_outputs(
         },
         "local_time": time_difference_stats(tn, ts, tcl)
         if tn
-        else {
-            "exceeded": 1,
-            "mean_ns": float("nan"),
-            "se_ns": float("nan"),
-            "pairs": 0,
-            "clusters": 0,
-        },
+        else {"pairs": 0, "clusters": 0},
         "central_time": time_difference_stats(ctn, cts, ccl)
         if ctn
-        else {
-            "exceeded": 1,
-            "mean_ns": float("nan"),
-            "se_ns": float("nan"),
-            "pairs": 0,
-            "clusters": 0,
-        },
+        else {"pairs": 0, "clusters": 0},
     }
     if sizes:
         stats["image_size"] = ratio_limit(
@@ -948,18 +936,13 @@ def compare_outputs(
             [s[4] for s in sizes],
         )
     else:
-        stats["image_size"] = {"bias": float("nan"), "se": float("nan"), "exceeded": 1}
+        stats["image_size"] = {"clusters": 0}
     details["stats_note"] = (
         "readout masks, multiplicities, mean PE image agreement, and per-telescope times are "
-        "diagnostics; the shower trigger "
-        "(McNemar), trigger efficiency and pe chi2 are judged at any size; pe bias, image size and the "
-        "times are judged only with at least MIN_CLUSTERS showers (see summarize_metrics)"
+        "diagnostics; pe bias, image size and the times are written only with at least "
+        "MIN_CLUSTERS showers (see summarize_metrics)"
     )
     return stats
-
-
-def read_native(path: Path) -> dict:
-    return cc.read_native(path)
 
 
 if __name__ == "__main__":

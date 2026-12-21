@@ -27,11 +27,5 @@
       "reason": "mean envelope difference over 300-550 nm; record only"
     }
   ],
-  "variants": {
-    "injection": {
-      "append_argv": {"analyse": ["--inject-scale", "1.05"]},
-      "expect": "FAIL",
-      "description": "record-only case has no gate; injection variant not applicable"
-    }
-  }
+  "tier": "study"
 }

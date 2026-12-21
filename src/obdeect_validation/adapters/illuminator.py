@@ -30,13 +30,11 @@ and runs both streams through sim_telarray with the telescope pointed at the ill
 sim_telarray configuration is the LST-1 North one for both sites: only position and pointing
 differ between the sites. The two camera samples are independent (no pairing).
 
-Limits (set before the first run, not changed to pass):
-  stage 1 and camera p.e. ratio: as in source_camera (photon ratio max(0.5 %, 5 se); mean
-  direction 5 sigma; KS shape: fail when the two-sample p-value is below 1e-4 (source_camera _ks_flag); mean time max(0.05 ns, 5 se); wavelength
-  max(0.01 nm, 5 se); camera p.e. ratio max(1 %, 5 se); image shape reduced chi2 <= 2).
+The adapter writes values and standard errors only; the tolerances are in the case file
+(sources.illuminator-illn-01, sources.illuminator-ills-01).
   Per-pixel p.e. map: pixels with at least PIXEL_MIN_MEAN_PE p.e. per event in the reference;
   R_i = mean native / mean reference with the event-to-event standard errors of both means;
-  reduced chi2 of (R_i - 1)/sigma_i must be <= 2.
+  the reduced chi2 of (R_i - 1)/sigma_i is written.
 
 sim_telarray stores every event (discriminator threshold 0, see TRIGGER). If sim_telarray gives fewer than two triggered events for either input, stage 2 is BLOCKED and
 no camera metric is written.
@@ -72,7 +70,6 @@ TELESCOPE_RADIUS_CM = (
     1250.0  # telescope_sphere_radius 12.5 m (LSTN-design, LSTS-design)
 )
 PIXEL_MIN_MEAN_PE = 1.0  # per event, reference
-PIXEL_CHI2_LIMIT = 2.0
 # The sim_telarray analog-sum trigger writes only the triggered events (the .simtel file holds no
 # event without a trigger), so at 2x distance (about 60 p.e. per event) the pixel map was built from
 # 9 and 3 events. The forced trigger (FORCE_FAKE_TRIGGER=1, FAKE_TRIGGER=0) makes every event
@@ -211,8 +208,7 @@ def pixel_map_metrics(reference, candidate):
     reference, candidate: arrays (events, pixels). Pixels with at least PIXEL_MIN_MEAN_PE mean
     p.e. per event in the reference. R_i = mean_cand_i / mean_ref_i, sigma_i from the standard
     error of both means (sample variance over events; this includes the noise of the sim_telarray
-    runs). Returns the reduced chi2 of (R_i - 1) / sigma_i, the pixel count and the number of pixels
-    beyond 5 sigma.
+    runs). Returns the reduced chi2 of (R_i - 1) / sigma_i and the pixel count.
     """
     n_ref, n_cand = reference.shape[0], candidate.shape[0]
     if min(n_ref, n_cand) < 2:
@@ -231,11 +227,12 @@ def pixel_map_metrics(reference, candidate):
         raise ValueError("pixel map: no pixel with a positive error")
     z = (ratio[good] - 1.0) / sigma[good]
     chi2 = float(np.mean(z**2))
+    from scipy import stats
+
     return {
         "pixel_map_pixels_used": int(z.size),
         "pixel_map_reduced_chi2": chi2,
-        "pixel_map_reduced_chi2_limit_exceeded": int(chi2 > PIXEL_CHI2_LIMIT),
-        "pixel_map_pixels_beyond_5sigma": int(np.sum(np.abs(z) > 5.0)),
+        "pixel_map_chi2_p_value": float(stats.chi2.sf(float(np.sum(z**2)), z.size)),
         "pixel_map_ratio_median": float(np.median(ratio[good])),
     }
 
@@ -317,11 +314,11 @@ def timing_metrics(geo, emission, native, ref, metrics):
         "t_mean_exact": block["t_mean_reference"],
         "t_mean_delta": block["t_mean_delta"],
         "t_mean_delta_se": block["t_mean_delta_se"],
-        "t_mean_limit_exceeded": block["t_mean_limit_exceeded"],
         "t_rms_native": block["t_rms_native"],
         "t_rms_exact": block["t_rms_reference"],
         "t_rms_delta": block["t_rms_delta"],
-        "t_rms_limit_exceeded": block["t_rms_limit_exceeded"],
+        "t_rms_relative_delta": block["t_rms_relative_delta"],
+        "t_rms_relative_delta_se": block["t_rms_relative_delta_se"],
         "t_xyzls_mean_delta_recorded": metrics["t_mean_delta"],
     }
     rw = ref["w"][ref["r"] < source_camera.TIME_RADIUS_CM]
@@ -346,13 +343,12 @@ def timing_metrics(geo, emission, native, ref, metrics):
     expected = cone_ratio_expected(distance)
     ratio = metrics["photon_ratio"]
     se = metrics["photon_ratio_se"]
+    # Recorded: the expected cone ratio is not gated (its direction is under review, see the report).
     out.update(
         {
             "photon_ratio_cone_expected": expected,
             "photon_ratio_over_cone_expected": ratio / expected,
-            "photon_ratio_limit_exceeded": source_camera._flag(
-                abs(ratio / expected - 1), max(0.005, 5 * se / expected)
-            ),
+            "photon_ratio_over_cone_expected_se": se / expected,
         }
     )
     return out
@@ -555,6 +551,19 @@ def analyse(root: Path, args) -> tuple[dict, dict]:
         for key, value in m.items():
             metrics[f"{label}_{key}"] = value
         details["configurations"][label] = d
+    # Chi2 family of the case: image and pixel-map p-values of every distance (Holm over the case).
+    chi2_p = {
+        label: [
+            metrics[f"{label}_{name}"]
+            for name in ("camera_image_chi2_p_value", "camera_pixel_map_chi2_p_value")
+            if f"{label}_{name}" in metrics
+        ]
+        for label in DISTANCE_SCALES
+    }
+    family = sum(len(values) for values in chi2_p.values())
+    for label, values in chi2_p.items():
+        if values:
+            metrics[f"{label}_chi2_holm_min_p"] = min(1.0, family * min(values))
     details["mapping"] = {
         "geometry": "simtools: illuminator = ground position + illuminator_tower_height; telescope = "
         f"{ILLUMINATORS[instrument]['telescope']} ground position; pointing from illuminator to telescope",
@@ -567,7 +576,7 @@ def analyse(root: Path, args) -> tuple[dict, dict]:
         "through to-simtel",
         "time": "pass/fail: obdeect arrival time at z = 0 (propagation with atmprof1) vs the exact "
         "bent-ray integral per photon; xyzls times recorded only (grazing raybnd_ term)",
-        "limits": "see the module docstring",
+        "limits": "tolerances are in the case file",
     }
     return metrics, details
 

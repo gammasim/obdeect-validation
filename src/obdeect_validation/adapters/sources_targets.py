@@ -37,12 +37,12 @@ Checks and gates (each gate: tolerance = max(requirement, k x standard error), k
    are counted in ``zero_weight_rows``.
 4. ``nonfinite_weights``: NaN or inf values in any column of any row, over all configurations
    including the line with a sphere target. Exact gate 0 (a NaN weight propagates into every sum).
-5. ``sphere_threshold_jump``: number of sides (0 to 2) of the automatic-sphere threshold pair
-   whose weight sum W disagrees with its own analytic sphere fraction, |W - N F(d)| <= 5 sigma,
+5. ``sphere_threshold_max_pull``: the larger of the two pulls |W - N F(d)| / sigma of the automatic-sphere
+   threshold pair (W the weight sum, F its own analytic sphere fraction), gate 5 sigma,
    for d = 1.019 R and d = 1.021 R (isotropic point, ``target = "auto"``, one telescope of radius R,
    rows of weight 1; sigma = 0.5, the rounding bound of the row count, as in ``count_sigma``). The
    light must be continuous across the old 1.02 R threshold: the sphere target writes the light of
-   the point at its own distance on either side of 1.02 R. Exact gate 0.
+   the point at its own distance on either side of 1.02 R. Gate 5 sigma on the larger pull.
 
    Why the old definition (|W(1.019 R) - W(1.021 R)| <= 5 sigma with sigma^2 = 1/4 + 1/4) was wrong:
    the two distances have different true light (F = 0.4035 and 0.3988, a difference of about 940 of
@@ -409,7 +409,7 @@ def threshold_jump(seed: int) -> dict:
                 "pull": pull(float(summary["weight"]), light, sigma),
             }
     lo, hi = THRESHOLD_PAIR
-    violations = sum(int(sums[f]["pull"] > GATE_PULL) for f in THRESHOLD_PAIR)
+    max_pull = max(sums[f]["pull"] for f in THRESHOLD_PAIR)
     return {
         "factors": list(THRESHOLD_PAIR),
         "weight_below": sums[lo]["weight"],
@@ -419,8 +419,7 @@ def threshold_jump(seed: int) -> dict:
         "pull_below": sums[lo]["pull"],
         "pull_above": sums[hi]["pull"],
         "sigma": count_sigma(sums[lo]["sphere_light"]),
-        "violations": violations,
-        "violation": violations,
+        "max_pull": max_pull,
         "difference_diagnostic": sums[lo]["weight"] - sums[hi]["weight"],
     }
 
@@ -464,7 +463,7 @@ def run_all() -> tuple[dict, dict]:
         "zero_weight_rows": sum(r["zero_weight_rows"] for r in rows),
         "rows_per_hit_photon_max": max(r["rows_per_hit"] for r in positive),
         "nonfinite_weights": sum(r["nonfinite"] for r in rows),
-        "sphere_threshold_jump": threshold["violation"],
+        "sphere_threshold_max_pull": threshold["max_pull"],
         "expected_count_pull_max": max(r["count_pull"] for r in rows),
         "sphere_nonisotropic_accepted": accepted,
     }
@@ -476,7 +475,7 @@ def run_all() -> tuple[dict, dict]:
             "zero_weight_rows": {"expected": 0, "atol": 0},
             "rows_per_hit_photon_max": {"expected": 1, "atol": GATE_ROWS_PER_HIT - 1},
             "nonfinite_weights": {"expected": 0, "atol": 0},
-            "sphere_threshold_jump": {"expected": 0, "atol": 0},
+            "sphere_threshold_max_pull": {"expected": 0, "atol": GATE_PULL},
             "expected_count_pull_max": {"expected": 0, "atol": GATE_PULL},
             "sphere_nonisotropic_accepted": {"expected": 0, "atol": 0},
         },

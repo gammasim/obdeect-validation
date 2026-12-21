@@ -1,0 +1,246 @@
+{
+  "template": {
+    "id": "sources.illuminator-{{name_suffix}}",
+    "name": "Illuminator {{instrument}} versus xyzls at 3 distances (emission and camera; nominal, 2x, 0.5x)",
+    "tier": "acceptance",
+    "reference": "lightemission",
+    "requires": ["obdeect", "xyzls", "sim_telarray", "python3"],
+    "commands": [
+      {
+        "name": "compare-illuminator",
+        "timeout": 3600,
+        "argv": ["{python}", "-m", "obdeect_validation.adapters.illuminator", "{{instrument}}"]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "nominal_photon_ratio_accepted",
+        "equivalence": {
+          "margin": 0.01,
+          "reference": 1,
+          "se_metric": "nominal_photon_ratio_accepted_se"
+        },
+        "basis": "validation plan §2 (2026-12-06): photons per event, mean ratio 1 % (≤ 1/10 of a typical energy-scale systematic budget)"
+      },
+      {
+        "metric": "nominal_cx_delta_sigma",
+        "expected": 0,
+        "atol": 5,
+        "basis": "5 sigma pull of the mean direction (former flag constant; false alarm 6e-7 per test)"
+      },
+      {
+        "metric": "nominal_cy_delta_sigma",
+        "expected": 0,
+        "atol": 5,
+        "basis": "5 sigma pull of the mean direction (former flag constant; false alarm 6e-7 per test)"
+      },
+      {
+        "metric": "nominal_cx_ks_pvalue",
+        "min": 0.0001,
+        "basis": "KS family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT comment)"
+      },
+      {
+        "metric": "nominal_cy_ks_pvalue",
+        "min": 0.0001,
+        "basis": "KS family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT comment)"
+      },
+      {
+        "metric": "nominal_t_mean_delta",
+        "equivalence": {"margin": 0.1, "se_metric": "nominal_t_mean_delta_se"},
+        "basis": "validation plan §2 (2026-12-06): mean photon / p.e. arrival time 0.1 ns (timing parameters, trigger coincidence)"
+      },
+      {
+        "metric": "nominal_t_rms_delta",
+        "record": true,
+        "reason": "absolute RMS difference (context); the gate is the relative RMS (validation plan §2)"
+      },
+      {
+        "metric": "nominal_t_rms_relative_delta",
+        "equivalence": {"margin": 0.03, "se_metric": "nominal_t_rms_relative_delta_se"},
+        "basis": "validation plan §2 (2026-12-06): arrival-time RMS 3 % (relative to the reference RMS)"
+      },
+      {
+        "metric": "nominal_wavelength_mean_delta",
+        "equivalence": {"margin": 0.01, "se_metric": "nominal_wavelength_mean_delta_se"},
+        "basis": "validation plan §2 addition (2026-12-21): photon wavelength mean and RMS 0.01 nm (existing value, accepted by the user)"
+      },
+      {
+        "metric": "nominal_wavelength_rms_delta",
+        "equivalence": {"margin": 0.01, "se_metric": "nominal_wavelength_rms_delta_se"},
+        "basis": "validation plan §2 addition (2026-12-21): photon wavelength mean and RMS 0.01 nm (existing value, accepted by the user)"
+      },
+      {
+        "metric": "nominal_camera_pe_ratio",
+        "equivalence": {"margin": 0.01, "reference": 1, "se_metric": "nominal_camera_pe_ratio_se"},
+        "basis": "validation plan §2 (2026-12-06): photoelectrons per telescope event 1 %"
+      },
+      {
+        "metric": "nominal_camera_image_reduced_chi2",
+        "record": true,
+        "reason": "chi2/ndf kept as a record (null expectation 1); gated through the chi2 p-value"
+      },
+      {
+        "metric": "nominal_camera_pixel_map_reduced_chi2",
+        "record": true,
+        "reason": "chi2/ndf kept as a record (null expectation 1); gated through the chi2 p-value"
+      },
+      {
+        "metric": "nominal_chi2_holm_min_p",
+        "min": 0.001,
+        "basis": "smallest Holm-adjusted chi2 p-value of the distance's image and pixel-map tests, min(1, 6 p) over the case's 6 chi2 tests (2 per distance, 3 distances); G-DIST rule p >= 0.001 (validation plan §2)"
+      },
+      {
+        "metric": "x2_photon_ratio_accepted",
+        "equivalence": {"margin": 0.01, "reference": 1, "se_metric": "x2_photon_ratio_accepted_se"},
+        "basis": "validation plan §2 (2026-12-06): photons per event, mean ratio 1 % (≤ 1/10 of a typical energy-scale systematic budget)"
+      },
+      {
+        "metric": "x2_cx_delta_sigma",
+        "expected": 0,
+        "atol": 5,
+        "basis": "5 sigma pull of the mean direction (former flag constant; false alarm 6e-7 per test)"
+      },
+      {
+        "metric": "x2_cy_delta_sigma",
+        "expected": 0,
+        "atol": 5,
+        "basis": "5 sigma pull of the mean direction (former flag constant; false alarm 6e-7 per test)"
+      },
+      {
+        "metric": "x2_cx_ks_pvalue",
+        "min": 0.0001,
+        "basis": "KS family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT comment)"
+      },
+      {
+        "metric": "x2_cy_ks_pvalue",
+        "min": 0.0001,
+        "basis": "KS family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT comment)"
+      },
+      {
+        "metric": "x2_t_mean_delta",
+        "equivalence": {"margin": 0.1, "se_metric": "x2_t_mean_delta_se"},
+        "basis": "validation plan §2 (2026-12-06): mean photon / p.e. arrival time 0.1 ns (timing parameters, trigger coincidence)"
+      },
+      {
+        "metric": "x2_t_rms_delta",
+        "record": true,
+        "reason": "absolute RMS difference (context); the gate is the relative RMS (validation plan §2)"
+      },
+      {
+        "metric": "x2_t_rms_relative_delta",
+        "equivalence": {"margin": 0.03, "se_metric": "x2_t_rms_relative_delta_se"},
+        "basis": "validation plan §2 (2026-12-06): arrival-time RMS 3 % (relative to the reference RMS)"
+      },
+      {
+        "metric": "x2_wavelength_mean_delta",
+        "equivalence": {"margin": 0.01, "se_metric": "x2_wavelength_mean_delta_se"},
+        "basis": "validation plan §2 addition (2026-12-21): photon wavelength mean and RMS 0.01 nm (existing value, accepted by the user)"
+      },
+      {
+        "metric": "x2_wavelength_rms_delta",
+        "equivalence": {"margin": 0.01, "se_metric": "x2_wavelength_rms_delta_se"},
+        "basis": "validation plan §2 addition (2026-12-21): photon wavelength mean and RMS 0.01 nm (existing value, accepted by the user)"
+      },
+      {
+        "metric": "x2_camera_pe_ratio",
+        "equivalence": {"margin": 0.01, "reference": 1, "se_metric": "x2_camera_pe_ratio_se"},
+        "basis": "validation plan §2 (2026-12-06): photoelectrons per telescope event 1 %"
+      },
+      {
+        "metric": "x2_camera_image_reduced_chi2",
+        "record": true,
+        "reason": "chi2/ndf kept as a record (null expectation 1); gated through the chi2 p-value"
+      },
+      {
+        "metric": "x2_camera_pixel_map_reduced_chi2",
+        "record": true,
+        "reason": "chi2/ndf kept as a record (null expectation 1); gated through the chi2 p-value"
+      },
+      {
+        "metric": "x2_chi2_holm_min_p",
+        "min": 0.001,
+        "basis": "smallest Holm-adjusted chi2 p-value of the distance's image and pixel-map tests, min(1, 6 p) over the case's 6 chi2 tests (2 per distance, 3 distances); G-DIST rule p >= 0.001 (validation plan §2)"
+      },
+      {
+        "metric": "half_photon_ratio_accepted",
+        "equivalence": {
+          "margin": 0.01,
+          "reference": 1,
+          "se_metric": "half_photon_ratio_accepted_se"
+        },
+        "basis": "validation plan §2 (2026-12-06): photons per event, mean ratio 1 % (≤ 1/10 of a typical energy-scale systematic budget)"
+      },
+      {
+        "metric": "half_cx_delta_sigma",
+        "expected": 0,
+        "atol": 5,
+        "basis": "5 sigma pull of the mean direction (former flag constant; false alarm 6e-7 per test)"
+      },
+      {
+        "metric": "half_cy_delta_sigma",
+        "expected": 0,
+        "atol": 5,
+        "basis": "5 sigma pull of the mean direction (former flag constant; false alarm 6e-7 per test)"
+      },
+      {
+        "metric": "half_cx_ks_pvalue",
+        "min": 0.0001,
+        "basis": "KS family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT comment)"
+      },
+      {
+        "metric": "half_cy_ks_pvalue",
+        "min": 0.0001,
+        "basis": "KS family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT comment)"
+      },
+      {
+        "metric": "half_t_mean_delta",
+        "equivalence": {"margin": 0.1, "se_metric": "half_t_mean_delta_se"},
+        "basis": "validation plan §2 (2026-12-06): mean photon / p.e. arrival time 0.1 ns (timing parameters, trigger coincidence)"
+      },
+      {
+        "metric": "half_t_rms_delta",
+        "record": true,
+        "reason": "absolute RMS difference (context); the gate is the relative RMS (validation plan §2)"
+      },
+      {
+        "metric": "half_t_rms_relative_delta",
+        "equivalence": {"margin": 0.03, "se_metric": "half_t_rms_relative_delta_se"},
+        "basis": "validation plan §2 (2026-12-06): arrival-time RMS 3 % (relative to the reference RMS)"
+      },
+      {
+        "metric": "half_wavelength_mean_delta",
+        "equivalence": {"margin": 0.01, "se_metric": "half_wavelength_mean_delta_se"},
+        "basis": "validation plan §2 addition (2026-12-21): photon wavelength mean and RMS 0.01 nm (existing value, accepted by the user)"
+      },
+      {
+        "metric": "half_wavelength_rms_delta",
+        "equivalence": {"margin": 0.01, "se_metric": "half_wavelength_rms_delta_se"},
+        "basis": "validation plan §2 addition (2026-12-21): photon wavelength mean and RMS 0.01 nm (existing value, accepted by the user)"
+      },
+      {
+        "metric": "half_camera_pe_ratio",
+        "equivalence": {"margin": 0.01, "reference": 1, "se_metric": "half_camera_pe_ratio_se"},
+        "basis": "validation plan §2 (2026-12-06): photoelectrons per telescope event 1 %"
+      },
+      {
+        "metric": "half_camera_image_reduced_chi2",
+        "record": true,
+        "reason": "chi2/ndf kept as a record (null expectation 1); gated through the chi2 p-value"
+      },
+      {
+        "metric": "half_camera_pixel_map_reduced_chi2",
+        "record": true,
+        "reason": "chi2/ndf kept as a record (null expectation 1); gated through the chi2 p-value"
+      },
+      {
+        "metric": "half_chi2_holm_min_p",
+        "min": 0.001,
+        "basis": "smallest Holm-adjusted chi2 p-value of the distance's image and pixel-map tests, min(1, 6 p) over the case's 6 chi2 tests (2 per distance, 3 distances); G-DIST rule p >= 0.001 (validation plan §2)"
+      }
+    ]
+  },
+  "matrix": [
+    {"name_suffix": "illn-01", "instrument": "ILLN-01"},
+    {"name_suffix": "ills-01", "instrument": "ILLS-01"}
+  ]
+}

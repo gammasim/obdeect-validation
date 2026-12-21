@@ -1,106 +1,103 @@
 {
   "id": "sources.emission-profiles",
-  "name": "Emission profiles (angular, spectral, pulse; 2e5 photons each) against analytic distributions: KS, moments, azimuth, control; emission levels sky, T, C, G (frame identity, ground sphere rows)",
-  "requires": [
-    "obdeect",
-    "python3"
-  ],
+  "name": "Emission profiles against their analytic distributions (KS, moments, control) and emission levels (frames, sphere hits)",
+  "requires": ["obdeect", "python3"],
   "commands": [
     {
       "name": "emission-profiles",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.emission_profiles"
-      ],
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.emission_profiles"],
       "timeout": 1800
     }
   ],
   "metrics": [
     {
-      "metric": "ks_fail_count",
-      "expected": 0,
-      "atol": 0
+      "metric": "ks_min_pvalue",
+      "basis": "KS family-wise false alarm 2.1e-3 < 0.3 % over 21 tests at 1e-4 per test (emission_profiles.py docstring)",
+      "min": 0.0001
     },
     {
       "metric": "moment_pull_max",
       "expected": 0,
-      "atol": 5
+      "atol": 5.0,
+      "basis": "k = 5 standard errors per pull, 28 pulls: family-wise 1.6e-5 (emission_profiles.py docstring)"
     },
     {
       "metric": "fixed_value_max_dev",
       "expected": 0,
-      "atol": 1e-06
+      "atol": 1e-06,
+      "basis": "float32 budget: a stored direction component rounds by at most 6e-8 (half spacing at 1); 450 nm and 2.5 ns are exact in float32; 1e-6 kept, about 16 roundings"
     },
     {
-      "metric": "control_fail_detected",
-      "expected": 1,
-      "atol": 0
+      "metric": "control_pvalue",
+      "basis": "self-test: the isotropic sample must be rejected by the Lambertian KS test at the KS level 1e-4",
+      "max": 0.0001
     },
     {
-      "metric": "level_row_count_delta",
+      "metric": "frame_code_mismatch_count",
       "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "frame_codes_mismatch",
-      "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact count: each stream carries the frame code of its label"
     },
     {
       "metric": "frame_position_max_dev_m",
       "expected": 0,
-      "atol": 1e-05
+      "atol": 1e-05,
+      "basis": "positions to 1e-5 m: about 10 float32 ulp at 12.5 m (emission_profiles.py docstring, part 2)"
     },
     {
       "metric": "frame_direction_max_dev",
       "expected": 0,
-      "atol": 1e-06
+      "atol": 1e-06,
+      "basis": "directions to 1e-6: float32 rounding of unit components is 6e-8 (docstring, part 2)"
     },
     {
       "metric": "frame_time_wavelength_max_dev",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "frame is a label: T and C rows equal the sky rows exactly"
     },
     {
       "metric": "sky_zem_max_dev_m",
       "expected": 0,
-      "atol": 0.00049
-    },
-    {
-      "metric": "ground_count_delta",
-      "expected": 0,
-      "atol": 0
+      "atol": 0.00049,
+      "basis": "zem 2 float32 ulp at 2190 m = 4.9e-4 m (docstring, part 2)"
     },
     {
       "metric": "ground_direction_max_dev",
       "expected": 0,
-      "atol": 1e-06
+      "atol": 1e-06,
+      "basis": "directions to 1e-6: float32 rounding of unit components is 6e-8 (docstring, part 2)"
     },
     {
       "metric": "ground_entry_max_dev_m",
       "expected": 0,
-      "atol": 1e-05
+      "atol": 1e-05,
+      "basis": "positions to 1e-5 m (docstring, part 2)"
     },
     {
       "metric": "ground_radius_max_dev_m",
       "expected": 0,
-      "atol": 1e-05
+      "atol": 1e-05,
+      "basis": "positions to 1e-5 m: the entry lies on the sphere of radius 12.5 m (docstring, part 2)"
     },
     {
       "metric": "ground_time_max_ulp",
       "expected": 0,
-      "atol": 2
+      "atol": 2,
+      "basis": "time 2 float32 ulp of the value (docstring, part 2)"
     },
     {
       "metric": "ground_zem_max_dev_m",
       "expected": 0,
-      "atol": 0.00049
+      "atol": 0.00049,
+      "basis": "zem 2 float32 ulp at 2190 m = 4.9e-4 m (docstring, part 2)"
     },
     {
       "metric": "ground_wavelength_max_dev",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "wavelength copied exactly from the sky rows that hit the sphere"
     }
-  ]
+  ],
+  "tier": "contract"
 }

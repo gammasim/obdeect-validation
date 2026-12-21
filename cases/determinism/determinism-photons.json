@@ -1,9 +1,7 @@
 {
   "id": "determinism.photons",
-  "name": "Determinism: trace-stream and propagation with threads 1/4/all, input chunk sizes 1024/65536, file vs pipe vs fused in-process API; photon-by-photon, plus a seed-change control",
-  "requires": [
-    "obdeect"
-  ],
+  "name": "Determinism of photons: trace-stream and propagation with threads 1/4/all, input chunk sizes 1024/65536, file vs pipe vs fused in-process API, and mixed-direction photons through the atmosphere stage (CLI threads, API chunks, one chunk per photon, shuffled order); photon by photon, with seed-change controls",
+  "requires": ["obdeect"],
   "inputs": [
     "{validation}/inputs/gamma-20deg-20-100GeV.iact",
     "{validation}/inputs/gamma-20deg-20-100GeV.corsika.log",
@@ -12,179 +10,40 @@
   "commands": [
     {
       "name": "determinism-chain",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.determinism_chain"
-      ],
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.determinism_chain"],
       "timeout": 1800
+    },
+    {
+      "name": "mixed-directions",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.determinism_directions"],
+      "timeout": 1200
     }
   ],
   "metrics": [
     {
-      "metric": "threads_4_vs_1_photon_mismatch",
+      "metric": "determinism_mismatch_total",
       "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "threads_4_vs_1_column_set_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "threads_4_vs_1_empty_comparison",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "threads_0_vs_1_photon_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "threads_0_vs_1_column_set_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "threads_0_vs_1_empty_comparison",
-      "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "every photon-stage comparison is bit-identical (event, telescope, index, every column); one exact total over all comparisons of the trace-stream and propagation chains"
     },
     {
       "metric": "control_seed_change_detected",
       "expected": 1,
-      "atol": 0
+      "atol": 0,
+      "basis": "negative control: another trace seed must change photons, otherwise the identity checks prove nothing"
     },
     {
-      "metric": "input_chunk1024_vs_original_photon_mismatch",
+      "metric": "mixed_directions_mismatch_total",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "mixed-direction photons: CLI threads, API chunks, one chunk per photon and shuffled order are bit-identical; one exact total"
     },
     {
-      "metric": "input_chunk1024_vs_original_column_set_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "input_chunk1024_vs_original_empty_comparison",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "input_chunk65536_vs_original_photon_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "input_chunk65536_vs_original_column_set_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "input_chunk65536_vs_original_empty_comparison",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "pipe_stage_failures",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "pipe_vs_file_threads_4_photon_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "pipe_vs_file_threads_4_column_set_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "pipe_vs_file_threads_4_empty_comparison",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "propagation_api_threads_4_vs_file_photon_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "propagation_api_threads_4_vs_file_column_set_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "propagation_api_threads_4_vs_file_empty_comparison",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "propagation_api_threads_all_vs_file_photon_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "propagation_api_threads_all_vs_file_column_set_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "propagation_api_threads_all_vs_file_empty_comparison",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "fused_api_threads_1_vs_file_photon_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "fused_api_threads_1_vs_file_column_set_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "fused_api_threads_1_vs_file_empty_comparison",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "fused_api_threads_4_vs_file_photon_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "fused_api_threads_4_vs_file_column_set_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "fused_api_threads_4_vs_file_empty_comparison",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "fused_api_threads_0_vs_file_photon_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "fused_api_threads_0_vs_file_column_set_mismatch",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "fused_api_threads_0_vs_file_empty_comparison",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "file_stage_failures",
-      "expected": 0,
-      "atol": 0
+      "metric": "mixed_directions_control_seed_change_detected",
+      "expected": 1,
+      "atol": 0,
+      "basis": "negative control for the mixed-direction photons: another seed must change them"
     }
-  ]
+  ],
+  "tier": "contract"
 }

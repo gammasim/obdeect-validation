@@ -334,14 +334,18 @@ def analyse(root: Path) -> tuple[dict, dict]:
         if e2e.compare_rows(native[event], python[event])["photon_mismatches"] == 0
     ]
 
+    if stage_failures:
+        raise RuntimeError(f"{stage_failures} stage runs did not succeed: see details")
+    # One exact total: identical output across event numbers, native/Python count mismatches,
+    # and events without camera photons (which would make the identity checks vacuous).
+    identity_failures = (
+        len(identical)
+        + len(python_mismatch)
+        + sum(count_photons(native[event]) == 0 for event in EVENTS)
+    )
     metrics = {
-        "stage_failures": stage_failures,
-        "events_identical_output": len(identical),
+        "identity_failures_total": identity_failures,
         "detected_fraction_pull_max": float(pull_max),
-        "native_python_mismatch": len(python_mismatch),
-        "events_without_camera_photons": sum(
-            count_photons(native[event]) == 0 for event in EVENTS
-        ),
     }
     details = {
         "events": [

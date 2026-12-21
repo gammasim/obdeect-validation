@@ -39,30 +39,21 @@ def test_ks_pvalue_is_kolmogorov_survival_and_uses_effective_size():
     )
 
 
-def test_ks_flags_use_p_value_below_policy_level():
+def test_ks_values_write_statistic_and_p_value_only():
     metrics = {}
-    # D = 0.1 for n = 100 gives p of about 0.27: no flag.
-    sc.ks_flags(metrics, "fine", 0.1, 100)
-    assert metrics["fine_ks_limit_exceeded"] == 0
+    # D = 0.1 for n = 100 gives p of about 0.27; D = 0.5 is far below p = 1e-4 (the case gates p).
+    sc.ks_values(metrics, "fine", 0.1, 100)
+    sc.ks_values(metrics, "shape", 0.5, 100)
     assert metrics["fine_ks_pvalue"] > 1e-4
-    # D = 0.5 for n = 100 is far below p = 1e-4: flagged.
-    sc.ks_flags(metrics, "shape", 0.5, 100)
-    assert metrics["shape_ks_limit_exceeded"] == 1
     assert metrics["shape_ks_pvalue"] < 1e-4
-    # The critical distance is recorded at the same level as the flag.
-    assert metrics["shape_ks_critical"] == pytest.approx(sc.ks_critical(100))
+    assert metrics["shape_ks"] == 0.5
+    assert not any(k.endswith(("limit_exceeded", "critical")) for k in metrics)
 
 
-def test_ks_flag_is_the_source_camera_policy():
+def test_ks_policy_level_is_the_source_camera_policy():
     from obdeect_validation.adapters import source_camera
 
-    assert sc._ks_flag is source_camera._ks_flag
     assert sc.KS_ALPHA == source_camera.KS_P_LIMIT
-
-
-def test_ratio_limit_floor_and_statistical_part():
-    assert sc.ratio_limit(0.0) == 0.01
-    assert sc.ratio_limit(0.005) == pytest.approx(0.025)
 
 
 def test_frank_tamm_matches_closed_form_and_magnitude():
@@ -98,14 +89,15 @@ def test_observation_crossing_and_impact_parameter():
     assert np.allclose(sc.impact_parameter(p, d), [0.0, 20.0])
 
 
-def test_camera_comparison_flags_bias():
+def test_camera_comparison_writes_ratio_and_error():
     rng = np.random.default_rng(1)
     a = rng.normal(2000.0, 50.0, 200)
     same = sc.camera_comparison(a, a.copy())
-    assert same["camera_pe_ratio_limit_exceeded"] == 0
     assert same["camera_pe_ratio"] == pytest.approx(1.0)
+    assert same["camera_pe_ratio_se"] > 0
     biased = sc.camera_comparison(a * 1.1, a)
-    assert biased["camera_pe_ratio_limit_exceeded"] == 1
+    assert biased["camera_pe_ratio"] == pytest.approx(1.1)
+    assert not any(k.endswith("limit_exceeded") for k in biased)
 
 
 def test_camera_comparison_requires_two_events():

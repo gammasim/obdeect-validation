@@ -8,6 +8,18 @@ import numpy as np
 
 from obdeect_validation.adapters import common
 
+#: Tolerances of the bootstrap verdicts (the case file passes them on the command line).
+RELATIVE_TOLERANCE = (
+    0.2  # relative difference of the totals (density, focal weight, signal)
+)
+CENTROID_TOLERANCE_DEG = 0.05
+ARRIVAL_TOLERANCE_NS = 2.0
+DEFAULT_TOLERANCES = {
+    "relative": RELATIVE_TOLERANCE,
+    "centroid_deg": CENTROID_TOLERANCE_DEG,
+    "arrival_ns": ARRIVAL_TOLERANCE_NS,
+}
+
 
 def _interval(estimate, replicates, tolerance):
     finite = replicates[np.isfinite(replicates)]
@@ -22,7 +34,7 @@ def _interval(estimate, replicates, tolerance):
     return {"estimate": estimate, "interval_95": [low, high], "verdict": verdict}
 
 
-def _relative(reference, candidate, draws):
+def _relative(reference, candidate, draws, tolerance=RELATIVE_TOLERANCE):
     reference, candidate = np.asarray(reference), np.asarray(candidate)
     if reference.sum() <= 0:
         return {"verdict": "inconclusive"}
@@ -33,10 +45,17 @@ def _relative(reference, candidate, draws):
         out=np.full(denominator.shape, np.nan),
         where=denominator > 0,
     )
-    return _interval(float(candidate.sum() / reference.sum() - 1), ratios - 1, 0.2)
+    return _interval(
+        float(candidate.sum() / reference.sum() - 1), ratios - 1, tolerance
+    )
 
 
-def _shape(rows, draws):
+def _shape(
+    rows,
+    draws,
+    centroid_tolerance=CENTROID_TOLERANCE_DEG,
+    relative_tolerance=RELATIVE_TOLERANCE,
+):
     metrics = {}
     for key in ("length_deg", "width_deg"):
         if any(
@@ -50,6 +69,7 @@ def _shape(rows, draws):
                 [row["reference"][key] for row in rows],
                 [row["candidate"][key] for row in rows],
                 draws,
+                relative_tolerance,
             )
     key = "centroid_deg"
     if any(
@@ -62,13 +82,25 @@ def _shape(rows, draws):
         )
         values = np.linalg.norm(delta, axis=1)
         metrics["centroid_displacement_deg"] = _interval(
-            float(values.mean()), values[draws].mean(axis=1), 0.05
+            float(values.mean()), values[draws].mean(axis=1), centroid_tolerance
         )
     return metrics
 
 
-def summarize(arrivals, focal, *, seed, replicates, camera_readout=None):
-    """Use common resampled event IDs for all telescopes, with one core per event."""
+def summarize(
+    arrivals,
+    focal,
+    *,
+    seed,
+    replicates,
+    camera_readout=None,
+    tolerances=None,
+):
+    """Use common resampled event IDs for all telescopes, with one core per event.
+
+    tolerances: relative, centroid_deg, arrival_ns (the case file states them; defaults as before).
+    """
+    tol = {**DEFAULT_TOLERANCES, **(tolerances or {})}
     if not arrivals["all_geometry_matches"] or not arrivals["all_event_header_matches"]:
         raise ValueError("ground comparison has unmatched geometry or event headers")
     if replicates < 2:
@@ -100,29 +132,34 @@ def summarize(arrivals, focal, *, seed, replicates, camera_readout=None):
                 [row["reference_density_photons_m2"] for row in g],
                 [row["candidate_density_photons_m2"] for row in g],
                 draws,
+                tol["relative"],
             ),
             "focal_weight_relative_difference": _relative(
                 [row["reference"]["weight_photons"] for row in f],
                 [row["candidate"]["weight_photons"] for row in f],
                 draws,
+                tol["relative"],
             ),
         }
-        metrics.update(_shape(f, draws))
+        metrics.update(_shape(f, draws, tol["centroid_deg"], tol["relative"]))
         key = "arrival_difference_ns"
         values = np.array([row.get(key, np.nan) for row in g], dtype=float)
         metrics[key] = (
-            _interval(float(values.mean()), values[draws].mean(axis=1), 2.0)
+            _interval(
+                float(values.mean()), values[draws].mean(axis=1), tol["arrival_ns"]
+            )
             if np.isfinite(values).all()
             else {"verdict": "unqualified"}
         )
         if camera is not None:
             readout = [camera[event, telescope] for event in events]
             metrics["camera"] = {
-                **_shape(readout, draws),
+                **_shape(readout, draws, tol["centroid_deg"], tol["relative"]),
                 "signal_relative_difference": _relative(
                     [row["reference"]["signal_photoelectrons"] for row in readout],
                     [row["candidate"]["signal_photoelectrons"] for row in readout],
                     draws,
+                    tol["relative"],
                 ),
             }
         results[telescope] = metrics
@@ -145,6 +182,13 @@ def main():
         type=Path,
         help="output path, default: work/bootstrap-comparison.json",
     )
+    parser.add_argument("--relative-tolerance", type=float, default=RELATIVE_TOLERANCE)
+    parser.add_argument(
+        "--centroid-tolerance-deg", type=float, default=CENTROID_TOLERANCE_DEG
+    )
+    parser.add_argument(
+        "--arrival-tolerance-ns", type=float, default=ARRIVAL_TOLERANCE_NS
+    )
     args = parser.parse_args()
     arrivals = json.loads((args.work / "arrival-comparison.json").read_text())
     focal = json.loads((args.work / "focal-comparison.json").read_text())
@@ -155,6 +199,11 @@ def main():
         seed=args.seed,
         replicates=args.replicates,
         camera_readout=readout,
+        tolerances={
+            "relative": args.relative_tolerance,
+            "centroid_deg": args.centroid_tolerance_deg,
+            "arrival_ns": args.arrival_tolerance_ns,
+        },
     )
     common.write_json(args.output or args.work / "bootstrap-comparison.json", result)
 

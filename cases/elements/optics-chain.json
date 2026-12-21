@@ -1,0 +1,45 @@
+{
+  "template": {
+    "id": "{{family}}.optics.chain-{{tag}}",
+    "name": "LST-OPT-07, MST-OPT-08: wavelength transmission chain per 20 nm bin ({{telescope}} 8.0.0) vs the analytic table product",
+    "requires": ["obdeect"],
+    "timeout": 3600,
+    "commands": [
+      {
+        "name": "analyse",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.optics_details", "--check", "chain",
+          "--telescope", "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "response_vs_table_max_abs_rel",
+        "expected": 0,
+        "atol": 0.005,
+        "basis": "validation plan lst.md LST-OPT-07: 0.5 % per 20 nm bin"
+      },
+      {
+        "metric": "chain_0deg_mean",
+        "record": true,
+        "reason": "mean chain response on axis, recorded for the reader"
+      }
+    ],
+    "variants": {
+      "injection": {
+        "append_argv": {"analyse": ["--inject-scale", "0.98"]},
+        "expect": "FAIL",
+        "detect": ["response_vs_table_max_abs_rel"],
+        "description": "traced responses x 0.98 must be detected"
+      }
+    },
+    "tier": "acceptance",
+    "reference": "analytic"
+  },
+  "matrix": [
+    {"family": "lst", "tag": "lstn01", "telescope": "LSTN-01"},
+    {"family": "mst", "tag": "mstn02", "telescope": "MSTN-02"},
+    {"family": "mst", "tag": "msts02", "telescope": "MSTS-02"}
+  ]
+}

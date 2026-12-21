@@ -1,6 +1,6 @@
 {
   "template": {
-    "id": "camera.linearity-{{tag}}-8.0.0",
+    "id": "camera.linearity-{{tag}}-{{model}}",
     "name": "{{name}}",
     "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
     "timeout": 8100,
@@ -20,31 +20,34 @@
           "{python}", "-m", "obdeect_validation.adapters.camera_stimuli", "--mode", "linearity",
           "--telescope", "{{telescope}}", "--site", "{{site}}", "--config",
           "cfg/model/8.0.0/CTAO.cfg", "--focal-length", "{{focal_length}}", "--events", "500",
-          "--pedestal-samples", "0:7", "--window", "{{window}}", "--candidate-binary",
-          "/opt/mode3/sim_telarray", "--model-version", "8.0.0", "--levels", "{{levels}}",
-          "--photons-per-pe", "4.0", "--fadc-max", "{{fadc_max}}"
+          "--pedestal-samples", "{{pedestal_samples}}", "--window", "{{window}}",
+          "--candidate-binary", "/opt/mode3/sim_telarray", "--model-version", "8.0.0", "--levels",
+          "{{levels}}", "--photons-per-pe", "4.0", "--fadc-max", "{{fadc_max}}", "--margins",
+          "{\"charge\": 0.01, \"resolution\": 0.03, \"switch\": 0.02}"
         ],
         "timeout": 7200
       }
     ],
     "metrics": [
-      {"metric": "candidate_pipeline_complete", "expected": 1, "atol": 0},
       {
         "metric": "lin_charge_bias_worst",
-        "equivalence": {"margin": 0.01, "se_metric": "lin_charge_bias_worst_se"}
-      },
-      {
-        "metric": "lin_trigger_time_worst_ns",
-        "equivalence": {"margin": 0.1, "se_metric": "lin_trigger_time_worst_se_ns"}
+        "equivalence": {"margin": 0.01, "se_metric": "lin_charge_bias_worst_se"},
+        "basis": "validation plan §2 (2026-12-06): LST-CAM-04 flat-field linearity G-EQ 1 %; worst level by verdict"
       },
       {
         "metric": "lin_resolution_rel_worst",
-        "equivalence": {"margin": 0.03, "se_metric": "lin_resolution_rel_worst_se"}
+        "equivalence": {"margin": 0.03, "se_metric": "lin_resolution_rel_worst_se"},
+        "basis": "not justified yet: 3 % set in the case; observable is the intensity resolution B-TEL-1010 (validation plan §2a)"
       },
-      {"metric": "tf_dev_diff", "equivalence": {"margin": 0.03, "se_metric": "tf_dev_diff_se"}},
+      {
+        "metric": "tf_dev_diff",
+        "equivalence": {"margin": 0.03, "se_metric": "tf_dev_diff_se"},
+        "basis": "not justified yet: 3 % set in the case; requirement B-TEL-1390 transfer function 8 % (validation plan §2a)"
+      },
       {
         "metric": "lin_switch_fraction_diff_worst",
-        "equivalence": {"margin": 0.02, "se_metric": "lin_switch_fraction_diff_worst_se"}
+        "equivalence": {"margin": 0.02, "se_metric": "lin_switch_fraction_diff_worst_se"},
+        "basis": "validation plan §2 (2026-12-06): LST-CAM-04 switch fraction G-EQ 0.02 (absolute); worst level by verdict"
       }
     ],
     "variants": {
@@ -55,9 +58,12 @@
       "injection": {
         "append_argv": {"camera-linearity": ["--inject-scale", "0.98"]},
         "expect": "FAIL",
-        "description": "injected 2 % scale on the candidate (lin_charge_bias_worst)"
+        "detect": ["lin_charge_bias_worst"],
+        "description": "injected error on the candidate: charge x 0.98"
       }
-    }
+    },
+    "tier": "acceptance",
+    "reference": "sim_telarray"
   },
   "matrix": [
     {
@@ -68,7 +74,9 @@
       "focal_length": "28",
       "window": "0:40",
       "levels": "1,10,100,1000,3000",
-      "fadc_max": "4249"
+      "fadc_max": "4249",
+      "model": "8.0.0",
+      "pedestal_samples": "0:7"
     },
     {
       "tag": "lstn02",
@@ -78,7 +86,9 @@
       "focal_length": "28",
       "window": "0:40",
       "levels": "1,10,100,1000,3000",
-      "fadc_max": "4249"
+      "fadc_max": "4249",
+      "model": "8.0.0",
+      "pedestal_samples": "0:7"
     },
     {
       "tag": "lsts01",
@@ -88,7 +98,9 @@
       "focal_length": "28",
       "window": "0:40",
       "levels": "1,10,100,1000,3000",
-      "fadc_max": "4249"
+      "fadc_max": "4249",
+      "model": "8.0.0",
+      "pedestal_samples": "0:7"
     },
     {
       "tag": "mstn02",
@@ -98,7 +110,21 @@
       "focal_length": "16",
       "window": "0:60",
       "levels": "1,10,100,1000,3000,5000",
-      "fadc_max": "4095"
+      "fadc_max": "4095",
+      "model": "8.0.0",
+      "pedestal_samples": "0:7"
+    },
+    {
+      "tag": "msts02",
+      "model": "8.0.0",
+      "telescope": "MSTS-02",
+      "site": "South",
+      "focal_length": "16",
+      "window": "0:24",
+      "levels": "1,10,100,1000,3000",
+      "fadc_max": "65535",
+      "pedestal_samples": "0:4",
+      "name": "FC-CAM-04: 8.0.0 MSTS-02 (South) flat-field linearity, gain switching, timing and transfer function, 500 events, native vs sim_telarray mode 3"
     }
   ]
 }

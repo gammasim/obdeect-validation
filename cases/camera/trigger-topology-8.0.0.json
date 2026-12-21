@@ -1,0 +1,93 @@
+{
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": ["obdeect", "simtools-generate-array-config", "python3"],
+    "timeout": 1800,
+    "commands": [
+      {
+        "name": "generate-sim_telarray-config",
+        "timeout": 900,
+        "argv": [
+          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
+          "{{telescope}}", "--model_version", "8.0.0", "--simulation_models_path", "/models",
+          "--output_path", "cfg"
+        ]
+      },
+      {
+        "name": "trigger-topology",
+        "timeout": 900,
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.trigger_topology", "--telescope",
+          "{{telescope}}", "--site", "{{site}}", "--model-version", "8.0.0", "--telescope-config",
+          "cfg/model/8.0.0/CTAO-{{telescope}}.cfg"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "topology_unmatched_groups",
+        "expected": 0,
+        "atol": 0,
+        "basis": "deterministic: the sim_telarray camera file and the exported obdeect model must give identical trigger groups (kind, multiplicity, pixels, required flags, presum sources)"
+      },
+      {
+        "metric": "topology_uncovered_enabled_pixels",
+        "expected": 0,
+        "atol": 0,
+        "basis": "deterministic: every enabled pixel belongs to a trigger group on both sides"
+      },
+      {
+        "metric": "topology_enabled_flag_mismatches",
+        "expected": 0,
+        "atol": 0,
+        "basis": "deterministic: enabled flags of the camera file and the obdeect model agree"
+      },
+      {
+        "metric": "topology_config_groups",
+        "record": true,
+        "reason": "number of trigger groups in the camera file"
+      }
+    ]
+  },
+  "matrix": [
+    {
+      "id": "camera.trigger-topology-lstn01-8.0.0",
+      "telescope": "LSTN-01",
+      "site": "North",
+      "name": "LSTN-01 trigger topology: camera model groups vs sim_telarray camera file (model 8.0.0)"
+    },
+    {
+      "id": "camera.trigger-topology-lstn02-8.0.0",
+      "telescope": "LSTN-02",
+      "site": "North",
+      "name": "LSTN-02 trigger topology: camera model groups vs sim_telarray camera file (model 8.0.0)"
+    },
+    {
+      "id": "camera.trigger-topology-lsts01-8.0.0",
+      "telescope": "LSTS-01",
+      "site": "South",
+      "name": "LSTS-01 trigger topology: camera model groups vs sim_telarray camera file (model 8.0.0)"
+    },
+    {
+      "id": "camera.trigger-topology-mstn02-8.0.0",
+      "telescope": "MSTN-02",
+      "site": "North",
+      "name": "MSTN-02 trigger topology: camera model groups vs sim_telarray camera file (model 8.0.0)"
+    },
+    {
+      "id": "camera.trigger-topology-msts02-8.0.0",
+      "telescope": "MSTS-02",
+      "site": "South",
+      "name": "MSTS-02 trigger topology: camera model groups vs sim_telarray camera file (model 8.0.0)"
+    },
+    {
+      "id": "camera.trigger-topology-ssts01-8.0.0",
+      "telescope": "SSTS-01",
+      "site": "South",
+      "name": "SSTS-01 trigger topology: camera model groups vs sim_telarray camera file (model 8.0.0)"
+    }
+  ]
+}

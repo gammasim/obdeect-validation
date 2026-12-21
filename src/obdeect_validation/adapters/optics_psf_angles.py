@@ -1,7 +1,8 @@
 """On-axis cumulative PSF (LSTN-01) and mean incidence angles (SSTS-01): simtools with both backends.
 
 Both parts run the same simtools applications with ``ray_tracing_backend`` set to sim_telarray and
-to obdeect, on three seeds (instrument and simulation seed equal), and compare the seed means.
+to obdeect, on K seeds (instrument and simulation seed equal, the same seed for both backends), and
+compare per seed.
 
 ``psf``: ``simtools-validate-optics --type cumulative_psf`` with the measured LST PSF curve
 (``PSFcurve_data_v2.ecsv``, simtools integration resource; zenith 20 deg). Quantity: on-axis D80
@@ -13,12 +14,11 @@ Quantities: mean incidence angle on the focal surface, on the primary and on the
 (photons that complete the optical path, unweighted; mean of the histogram that simtools writes:
 1000 bins for the focal surface, 100 bins for the mirrors).
 
-Gates. Let m_b be the mean over the seeds of backend b and s_b the sample standard deviation over
-the seeds (the seed-to-seed spread of one run). Pooled spread sigma = sqrt((s_obd^2 + s_sim^2)/2).
-Gate: |m_obd - m_sim| <= requirement; the requirement is the optics requirement set by the project
-for the PSF (D80 goal 1 %, acceptable at most 2 %, relative) and 0.05 deg for the angles (the
-agreement stated in docs/ray-tracing/VALIDATION.md). The limit is not widened by the seeds: a case
-with 3 sigma above the requirement is reported as underpowered and fails (more seeds needed).
+Output. For each seed k, d_k = obdeect_k - sim_telarray_k (angles: degrees; D80: relative,
+obdeect/sim_telarray - 1). The value is the mean of d_k over the seeds, its standard error the
+seed spread std / sqrt(K) (gates.cluster_mean_se), and dof = K - 1. The case compares the value and
+its se with the margin (equivalence, Student t with dof). Metrics: psf_d80_rel(_se, _dof) and
+angle_<mirror>_delta_deg(_se) with angle_<mirror>_dof.
 
 The sim_telarray side needs the container; the obdeect side runs wherever simtools runs.
 """
@@ -32,6 +32,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import common
 from obdeect_validation.adapters.simtools_validate_optics import (
     AdapterError,
@@ -40,10 +41,6 @@ from obdeect_validation.adapters.simtools_validate_optics import (
 )
 
 BACKENDS = ("sim_telarray", "obdeect")
-PSF_LIMIT = 0.02  # optics requirement: acceptable at most 2 % (relative D80)
-PSF_GOAL = 0.01  # optics requirement: goal 1 % (reported, not gated)
-ANGLE_LIMIT_DEG = 0.05
-SIGMA_FACTOR = 3.0
 MIRRORS = ("focal", "primary", "secondary")
 
 
@@ -80,19 +77,29 @@ def _seed_options(options: dict[str, Any], seed: int) -> dict[str, Any]:
     return {**options, "instrument_seed": seed, "simulation_seed": [seed]}
 
 
-def _gate(stats: dict[str, dict[str, float]], requirement: float) -> dict[str, Any]:
-    obd, sim = stats["obdeect"], stats["sim_telarray"]
-    sigma = math.sqrt((obd["std"] ** 2 + sim["std"] ** 2) / 2.0)
-    delta = obd["mean"] - sim["mean"]
-    return {
-        "sim_telarray": sim["mean"],
-        "obdeect": obd["mean"],
-        "delta": delta,
-        "sigma_seed": sigma,
-        "threshold": requirement,
-        "exceeded": abs(delta) > requirement,
-        "underpowered": SIGMA_FACTOR * sigma > requirement,
-    }
+def _paired_gate(
+    obdeect: list[float], sim_telarray: list[float], relative: bool
+) -> dict[str, float | int]:
+    """Mean over seeds of the paired per-seed difference (obdeect - sim_telarray, or the ratio - 1).
+
+    Seeds are paired: element k of both lists comes from the same instrument and simulation seed.
+    """
+    if len(obdeect) != len(sim_telarray) or len(obdeect) < 3:
+        raise StudyError(
+            "paired seed values need the same length and at least three seeds"
+        )
+    if relative:
+        if any(s == 0 for s in sim_telarray):
+            raise StudyError(
+                "sim_telarray value is zero; relative difference undefined"
+            )
+        deltas = [o / s - 1.0 for o, s in zip(obdeect, sim_telarray, strict=True)]
+    else:
+        deltas = [o - s for o, s in zip(obdeect, sim_telarray, strict=True)]
+    mean, se = gates.cluster_mean_se(deltas)
+    if not math.isfinite(se):
+        raise StudyError("standard error undefined")
+    return {"value": mean, "se": se, "dof": len(deltas) - 1}
 
 
 # --- psf -------------------------------------------------------------------------------------
@@ -126,26 +133,17 @@ def execute_psf(section: dict[str, Any], output: Path) -> dict[str, float | int]
                 run,
             )
             values[backend].append(_on_axis_d80_cm(run))
-    stats = {}
-    for backend in BACKENDS:
-        mean, std = common.mean_std(values[backend])
-        stats[backend] = {"mean": mean, "std": std}
-    # Relative gate: the spreads are taken on D80 relative to the seed means.
-    relative = {
-        b: {"mean": 1.0, "std": stats[b]["std"] / stats[b]["mean"]} for b in BACKENDS
+    gate = _paired_gate(values["obdeect"], values["sim_telarray"], relative=True)
+    metrics: dict[str, float | int] = {
+        "psf_d80_rel": gate["value"],
+        "psf_d80_rel_se": gate["se"],
+        "psf_d80_rel_dof": gate["dof"],
     }
-    gate = _gate(relative, PSF_LIMIT)
-    gate["d80_cm"] = {b: stats[b]["mean"] for b in BACKENDS}
-    gate["d80_cm_seeds"] = values
-    gate["delta"] = stats["obdeect"]["mean"] / stats["sim_telarray"]["mean"] - 1.0
-    metrics = {
-        "psf_max_abs_rel_delta": abs(gate["delta"]),
-        "psf_limit_exceeded": int(gate["exceeded"]),
-        "psf_underpowered": int(gate["underpowered"]),
-        # Reported only: the D80 goal of the optics requirement is 1 %.
-        "psf_goal_exceeded": int(abs(gate["delta"]) > PSF_GOAL),
+    details = {
+        "seeds": [int(s) for s in section["seeds"]],
+        "d80_cm_per_seed": values,
+        "gate": gate,
     }
-    details = {"requirement": PSF_LIMIT, "sigma_factor": SIGMA_FACTOR, "gate": gate}
     output.mkdir(parents=True, exist_ok=True)
     common.write_results(metrics, details, root=output)
     return metrics
@@ -196,27 +194,21 @@ def execute_angles(section: dict[str, Any], output: Path) -> dict[str, float | i
             )
             for mirror, mean in _angle_means(run, telescope).items():
                 values[backend][mirror].append(mean)
-    gates = {}
-    for mirror in MIRRORS:
-        stats = {}
-        for backend in BACKENDS:
-            mean, std = common.mean_std(values[backend][mirror])
-            stats[backend] = {"mean": mean, "std": std}
-        gates[mirror] = _gate(stats, ANGLE_LIMIT_DEG)
+    gates_out = {
+        mirror: _paired_gate(
+            values["obdeect"][mirror], values["sim_telarray"][mirror], relative=False
+        )
+        for mirror in MIRRORS
+    }
     metrics: dict[str, float | int] = {}
     for mirror in MIRRORS:
-        metrics[f"angle_{mirror}_max_abs_delta_deg"] = abs(gates[mirror]["delta"])
-        metrics[f"angle_{mirror}_limit_exceeded"] = int(gates[mirror]["exceeded"])
-        metrics[f"angle_{mirror}_underpowered"] = int(gates[mirror]["underpowered"])
-    metrics["angle_exceeded_limits"] = sum(
-        metrics[f"angle_{m}_limit_exceeded"] for m in MIRRORS
-    )
+        metrics[f"angle_{mirror}_delta_deg"] = gates_out[mirror]["value"]
+        metrics[f"angle_{mirror}_delta_deg_se"] = gates_out[mirror]["se"]
+        metrics[f"angle_{mirror}_dof"] = gates_out[mirror]["dof"]
     details = {
-        "requirement_deg": ANGLE_LIMIT_DEG,
-        "sigma_factor": SIGMA_FACTOR,
         "seeds": [int(s) for s in section["seeds"]],
         "values_deg": values,
-        "gates": gates,
+        "gates": gates_out,
     }
     output.mkdir(parents=True, exist_ok=True)
     common.write_results(metrics, details, root=output)

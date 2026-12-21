@@ -203,13 +203,14 @@ def analyse(root: Path):
         ref["expected_phase_ratio"], 1e-12
     )
     height = ref["shell_height"]
+    if len(height) == 0:
+        raise AssertionError("satellite beam produced no scattering points")
     metrics = {
         "row_count": len(height),
-        "empty_output": 0,
         "sphere_radius_error_m": float(ref["position_error"].max()),
         "direction_norm_error": float(ref["direction_error"].max()),
         "beam_axis_cross_track_m": float(ref["cross_track"].max()),
-        "shell_height_outside_table": int(
+        "shell_height_outside_count": int(
             np.count_nonzero((height < 100.0) | (height > 60_000.0))
         ),
         "shell_vs_wgs84_height_max_m": float(

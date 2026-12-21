@@ -36,7 +36,7 @@ FOV_DIAMETER_DEG = {
     "LSTN-01": 4.327,
     "MSTN-02": 7.703,
     "MSTS-02": 7.501,
-    "SSTS-01": 8.8,
+    "SSTS-01": 8.842,
 }
 #: Effective focal length of SSTS-01 [cm] (sst.md, SST-OPT-02 model value).
 SST_FLEN_CM = 215.191
@@ -248,11 +248,11 @@ def single_facet_document(document: dict, facet: dict, plane_z_m: float) -> dict
 # ---------------------------------------------------------------- obdeect execution
 
 
-def compile_model(name: str, root: Path):
+def optical_model(name: str, root: Path):
     """OpticalModel of a telescope (8.0.0), compiled from the simulation-models parameter files."""
     from obdeect.ray_tracing import OpticalModel
 
-    return OpticalModel(ic.compile_model(name, root))
+    return OpticalModel(ic.compile_document(name, root))
 
 
 def trace(
@@ -348,7 +348,7 @@ def facet_list(model_document: dict) -> list[dict]:
 
 
 def _psf_cumulative(root: Path, args):
-    model = compile_model(args.telescope, root)
+    model = optical_model(args.telescope, root)
     out = trace(model, N_PHOTONS, seed=3, apply_responses=False)
     d = detected_mask(out)
     x, y = out["position_m"][d, 0] * 100.0, out["position_m"][d, 1] * 100.0
@@ -378,7 +378,7 @@ def _psf_cumulative(root: Path, args):
 def _single_facet(root: Path, args):
     from obdeect.ray_tracing.psf import containment
 
-    model_document = ic.compile_model(args.telescope, root)
+    model_document = ic.compile_document(args.telescope, root)
     facets = facet_list(model_document)
     picks = sorted({round(i) for i in np.linspace(0, len(facets) - 1, 10)})
     metrics: dict[str, float] = {}
@@ -420,7 +420,7 @@ def _single_facet(root: Path, args):
 
 
 def _chain(root: Path, args):
-    model = compile_model(args.telescope, root)
+    model = optical_model(args.telescope, root)
     tables = chain_tables(args.telescope, root)
     wl = np.arange(290.0, 700.0, 20.0)
     doc = model.document
@@ -493,7 +493,7 @@ def _chain(root: Path, args):
 
 
 def _arrival(root: Path, args):
-    model = compile_model(args.telescope, root)
+    model = optical_model(args.telescope, root)
     metrics: dict[str, float] = {}
     summaries = {}
     for off in (0.0, 1.0, 2.0):
@@ -522,7 +522,7 @@ def _arrival(root: Path, args):
 def _incidence(root: Path, args):
     from obdeect.ray_tracing import OpticalModel
 
-    document = ic.compile_model(args.telescope, root)
+    document = ic.compile_document(args.telescope, root)
     model = OpticalModel(document)
     fov = FOV_DIAMETER_DEG[args.telescope] / 2.0
     focal, primary, secondary = [], [], []
@@ -558,7 +558,7 @@ def _incidence(root: Path, args):
 
 
 def _reflectivity(root: Path, args):
-    document = ic.compile_model(args.telescope, root)
+    document = ic.compile_document(args.telescope, root)
     refl = document["optics"]["primary"]["reflectivity"]
     mean = reflectivity_mean(
         refl["wavelength_min_nm"],
@@ -584,7 +584,7 @@ def _reflectivity(root: Path, args):
 def _structure(root: Path, args):
     from obdeect.ray_tracing import OpticalModel
 
-    document = ic.compile_model(args.telescope, root)
+    document = ic.compile_document(args.telescope, root)
     model = OpticalModel(document)
     metrics = {
         "has_structure": int(bool(model.has_structure)),
@@ -601,7 +601,7 @@ def _structure(root: Path, args):
 def _loss_reasons(root: Path, args):
     from obdeect.ray_tracing import STATUS_NAMES
 
-    model = compile_model(args.telescope, root)
+    model = optical_model(args.telescope, root)
     out = trace(model, N_PHOTONS, seed=17)
     fractions = status_fractions(out["status"], STATUS_NAMES)
     metrics = {f"frac_{name}": value for name, value in fractions.items()}
@@ -619,7 +619,7 @@ def _loss_reasons(root: Path, args):
 def _d68(root: Path, args):
     from obdeect.ray_tracing.psf import containment
 
-    model = compile_model(args.telescope, root)
+    model = optical_model(args.telescope, root)
     metrics: dict[str, float] = {}
     for off in (0.0, 2.0):
         out = trace(model, N_PHOTONS, seed=19, off_x=off)
@@ -648,7 +648,7 @@ def _d68(root: Path, args):
 
 
 def _detected(root: Path, args):
-    model = compile_model(args.telescope, root)
+    model = optical_model(args.telescope, root)
     wl = np.arange(300.0, 551.0, 10.0)
     fraction = []
     scale, aperture = model.sampling_area_m2, aperture_area_m2(model.document)
@@ -675,7 +675,7 @@ def _detected(root: Path, args):
 
 
 def _efficiency(root: Path, args):
-    model = compile_model(args.telescope, root)
+    model = optical_model(args.telescope, root)
     tables = chain_tables(args.telescope, root)
     wl = np.arange(300.0, 551.0, 5.0)
     f_wl, f_t = tables["camera_filter"]

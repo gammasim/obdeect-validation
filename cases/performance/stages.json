@@ -1,45 +1,48 @@
 {
   "id": "performance.stages",
-  "name": "Per-stage throughput on the fixed CORSIKA IACT input, air-shower setup (LSTN-01 7.0.0; report only, no performance gates)",
+  "name": "Per-stage throughput on the fixed CORSIKA IACT input, air-shower setup (LSTN-01 7.0.0): weight identity of the stages, wall times (records)",
   "requires": ["obdeect", "simtools-generate-array-config", "python3"],
   "commands": [
     {
       "name": "generate-sim_telarray-config",
       "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "North",
-        "--array_element_list",
-        "LSTN-01",
-        "--model_version",
-        "7.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
+        "simtools-generate-array-config", "--site", "North", "--array_element_list", "LSTN-01",
+        "--model_version", "7.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
       ],
       "timeout": 900
     },
-    {"name": "measure-stages", "argv": ["{python}", "-m", "obdeect_validation.adapters.performance", "--config", "cfg/model/7.0.0/CTAO.cfg"], "timeout": 7200}
+    {
+      "name": "measure-stages",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.performance", "--config",
+        "cfg/model/7.0.0/CTAO.cfg"
+      ],
+      "timeout": 7200
+    }
   ],
   "metrics": [
-    {"metric": "stages_failed", "expected": 0, "atol": 0},
-    {"metric": "stages_completed", "expected": 6, "atol": 0},
-    {"metric": "from_corsika_completed", "expected": 1, "atol": 0},
-    {"metric": "to_simtel_completed", "expected": 1, "atol": 0},
-    {"metric": "propagation_completed", "expected": 1, "atol": 0},
-    {"metric": "propagation_envelope_completed", "expected": 1, "atol": 0},
-    {"metric": "compile_model_completed", "expected": 1, "atol": 0},
-    {"metric": "trace_stream_completed", "expected": 1, "atol": 0},
-    {"metric": "simtel_direct_completed", "expected": 1, "atol": 0},
-    {"metric": "from_corsika_reps", "expected": 3, "atol": 0},
-    {"metric": "to_simtel_reps", "expected": 3, "atol": 0},
-    {"metric": "propagation_reps", "expected": 3, "atol": 0},
-    {"metric": "propagation_envelope_reps", "expected": 3, "atol": 0},
-    {"metric": "compile_model_reps", "expected": 3, "atol": 0},
-    {"metric": "trace_stream_reps", "expected": 3, "atol": 0},
-    {"metric": "simtel_direct_reps", "expected": 3, "atol": 0},
-    {"metric": "iact_input_vs_stream_weight_relative_delta", "expected": 0, "atol": 1e-6},
-    {"metric": "from_corsika_to_simtel_weight_relative_delta", "expected": 0, "atol": 1e-6}
-  ]
+    {
+      "metric": "iact_input_vs_stream_weight_relative_delta",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "not justified yet: 1e-6 is the existing value; weight identity between the input and its stream"
+    },
+    {
+      "metric": "from_corsika_to_simtel_weight_relative_delta",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "not justified yet: 1e-6 is the existing value; weight identity from CORSIKA to sim_telarray"
+    },
+    {
+      "metric": "from_corsika_wall_s_median",
+      "record": true,
+      "reason": "host-dependent timing: record only, no pass/fail"
+    },
+    {
+      "metric": "trace_stream_wall_s_median",
+      "record": true,
+      "reason": "host-dependent timing: record only, no pass/fail"
+    }
+  ],
+  "tier": "performance"
 }

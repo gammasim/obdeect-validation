@@ -22,17 +22,17 @@ checked for exact values instead. Every non-degenerate profile is also checked f
 uniformity about the axis (angular profiles only).
 
 Statistics. KS: scipy.stats.kstest against the analytic CDF, unweighted (all weights are 1 here,
-asserted). Gate ``ks_fail_count`` = number of KS tests with p < 1e-4. Justification: 21 KS tests
-(14 profile KS, 7 azimuth KS) with a fixed seed; at p < 1e-4 per test the family-wise false alarm
-for a fresh seed is 21 x 1e-4 = 2.1e-3 < 0.3 %. Moments: sample mean and variance against the
+asserted). The smallest KS p-value of the 21 tests (14 profile KS, 7 azimuth KS) is written as
+``ks_min_pvalue`` and gated at 1e-4 (justification: 21 KS tests with a fixed seed; at p < 1e-4 per
+test the family-wise false alarm for a fresh seed is 21 x 1e-4 = 2.1e-3 < 0.3 %). Moments: sample mean and variance against the
 analytic values; pull = difference / standard error, with SE(mean) = sigma / sqrt(N) and
 SE(var) = sqrt((m4 - s^4) / N) from the sample fourth central moment. Gate ``moment_pull_max``
 (the largest of the 2 x 14 pulls) <= 5 (k = 5 standard errors: P(|z| > 5) = 5.7e-7 per pull,
 28 pulls: family-wise 1.6e-5). The metric is gated with expected 0 and atol 5, since pulls are
 non-negative.
 
-Control. The isotropic sample tested against the Lambertian CDF must be rejected (p < 1e-4):
-``control_fail_detected`` = 1 shows that the test has the power to see a wrong profile.
+Control. The isotropic sample tested against the Lambertian CDF must be rejected: its p-value
+``control_pvalue`` must be below 1e-4 (the same level as the KS gate), which shows that the test has the power to see a wrong profile.
 
 Part 2, emission levels. The same point source (isotropic, at (0, 0, 40) m, uniform spectrum,
 tophat pulse) written as a run with frame sky, telescope (T), camera (C) and ground (G), one
@@ -679,7 +679,8 @@ def level_part(root: Path) -> tuple[dict, dict]:
     expected_frames = {"sky": 0, "telescope": 2, "camera": 3, "ground": 1}
     frame_codes_mismatch = sum(data[k]["frame"] != expected_frames[k] for k in data)
     rows = {k: data[k]["x"].size for k in ("sky", "telescope", "camera")}
-    row_delta = max(abs(n - PHOTONS) for n in rows.values())
+    if any(n != PHOTONS for n in rows.values()):
+        raise RuntimeError(f"level run: rows {rows}, expected {PHOTONS} each")
 
     def max_dev(a: dict, b: dict, names) -> float:
         return max(
@@ -705,45 +706,40 @@ def level_part(root: Path) -> tuple[dict, dict]:
 
     expect = ground_expected(sky)
     hit = expect["hit"]
-    ground_count_delta = int(ground["x"].size) - int(hit.sum())
-    if ground_count_delta == 0:
-        ground_direction_dev = max(
-            float(np.max(np.abs(ground[n].astype(float) - sky[n][hit].astype(float))))
-            for n in direction
+    if ground["x"].size != int(hit.sum()):
+        raise RuntimeError(
+            f"ground run: {ground['x'].size} rows, expected {int(hit.sum())} sphere hits"
         )
-        g_pos = np.stack([ground["x"], ground["y"], ground["z"]]).astype(float).T
-        ground_entry_dev = float(np.max(np.abs(g_pos - expect["entry"])))
-        ground_radius_dev = float(
-            np.max(np.abs(np.linalg.norm(g_pos, axis=1) - TELESCOPE_RADIUS_M))
+    ground_direction_dev = max(
+        float(np.max(np.abs(ground[n].astype(float) - sky[n][hit].astype(float))))
+        for n in direction
+    )
+    g_pos = np.stack([ground["x"], ground["y"], ground["z"]]).astype(float).T
+    ground_entry_dev = float(np.max(np.abs(g_pos - expect["entry"])))
+    ground_radius_dev = float(
+        np.max(np.abs(np.linalg.norm(g_pos, axis=1) - TELESCOPE_RADIUS_M))
+    )
+    ground_time_ulp = float(
+        np.max(
+            np.abs(ground["t"].astype(float) - expect["t"])
+            / streams.ulp32(expect["t"], floor=0.0)
         )
-        ground_time_ulp = float(
-            np.max(
-                np.abs(ground["t"].astype(float) - expect["t"])
-                / streams.ulp32(expect["t"], floor=0.0)
-            )
+    )
+    ground_zem_dev = float(
+        np.max(
+            np.abs(ground["zem"].astype(float) - (OBSERVATION_M + SOURCE_POSITION_M[2]))
         )
-        ground_zem_dev = float(
-            np.max(
-                np.abs(
-                    ground["zem"].astype(float) - (OBSERVATION_M + SOURCE_POSITION_M[2])
-                )
-            )
-        )
-        ground_wavelength_dev = float(
-            np.max(np.abs(ground["wavelength"].astype(float) - sky["wavelength"][hit]))
-        )
-    else:
-        ground_direction_dev = ground_entry_dev = ground_radius_dev = float("inf")
-        ground_time_ulp = ground_zem_dev = ground_wavelength_dev = float("inf")
+    )
+    ground_wavelength_dev = float(
+        np.max(np.abs(ground["wavelength"].astype(float) - sky["wavelength"][hit]))
+    )
 
     metrics = {
-        "level_row_count_delta": row_delta,
-        "frame_codes_mismatch": frame_codes_mismatch,
+        "frame_code_mismatch_count": frame_codes_mismatch,
         "frame_position_max_dev_m": frame_position_dev,
         "frame_direction_max_dev": frame_direction_dev,
         "frame_time_wavelength_max_dev": frame_tw_dev,
         "sky_zem_max_dev_m": sky_zem_dev,
-        "ground_count_delta": ground_count_delta,
         "ground_direction_max_dev": ground_direction_dev,
         "ground_entry_max_dev_m": ground_entry_dev,
         "ground_radius_max_dev_m": ground_radius_dev,
@@ -781,6 +777,7 @@ def run_all(root: Path) -> tuple[dict, dict]:
     ks_fail = [e["name"] for e in tested if e["ks_p"] < P_THRESHOLD] + [
         e["name"] for e in azimuth if e["azimuth_p"] < P_THRESHOLD
     ]
+    ks_min_p = min([e["ks_p"] for e in tested] + [e["azimuth_p"] for e in azimuth])
     moment_max = max(e["moment_pull_max"] for e in tested)
     degenerate = [e for e in entries if e["degenerate"]]
     fixed_dev = max(
@@ -790,10 +787,10 @@ def run_all(root: Path) -> tuple[dict, dict]:
     control = control_part()
     level_metrics, level_details = level_part(root)
     metrics = {
-        "ks_fail_count": len(ks_fail),
+        "ks_min_pvalue": ks_min_p,
         "moment_pull_max": moment_max,
         "fixed_value_max_dev": fixed_dev,
-        "control_fail_detected": int(control["rejected"]),
+        "control_pvalue": control["p_value"],
         **level_metrics,
     }
     details = {

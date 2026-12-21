@@ -2,12 +2,38 @@
   "id": "propagation.curvature-chapman",
   "name": "Spherical slant depth against the Chapman integral (exponential atmosphere)",
   "requires": ["obdeect"],
-  "commands": [{"name": "curvature-chapman", "argv": ["{python}", "-m", "obdeect_validation.adapters.curvature_chapman"]}],
+  "commands": [
+    {
+      "name": "curvature-chapman",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.curvature_chapman"]
+    }
+  ],
   "metrics": [
-    {"metric": "sample_count", "expected": 30, "atol": 0},
-    {"metric": "max_transmission_relative_error_vs_reference", "expected": 0, "atol": 1e-5},
-    {"metric": "max_transmission_relative_error_vs_chapman", "expected": 0, "atol": 2.8e-3},
-    {"metric": "flat_limit_max_relative_error", "expected": 0, "atol": 1e-6},
-    {"metric": "curved_below_plane_violations", "expected": 0, "atol": 0}
-  ]
+    {
+      "metric": "max_transmission_relative_error_vs_reference",
+      "expected": 0,
+      "atol": 1e-05,
+      "basis": "table-form reference converged to about 5e-6 in tau; float32 column adds 6e-8 (adapter LIMITS)"
+    },
+    {
+      "metric": "max_transmission_relative_error_vs_chapman",
+      "expected": 0,
+      "atol": 0.0028,
+      "basis": "not justified yet: set from the measured 2.711e-3 (table-only error at 89.5 deg, 5 km)"
+    },
+    {
+      "metric": "flat_limit_max_relative_error",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "R = 1e12 m against the plane-parallel result for zenith <= 60 deg (adapter LIMITS)"
+    },
+    {
+      "metric": "curved_below_plane_count",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact count: curved transmission is never below plane-parallel from 60 deg on (float32 noise 1e-6 relative)"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "analytic"
 }

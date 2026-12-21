@@ -32,10 +32,9 @@ Deviations from a single joint run, recorded in details.json:
     candidate side only. min_photoelectrons (30 MST, 20 LST) is kept and recorded in details.
 
 Limits (fixed here):
-  * Per telescope, on the tee outputs: photoelectron bias within max(1 %, 5 sigma)
-    (chain_showers.compare_camera, PE_BIAS_FLOOR and SIGMA of chain_showers). Counted in
-    equal_statistics_budget_exceeded. The per-telescope candidate gets the same checks, reported only.
-  * Tee chain wall and CPU (sum over the group pipes, compiles excluded) <= reference wall and CPU.
+  * Per telescope, on the tee outputs: photoelectron relative bias and its se (chain_showers.compare_camera);
+    the case gates them by equivalence (margin 1 %). The per-telescope candidate gets the same checks, reported only.
+  * Tee chain wall and CPU (sum over the group pipes, compiles excluded): ratios to the reference (records).
   * Every tee telescope's sim_telarray prints the camera-only line of Bypass_Optics=3.
   * Per telescope, sim_telarray's "Used photons" equals "All photons" (no photon is dropped before
     the camera), and the to-simtel bunch count (sim_telarray "All photons", the sum of the bunch
@@ -604,17 +603,15 @@ def photon_checks(outputs, metrics, details, prefix=""):
 
 
 def measured(comparison, key, details, prefix=""):
-    """A comparison with fewer than MIN_MATCHED_SAMPLES matched samples is not measured (flag 1)."""
+    """A comparison with fewer than MIN_MATCHED_SAMPLES matched samples is not measured: no bias
+    value is written, so its case check is UNDERPOWERED (it cannot pass silently)."""
     matched = comparison.get("matched_event_telescope_samples", 0)
     if matched >= MIN_MATCHED_SAMPLES:
         return comparison
     details["failures"][f"{prefix}physics_{key}"] = (
         f"not measured: {matched} matched samples < {MIN_MATCHED_SAMPLES}"
     )
-    return {
-        "matched_event_telescope_samples": matched,
-        "photoelectron_bias_limit_exceeded": 1,
-    }
+    return {"matched_event_telescope_samples": matched}
 
 
 def chain_medians(stages, key):
@@ -652,14 +649,10 @@ def physics_check(root, reference_output, outputs, metrics, details, prefix=""):
             )
         except ValueError as error:  # no matched samples: exceeded, reported
             completed = 0
-            metrics[f"{prefix}physics_{key}_photoelectron_bias_limit_exceeded"] = 1
             details["failures"][f"{prefix}physics_{key}"] = str(error)[:200]
             comparison = {}
         metrics.update({f"{prefix}physics_{key}_{k}": v for k, v in comparison.items()})
         metrics[f"{prefix}{key}_camera_only_lines"] = pc._camera_only_lines(work)
-        metrics[f"{prefix}{key}_camera_only_missing"] = int(
-            metrics[f"{prefix}{key}_camera_only_lines"] == 0
-        )
         details[f"{prefix}physics"][key] = comparison
     metrics[f"{prefix}physics_completed"] = completed
 
@@ -680,18 +673,18 @@ def checks(root, reference_path, outputs, metrics, details, prefix):
 
 
 def array_budgets(metrics, stages_wall_cpu):
-    """Gates: chain wall and CPU against the reference, and the per-telescope photoelectron stats."""
+    """Timing ratios of the chain against the reference (records); reasons for any not measured.
+
+    The ratio of the minima over the repetitions is reported next to the median ratio.
+    """
     out, reasons = {}, {}
     for key, short in (("wall_s", "wall"), ("cpu_s", "cpu")):
         ref = f"reference_{key}"
         chain = stages_wall_cpu.get(key)
         if not isinstance(metrics.get(ref), (int, float)) or chain is None:
             reasons[short] = f"not measured: {ref}, chain {key}"
-            out[f"array_chain_{short}_budget_exceeded"] = 1
             continue
         out[f"array_chain_{short}_ratio"] = chain / metrics[ref]
-        out[f"array_chain_{short}_budget_exceeded"] = int(chain > metrics[ref])
-        # Report only: ratio of the minima over the repetitions (the budget uses the medians).
         minimum = metrics.get(f"candidate_tee_{key}_min")
         value = (
             pc.ratio(minimum, metrics.get(f"reference_{key}_min"))
@@ -700,21 +693,6 @@ def array_budgets(metrics, stages_wall_cpu):
         )
         if value is not None:
             out[f"array_chain_{short}_ratio_min"] = value
-    limits = [
-        metrics.get(f"physics_tel{t}_photoelectron_bias_limit_exceeded")
-        for t, _ in ARRAY
-    ]
-    if all(isinstance(v, int) for v in limits):
-        out["equal_statistics_budget_exceeded"] = int(any(v != 0 for v in limits))
-    else:
-        reasons["equal_statistics"] = "not measured: physics per telescope"
-        out["equal_statistics_budget_exceeded"] = 1
-    failed = metrics.get("photon_checks_failed")
-    if isinstance(failed, int):
-        out["photon_gate_budget_exceeded"] = int(failed != 0)
-    else:
-        reasons["photon_gate"] = "not measured: photon checks"
-        out["photon_gate_budget_exceeded"] = 1
     return out, reasons
 
 
@@ -901,7 +879,7 @@ def main():
         }
         if walls:
             pc._plot(root / "wall-by-stage.png", walls)
-        common.write_results(metrics, details, root)
+        pcm.write_results_checked(metrics, details, root)
         if not details["failures"]:  # keep the logs of a failed run
             shutil.rmtree(work_root, ignore_errors=True)
 

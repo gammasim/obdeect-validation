@@ -1,6 +1,6 @@
 """Determinism of mixed-direction photons through the atmosphere stage, photon by photon.
 
-Case determinism.mixed-directions. One telescope, N sky-frame photons in every direction class (upward and
+Part of case determinism.photons. One telescope, N sky-frame photons in every direction class (upward and
 downward reaching the plane, upward and downward dropped, horizontal), refraction with a profile,
 extinction (weighted), wavelengths not assigned (drawn per photon from the Philox stream keyed on its
 index, so the photon index is part of the result). Compared photon by photon (event, telescope, index and
@@ -228,21 +228,26 @@ def analyse(root: Path) -> tuple[dict, dict]:
             for k in ("api4_chunked", "api1_per_photon")
         )
     )
+    # One exact total: photon mismatches, an empty comparison, survivor counts and summaries
+    # all test the same identity of the outputs.
     metrics = {
-        "sample_count": int(N),
-        "survivor_count": n_reach,
-        "mismatch_count": int(sum(mismatches.values())),
-        "empty_comparison": int(len(base["x"]) < MIN_COMPARED),
-        "survivor_count_error": int(sum(survivor_errors.values())),
-        "summary_mismatch": int(1 - summary_equal),
-        "control_seed_change_detected": int(seed_changed > 0),
-        "control_seed_mismatch_count": int(seed_changed),
+        "mixed_directions_mismatch_total": int(
+            sum(mismatches.values())
+            + (len(base["x"]) < MIN_COMPARED)
+            + sum(survivor_errors.values())
+            + (1 - summary_equal)
+        ),
+        "mixed_directions_control_seed_change_detected": int(seed_changed > 0),
     }
     details = {
         "seed": SEED,
         "obdeect_propagation_version": version(),
         "photons": N,
         "reaching_photons": n_reach,
+        "compared_photons": len(base["x"]),
+        "survivor_count_errors": survivor_errors,
+        "summary_equal": bool(summary_equal),
+        "control_seed_mismatch_count": int(seed_changed),
         "mismatches": mismatches,
         "summaries": summaries,
         "classes": "0 upward reach, 1 downward reach, 2 upward above, 3 downward below, 4 horizontal, 5 unused (downward reach)",

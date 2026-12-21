@@ -280,9 +280,27 @@ def test_summary_flags_detected_and_unknown_surfaces():
             "status_counts": {"detected": 4},
         },
     }
-    metrics = oa.summarise([section])
-    assert metrics["detected_count"] == 3
+    fixture = {**section, "label": "fixture"}
+    metrics = oa.summarise([section, fixture])
+    assert metrics["detected_count"] == 6
     assert metrics["mirror_back_cases"] == 1
+    assert metrics["fixture_mirror_back_cases"] == 1
+
+
+def test_summary_refuses_empty_pull_sets():
+    # no pulls would give a pull maximum of 0 and pass the case silently
+    section = {
+        "label": "LST",
+        "beams": [],
+        "downward": [],
+        "determinism": {
+            "determinism_mismatch_count": 0,
+            "photons": 0,
+            "status_counts": {},
+        },
+    }
+    with pytest.raises(oa.AdapterError, match="no mirror-back cases"):
+        oa.summarise([section])
 
 
 @needs_obdeect

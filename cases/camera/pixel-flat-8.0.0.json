@@ -27,17 +27,21 @@
       }
     ],
     "metrics": [
-      {"metric": "candidate_pipeline_complete", "expected": 1, "atol": 0},
       {
         "metric": "pixel_spread_rel_diff",
-        "equivalence": {"margin": 0.05, "se_metric": "pixel_spread_rel_diff_se"}
+        "equivalence": {"margin": 0.05, "se_metric": "pixel_spread_rel_diff_se"},
+        "basis": "validation plan §2 (2026-12-06): LST-CAM-05 pixel-to-pixel RMS G-EQ 5 %; paired bootstrap se"
       },
       {
         "metric": "pixel_spread_native",
         "record": true,
-        "reason": "relative pixel-to-pixel spread of the mean charge (flat field 50 pe), no flat-field coefficients"
+        "reason": "relative pixel-to-pixel spread of the mean charge (flat field 50 pe), native"
       },
-      {"metric": "pixel_spread_sim", "record": true, "reason": "see pixel_spread_native"}
+      {
+        "metric": "pixel_spread_sim",
+        "record": true,
+        "reason": "relative pixel-to-pixel spread of the mean charge (flat field 50 pe), sim_telarray"
+      }
     ],
     "variants": {
       "null": {
@@ -45,11 +49,14 @@
         "description": "sim_telarray second seed replaces the candidate"
       },
       "injection": {
-        "append_argv": {"camera-pixel-flat": ["--inject-scale", "0.98"]},
+        "append_argv": {"camera-pixel-flat": ["--inject-scale", "1.2"]},
         "expect": "FAIL",
-        "description": "injected 2 % scale on the candidate (pixel_spread_rel_diff)"
+        "detect": ["pixel_spread_rel_diff"],
+        "description": "every second pixel of the candidate x 1.2 (a uniform scale does not change the spread)"
       }
-    }
+    },
+    "tier": "acceptance",
+    "reference": "sim_telarray"
   },
   "matrix": [
     {

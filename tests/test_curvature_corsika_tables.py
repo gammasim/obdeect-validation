@@ -414,7 +414,10 @@ def test_metrics_and_limits_are_consistent_with_the_case():
     assert {check["metric"] for check in case["metrics"]} <= set(produced)
     for check in case["metrics"]:
         assert check["metric"] in tables.LIMITS
-    assert case["metrics"][0] == {"metric": "file_count", "expected": 2, "atol": 0}
+    assert [check["metric"] for check in case["metrics"]] == [
+        "cell_index_mismatch_count",
+        "table_interpolation_max_relative_error",
+    ]
     assert set(tables.summarise([])) == set(produced)
     assert "requires" not in case
 

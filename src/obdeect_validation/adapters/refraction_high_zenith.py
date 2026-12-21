@@ -46,9 +46,9 @@ Displacement [m] and time [ns], per zenith angle:
   float32 output column (one float32 spacing at |dx|, refraction.md and curvature.md note the
   float32 time/position column limits). The time gate needs no floor: the stored residual is
   near zero (sub-ps rounding).
-Counts: displacement_violations and time_violations (stage candidate, expected 0),
-kernel_displacement_violations and kernel_time_violations (kernel candidate, bent photons only,
-expected 0). CORSIKA residuals and the quadrature cross-check are in details only.
+Stage maxima per zenith band: dx_error_max_abs_m_<zenith> and t_error_max_abs_ns_<zenith>
+(the case compares them with the band gates). Kernel counts of gate exceedances (bent photons
+only) are records. CORSIKA residuals and the quadrature cross-check are in details only.
 """
 
 from __future__ import annotations
@@ -370,15 +370,18 @@ def analyse(root: Path) -> tuple[dict, dict]:
             rec["kernel_t_violation"] = bool(abs(k_t_err) > gate_t)
         rows.append(rec)
 
-    metrics = {
-        "sample_count": len(rows),
-        "displacement_violations": sum(r["dx_violation"] for r in rows),
-        "time_violations": sum(r["t_violation"] for r in rows),
-        "kernel_displacement_violations": sum(
-            r.get("kernel_dx_violation", False) for r in rows
-        ),
-        "kernel_time_violations": sum(r.get("kernel_t_violation", False) for r in rows),
-    }
+    metrics = {"sample_count": len(rows)}
+    for zen in ZENITHS_DEG:
+        sel = [r for r in rows if r["zenith_deg"] == zen]
+        tag = f"z{zen:g}".replace(".", "p")
+        metrics[f"dx_error_max_abs_m_{tag}"] = max(abs(r["dx_error_m"]) for r in sel)
+        metrics[f"t_error_max_abs_ns_{tag}"] = max(abs(r["t_error_ns"]) for r in sel)
+    metrics["kernel_displacement_violations"] = sum(
+        r.get("kernel_dx_violation", False) for r in rows
+    )
+    metrics["kernel_time_violations"] = sum(
+        r.get("kernel_t_violation", False) for r in rows
+    )
     per_zenith = {}
     for zen in ZENITHS_DEG:
         sel = [r for r in rows if r["zenith_deg"] == zen]

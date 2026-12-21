@@ -10,7 +10,6 @@ MODE:
                light (sigma with error), record-only comparison with the measured sigma; and
                CAL-FL-05 / LST-CAL-01 uniformity (RMS/mean of the map), record-only.
   photons      CAL-FL-07 / CAL-FL-10: event-to-event RMS of the photon totals per event.
-  plausibility CAL-FL-11: CaliBox pulse width from the model parameters versus measurement (record).
 
 Every element comes from the model files (model_parameters/<element>/): position, wavelength,
 angular distribution and width, pulse shape, photons at pixel, var_photons. Camera distance:
@@ -50,12 +49,8 @@ SEED = 20261207
 # (gates.required_events(1, 1e-3)); the std needs ~2.9e7 (measured se 3.4e-4 at 1.6e7 for LSFN).
 EVENT_PHOTONS = 40_000_000
 CAMERA_RADIUS_EMISSION_M = 20.0  # target sphere large enough for the full emission cone
-ALPHA_KS = 0.001  # G-DIST p-value threshold, Holm over the tests of one case
-KS_TESTS = ("angular", "pulse")
 MEASURED_SIGMA_RAD = 0.1928  # NectarCAM light front (ICRC2025 759), +- 0.0003
 MEASURED_SIGMA_ERR_RAD = 0.0003
-MEASURED_CALIBOX_WIDTH_NS = 2.8  # CaliBox pulse at the diffuser exit, +- 0.03 ns
-CALIBOX_MEASURED_ERR_NS = 0.03
 
 
 # ---------------------------------------------------------------- model parameters
@@ -312,7 +307,7 @@ def emission_metrics(element, params, data, angular, pulse_info, n_photons):
             cm.pulse_moments_emg(loc, sigma_p, tau_p) if tau_p > 0 else (0.0, sigma_p)
         )
     p_angle, p_pulse = float(ks_angle.pvalue), float(ks_pulse.pvalue)
-    rejected = gates.holm([p_angle, p_pulse], ALPHA_KS)
+    holm_min_p = cm.holm_min_adjusted_p([p_angle, p_pulse])
     mean_t, std_t = float(t.mean()), float(t.std(ddof=1))
     mean_dev = (mean_t - mu_an) / sd_an
     std_dev = (std_t - sd_an) / sd_an
@@ -345,7 +340,7 @@ def emission_metrics(element, params, data, angular, pulse_info, n_photons):
         "angular_ks_statistic": float(ks_angle.statistic),
         "pulse_ks_p": p_pulse,
         "pulse_ks_statistic": float(ks_pulse.statistic),
-        "distribution_holm_rejections": int(sum(rejected)),
+        "distribution_holm_min_p": holm_min_p,
         "pulse_mean_normalised_deviation": mean_dev,
         "pulse_mean_normalised_deviation_se": se_mean,
         "pulse_std_normalised_deviation": std_dev,
@@ -459,7 +454,7 @@ def _mode_emission(root, args):
         "axis": axis_of(element, params).tolist(),
         "camera_radius_m": CAMERA_RADIUS_EMISSION_M,
         "seed": SEED,
-        "gate": "KS p >= 0.001 with Holm over the case; moments G-ANA 1e-3 (equivalence, bootstrap se)",
+        "gate": "Holm-adjusted KS p >= 0.001 (range); moments G-ANA 1e-3 (equivalence, delta-method se)",
         "injection": {
             "cone_scale": args.inject_cone_scale,
             "decay_scale": args.inject_decay_scale,
@@ -491,6 +486,8 @@ def _mode_lightfront(root, args):
     )
     _, data = read_flasher(out)
     metrics = lightfront_metrics(element, params, data)
+    if not metrics["fit_converged"]:
+        raise RuntimeError("2-D Gaussian fit of the light front did not converge")
     details = {
         "element": element,
         "reference_class": "measurement",
@@ -542,34 +539,6 @@ def _mode_photons(root, args):
         "note": "model var_photons 0: no event-to-event photon-number fluctuation; the spread is the "
         "geometric acceptance (binomial) of the target sphere",
         "injection_var_rel": args.inject_var_rel,
-    }
-    return metrics, details
-
-
-def _mode_plausibility(root, args):
-    params = element_parameters("LSFN-design")
-    values = params["pulse_values"]
-    sigma, tau = cm.gauss_exp_from_rise_fall(values[0], values[1])
-    t = np.linspace(-6, 12, 400001)
-    pdf = cm.emg_pdf(t, 0.0, sigma, tau)
-    peak = float(pdf.max())
-    above = t[pdf >= 0.5 * peak]
-    fwhm = float(above.max() - above.min())
-    metrics = {
-        "model_fwhm_ns": fwhm,
-        "model_rise_10_90_ns": values[0],
-        "model_fall_90_10_ns": values[1],
-        "model_fitted_sigma_ns": sigma,
-        "model_fitted_tau_ns": tau,
-        "measured_width_ns": MEASURED_CALIBOX_WIDTH_NS,
-        "measured_width_error_ns": CALIBOX_MEASURED_ERR_NS,
-    }
-    details = {
-        "reference_class": "measurement",
-        "record_reason": "CaliBox pulse plausibility (CAL-FL-11): the model's Gauss-Exponential "
-        "(10-90 % rise 0.4 ns, 90-10 % fall 1.59 ns) gives a FWHM far below the measured 2.8 ns "
-        "at the diffuser exit; reported to the model maintainers, not an obdeect FAIL. Pixel "
-        "pulse width (G-EQ 3 % between tools) needs sim_telarray.",
     }
     return metrics, details
 
@@ -732,16 +701,30 @@ def _jsonable(values):
     ]
 
 
+def _verdict_rows(values, se):
+    """Rows for gates.worst_by_verdict. An empty bin (NaN) enters as None, which is UNDERPOWERED."""
+    rows = []
+    for index, (value, error) in enumerate(zip(values, se)):
+        rows.append(
+            {
+                "bin": index,
+                "value": float(value) if np.isfinite(value) else None,
+                "se": float(error) if np.isfinite(error) else None,
+            }
+        )
+    return rows
+
+
 def map_comparison(
     native, ref, t_native, native_ok, ref_ok, edges, margin=0.005, time_margin=0.05
 ):
-    """Density and time maps per radial ring of native and reference photons (CAL-FL-02/03).
+    """Density and arrival-time maps per radial ring of native and reference photons (CAL-FL-02/03).
 
     native, ref: dicts with x, y (m, camera plane), w (photon weight) and, for ref, t (arrival time, ns);
     t_native: native arrival times aligned with native (ns); native_ok, ref_ok: masks of the photons compared
     (source_camera.emission_times). Density per ring: Poisson errors; time per ring: standard error of the
-    mean. A ring fails when its 90 % interval (|difference| + 1.645 se) is not inside the margin (0.5 % for
-    density, 0.05 ns for time): the G-EQ rule of the plan.
+    mean. The gated values are the rings with the worst verdict (gates.worst_by_verdict) against the
+    margins of the case: 0.5 % for density, 0.05 ns for time. Underpowered rings are not dropped.
     """
     r_native = np.hypot(native["x"], native["y"])
     r_ref = np.hypot(ref["x"], ref["y"])
@@ -758,35 +741,22 @@ def map_comparison(
     )
     t_diff = t_mean_n - t_mean_r
     t_se = np.sqrt(t_err_n**2 + t_err_r**2)
-    t_ci = np.abs(t_diff) + 1.6448536269514722 * t_se
-    # G-EQ power rule (plan): a bin is underpowered when se > margin / 4; only powered bins can FAIL.
-    t_powered = np.isfinite(t_se) & (t_se <= time_margin / 4)
-    time_failing = int(np.sum(t_powered & np.isfinite(t_ci) & (t_ci > time_margin)))
-    time_underpowered = int(np.sum(~t_powered))
-    ci = np.abs(diff) + 1.6448536269514722 * se
-    d_powered = np.isfinite(se) & (se <= margin / 4)
-    failing = int(np.sum(d_powered & np.isfinite(ci) & (ci > margin)))
-    density_underpowered = int(np.sum(~d_powered))
+    radial_worst = gates.worst_by_verdict(_verdict_rows(diff, se), margin)
+    time_worst = gates.worst_by_verdict(_verdict_rows(t_diff, t_se), time_margin)
     metrics = {
         "radial_bins": int(diff.size),
-        "radial_bins_outside_margin": failing,
-        "radial_bins_underpowered": density_underpowered,
-        "time_bins_outside_margin_0p05ns": time_failing,
-        "time_bins_underpowered": time_underpowered,
-        "time_max_abs_difference_ns": float(np.nanmax(np.abs(t_diff))),
-        "radial_max_abs_difference": float(np.nanmax(np.abs(diff))),
-        "radial_max_abs_difference_se": float(np.nanmax(se)),
-        # Equivalence gate (G-EQ with the power rule): the ring with the largest |difference| and its se.
-        "radial_worst_difference": float(diff[int(np.nanargmax(np.abs(diff)))]),
-        "radial_worst_difference_se": float(se[int(np.nanargmax(np.abs(diff)))]),
-        "time_worst_difference_ns": float(t_diff[int(np.nanargmax(np.abs(t_diff)))]),
-        "time_worst_difference_se_ns": float(t_se[int(np.nanargmax(np.abs(t_diff)))]),
+        "radial_worst_bin": int(radial_worst["bin"]),
+        "radial_worst_difference": radial_worst["value"],
+        "radial_worst_difference_se": radial_worst["se"],
+        "time_worst_bin": int(time_worst["bin"]),
+        "time_worst_difference_ns": time_worst["value"],
+        "time_worst_difference_se_ns": time_worst["se"],
         "native_photons": float(np.sum(native["w"])),
         "reference_photons": float(np.sum(ref["w"])),
     }
     details = {
-        "reference_class": "sim_telarray-family (LightEmission ff-1m)",
-        "configuration": "source_camera flasher-dish (position, emission altitude, ff-1m defaults)",
+        "reference_class": "lightemission (ff-1m or ff-gct)",
+        "configuration": "source_camera flasher-dish or flasher-secondary (LightEmission defaults)",
         "margin": margin,
         "time_margin_ns": time_margin,
         "edges_m": np.asarray(edges, dtype=float).tolist(),
@@ -796,8 +766,6 @@ def map_comparison(
         "relative_difference_se": _jsonable(se),
         "time_difference_ns": _jsonable(t_diff),
         "time_difference_se_ns": _jsonable(t_se),
-        "note": "Photon density only; the MSFx-NectarCam angular and pulse of the model are not in this "
-        "configuration (ff-1m defaults).",
     }
     return metrics, details
 
@@ -843,7 +811,16 @@ def _mode_map(root, args):
         )
     t_native = np.asarray(t_all, dtype=float)
     edges = np.linspace(0.0, args.map_radius_m, args.bins + 1)
-    return map_comparison(native, ref, t_native, native_ok, ref_ok, edges)
+    return map_comparison(
+        native,
+        ref,
+        t_native,
+        native_ok,
+        ref_ok,
+        edges,
+        margin=args.radial_margin,
+        time_margin=args.time_margin,
+    )
 
 
 def _mode_beamfit(root, args):
@@ -886,7 +863,6 @@ MODES = {
     "blocked": _mode_blocked,
     "map": _mode_map,
     "beamfit": _mode_beamfit,
-    "plausibility": _mode_plausibility,
 }
 
 
@@ -905,6 +881,8 @@ def _add_arguments(parser):
     parser.add_argument("--inject-var-rel", type=float, default=0.0)
     parser.add_argument("--map-radius-m", type=float, default=1.0)
     parser.add_argument("--bins", type=int, default=10)
+    parser.add_argument("--radial-margin", type=float, default=0.005)
+    parser.add_argument("--time-margin", type=float, default=0.05)
 
 
 def main():

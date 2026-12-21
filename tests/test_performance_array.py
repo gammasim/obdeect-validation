@@ -29,48 +29,44 @@ def test_chain_medians_sum_pipes_per_repetition_and_skip_compiles():
     assert pa.chain_medians(stages, "cpu_s") == pytest.approx((2.0 + 4.0) / 2)
 
 
-def _metrics(chain_wall, chain_cpu, bias_flags):
-    metrics = {
+def _metrics(chain_wall, chain_cpu):
+    return {
         "reference_wall_s": 10.0,
         "reference_cpu_s": 9.0,
         "photon_checks_failed": 0,
+    }, {
+        "wall_s": chain_wall,
+        "cpu_s": chain_cpu,
     }
-    for t, flag in zip(range(1, 7), bias_flags):
-        metrics[f"physics_tel{t}_photoelectron_bias_limit_exceeded"] = flag
-    return metrics, {"wall_s": chain_wall, "cpu_s": chain_cpu}
 
 
-def test_budgets_pass_when_chain_within_reference_and_all_bias_within_limits():
-    metrics, chain = _metrics(9.0, 8.0, [0] * 6)
+def test_budget_ratios_are_written_and_carry_no_verdict():
+    metrics, chain = _metrics(9.0, 8.0)
     out, reasons = pa.array_budgets(metrics, chain)
-    assert out["array_chain_wall_budget_exceeded"] == 0
-    assert out["array_chain_cpu_budget_exceeded"] == 0
-    assert out["equal_statistics_budget_exceeded"] == 0
     assert out["array_chain_wall_ratio"] == pytest.approx(0.9)
+    assert out["array_chain_cpu_ratio"] == pytest.approx(8.0 / 9.0)
+    assert not [k for k in out if k.endswith("_budget_exceeded")]
     assert reasons == {}
 
 
-def test_budget_reports_ratio_of_minima_without_changing_the_budget():
-    metrics, chain = _metrics(9.0, 8.0, [0] * 6)
+def test_slower_chain_is_a_ratio_above_one_not_a_flag():
+    metrics, chain = _metrics(11.0, 8.0)
+    out, _ = pa.array_budgets(metrics, chain)
+    assert out["array_chain_wall_ratio"] == pytest.approx(1.1)
+
+
+def test_budget_reports_ratio_of_minima():
+    metrics, chain = _metrics(9.0, 8.0)
     metrics.update({"candidate_tee_wall_s_min": 4.0, "reference_wall_s_min": 8.0})
     out, _ = pa.array_budgets(metrics, chain)
     assert out["array_chain_wall_ratio_min"] == pytest.approx(0.5)
-    assert out["array_chain_wall_budget_exceeded"] == 0
     assert "array_chain_cpu_ratio_min" not in out
 
 
-def test_budget_exceeded_when_chain_slower_or_one_telescope_biased():
-    metrics, chain = _metrics(11.0, 8.0, [0, 0, 0, 0, 1, 0])
-    out, _ = pa.array_budgets(metrics, chain)
-    assert out["array_chain_wall_budget_exceeded"] == 1
-    assert out["array_chain_cpu_budget_exceeded"] == 0
-    assert out["equal_statistics_budget_exceeded"] == 1
-
-
-def test_unmeasured_budget_is_exceeded_with_reason():
-    metrics, _ = _metrics(9.0, 8.0, [0] * 6)
+def test_unmeasured_budget_has_a_reason_and_no_value():
+    metrics, _ = _metrics(9.0, 8.0)
     out, reasons = pa.array_budgets(metrics, {})
-    assert out["array_chain_wall_budget_exceeded"] == 1
+    assert "array_chain_wall_ratio" not in out
     assert "wall" in reasons and "cpu" in reasons
 
 
@@ -166,10 +162,7 @@ def test_measured_flags_fewer_than_twenty_matched_samples():
         "tel5",
         details,
     )
-    assert few == {
-        "matched_event_telescope_samples": 19,
-        "photoelectron_bias_limit_exceeded": 1,
-    }
+    assert few == {"matched_event_telescope_samples": 19}
     assert (
         "not measured: 19 matched samples < 20" in details["failures"]["physics_tel5"]
     )

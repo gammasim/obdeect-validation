@@ -353,10 +353,14 @@ def analyse(root, args):
             "checks": {},
         },
     )
-    metrics["setup_stage_failures"] = sum(
-        e2e.classify(s) != "ok" for s in stages.values()
-    )
+    failed_setup = [name for name, s in stages.items() if e2e.classify(s) != "ok"]
+    if failed_setup:
+        raise RuntimeError(f"setup stages failed: {', '.join(failed_setup)}")
     crashes = 0
+    # Totals (the case gates): tampered chains accepted or rejected without naming the factor,
+    # positive controls rejected, crashes or hangs.
+    tampered_bad = 0
+    control_rejected = 0
     for name, argv, factor, must_reject in checks:
         stage = e2e.run_stage(argv, log=root / f"{name}.log", timeout=120)
         verdict = e2e.classify(stage)
@@ -364,18 +368,17 @@ def analyse(root, args):
         if verdict in ("crash", "hang"):
             crashes += 1
         if must_reject:
-            metrics[f"{name}_accepted"] = int(verdict == "ok")
             reasons = factor if isinstance(factor, tuple) else (factor,)
-            metrics[f"{name}_no_factor_in_message"] = int(
+            tampered_bad += int(verdict == "ok") + int(
                 verdict != "ok"
                 and not any(reason in stage.stderr for reason in reasons)
             )
         else:
-            metrics[f"{name}_rejected"] = int(verdict != "ok")
-    metrics["writer_backward_not_refused_with_transition"] = int(
+            control_rejected += int(verdict != "ok")
+    writer_backward_unrefused = int(
         backward_refusal is None or WRITER_REFUSAL not in backward_refusal
     )
-    metrics["writer_forward_refused"] = int(forward_refusal is not None)
+    control_rejected += int(forward_refusal is not None)
     details["writer"] = {
         "backward_refusal": backward_refusal,
         "forward_refusal": forward_refusal,
@@ -385,10 +388,12 @@ def analyse(root, args):
         log=root / "partial-backward.log",
         timeout=120,
     )
-    metrics["backward_partial_to_simtel_accepted"] = int(
-        e2e.classify(partial_stage) == "ok"
-    )
-    metrics["crash_or_hang_total"] = crashes
+    tampered_bad += int(e2e.classify(partial_stage) == "ok") + writer_backward_unrefused
+    metrics = {
+        "tampered_not_detected_total": tampered_bad,
+        "control_rejected_total": control_rejected,
+        "crash_or_hang_total": crashes,
+    }
     e2e.summary_figure(
         root / "summary.png", metrics, "efficiency ledger (tampered chains)"
     )

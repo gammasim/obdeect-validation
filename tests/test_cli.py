@@ -212,7 +212,7 @@ def test_missing_case_input_blocks_only_that_case(tmp_path: Path) -> None:
     assert case["steps"] == []
     assert case["missing_inputs"] == [str(shower)]
     assert other_marker.exists()
-    assert summary["cases"][1]["status"] == "PASS"
+    assert summary["cases"][1]["status"] == "RECORDED"  # ran, but has no checks
 
     shower.write_bytes(b"x")  # present: the case runs
     output = tmp_path / "run-present"
@@ -364,9 +364,10 @@ def test_suite_loads_sibling_cases_through_parent_path(tmp_path: Path) -> None:
     assert "sample" in result.stdout
 
 
-def test_command_only_infrastructure_case_passes_without_scientific_metrics(
+def test_case_without_checks_is_recorded_not_passed(
     tmp_path: Path,
 ) -> None:
+    # Running the commands compares nothing: no checks give RECORDED, never PASS.
     case = {
         "id": "tool-probe",
         "commands": [{"name": "version", "argv": [PYTHON, "--version"]}],
@@ -379,7 +380,7 @@ def test_command_only_infrastructure_case_passes_without_scientific_metrics(
     summary = json.loads(
         (tmp_path / "run" / "summary.json").read_text(encoding="utf-8")
     )
-    assert summary["cases"][0]["status"] == "PASS"
+    assert summary["cases"][0]["status"] == "RECORDED"
     assert summary["cases"][0]["metrics"] == []
 
 
@@ -414,6 +415,30 @@ def test_resume_reuses_pass_but_invalidates_changed_case(tmp_path: Path) -> None
     assert marker.read_text(encoding="utf-8").splitlines() == ["run", "run"]
     summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))
     assert "PASS" in json.dumps(summary)
+
+
+def test_resume_reruns_underpowered_case(tmp_path: Path) -> None:
+    marker = tmp_path / "runs.txt"
+    code = (
+        "import json,pathlib; "
+        f"pathlib.Path({str(marker)!r}).open('a').write('run\\n'); "
+        "pathlib.Path('metrics.json').write_text(json.dumps({'d': 0.0, 'd_se': 1.0}))"
+    )
+    case = {
+        "id": "sample",
+        "commands": [{"name": "produce", "argv": [PYTHON, "-c", code]}],
+        "metrics": [
+            {"metric": "d", "equivalence": {"margin": 0.02, "se_metric": "d_se"}}
+        ],
+    }
+    suite = suite_file(tmp_path, case)
+    output = tmp_path / "run"
+    args = ("run", "--suite", str(suite), "--output", str(output))
+    first = invoke(*args, cwd=tmp_path)
+    assert first.returncode == 4, first.stderr  # UNDERPOWERED
+    second = invoke(*args, "--resume", cwd=tmp_path)
+    assert second.returncode == 4, second.stderr
+    assert marker.read_text(encoding="utf-8").splitlines() == ["run", "run"]
 
 
 def test_resume_invalidates_changed_and_missing_case_input(tmp_path: Path) -> None:

@@ -31,8 +31,8 @@ vacuum): t = (s + D) / c. Each time bin of arrival time gives the reference by t
 the s-interval where s + D lies in the bin (s + D is monotonic).
 
 Checks: total yield pull per configuration; per-bin chi2 of the binned time distribution (the bins
-with a positive reference; chi2/ndf is recorded, the gate is the chi2 p-value flag, see
-chi2_p_below_limit) and largest per-bin pull; propagation of the scattered photons (sky to G, extinction off, since T is already
+with a positive reference; chi2/ndf and the chi2 p-value are recorded, the case gates the p-value)
+and largest per-bin pull; propagation of the scattered photons (sky to G, extinction off, since T is already
 in their weight): photons reaching the telescope plane with cz > 0 from below it and with cz < 0 from
 above it, and the moving_away count, exact against the scattering points.
 """
@@ -400,11 +400,6 @@ def count_check(cfg: Config, rows: dict, root: Path) -> dict:
 # ------------------------------------------------------------------------- analysis
 
 
-CHI2_P_LIMIT = (
-    1e-4  # significance of the time-shape flag, the same level as the KS gate
-)
-
-
 def chi2_bins(obs, obs_err, ref):
     """chi2, the used bins (positive reference and error) and their pulls."""
     used = np.flatnonzero((ref > 0.0) & (obs_err > 0.0))
@@ -417,18 +412,6 @@ def chi2_p_value(chi2, ndf):
     from scipy.stats import chi2 as chi2_law
 
     return float(chi2_law.sf(chi2, ndf))
-
-
-def chi2_p_below_limit(chi2, ndf):
-    """1 if the time-shape chi2 is significant at CHI2_P_LIMIT, else 0.
-
-    Justification (same rule as the KS shape gate of source_camera): if obdeect and the reference
-    agree, the p-value is uniform on (0, 1), so a flag has a false-alarm rate of CHI2_P_LIMIT per
-    configuration; the case has three configurations, about 3e-4 in all. The reference has no free
-    parameters, so ndf is the number of used bins. Only a large chi2 (obdeect and the reference
-    disagree) is flagged; a small chi2 would mean overestimated errors and is not a model error.
-    """
-    return int(chi2_p_value(chi2, ndf) < CHI2_P_LIMIT)
 
 
 def analyse(root: Path, n_override: int | None = None, grid: int = GRID_POINTS):
@@ -473,9 +456,7 @@ def analyse(root: Path, n_override: int | None = None, grid: int = GRID_POINTS):
         counts = count_check(cfg, obd["rows"], root)
         metrics[f"{k}_total_yield_pull"] = float(pull)
         metrics[f"{k}_time_chi2_ndf"] = chi2 / ndf if ndf else math.nan
-        metrics[f"{k}_time_chi2_p_below_limit"] = (
-            chi2_p_below_limit(chi2, ndf) if ndf else math.nan
-        )
+        metrics[f"{k}_time_chi2_p"] = chi2_p_value(chi2, ndf) if ndf else math.nan
         metrics[f"{k}_time_max_abs_pull"] = (
             float(np.max(np.abs(pulls))) if ndf else math.nan
         )
@@ -530,6 +511,17 @@ def analyse(root: Path, n_override: int | None = None, grid: int = GRID_POINTS):
     )
     metrics["sample_count"] = int(
         sum(c.n_primaries if n_override is None else n_override for c in CONFIGS)
+    )
+    metrics["classification_count_error_total"] = float(
+        sum(
+            abs(metrics[f"{c.key.replace('-', '_')}_{kind}"])
+            for c in CONFIGS
+            for kind in (
+                "plane_up_count_error",
+                "plane_down_count_error",
+                "moving_away_error",
+            )
+        )
     )
     metrics["reference_quadrature_relative"] = max(
         metrics[f"{c.key.replace('-', '_')}_reference_quadrature_relative"]

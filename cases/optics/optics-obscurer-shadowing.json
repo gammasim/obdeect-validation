@@ -1,21 +1,39 @@
 {
   "id": "optics.obscurer-shadowing-sct-7.0.0",
-  "name": "Secondary baffle and parameterised structure shadowing (SCTS-design 7.0.0): simtools sim_telarray vs obdeect, 3 seeds",
+  "name": "Secondary baffle and parameterised structure shadowing (SCTS-design 7.0.0): relative loss difference simtools sim_telarray vs obdeect, 3 seeds",
+  "tier": "acceptance",
+  "reference": "sim_telarray",
   "requires": ["simtools-validate-optics"],
   "commands": [
     {
       "name": "matched-backends-variants",
       "cwd": "compare",
       "timeout": 14400,
-      "argv": ["{python}", "-m", "obdeect_validation.adapters.optics_obscurers", "compare", "--config", "{validation}/fixtures/optics-inputs/optics-obscurer-shadowing.json"]
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.optics_obscurers", "compare", "--config",
+        "{validation}/fixtures/optics-inputs/optics-obscurer-shadowing.json", "--margin", "0.02"
+      ]
     }
   ],
   "metrics": [
-    {"metric": "n_offsets", "expected": 9, "atol": 0},
-    {"metric": "baffle_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "structure_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "exceeded_limits", "expected": 0, "atol": 0},
-    {"metric": "baffle_underpowered", "expected": 0, "atol": 0},
-    {"metric": "structure_underpowered", "expected": 0, "atol": 0}
+    {"metric": "n_offsets", "record": true, "reason": "offsets compared (0-4 deg, N and E)"},
+    {
+      "metric": "baffle_loss_rel_worst",
+      "equivalence": {
+        "margin": 0.02,
+        "se_metric": "baffle_loss_rel_worst_se",
+        "dof_metric": "baffle_loss_rel_dof"
+      },
+      "basis": "not justified yet: 2 % optics requirement (goal 1 %) carried over to the relative loss (1 - rho) difference; the requirement is on the D80/area, not on the obscurer loss"
+    },
+    {
+      "metric": "structure_loss_rel_worst",
+      "equivalence": {
+        "margin": 0.02,
+        "se_metric": "structure_loss_rel_worst_se",
+        "dof_metric": "structure_loss_rel_dof"
+      },
+      "basis": "not justified yet: 2 % optics requirement (goal 1 %) carried over to the relative loss (1 - rho) difference; the requirement is on the D80/area, not on the obscurer loss"
+    }
   ]
 }

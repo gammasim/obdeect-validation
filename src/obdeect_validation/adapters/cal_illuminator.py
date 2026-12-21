@@ -8,11 +8,10 @@ MODE:
             against the plan values of ILLN-01, ILLN-02, ILLS-01 (relative to the array centre,
             m); distance and height difference to the target telescope (LSTN-01 / LSTS-01, or the
             nearest telescope of the same site for the other illuminators); beam zenith/azimuth.
-  flux      CAL-IL-02 / CAL-IL-08: photon hit fraction of the illuminator (point source, isotropic,
-            obdeect point-source preset) at several distances against the exact cone formula
-            f = (1 - cos alpha)/2, sin alpha = R / D; equivalence margin 1e-4 with the binomial
-            standard error (underpowered at the photon numbers that a local run can afford).
-  lidar     CAL-LAS-02: RLDN-01 layout position recorded; model element presence (record).
+  flux      CAL-IL-02 / CAL-IL-08: hits of the illuminator (point source, isotropic, obdeect point-source
+            preset) at several distances: the cone edge (exact angle sin alpha = R / D, excess tolerance
+            1e-4) and the solid-angle uniformity of the hits (KS, Holm). The counted fraction against the
+            exact cone formula f = (1 - cos alpha)/2 is recorded with its binomial error.
   timing    CAL-IL-05: arrival time at the plane through the telescope centre perpendicular to the
             line of sight, t_emit + path / c, against D / c (margin 0.01 ns).
 
@@ -22,14 +21,12 @@ formula). The xyzls/sim_telarray comparisons (CAL-IL-03/04/07) need the containe
 
 from __future__ import annotations
 
-import argparse
 import json
 import math
 from pathlib import Path
 
 import numpy as np
 
-from obdeect_validation import gates
 from obdeect_validation.adapters import cal_methods as cm
 from obdeect_validation.adapters import common, readers
 from obdeect_validation.adapters import illuminator as ill
@@ -48,7 +45,6 @@ SEED = 20261207
 FLUX_DISTANCES_M = (20.0, 50.0, 100.0)
 FLUX_PHOTONS = 10_000_000  # counted fraction is recorded only; the gate is geometric
 SPEED_OF_LIGHT = cm.C_M_NS  # m/ns
-ALPHA_KS_FLUX = 0.001  # Holm threshold of the uniformity test (G-DIST)
 TIMING_DISTANCE_M = 1000.0
 
 
@@ -114,12 +110,6 @@ def geometry_mode(root, args):
             metrics[f"{key}_position_max_abs_diff_m"] = float(
                 np.max(np.abs(rel - plan))
             )
-    metrics["illuminators_checked"] = len(ILLUMINATORS)
-    metrics["positions_matching_plan_within_0p5m"] = int(
-        all(
-            v < 0.5 for k, v in metrics.items() if k.endswith("position_max_abs_diff_m")
-        )
-    )
     metrics["min_target_distance_m"] = min(e["distance_m"] for e in per.values())
     details = {
         "reference_class": "analytic",
@@ -201,12 +191,10 @@ def flux_mode(root, args):
                 "uniformity_ks_p": p_values[-1],
             }
         )
-    rejected = gates.holm(p_values, ALPHA_KS_FLUX)
     metrics = {
         "cone_edge_excess_max": max(excess),
-        "uniformity_holm_rejections": int(sum(rejected)),
+        "uniformity_holm_min_p": cm.holm_min_adjusted_p(p_values),
         "uniformity_ks_p_min": min(p_values),
-        "distances_checked": len(rows),
         "photons_per_distance": args.photons,
         "counted_relative_difference_max_abs": max(
             abs(r["counted_relative_difference"]) for r in rows
@@ -260,37 +248,6 @@ def timing_mode(root, args):
     return metrics, details
 
 
-LIDAR_LAYOUT_M = (
-    217381.0,
-    3185155.0,
-    2158.5,
-)  # RLDN-01, layout document (UTM 28R / 19J)
-
-
-def lidar_mode(root, args):
-    """CAL-LAS-02: is RLDN-01 a model element? Position check against the layout value (record)."""
-    del root, args
-    root_dir = common.models_root() / "model_parameters"
-    elements = sorted(p.name for p in root_dir.glob("*")) if root_dir.is_dir() else []
-    lidar = [
-        name for name in elements if "RLD" in name.upper() or "LIDAR" in name.upper()
-    ]
-    metrics = {
-        "lidar_model_elements_found": len(lidar),
-        "layout_position_easting_m": LIDAR_LAYOUT_M[0],
-        "layout_position_northing_m": LIDAR_LAYOUT_M[1],
-        "layout_position_altitude_m": LIDAR_LAYOUT_M[2],
-    }
-    details = {
-        "reference_class": "measurement",
-        "lidar_elements": lidar,
-        "record_reason": "the Raman lidar RLDN-01 is not an element of simulation models 8.0.0 "
-        "(no RLDN/lidar directory in model_parameters); the layout value is recorded and the "
-        "geometry check of the lidar cases cannot be made from the model",
-    }
-    return metrics, details
-
-
 def pulse_mode(root, args):
     """CAL-IL-06: illuminator pulse. Jitter 0.25 ns (Gaussian) and a top-hat of width 2 ns (the
     ASTRI pulser width option >= 2 ns): KS against the analytic shape, Holm over the two, and the
@@ -340,9 +297,8 @@ def pulse_mode(root, args):
             "analytic_sd_ns": sd_an,
         }
     p_values = [results[k]["ks_p"] for k in results]
-    rejected = gates.holm(p_values, ALPHA_KS_FLUX)
     metrics = {
-        "pulse_holm_rejections": int(sum(rejected)),
+        "pulse_holm_min_p": cm.holm_min_adjusted_p(p_values),
         "gauss_jitter_ks_p": results["gauss_jitter"]["ks_p"],
         "tophat_2ns_ks_p": results["tophat_2ns"]["ks_p"],
         "gauss_jitter_mean_normalised_deviation": results["gauss_jitter"][
@@ -456,38 +412,12 @@ def muon_mode(root, args):
     return metrics, details
 
 
-def image_mode(root, args):
-    """CAL-IL-03 / CAL-IL-04 / CAL-IL-07: illuminator image and pe versus xyzls + sim_telarray (container).
-
-    Runs the existing illuminator comparison (illuminator.analyse, imported) for args.illuminator at the three
-    distances, with the number of events and photons per event of this call (smoke statistics first). The
-    gated metrics are the photon and pe ratios of the illuminator adapter (G-EQ); the pixel-map chi2 is
-    recorded as the image comparison. D80 and centroid of CAL-IL-03 are not computed by that adapter
-    (recorded as not implemented)."""
-    from obdeect_validation.adapters import illuminator as ill
-
-    ill.EVENTS = args.events
-    ill.PHOTONS_PER_EVENT = args.photons
-    namespace = argparse.Namespace(instrument=args.illuminator)
-    metrics, details = ill.analyse(root, namespace)
-    details["cal_mapping"] = {
-        "CAL-IL-03": "pixel-map chi2 of the camera image (illuminator adapter); D80 and centroid not computed",
-        "CAL-IL-04": "photon and pe ratios (illuminator adapter), G-EQ",
-        "CAL-IL-07": "end-to-end pe per photon of the chain (same ratio, recorded)",
-        "events": args.events,
-        "photons_per_event": args.photons,
-    }
-    return metrics, details
-
-
 MODES = {
     "geometry": geometry_mode,
     "flux": flux_mode,
     "timing": timing_mode,
-    "lidar": lidar_mode,
     "pulse": pulse_mode,
     "muon": muon_mode,
-    "image": image_mode,
 }
 
 

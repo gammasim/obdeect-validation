@@ -19,7 +19,7 @@ without thinning (report only: thinning and piping gains).
 
 Only ray-tracing trace-stream is multithreaded. The air-shower candidate therefore runs with
 threads=1 and with the obdeect default (0 = every core); the source pipelines are single-threaded
-and run once. Budgets (performance_budget): *_budget_exceeded metrics, 0 = pass.
+and run once. Timing ratios (performance_budget) are records.
 
 Usage (inside the container, in an empty case directory):
     python -m obdeect_validation.adapters.performance_chain air-shower --config cfg/model/7.0.0/CTAO.cfg [--events N] [--reps N]
@@ -1380,7 +1380,6 @@ def run_air_shower(root, work_root, source, config, reps, metrics, details):
             details["counts"][env_label] = pipeline_counts(env_work)
             camera_only = _camera_only_lines(env_work)
             metrics[f"{env_label}_camera_only_lines"] = camera_only
-            metrics[f"{env_label}_camera_only_missing"] = int(camera_only == 0)
         metrics["candidate_envelope_headroom"] = headroom
         details["threads"][env_label] = threads
         candidates.append(env_label)
@@ -1553,7 +1552,7 @@ def main():
     }
     if walls:
         _plot(root / "wall-by-stage.png", walls)
-    common.write_results(metrics, details, root)
+    pcm.write_results_checked(metrics, details, root)
     shutil.rmtree(work_root, ignore_errors=True)
 
 

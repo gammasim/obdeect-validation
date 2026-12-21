@@ -39,6 +39,20 @@ def package_version(distribution: str) -> str:
         return "unknown"
 
 
+def read_ecsv(path) -> tuple[dict, str]:
+    """The one ECSV reader: (columns as a dict of numpy arrays, metadata as text).
+
+    Reads with astropy (format ascii.ecsv); the metadata text holds the table meta and comments
+    (for example the sim_telarray ``H2= ..., H1= ...`` description of transmission tables).
+    """
+    import numpy as np
+    from astropy.table import Table
+
+    table = Table.read(path, format="ascii.ecsv")
+    columns = {name: np.asarray(table[name]) for name in table.colnames}
+    return columns, str(dict(table.meta))
+
+
 def mean_std(values: list[float]) -> tuple[float, float]:
     """Mean and sample standard deviation (0 for fewer than two values)."""
     mean = sum(values) / len(values)

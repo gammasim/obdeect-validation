@@ -13,6 +13,9 @@ PED = slice(0, 7)
 WIN = slice(0, 40)
 
 
+LIN_MARGINS = {"charge": 0.01, "resolution": 0.03, "switch": 0.02}
+
+
 def _setup(**extra):
     return SimpleNamespace(
         pedestal_samples=PED,
@@ -56,7 +59,7 @@ def test_single_pe_metrics_identical_tools_give_zero_bias():
     }
     m = cs.single_pe_metrics(aligned, _setup())
     assert m["spe_charge_bias"] == pytest.approx(0.0, abs=1e-12)
-    assert m["spe_spectrum_reject"] == 0
+    assert m["spe_spectrum_holm_min_p"] > 0.001  # not rejected by Holm at alpha 0.001
     assert m["spe_pe_per_pixel_native"] == pytest.approx(pe.mean())
 
 
@@ -104,7 +107,9 @@ def test_linearity_metrics_identical_and_clipping(monkeypatch):
     chains = {1.0: _chain_for(5.0, rng), 100.0: _chain_for(50.0, rng)}
     monkeypatch.setattr(cs.cc, "aligned_events", lambda chain, tel: chain)
     photons = {1.0: 4, 100.0: 400}
-    m = cs.linearity_metrics(_setup(), chains, photons, fadc_max=4095.0, cells=0.0)
+    m = cs.linearity_metrics(
+        _setup(), chains, photons, fadc_max=4095.0, cells=0.0, margins=LIN_MARGINS
+    )
     assert m["lin1_charge_bias"] == pytest.approx(0.0, abs=1e-12)
     assert m["lin100_clip_mismatch"] == 0
     assert m["lin_charge_bias_worst"] == pytest.approx(0.0, abs=1e-12)
@@ -119,11 +124,27 @@ def test_linearity_switch_fraction_counts_pixels_at_max(monkeypatch):
     chain["sim_samples"][:, 0, :10, 20] = 5000.0
     monkeypatch.setattr(cs.cc, "aligned_events", lambda c, t: c)
     m = cs.linearity_metrics(
-        _setup(), {1.0: chain}, {1.0: 4}, fadc_max=4095.0, cells=0.0
+        _setup(),
+        {1.0: chain},
+        {1.0: 4},
+        fadc_max=4095.0,
+        cells=0.0,
+        margins=LIN_MARGINS,
     )
     assert m["lin1_switch_fraction_native"] == pytest.approx(10 / 30)
     assert m["lin1_clip_mismatch"] == 0
     assert m["lin1_above_max"] == 2 * EVENTS * 10  # two sides, all samples above max
+
+
+def test_linearity_worst_point_needs_its_margin(monkeypatch):
+    _fake_timing(monkeypatch)
+    rng = np.random.default_rng(5)
+    chains = {1.0: _chain_for(5.0, rng)}
+    monkeypatch.setattr(cs.cc, "aligned_events", lambda c, t: c)
+    with pytest.raises(ValueError, match="margin 'charge' missing"):
+        cs.linearity_metrics(
+            _setup(), chains, {1.0: 4}, fadc_max=None, cells=0.0, margins={}
+        )
 
 
 def test_linearity_saturation_scale_zero_for_analytic(monkeypatch):
@@ -141,7 +162,9 @@ def test_linearity_saturation_scale_zero_for_analytic(monkeypatch):
         ch["sim_pe"] = ch["native_pe"].copy()
         chains[lv] = ch
     monkeypatch.setattr(cs.cc, "aligned_events", lambda c, t: c)
-    m = cs.linearity_metrics(_setup(), chains, photons, fadc_max=None, cells=cells)
+    m = cs.linearity_metrics(
+        _setup(), chains, photons, fadc_max=None, cells=cells, margins=LIN_MARGINS
+    )
     assert "sat_scale_dev_native" in m
     assert m["sat_scale_dev_native"] < 1e-3
 
@@ -227,7 +250,7 @@ def test_single_pe_metrics_contains_bootstrap_gain_difference():
     assert m["spe_bootstrap_replicas"] == 3
 
 
-def test_pedestal_afterpulse_tail_fraction_recorded(monkeypatch):
+def test_pedestal_nsb_tail_fraction_ge4pe_recorded(monkeypatch):
     rng = np.random.default_rng(22)
     monkeypatch.setattr(cs.cc, "aligned_events", lambda c, t: c)
     off = _pedestal_chain(0.0, rng)
@@ -236,8 +259,8 @@ def test_pedestal_afterpulse_tail_fraction_recorded(monkeypatch):
     nsb["native_pe"][:, :3] = 5.0
     nsb["sim_pe"] = nsb["native_pe"].copy()
     m = cs.pedestal_nsb_metrics(_setup(), {"off": off, "nsb1": nsb})
-    assert m["ap_tail_rel"] == pytest.approx(0.0, abs=1e-12)
-    assert m["ap_tail_native_fraction"] == pytest.approx(3 / PIXELS)
+    assert m["nsb_tail_ge4pe_rel"] == pytest.approx(0.0, abs=1e-12)
+    assert m["nsb_tail_ge4pe_native_fraction"] == pytest.approx(3 / PIXELS)
 
 
 def test_remove_inputs_deletes_streams_unless_kept(tmp_path, monkeypatch):

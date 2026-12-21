@@ -1,0 +1,48 @@
+{
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "tier": "acceptance",
+    "reference": "lightemission",
+    "requires": ["obdeect", "{{reference_tool}}"],
+    "timeout": "{{timeout}}",
+    "commands": [
+      {
+        "name": "map",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.cal_flasher", "map", "{{element}}",
+          "--map-radius-m", "1.0", "--bins", "10", "--radial-margin", "0.005", "--time-margin",
+          "0.05"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "radial_worst_difference",
+        "equivalence": {"margin": 0.005, "se_metric": "radial_worst_difference_se"},
+        "basis": "validation plan calibration-devices.md CAL-FL-02: G-EQ 0.5 % per radial bin; the worst ring by verdict, underpowered rings included"
+      },
+      {
+        "metric": "time_worst_difference_ns",
+        "equivalence": {"margin": 0.05, "se_metric": "time_worst_difference_se_ns"},
+        "basis": "validation plan calibration-devices.md CAL-FL-03: G-EQ 0.05 ns per ring vs LightEmission"
+      }
+    ]
+  },
+  "matrix": [
+    {
+      "id": "cal.flasher.map-dish",
+      "name": "CAL-FL-02 / CAL-FL-03 (LSFN dish): photon density and arrival-time maps at the camera plane vs LightEmission ff-1m",
+      "element": "LSFN-design",
+      "reference_tool": "ff-1m",
+      "timeout": 3600
+    },
+    {
+      "id": "cal.flasher.map-ssfs",
+      "name": "CAL-FL-09 (SSFS-design): SST M2 flasher (secondary) photon density and arrival-time maps vs LightEmission ff-gct",
+      "element": "SSFS-design",
+      "reference_tool": "ff-gct",
+      "timeout": 3600
+    }
+  ]
+}

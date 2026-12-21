@@ -148,3 +148,26 @@ def test_paired_comparison_distribution_rejection_and_gate():
     assert "width" in out["_dist"]["rejected"]
     verdict = gates.equivalence(out["width"]["value"], out["width"]["se"], margin=0.01)
     assert verdict["verdict"] == "FAIL"
+    # The case gates the smallest Holm-adjusted p-value (range, min alpha): it must be below alpha.
+    assert out["_dist"]["holm_min_p"] <= si.DIST_ALPHA
+
+
+def test_paired_comparison_records_ad_pvalue_and_floor():
+    rng = np.random.default_rng(12)
+    ref, cand = [], []
+    for _ in range(300):
+        width = rng.normal(0.1, 0.01)
+        row = {
+            "size": 100.0,
+            "width": width,
+            "length": 0.2,
+            "distance": 0.5,
+            "skewness": 0.0,
+            "time_gradient": 2.0,
+        }
+        ref.append(row)
+        cand.append({**row, "width": width * 1.3})
+    out = si.paired_comparison(ref, cand)
+    assert out["width"]["ad_p"] == pytest.approx(0.001)
+    assert out["width"]["ad_p_floored"] is True
+    assert "ks_p" not in out["width"]

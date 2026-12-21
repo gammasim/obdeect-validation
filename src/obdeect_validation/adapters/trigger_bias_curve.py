@@ -5,12 +5,12 @@ the native obdeect camera and sim_telarray in camera-only mode (Bypass_Optics = 
 (x1, x5, x20) and per threshold the number of accidental trigger events is counted over an exposure
 time. The rate is counts / exposure with a Poisson error sqrt(counts) / exposure.
 
-Metrics (plan LST-TRG-02, NC-TRG-04, FC-TRG-04, SST-TRG-03):
-- bias_worst_ratio_minus_1: largest |rate_native / rate_reference - 1| over thresholds whose reference
-  rate is at least 100 Hz (equivalence margin 0.10); bias_worst_se is its standard error (error
-  propagation of the two Poisson counts). bias_points: number of thresholds used.
-- threshold_at_nominal_rate: threshold where the reference rate crosses the nominal rate (log
-  interpolation).
+Metrics (plan LST-TRG-02, NC-TRG-04, FC-TRG-04, SST-TRG-03), per NSB level x:
+- bias_worst_ratio_minus_1_x<x>, bias_worst_se_x<x>: the threshold with the worst equivalence verdict
+  (gates.worst_by_verdict at --rate-margin) among thresholds whose reference rate is at least
+  --min-rate-hz. A threshold with zero native counts enters with ratio -1.
+- threshold_at_nominal_rate_x<x>: threshold where the reference rate crosses the nominal rate (log
+  interpolation); record only.
 
 Safe threshold (plan SST-REQ-07, LST-REQ-04, FC-REQ-03, NC-REQ-09): the threshold where the NSB rate at
 twice the dark level equals 1.5 times the proton trigger rate (log-rate interpolation).
@@ -33,10 +33,6 @@ import numpy as np
 
 from obdeect_validation import gates
 
-#: Rate threshold above which the bias comparison is gated (plan default margins).
-MIN_RATE_HZ = 100.0
-#: Equivalence margin of the accidental rate (relative), plan section 2.
-RATE_MARGIN = 0.10
 #: Safe-threshold rule: NSB rate at this multiple of the dark level versus the proton rate factor.
 DARK_FACTOR = 2.0
 PROTON_FACTOR = 1.5
@@ -59,12 +55,16 @@ def bias_comparison(
     reference_counts: Sequence[float],
     thresholds: Sequence[float],
     exposure_s: float,
-    min_rate: float = MIN_RATE_HZ,
+    *,
+    min_rate: float,
+    margin: float,
 ) -> dict:
     """Relative rate bias of the native camera vs the reference per threshold (rates >= min_rate).
 
     The relative difference r = native / reference - 1 has se^2 = (1 + r)^2 (1/n_native + 1/n_reference)
-    for Poisson counts (independent streams). The worst case is the largest |r|.
+    for Poisson counts (independent streams). A threshold with zero native counts has r = -1; the
+    linear error formula gives zero there, so its se is the relative error of the reference count,
+    sqrt(1 / n_reference). The worst point is chosen by verdict (gates.worst_by_verdict at margin).
     """
     thr = np.asarray(thresholds, dtype=float)
     cn = np.asarray(native_counts, dtype=float)
@@ -76,16 +76,16 @@ def bias_comparison(
     rate_r, _ = rate_with_error(cr, exposure_s)
     rate_n, _ = rate_with_error(cn, exposure_s)
     used = rate_r >= min_rate
-    rel = []
-    rel_se = []
+    rows = []
     for i in np.nonzero(used)[0]:
-        if cn[i] <= 0 or cr[i] <= 0:
-            continue
-        r = cn[i] / cr[i] - 1.0
-        se = abs(1.0 + r) * math.sqrt(1.0 / cn[i] + 1.0 / cr[i])
-        rel.append((float(thr[i]), float(r), float(se)))
-        rel_se.append(se)
-    if not rel:
+        if cn[i] > 0:
+            r = cn[i] / cr[i] - 1.0
+            se = abs(1.0 + r) * math.sqrt(1.0 / cn[i] + 1.0 / cr[i])
+        else:
+            r = -1.0
+            se = math.sqrt(1.0 / cr[i])
+        rows.append({"threshold": float(thr[i]), "value": float(r), "se": float(se)})
+    if not rows:
         return {
             "bias_points": 0,
             "bias_worst_ratio_minus_1": float("nan"),
@@ -93,24 +93,24 @@ def bias_comparison(
             "bias_worst_threshold": float("nan"),
             "rows": [],
         }
-    worst = max(rel, key=lambda row: abs(row[1]))
+    worst = gates.worst_by_verdict(rows, margin)
     return {
-        "bias_points": len(rel),
-        "bias_worst_ratio_minus_1": worst[1],
-        "bias_worst_se": worst[2],
-        "bias_worst_threshold": worst[0],
+        "bias_points": len(rows),
+        "bias_worst_ratio_minus_1": worst["value"],
+        "bias_worst_se": worst["se"],
+        "bias_worst_threshold": worst["threshold"],
         "rate_native_hz": rate_n.tolist(),
         "rate_reference_hz": rate_r.tolist(),
-        "rows": [{"threshold": t, "ratio_minus_1": r, "se": s} for t, r, s in rel],
+        "rows": rows,
     }
 
 
-def equivalence_verdict(bias: dict, margin: float = RATE_MARGIN) -> dict:
-    """G-EQ verdict of the worst-case relative rate bias (gates.equivalence)."""
+def equivalence_verdict(bias: dict, margin: float) -> dict:
+    """Equivalence verdict of the worst-case relative rate bias (gates.equivalence)."""
     if bias["bias_points"] == 0:
         return {
             "verdict": "UNDERPOWERED",
-            "reason": "no threshold with reference rate >= 100 Hz",
+            "reason": "no threshold with reference rate at or above min_rate",
         }
     return gates.equivalence(
         bias["bias_worst_ratio_minus_1"], bias["bias_worst_se"], margin
@@ -189,16 +189,31 @@ def _strict(value):
 
 
 def analyse_table(
-    table: dict, nominal_rate: float = 1000.0, proton_file: Path | None = None
+    table: dict,
+    *,
+    margin: float,
+    min_rate: float,
+    nominal_rate: float = 1000.0,
+    proton_file: Path | None = None,
 ) -> dict:
-    """Metrics and details of a count table (see load_counts). Used by main() and by the tests."""
+    """Metrics and details of a count table (see load_counts). Used by main() and by the tests.
+
+    margin (relative rate bias) and min_rate (Hz) come from the case file.
+    """
     thresholds = table["thresholds"]
     exposure = float(table["exposure_s"])
     metrics: dict = {}
     details: dict = {"levels": {}}
     for level, data in table["nsb"].items():
-        bias = bias_comparison(data["native"], data["reference"], thresholds, exposure)
-        verdict = equivalence_verdict(bias)
+        bias = bias_comparison(
+            data["native"],
+            data["reference"],
+            thresholds,
+            exposure,
+            min_rate=min_rate,
+            margin=margin,
+        )
+        verdict = equivalence_verdict(bias, margin)
         details["levels"][level] = {**bias, "equivalence": verdict}
         metrics[f"bias_worst_ratio_minus_1_x{level}"] = bias["bias_worst_ratio_minus_1"]
         metrics[f"bias_worst_se_x{level}"] = bias["bias_worst_se"]
@@ -219,7 +234,6 @@ def analyse_table(
     }
     safe = safe_threshold(nsb_dark, proton, thresholds)
     metrics["safe_threshold"] = safe
-    metrics["safe_threshold_recorded_only"] = 1 if safe is None else 0
     details["safe_threshold_rule"] = (
         "2 x NSB (x1, reference) rate equals 1.5 x proton rate; log interpolation; "
         "record-only when the proton table is missing"
@@ -241,6 +255,18 @@ def main(argv=None) -> int:
         help="proton trigger rate table from the science tests (threshold -> Hz)",
     )
     parser.add_argument(
+        "--rate-margin",
+        type=float,
+        required=True,
+        help="equivalence margin of the relative rate bias (case gate)",
+    )
+    parser.add_argument(
+        "--min-rate-hz",
+        type=float,
+        required=True,
+        help="reference rate (Hz) above which a threshold enters the bias comparison",
+    )
+    parser.add_argument(
         "--nominal-rate",
         type=float,
         default=1000.0,
@@ -248,7 +274,13 @@ def main(argv=None) -> int:
     )
     args = parser.parse_args(argv)
     table = load_counts(args.counts)
-    result = analyse_table(table, args.nominal_rate, args.proton_rates)
+    result = analyse_table(
+        table,
+        margin=args.rate_margin,
+        min_rate=args.min_rate_hz,
+        nominal_rate=args.nominal_rate,
+        proton_file=args.proton_rates,
+    )
     common.write_results(result["metrics"], result["details"], Path.cwd())
     return 0
 

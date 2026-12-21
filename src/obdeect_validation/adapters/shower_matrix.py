@@ -382,14 +382,20 @@ def check_file(path: Path, shower: Shower) -> dict:
             hit = len(event.photon_bunches)
             telescopes.append(hit)
             events_with_two += int(hit >= 2)
+    if len(shower_numbers) != shower.showers:
+        raise ValueError(
+            f"{path.name}: {len(shower_numbers)} showers, expected {shower.showers}"
+        )
+    if len(headers) != EVENTS_PER_SHOWER * shower.showers:
+        raise ValueError(
+            f"{path.name}: {len(headers)} events, expected "
+            f"{EVENTS_PER_SHOWER * shower.showers}"
+        )
     mismatches = header_mismatches(headers, shower)
     return {
-        "readable": 1,
         "events": len(headers),
         "distinct_showers": len(shower_numbers),
         "events_per_shower_expected": EVENTS_PER_SHOWER,
-        "shower_count_delta": len(shower_numbers) - shower.showers,
-        "event_count_delta": len(headers) - EVENTS_PER_SHOWER * shower.showers,
         "events_with_two_or_more_telescopes": events_with_two,
         "events_with_telescope_hits": sum(1 for n in telescopes if n),
         **{f"header_{key}_mismatches": value for key, value in mismatches.items()},
@@ -447,20 +453,25 @@ def main(argv=None) -> int:
             )
             print(iact)
             return 0
-        metrics, details = {}, {}
+        # Counts and readability are checked by check_file (it raises); the gates are the two
+        # exact mismatch totals over all files.
+        details = {}
         for path in args.paths:
             name = path.name.removesuffix(".iact")
             result = check_file(path, SPECS[name])
             result["log_mismatch"] = _log_mismatch(path, SPECS[name])
             details[name] = result
-            key = name.replace("-", "_")
-            metrics[f"{key}_readable"] = result["readable"]
-            metrics[f"{key}_shower_count_delta"] = result["shower_count_delta"]
-            metrics[f"{key}_event_count_delta"] = result["event_count_delta"]
-            metrics[f"{key}_header_mismatches"] = sum(
-                value for field, value in result.items() if field.startswith("header_")
-            )
-            metrics[f"{key}_log_mismatch"] = result["log_mismatch"]
+        metrics = {
+            "header_mismatch_total": sum(
+                value
+                for result in details.values()
+                for field, value in result.items()
+                if field.startswith("header_")
+            ),
+            "log_mismatch_total": sum(
+                result["log_mismatch"] for result in details.values()
+            ),
+        }
         common.write_results(metrics, details)
         return 0
     except (OSError, RuntimeError, ValueError, KeyError) as exc:

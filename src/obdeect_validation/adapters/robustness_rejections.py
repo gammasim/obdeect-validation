@@ -697,8 +697,8 @@ SCENARIO_METRIC = {
 }
 
 
-def summarize(results):
-    """Metrics from the result rows: accepted variants per scenario, rejected controls, unknown major."""
+def tally(results):
+    """Counts from the result rows: accepted variants per scenario, rejected controls, unknown major."""
     metrics = {name: 0 for name in SCENARIO_METRIC.values()}
     metrics.update(
         reader_first_call_accepted=0,
@@ -724,6 +724,17 @@ def summarize(results):
     return metrics
 
 
+def summarize(results):
+    """The gates: invalid streams accepted (any scenario, any reader call) and controls rejected."""
+    counts = tally(results)
+    return {
+        "invalid_accepted_total": sum(
+            value for name, value in counts.items() if name != "control_rejected"
+        ),
+        "control_rejected_total": counts["control_rejected"],
+    }
+
+
 def analyse(workdir: Path) -> tuple[dict, dict]:
     results: list[dict] = []
     details: dict = {"skipped": []}
@@ -738,8 +749,7 @@ def analyse(workdir: Path) -> tuple[dict, dict]:
     scenario_efficiency(workdir, results)
 
     metrics = summarize(results)
-    if details["skipped"]:
-        metrics["write_failure_exit_zero"] = 0
+    details["counts"] = tally(results)
     details["accepted_variants"] = [
         {"scenario": r["scenario"], "name": r["name"], "consumer": r["consumer"]}
         for r in results

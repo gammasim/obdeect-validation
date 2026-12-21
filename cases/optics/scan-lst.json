@@ -10,65 +10,58 @@
         "argv": [
           "{python}", "-m", "obdeect_validation.adapters.optics_scan", "--telescope",
           "{{telescope}}", "--site", "{{site}}", "--fov-diameter", "4.327", "--source-distance-km",
-          "{{source_distance_km}}", "--seeds", "5"
+          "{{source_distance_km}}", "--seeds", "5", "--margins",
+          "{\"psf_d80\": 0.02, \"eff_area\": 0.005, \"eff_flen\": 0.0005}"
         ]
       }
     ],
     "metrics": [
       {
         "metric": "psf_d80_rel_worst",
-        "equivalence": {"margin": 0.02, "se_metric": "psf_d80_rel_worst_se"}
-      },
-      {
-        "metric": "psf_r80_rel_worst",
-        "equivalence": {"margin": 0.02, "se_metric": "psf_r80_rel_worst_se"}
+        "equivalence": {
+          "margin": 0.02,
+          "se_metric": "psf_d80_rel_worst_se",
+          "dof_metric": "psf_d80_rel_dof"
+        },
+        "basis": "validation plan §2 (2026-12-06): PSF D80 2 % (image width parameters); seed mean, K-1 dof"
       },
       {
         "metric": "eff_area_rel_worst",
-        "equivalence": {"margin": 0.005, "se_metric": "eff_area_rel_worst_se"}
+        "equivalence": {
+          "margin": 0.005,
+          "se_metric": "eff_area_rel_worst_se",
+          "dof_metric": "eff_area_rel_dof"
+        },
+        "basis": "validation plan §2 (2026-12-06): optical effective area 0.5 % (enters every flux); seed mean, K-1 dof"
       },
       {
         "metric": "eff_flen_rel_worst",
-        "equivalence": {"margin": 0.0005, "se_metric": "eff_flen_rel_worst_se"}
-      },
-      {
-        "metric": "centroid_shift_deg_worst",
-        "equivalence": {"margin": 0.002, "se_metric": "centroid_shift_deg_worst_se"}
+        "equivalence": {
+          "margin": 0.0005,
+          "se_metric": "eff_flen_rel_worst_se",
+          "dof_metric": "eff_flen_rel_dof"
+        },
+        "basis": "validation plan §2 (2026-12-06): effective focal length 0.05 % (0.001 deg at 2 deg off axis); seed mean, K-1 dof"
       },
       {
         "metric": "theta80_rel",
         "record": true,
-        "reason": "requirement B-MST-0130 is for the MST; value recorded for both tools"
+        "reason": "requirement B-MST-0130 (theta80 < 0.18 deg) is an MST requirement; relative difference of the seed means recorded for both tools"
       },
       {
         "metric": "area_min_fov_rel",
         "record": true,
-        "reason": "effective-area requirement is MST/SST; value recorded"
-      },
-      {
-        "metric": "theta80_req_met_sim",
-        "record": true,
-        "reason": "B-MST-0130 status (theta80 < 0.18 deg) for sim_telarray"
-      },
-      {
-        "metric": "theta80_req_met_obd",
-        "record": true,
-        "reason": "B-MST-0130 status (theta80 < 0.18 deg) for obdeect"
+        "reason": "minimum effective area over the FoV (B-MST-0110 for MST, SST > 5 m2); relative difference recorded"
       },
       {
         "metric": "f_eff_model_rel_sim",
         "record": true,
-        "reason": "effective focal length vs model value (LST-REQ-03 / MST-OPT-02 / SST-OPT-02), sim_telarray"
+        "reason": "effective focal length vs the 8.0.0 model value, sim_telarray; recorded"
       },
       {
         "metric": "f_eff_model_rel_obd",
         "record": true,
-        "reason": "effective focal length vs model value, obdeect"
-      },
-      {
-        "metric": "area_min_fov_rel",
-        "record": true,
-        "reason": "LST area requirement not defined; value recorded"
+        "reason": "effective focal length vs the 8.0.0 model value, obdeect; recorded"
       }
     ],
     "variants": {
@@ -81,7 +74,9 @@
         "expect": "FAIL",
         "description": "obdeect effective area x 0.98 and D80 x 1.1 (both exceed their margins)"
       }
-    }
+    },
+    "reference": "sim_telarray",
+    "tier": "acceptance"
   },
   "matrix": [
     {

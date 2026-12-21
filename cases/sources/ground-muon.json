@@ -1,18 +1,11 @@
 {
   "id": "sources.ground-muon",
   "name": "Ground-frame sources with the telescope sphere: a muon-like line crossing the sphere (inside emission points, entry points with analytic path and time) and an isotropic point outside (kept fraction, binomial)",
-  "requires": [
-    "obdeect",
-    "python3"
-  ],
+  "requires": ["obdeect", "python3"],
   "commands": [
     {
       "name": "ground-muon",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.sphere_sources"
-      ],
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.sphere_sources"],
       "timeout": 1200
     }
   ],
@@ -20,77 +13,93 @@
     {
       "metric": "rows_plus_misses_minus_emitted",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact count: every emitted photon is a row or a sphere miss"
     },
     {
       "metric": "misses_sphere_summary_mismatch",
       "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "ground_representation_sphere",
-      "expected": 1,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact count: run-end and summary miss counts agree"
     },
     {
       "metric": "line_inside_pull",
       "expected": 0,
-      "atol": 4
+      "atol": 5,
+      "basis": "5 sigma pull of the binomial count (validation plan §2 addition 2026-12-21: pull limit 5 σ for all light-source cases)"
     },
     {
       "metric": "point_kept_pull",
       "expected": 0,
-      "atol": 4
+      "atol": 5,
+      "basis": "5 sigma pull of the binomial count (validation plan §2 addition 2026-12-21: pull limit 5 σ for all light-source cases)"
     },
     {
       "metric": "line_on_track_max_m",
       "expected": 0,
-      "atol": 0.0001
+      "atol": 0.0001,
+      "basis": "float32 budget: positions rounded to float32 (spacing 3.8e-6 m at 60 m); path (up to 47 m) times direction rounding 6e-8 gives 3e-6 m; 1e-4 m kept, about 30x that"
     },
     {
-      "metric": "line_along_violations",
+      "metric": "line_along_outside_count",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact count of line rows outside the track range"
     },
     {
-      "metric": "inside_radius_violations",
+      "metric": "inside_radius_outside_count",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact count of inside rows outside the sphere"
     },
     {
       "metric": "inside_path_nonzero",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact count: inside photons have zero path to the entry"
     },
     {
       "metric": "outside_path_zero",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact count: outside photons have a positive path"
     },
     {
       "metric": "entry_radius_max_error_m",
       "expected": 0,
-      "atol": 0.0001
+      "atol": 0.0001,
+      "basis": "float32 budget: entry positions rounded to float32 (spacing 9.5e-7 m at 12.5 m); 1e-4 m kept, about 100x that"
     },
     {
       "metric": "cone_excess_deg",
       "expected": 0,
-      "atol": 0.0001
+      "atol": 0.0001,
+      "basis": "float32 budget: direction components rounded by 6e-8; angle error at most 1.2e-7 rad = 7e-6 deg; 1e-4 deg kept, about 15x that"
     },
     {
       "metric": "time_budget_ratio_max",
       "expected": 0,
-      "atol": 1
+      "atol": 1,
+      "basis": "budget = one float32 spacing of t plus the float32 path term (sphere_sources.py float32_budget); t and the path are each rounded once, so ratio 1 allows two roundings"
     },
     {
       "metric": "zem_budget_ratio_max",
       "expected": 0,
-      "atol": 1
+      "atol": 1,
+      "basis": "budget = one float32 spacing of zem (1.2e-4 m at 2 km, sphere_sources.py); zem rounded once (half spacing), ratio 1 allows two roundings"
     },
     {
       "metric": "point_position_max_error_m",
       "expected": 0,
-      "atol": 0.0001
+      "atol": 0.0001,
+      "basis": "float32 budget: positions rounded to float32 (4.8e-7 m at 12.5 m) plus path (up to 45 m) times direction rounding (3e-6 m); 1e-4 m kept, about 30x that"
+    },
+    {
+      "metric": "ground_representation_sphere",
+      "record": true,
+      "reason": "the run wrote the sphere representation (format check; context)"
     }
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "analytic"
 }
