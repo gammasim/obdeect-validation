@@ -1,0 +1,53 @@
+{
+  "template": {
+    "id": "optics.structure-shadowing-{{tag}}-8.0.0",
+    "name": "MST-OPT-04: telescope structure shadowing {{telescope}} (model 8.0.0): effective-area ratio structure on/off, obdeect traced telescope_structure vs sim_telarray telescope_transmission, 3 seeds",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": ["simtools-validate-optics"],
+    "commands": [
+      {
+        "name": "matched-backends-variants",
+        "cwd": "compare",
+        "timeout": 14400,
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.optics_obscurers", "compare", "--config",
+          "{validation}/fixtures/optics-inputs/optics-structure-shadowing-{{tag}}.json", "--margin", "0.02"
+        ]
+      }
+    ],
+    "metrics": [
+      {"metric": "n_offsets", "record": true, "reason": "offsets compared (0-4 deg, N and E)"},
+      {
+        "metric": "structure_elements",
+        "min": 1,
+        "basis": "the case validates the traced telescope_structure: the compiled obdeect model must contain its elements (0 when the model checkout or the importer has no structure; the structure is optional elsewhere)"
+      },
+      {
+        "metric": "structure_ratio_diff_worst",
+        "equivalence": {
+          "margin": 0.02,
+          "se_metric": "structure_ratio_diff_worst_se",
+          "dof_metric": "structure_ratio_diff_dof"
+        },
+        "basis": "optics requirement 2 % on the effective area (issue #19, 2026-12-22): sim_telarray has only the angle-only telescope_transmission, which cannot follow the N/E asymmetry of the traced structure (obdeect: 1.7 % between N and E at 4 deg), so the 0.5 % effective-area margin of validation plan §2 does not apply; seed mean, K-1 dof"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"matched-backends-variants": ["--inject-metric", "structure_ratio_diff_worst*=1"]},
+        "description": "structure_ratio_diff_worst scaled by 1: the gates must PASS (checks the metric hook)"
+      },
+      "injection": {
+        "append_argv": {"matched-backends-variants": ["--inject-metric", "structure_ratio_diff_worst+=0.05"]},
+        "expect": "FAIL",
+        "detect": ["structure_ratio_diff_worst"],
+        "description": "structure_ratio_diff_worst set to +=0.05: must be detected (metric-level injection, checks the gate)"
+      }
+    }
+  },
+  "matrix": [
+    {"tag": "mstn01", "telescope": "MSTN-01"},
+    {"tag": "msts01", "telescope": "MSTS-01"}
+  ]
+}

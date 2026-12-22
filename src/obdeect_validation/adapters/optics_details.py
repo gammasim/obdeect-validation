@@ -61,7 +61,7 @@ GOLDEN_ANGLE = math.pi * (3.0 - math.sqrt(5.0))
 NOT_IMPLEMENTED = {
     "MST-OPT-07": "84/86/88/90 facet lists are not in 8.0.0 (one MST mirror list per design); no trend can be traced",
     "SST-OPT-09": "the 8.0.0 SST primary is one asphere without segment poses; no native misalignment to perturb",
-    "MST-OPT-04 explicit mode": "no telescope_structure in 8.0.0 (structure flag False); lost-photon map has no structure to map",
+    "MST-OPT-04 explicit mode": "lost-photon map of the telescope_structure not implemented; its shadowing is gated by optics.structure-shadowing-*",
     "sim_telarray side": "all sim_telarray comparisons (G-EQ, G-DIST) are not run in this package",
 }
 

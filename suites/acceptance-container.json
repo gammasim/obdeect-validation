@@ -52,6 +52,7 @@
     "../cases/optics/optics-obscurer-shadowing.json",
     "../cases/optics/optics-psf-angles.json",
     "../cases/optics/optics-sct.json",
+    "../cases/optics/optics-structure-shadowing.json",
     "../cases/propagation/corsika-to-sky-scattering.json",
     "../cases/propagation/simtools-synthetic-atmosphere.json",
     "../cases/site/nsb-autoscale-formula.json",
