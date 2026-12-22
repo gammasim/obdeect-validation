@@ -128,7 +128,11 @@ def config_value(compare_extra):
     return {
         "simtools_config": {
             "application": "simtools-validate-optics",
-            "configuration": {"site": "North", "telescope": "MSTN-01"},
+            "configuration": {
+                "site": "North",
+                "telescope": "MSTN-01",
+                "model_version": "8.0.0",
+            },
         },
         "analytic": {"model_version": "8.0.0", "photons": 10, "seed": 1},
         "compare": {"seeds": [1, 2, 3], "offsets_deg": [[0, 0]], **compare_extra},
@@ -214,9 +218,13 @@ def test_execute_compare_structure_only_writes_ratio_diff_metrics(
         return {o: area for o in OFFSETS}
 
     monkeypatch.setattr(adapter, "_run_simtools", fake_run)
+    monkeypatch.setattr(
+        adapter, "_compile", lambda *args: FakeModel(True, ["camera", "dish"])
+    )
     config = config_value(
         {"obscurers": ["structure"], "structure_table": True, "quantity": "ratio_diff"}
     )
+    config["compare"]["offsets_deg"] = [list(o) for o in OFFSETS]
     metrics = adapter.execute_compare(config, tmp_path, 0.02)
     assert len(calls) == 2 * 3 * 2
     assert {c[2] for c in calls} == {"base", "no_structure"}
@@ -224,3 +232,38 @@ def test_execute_compare_structure_only_writes_ratio_diff_metrics(
     assert metrics["structure_ratio_diff_worst"] == pytest.approx(0.01)
     assert metrics["structure_ratio_diff_dof"] == 2
     assert not any(key.startswith("baffle") for key in metrics)
+    assert metrics["structure_elements"] == 1
+
+
+class FakeModel:
+    def __init__(self, has_structure, groups):
+        self.has_structure = has_structure
+        self.document = {"optics": {"obscurers": [{"group": g} for g in groups]}}
+
+
+def test_structure_elements_counts_only_structure_groups():
+    model = FakeModel(True, ["camera", "secondary", "camera_support", "dish_structure"])
+    assert adapter.structure_elements(model) == 2
+    assert adapter.structure_elements(FakeModel(False, ["camera", "secondary"])) == 0
+
+
+def test_check_grid_refuses_missing_and_extra_offsets(tmp_path: Path):
+    grid = [(0.0, 0.0), (4.0, 0.0)]
+    adapter._check_grid({(0.0, 0.0): 1.0, (4.0, 0.0): 1.0}, grid, tmp_path)
+    with pytest.raises(adapter.StudyError, match=r"missing \[\(4.0, 0.0\)\]"):
+        adapter._check_grid({(0.0, 0.0): 1.0}, grid, tmp_path)
+    with pytest.raises(adapter.StudyError, match=r"extra \[\(1.0, 0.0\)\]"):
+        adapter._check_grid(
+            {(0.0, 0.0): 1.0, (4.0, 0.0): 1.0, (1.0, 0.0): 1.0}, grid, tmp_path
+        )
+
+
+def test_execute_compare_stops_when_a_run_lacks_a_configured_offset(
+    tmp_path: Path, monkeypatch
+):
+    monkeypatch.setattr(adapter, "_run_simtools", lambda *args: {(0.0, 0.0): 1.0})
+    monkeypatch.setattr(adapter, "_compile", lambda *args: FakeModel(False, []))
+    config = config_value({"obscurers": ["structure"], "quantity": "ratio_diff"})
+    config["compare"]["offsets_deg"] = [[0, 0], [4, 0]]
+    with pytest.raises(adapter.StudyError, match="differ from compare.offsets_deg"):
+        adapter.execute_compare(config, tmp_path, 0.02)

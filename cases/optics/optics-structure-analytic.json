@@ -18,6 +18,11 @@
     ],
     "metrics": [
       {
+        "metric": "structure_elements",
+        "min": 1,
+        "basis": "the case validates the traced telescope_structure: the compiled obdeect model must contain its elements (0 when the model checkout or the importer has no structure; the structure is optional elsewhere)"
+      },
+      {
         "metric": "analytic_max_abs_residual",
         "expected": 0,
         "atol": 1e-06,

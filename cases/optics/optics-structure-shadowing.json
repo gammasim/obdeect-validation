@@ -19,6 +19,11 @@
     "metrics": [
       {"metric": "n_offsets", "record": true, "reason": "offsets compared (0-4 deg, N and E)"},
       {
+        "metric": "structure_elements",
+        "min": 1,
+        "basis": "the case validates the traced telescope_structure: the compiled obdeect model must contain its elements (0 when the model checkout or the importer has no structure; the structure is optional elsewhere)"
+      },
+      {
         "metric": "structure_ratio_diff_worst",
         "equivalence": {
           "margin": 0.02,

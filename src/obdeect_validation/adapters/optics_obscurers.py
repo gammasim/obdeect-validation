@@ -11,6 +11,11 @@ Metric: analytic_max_abs_residual (largest |ratio - (1 - first share)| over the 
 gates it with a tolerance. Both sides sum the same float32 weights of the same photons in float64,
 so only round-off can separate them.
 
+Both parts also report structure_elements, the number of telescope_structure elements in the
+compiled obdeect model (0 for a model without structure; the structure is optional). A case that
+validates the structure gates it with a minimum of 1, so that a model or importer without the
+structure cannot pass on the remaining obscurers alone.
+
 ``compare`` (container: simtools-validate-optics with both backends). Per seed, the model as
 modelled (``base``) and one variant per obscurer listed in ``compare.obscurers``: secondary baffle
 removed (``no_baffle``: ``secondary_mirror_baffle`` set to r1 = 0, the sim_telarray keyword
@@ -68,6 +73,9 @@ SEEDS_REQUIRED = 3
 BAFFLE = "secondary_mirror_baffle"
 TRANSMISSION = "telescope_transmission"
 STRUCTURE = "telescope_structure"
+# Obscurer groups the obdeect importer gives the camera body and the secondary baffle; every other
+# group comes from the telescope_structure table.
+OPTICS_GROUPS = frozenset({"camera", "secondary"})
 
 
 StudyError = AdapterError
@@ -195,24 +203,40 @@ def analytic_rows(model, offsets, photons: int, seed: int) -> list[dict[str, flo
     return rows
 
 
-def execute_analytic(config: dict[str, Any], output: Path) -> dict[str, float | int]:
+def structure_elements(model) -> int:
+    """Number of telescope_structure elements in a compiled optical model (0 without structure)."""
+    if not model.has_structure:
+        return 0
+    return sum(
+        1
+        for obscurer in model.document["optics"]["obscurers"]
+        if obscurer.get("group") not in OPTICS_GROUPS
+    )
+
+
+def _compile(options: dict[str, Any], model_version: str, seed: int):
     from obdeect.ray_tracing import optical_model_from_simulation_models
 
+    return optical_model_from_simulation_models(
+        str(common.models_root()),
+        options["telescope"],
+        model_version,
+        configuration_seed=seed,
+        zenith_deg=float(options["zenith_angle"]),
+    )
+
+
+def execute_analytic(config: dict[str, Any], output: Path) -> dict[str, float | int]:
     options = config["simtools_config"]["configuration"]
     analytic = config["analytic"]
     offsets = _offsets(config["compare"]["offsets_deg"])
-    model = optical_model_from_simulation_models(
-        str(common.models_root()),
-        options["telescope"],
-        analytic["model_version"],
-        configuration_seed=int(analytic["seed"]),
-        zenith_deg=float(options["zenith_angle"]),
-    )
+    model = _compile(options, analytic["model_version"], int(analytic["seed"]))
     rows = analytic_rows(
         model, offsets, int(analytic["photons"]), int(analytic["seed"])
     )
     metrics: dict[str, float | int] = {
         ANALYTIC_NAME: max(abs(row["residual"]) for row in rows),
+        "structure_elements": structure_elements(model),
     }
     details = {
         "telescope": options["telescope"],
@@ -277,6 +301,21 @@ def _run_simtools(
             raise StudyError(f"undefined eff_area at offset ({x}, {y}) in {output}")
         areas[(round(x, 6), round(y, 6))] = float(value)
     return areas
+
+
+def _check_grid(
+    areas: dict[tuple[float, float], float],
+    expected: list[tuple[float, float]],
+    where: Path,
+) -> None:
+    """The offsets of one simtools run must be exactly the configured grid."""
+    wanted = {(round(x, 6), round(y, 6)) for x, y in expected}
+    missing = sorted(wanted - set(areas))
+    extra = sorted(set(areas) - wanted)
+    if missing or extra:
+        raise StudyError(
+            f"offsets of {where} differ from compare.offsets_deg: missing {missing}, extra {extra}"
+        )
 
 
 def _ratios(areas: dict[str, dict]) -> dict[str, dict[tuple[float, float], float]]:
@@ -364,6 +403,8 @@ def execute_compare(
     overrides = variant_overrides(
         options["telescope"], obscurers, compare.get("structure_table", False)
     )
+    grid = _offsets(compare["offsets_deg"])
+    elements = structure_elements(_compile(options, options["model_version"], seeds[0]))
     per_backend: dict[str, list[dict[str, dict[tuple[float, float], float]]]] = {
         b: [] for b in BACKENDS
     }
@@ -380,11 +421,15 @@ def execute_compare(
                 areas[variant] = _run_simtools(
                     run_options, overrides[variant], backend, run_dir
                 )
+                _check_grid(areas[variant], grid, run_dir)
             per_backend[backend].append(_ratios(areas))
-    offsets = sorted(per_backend[BACKENDS[0]][0][f"rho_{obscurers[0]}"])
+    offsets = sorted((round(x, 6), round(y, 6)) for x, y in grid)
     rows = compare_rows(per_backend, offsets, quantity)
     dof = len(seeds) - 1
-    metrics: dict[str, float | int | None] = {"n_offsets": len(rows)}
+    metrics: dict[str, float | int | None] = {
+        "n_offsets": len(rows),
+        "structure_elements": elements,
+    }
     for label in obscurers:
         ratio = f"rho_{label}"
         worst = gates.worst_by_verdict(
