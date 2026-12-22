@@ -1,65 +1,122 @@
 {
-  "id": "chain.optics-bypass1",
-  "name": "CORSIKA -> obdeect trace-stream -> sim_telarray camera (Bypass_Optics=1) vs direct sim_telarray, matched LSTN-01 7.0.0 model, unit atmosphere",
-  "requires": [
-    "obdeect",
-    "simtools-generate-array-config"
-  ],
-  "commands": [
-    {
-      "name": "generate-sim_telarray-config",
-      "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "North",
-        "--array_element_list",
-        "LSTN-01",
-        "--model_version",
-        "7.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
-      ],
-      "timeout": 900
-    },
-    {
-      "name": "chain-optics-bypass1",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.chain_optics",
-        "--config",
-        "cfg/model/7.0.0/CTAO.cfg"
-      ],
-      "timeout": 1200
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": ["obdeect", "simtools-generate-array-config"],
+    "inputs": ["{{input}}"],
+    "commands": [
+      {
+        "name": "generate-sim_telarray-config",
+        "timeout": 900,
+        "argv": [
+          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
+          "{{telescope}}", "--model_version", "{{model_version}}", "--simulation_models_path",
+          "/models", "--output_path", "cfg"
+        ]
+      },
+      {
+        "name": "chain-optics-bypass1",
+        "timeout": 1200,
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.chain_optics", "--config",
+          "cfg/model/{{model_version}}/CTAO.cfg", "--telescope", "{{telescope}}", "--site",
+          "{{site}}", "--model-version", "{{model_version}}", "--input", "{{input}}", "--azimuth",
+          "180", "--trigger-margin", "0.02"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "chain_pe_bias",
+        "equivalence": {"margin": 0.01, "se_metric": "chain_pe_bias_se"},
+        "basis": "validation plan §2 (2026-12-06): photons/photoelectrons per telescope event 1 %; cluster se over showers"
+      },
+      {
+        "metric": "chain_time_bias_ns",
+        "equivalence": {"margin": 0.1, "se_metric": "chain_time_bias_ns_se"},
+        "basis": "validation plan §2 (2026-12-06): mean photon/pe arrival time 0.1 ns; cluster se over showers"
+      },
+      {
+        "metric": "chain_trigger_prob_diff_worst",
+        "equivalence": {"margin": 0.02, "se_metric": "chain_trigger_prob_diff_worst_se"},
+        "basis": "validation plan §2 (2026-12-06): trigger efficiency at fixed light level 0.02 absolute; paired per telescope, worst by verdict"
+      },
+      {
+        "metric": "chain_image_chi2",
+        "max": 2.0,
+        "basis": "not justified yet: validation plan lst.md LST-SHW-01 asks for a G-EQ on chi2/ndf against the null-test value + 0.05; no null-test value exists yet, so 2.0 (chain_showers.SHAPE_CHI2_LIMIT) is a loose sanity cap (LST 1.12-1.16, MSTN 1.29 in the 0.11.0 report)"
+      },
+      {
+        "metric": "camera_event_id_delta",
+        "record": true,
+        "reason": "the two chains draw independent random sequences, so event sets need not be equal"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"chain-optics-bypass1": ["--null-reference"]},
+        "description": "second sim_telarray seed replaces the candidate"
+      },
+      "injection": {
+        "append_argv": {
+          "chain-optics-bypass1": ["--inject-scale", "0.98", "--inject-time-shift-ns", "0.3"]
+        },
+        "expect": "FAIL",
+        "detect": ["chain_pe_bias", "chain_time_bias_ns"],
+        "description": "candidate photoelectrons x 0.98 (2 %, beyond 1 %) and photon-frame times +0.3 ns (beyond 0.1 ns)"
+      }
     }
-  ],
-  "metrics": [
+  },
+  "matrix": [
     {
-      "metric": "candidate_pipeline_complete",
-      "expected": 1,
-      "atol": 0
+      "id": "chain.optics-bypass1-lstn01-8.0.0",
+      "name": "LST-SHW-01 LSTN-01 (model 8.0.0), 20 deg: CORSIKA -> obdeect trace-stream -> sim_telarray camera (Bypass_Optics=1) vs direct sim_telarray",
+      "telescope": "LSTN-01",
+      "site": "North",
+      "model_version": "8.0.0",
+      "input": "{validation}/inputs/gamma-20deg-100-3000GeV.iact"
     },
     {
-      "metric": "photoelectron_bias_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "id": "chain.optics-bypass1-lstn01-60deg-8.0.0",
+      "name": "LST-SHW-01 LSTN-01 (model 8.0.0), 60 deg: obdeect optics chain vs direct sim_telarray",
+      "telescope": "LSTN-01",
+      "site": "North",
+      "model_version": "8.0.0",
+      "input": "{validation}/inputs/gamma-60deg-300-5000GeV.iact"
     },
     {
-      "metric": "image_shape_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "id": "chain.optics-bypass1-mstn01-8.0.0",
+      "name": "MST-SHW-01 MSTN-01 (model 8.0.0), 20 deg: obdeect optics chain vs direct sim_telarray",
+      "telescope": "MSTN-01",
+      "site": "North",
+      "model_version": "8.0.0",
+      "input": "{validation}/inputs/gamma-20deg-100-3000GeV.iact"
     },
     {
-      "metric": "arrival_time_bias_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "id": "chain.optics-bypass1-msts01-8.0.0",
+      "name": "MST-SHW-01 MSTS-01 (model 8.0.0), South 20 deg: obdeect optics chain vs direct sim_telarray",
+      "telescope": "MSTS-01",
+      "site": "South",
+      "model_version": "8.0.0",
+      "input": "{validation}/inputs/gamma-20deg-South-100-3000GeV-n3000.iact"
     },
     {
-      "metric": "trigger_probability_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "id": "chain.optics-bypass1-ssts01-8.0.0",
+      "name": "SST-SHW-01 SSTS-01 (model 8.0.0), South 20 deg: obdeect optics chain vs direct sim_telarray",
+      "telescope": "SSTS-01",
+      "site": "South",
+      "model_version": "8.0.0",
+      "input": "{validation}/inputs/gamma-20deg-South-100-3000GeV-n3000.iact"
+    },
+    {
+      "id": "chain.optics-bypass1-lstn01-7.0.0",
+      "name": "LST-SHW-01 LSTN-01 (model 7.0.0, regression row), 20 deg: obdeect optics chain vs direct sim_telarray",
+      "telescope": "LSTN-01",
+      "site": "North",
+      "model_version": "7.0.0",
+      "input": "{validation}/inputs/gamma-20deg-100-3000GeV.iact"
     }
   ]
 }

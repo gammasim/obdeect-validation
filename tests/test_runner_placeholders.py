@@ -126,7 +126,9 @@ def test_run_resolves_placeholders_from_environment_file(
     )
     result = runner.run(None, case_file, tmp_path / "run", environment, resume=False)
     case_result = result["cases"][0]
-    assert case_result["status"] == "PASS", case_result
+    assert case_result["status"] == "RECORDED", (
+        case_result
+    )  # ran; the case has no checks
     assert case_result["missing_inputs"] == []
     assert marker.read_text(encoding="utf-8") == "ok"
 

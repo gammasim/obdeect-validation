@@ -1,0 +1,29 @@
+{
+  "template": {
+    "id": "{{family}}.import.area-{{tag}}",
+    "name": "{{family}} hexagon sum of facet areas vs mirror_list ({{telescope}})",
+    "tier": "contract",
+    "requires": ["obdeect"],
+    "timeout": 1800,
+    "commands": [
+      {
+        "name": "area",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.import_checks", "area", "--telescope",
+          "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [{"metric": "hexagon_area_rel_error", "expected": 0.0, "atol": 1e-09}]
+  },
+  "matrix": [
+    {"family": "lst", "tag": "lstn02", "telescope": "LSTN-02"},
+    {"family": "lst", "tag": "lstn03", "telescope": "LSTN-03"},
+    {"family": "lst", "tag": "lstn04", "telescope": "LSTN-04"},
+    {"family": "lst", "tag": "lsts01", "telescope": "LSTS-01"},
+    {"family": "mst", "tag": "mstn02", "telescope": "MSTN-02"},
+    {"family": "mst", "tag": "mstn03", "telescope": "MSTN-03"},
+    {"family": "mst", "tag": "msts02", "telescope": "MSTS-02"},
+    {"family": "mst", "tag": "msts03", "telescope": "MSTS-03"}
+  ]
+}

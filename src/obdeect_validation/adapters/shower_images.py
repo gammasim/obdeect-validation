@@ -161,8 +161,10 @@ def paired_comparison(
     reference and candidate hold one Hillas dict per matched telescope event, in the same order.
     Relative parameters: per-event candidate/reference - 1 with event-cluster standard error
     (only reference > 0 contributes). Absolute parameters: per-event difference. Per parameter also
-    an unbinned two-sample Anderson-Darling p-value (ad_p, reported) and a KS p-value (ks_p); the
-    Holm-corrected decision (G-DIST, alpha DIST_ALPHA) uses ks_p, under "_dist" (rejected names).
+    an unbinned k-sample Anderson-Darling p-value (ad_p, as SciPy reports it, clamped to
+    [0.001, 0.25]) and ``ad_p_floored``; one value per event, so events are the samples. The
+    Holm-corrected decision (G-DIST, alpha DIST_ALPHA) uses the AD test only, a floored p-value
+    counting as p <= 0.001, under "_dist" (rejected names).
     """
     if len(reference) != len(candidate):
         raise ValueError("reference and candidate need the same number of events")
@@ -179,19 +181,21 @@ def paired_comparison(
             mean, se = gates.cluster_mean_se(c - r)
         entry = {"value": float(mean), "se": float(se), "n": int(ok.sum())}
         if r.size >= 10 and np.unique(np.concatenate([r, c])).size > 1:
-            # AD is reported; SciPy clamps its p-value to [0.001, 0.25], so Holm at 0.001 could
-            # never reject. The decision therefore uses the unclamped two-sample KS p-value.
-            entry["ad_p"] = float(gates.anderson_darling_2samp(r, c))
-            _, p_ks = gates.ks_2samp(r, c)
-            entry["ks_p"] = float(p_ks)
-            pvalues[name] = float(p_ks)
+            result = gates.distribution_pvalue(r, c)
+            entry["ad_p"] = float(result["pvalue_scipy"])
+            entry["ad_p_floored"] = result["floored"]
+            pvalues[name] = float(result["pvalue"])
         else:  # constant parameter (e.g. fixed width): no distribution test
             entry["ad_p"] = float("nan")
         out[name] = entry
     rejected = []
+    holm_min_p = None
     if pvalues:
         names = list(pvalues)
         flags = gates.holm([pvalues[n] for n in names], alpha=DIST_ALPHA)
         rejected = [n for n, f in zip(names, flags) if f]
-    out["_dist"] = {"rejected": rejected, "alpha": DIST_ALPHA}
+        # Smallest Holm-adjusted p-value: min(1, m * p_min). Holm rejects nothing at level alpha
+        # exactly when this value exceeds alpha, so the case gates it with a range (min alpha).
+        holm_min_p = min(1.0, len(pvalues) * min(pvalues.values()))
+    out["_dist"] = {"rejected": rejected, "holm_min_p": holm_min_p, "alpha": DIST_ALPHA}
     return out

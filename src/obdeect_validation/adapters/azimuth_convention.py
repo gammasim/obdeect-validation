@@ -553,7 +553,7 @@ def analyse(root: Path, args) -> tuple[dict, dict]:
     if args.part == "presets":
         part = presets_part(root)
         metrics = {
-            "convention_violations": part["convention_violations"],
+            "convention_violation_count": part["convention_violations"],
             "presets_disagree_90": part["presets_disagree_90"],
             "presets_disagree_all": part["presets_disagree_all"],
         }

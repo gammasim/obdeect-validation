@@ -28,41 +28,35 @@
       }
     ],
     "metrics": [
-      {"metric": "candidate_pipeline_complete", "expected": 1, "atol": 0},
       {
         "metric": "spe_charge_bias",
-        "equivalence": {"margin": 0.01, "se_metric": "spe_charge_bias_se"}
+        "equivalence": {"margin": 0.01, "se_metric": "spe_charge_bias_se"},
+        "basis": "validation plan §2 (2026-12-06): LST-CAM-01 single-pe charge mean G-EQ 1 %; paired event se"
       },
-      {"metric": "spe_spectrum_reject", "expected": 0, "atol": 0},
-      {"metric": "spe_gain_fit_ok", "expected": 1, "atol": 0},
+      {
+        "metric": "spe_spectrum_holm_min_p",
+        "min": 0.001,
+        "basis": "Holm-adjusted min p of the per-group Anderson-Darling tests must exceed alpha 0.001 (camera_methods DIST_ALPHA)"
+      },
       {
         "metric": "spe_gain_rel_diff",
-        "equivalence": {"margin": 0.01, "se_metric": "spe_gain_rel_diff_se"}
+        "equivalence": {"margin": 0.01, "se_metric": "spe_gain_rel_diff_se"},
+        "basis": "validation plan mst-nectarcam.md NC-REQ-05 (2026-12-06): gain from the two-Gaussian fit G-EQ 1 % between tools; paired bootstrap se"
       },
       {
         "metric": "spe_photostat_rel_diff",
-        "equivalence": {"margin": 0.01, "se_metric": "spe_photostat_rel_diff_se"}
+        "equivalence": {"margin": 0.01, "se_metric": "spe_photostat_rel_diff_se"},
+        "basis": "validation plan mst-nectarcam.md NC-REQ-05: gain G-EQ 1 % between tools, applied to the photostatistics gain estimate; paired bootstrap se"
       },
       {
         "metric": "spe_gain_native_adc",
         "record": true,
-        "reason": "two-Gaussian gain of each tool; the G-ANA 2 % recovery needs the input gain"
-      },
-      {"metric": "spe_gain_sim_adc", "record": true, "reason": "see spe_gain_native_adc"},
-      {
-        "metric": "spe_photostat_gain_native_adc",
-        "record": true,
-        "reason": "photostatistics gain of each tool"
+        "reason": "two-Gaussian gain of the native camera (ADC per pe); the G-ANA 2 % recovery needs the input gain"
       },
       {
-        "metric": "spe_pe_per_pixel_native",
+        "metric": "spe_gain_sim_adc",
         "record": true,
-        "reason": "achieved mean pe per pixel (plan target 0.1)"
-      },
-      {
-        "metric": "spe_pe_per_pixel_sim",
-        "record": true,
-        "reason": "achieved mean pe per pixel (sim_telarray)"
+        "reason": "two-Gaussian gain of sim_telarray (ADC per pe)"
       }
     ],
     "variants": {
@@ -73,9 +67,12 @@
       "injection": {
         "append_argv": {"camera-single-pe": ["--inject-scale", "0.98"]},
         "expect": "FAIL",
-        "description": "injected 2 % scale on the candidate (spe_charge_bias)"
+        "detect": ["spe_charge_bias"],
+        "description": "injected error on the candidate: charge x 0.98"
       }
-    }
+    },
+    "tier": "acceptance",
+    "reference": "sim_telarray"
   },
   "matrix": [
     {

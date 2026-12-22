@@ -7,6 +7,7 @@ those cases is produced by its adapter.
 
 import argparse
 import json
+import math
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -14,6 +15,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import (
     camera_flasher,
@@ -25,7 +27,7 @@ from obdeect_validation.adapters import (
     source_comparison,
 )
 from obdeect_validation.adapters import simtools_validate_optics as optics
-from obdeect_validation.runner import _read_json, load_case_file
+from obdeect_validation.runner import load_case_file
 
 ROOT = Path(__file__).resolve().parents[1]
 ADAPTERS = ROOT / "src/obdeect_validation/adapters"
@@ -89,7 +91,7 @@ def _parser_args(*extra):
 def test_paired_fraction_difference_counts_candidate_minus_reference():
     reference = [True, True, False, False, True, False]
     candidate = [True, False, True, False, True, False]
-    diff, se = cc.paired_fraction_difference(reference, candidate)
+    diff, se = gates.paired_flag_difference(reference, candidate)
     # candidate-only 1, reference-only 1 -> difference 0
     assert diff == pytest.approx(0.0)
     assert se == pytest.approx(np.sqrt(2.0) / 6.0)
@@ -97,12 +99,12 @@ def test_paired_fraction_difference_counts_candidate_minus_reference():
 
 def test_paired_fraction_difference_identical_is_zero():
     flags = [True, False, True, True]
-    assert cc.paired_fraction_difference(flags, flags) == (0.0, 0.0)
+    assert gates.paired_flag_difference(flags, flags) == (0.0, 0.0)
 
 
 def test_paired_fraction_difference_needs_two_events():
     with pytest.raises(ValueError):
-        cc.paired_fraction_difference([True], [False])
+        gates.paired_flag_difference([True], [False])
 
 
 def test_jackknife_se_of_mean_equals_sample_standard_error():
@@ -120,11 +122,9 @@ def test_flasher_metrics_write_signed_bias_with_cluster_se():
     aligned = _aligned(pe_scale=1.02)
     metrics = camera_flasher.flasher_metrics(aligned, slice(0, 5), slice(5, 15))
     assert metrics["pe_bias"] == pytest.approx(0.02, abs=1e-9)
-    assert metrics["pe_bias"] == metrics["photoelectron_relative_bias"]
-    assert metrics["pe_bias_se"] == metrics["photoelectron_relative_bias_se"]
     assert metrics["pe_bias_n"] == 12
+    assert np.isfinite(metrics["pe_bias_se"])
     assert metrics["charge_bias"] > 0.0  # charge scales with the same pe factor
-    assert metrics["charge_bias_n"] == 12
     assert np.isfinite(metrics["charge_bias_se"])
 
 
@@ -136,12 +136,8 @@ def test_pedestal_metrics_write_gate_quantities_for_each_tag():
     metrics = camera_pedestal.pedestal_metrics(aligned, slice(0, 5), "off")
     assert metrics["pedestal_off_mean_diff_adc"] == pytest.approx(0.7)
     assert metrics["pedestal_off_mean_diff_adc_se"] == pytest.approx(0.0, abs=1e-9)
-    assert metrics["pedestal_off_mean_diff_adc_n"] == 12
     assert metrics["pedestal_off_rms_ratio_minus_one"] == pytest.approx(0.0, abs=1e-9)
     assert np.isfinite(metrics["pedestal_off_rms_ratio_minus_one_se"])
-    assert metrics["pedestal_off_rms_ratio_minus_one_n"] == 12
-    # The judged keys of the 7.0.0 cases are unchanged.
-    assert metrics["pedestal_off_mean_difference_adc"] == pytest.approx(0.7)
 
 
 def test_sim_photon_frame_times_adds_local_trigger_and_offset():
@@ -169,7 +165,7 @@ def test_injection_scale_native_scales_photoelectrons_and_samples(tmp_path):
         triggered=np.array([True, True]),
     )
     out = cc.injection_scale_native(src, 0.5, tmp_path / "scaled.npz")
-    data = cc.read_native(out)
+    data = cc.read_camera_npz(out)
     assert data["pe_pixel"].tolist() == [[1.0, 2.0], [3.0, 4.0]]
     assert np.allclose(data["samples"], 0.5)
     assert data["event"].tolist() == [1, 2]
@@ -199,53 +195,72 @@ def test_base_parser_variant_flags_parse_and_reach_setup(tmp_path):
     assert "injection" in details
 
 
-def test_trigger_turnon_metrics_pick_worst_intensity_and_keep_keys():
+MARGIN = 0.02
+
+
+def _trigger_point(photons, diff, se, events=200):
+    return {
+        "photons_per_led": photons,
+        "events": events,
+        "unexpected_reference_events": 0,
+        "fraction_diff": diff,
+        "fraction_diff_se": se,
+    }
+
+
+def test_trigger_turnon_worst_point_is_the_failing_point_over_underpowered():
+    # 8 photons is underpowered (se > margin / 4); 6 photons is FAIL and is the worst.
     points = [
-        {
-            "photons_per_led": 4,
-            "events": 200,
-            "z": 0.5,
-            "only_native": 0,
-            "only_sim": 0,
-            "unexpected_reference_events": 0,
-            "fraction_diff": 0.01,
-            "fraction_diff_se": 0.01,
-        },
-        {
-            "photons_per_led": 8,
-            "events": 200,
-            "z": 1.0,
-            "only_native": 2,
-            "only_sim": 0,
-            "unexpected_reference_events": 1,
-            "fraction_diff": -0.05,
-            "fraction_diff_se": 0.02,
-        },
-        {
-            "photons_per_led": 6,
-            "events": 200,
-            "z": -4.0,
-            "only_native": 0,
-            "only_sim": 3,
-            "unexpected_reference_events": 0,
-            "fraction_diff": 0.03,
-            "fraction_diff_se": 0.005,
-        },
+        _trigger_point(4, 0.01, 0.01),
+        _trigger_point(8, -0.05, 0.02),
+        _trigger_point(6, 0.03, 0.005),
     ]
-    metrics = camera_trigger.turnon_metrics(points)
-    assert metrics["turnon_points_outside_3sigma"] == 1  # existing key unchanged
-    assert metrics["trigger_fraction_diff_worst"] == pytest.approx(-0.05)
-    assert metrics["trigger_fraction_diff_worst_se"] == pytest.approx(0.02)
-    assert metrics["trigger_fraction_diff_worst_n"] == 200
-    assert metrics["trigger_fraction_diff_worst_photons_per_led"] == 8
+    metrics = camera_trigger.turnon_metrics(points, MARGIN)
+    assert metrics["trigger_fraction_diff_worst"] == pytest.approx(0.03)
+    assert metrics["trigger_fraction_diff_worst_se"] == pytest.approx(0.005)
+    assert metrics["turnon_unexpected_reference_events"] == 0
+    assert "turnon_points_outside_z_limit" not in metrics
+
+
+def test_trigger_turnon_worst_point_has_worst_verdict_and_events_cover_every_point():
+    # The point at 8 photons passes; the one at 4 is underpowered (large se) and is the worst.
+    metrics = camera_trigger.turnon_metrics(
+        [_trigger_point(8, 0.0, 0.001), _trigger_point(4, 0.01, 0.03)], MARGIN
+    )
+    assert metrics["trigger_fraction_diff_worst"] == pytest.approx(0.01)
+    # sigma_event = 0.03 * sqrt(200); events = (4 * sigma_event / 0.02)^2
+    assert metrics["trigger_fraction_events_required"] in (7200, 7201)
+
+
+def test_trigger_turnon_a_failing_point_is_not_hidden_by_an_underpowered_one():
+    metrics = camera_trigger.turnon_metrics(
+        [_trigger_point(8, 0.04, 0.001), _trigger_point(4, 0.01, 0.03)], MARGIN
+    )
+    assert metrics["trigger_fraction_diff_worst"] == pytest.approx(0.04)
+
+
+def test_trigger_case_events_cover_the_assumed_discordance():
+    raw = json.loads(
+        (Path(__file__).parents[1] / "cases/camera/trigger-8.0.0.json").read_text()
+    )
+    events = int(next(row["events"] for row in raw["matrix"] if "8.0.0" in row["id"]))
+    # At most 5 % discordant events per intensity: sigma_event = sqrt(0.05).
+    assert events >= gates.required_events(math.sqrt(0.05), MARGIN)
+
+
+def test_telescope_index_uses_the_file_telescope_list():
+    assert cc.telescope_index([3, 5, 7], 5) == 1
+    assert cc.telescope_index(None, 1) == 0
+    with pytest.raises(ValueError):
+        cc.telescope_index([3, 5], 4)
 
 
 def test_trigger_turnon_metrics_without_fraction_keys_has_no_worst_entry():
     metrics = camera_trigger.turnon_metrics(
-        [{"z": 0.1, "only_native": 0, "only_sim": 0, "unexpected_reference_events": 0}]
+        [{"unexpected_reference_events": 0}], MARGIN
     )
     assert "trigger_fraction_diff_worst" not in metrics
-    assert metrics["turnon_points"] == 1
+    assert metrics["turnon_unexpected_reference_events"] == 0
 
 
 # --------------------------------------------------------------------------------------------
@@ -286,8 +301,8 @@ def test_gate_quantities_chain_pe_time_chi2_and_trigger_worst():
         "photoelectron_relative_bias_se": 0.01,
     }
     triggers = {
-        1: {"difference": 0.01, "se": 0.004},
-        2: {"difference": -0.05, "se": 0.02},
+        1: {"difference": 0.01, "se": 0.004, "n": 3},
+        2: {"difference": -0.05, "se": 0.02, "n": 3},
     }
     out = chain_optics.gate_quantities(a, b, comparison, triggers)
     assert out["chain_pe_bias"] == 0.1
@@ -314,25 +329,26 @@ def test_per_event_pairs_ignores_events_without_both_sides():
 # --------------------------------------------------------------------------------------------
 
 
-def test_optics_gate_quantities_pick_worst_relative_to_threshold():
+def test_optics_gate_quantities_pick_worst_by_verdict():
     rows = [
         {
-            "psf_cm": {"delta": 0.01, "threshold": 0.02},
+            "psf_cm": {"delta": 0.01, "rel_se": 0.0},
             "eff_area": None,
-            "eff_flen": {"delta": 0.0002, "threshold": 0.0005, "rel_se": 0.0001},
+            "eff_flen": {"delta": 0.0002, "rel_se": 0.0001},
         },
         {
-            "psf_cm": {"delta": -0.015, "threshold": 0.02},
-            "eff_area": {"delta": 0.003, "threshold": 0.02},
-            "eff_flen": {"delta": -0.0004, "threshold": 0.0005, "rel_se": 0.00005},
+            "psf_cm": {"delta": -0.015, "rel_se": 0.0},
+            "eff_area": {"delta": 0.003, "rel_se": 0.0},
+            "eff_flen": {"delta": -0.0004, "rel_se": 0.00005},
         },
     ]
-    out = optics.gate_quantities(rows)
-    # worst PSF: largest |delta| / threshold = 0.015/0.02 > 0.01/0.02
+    out = optics.gate_quantities(
+        rows, {"psf_cm": 0.02, "eff_area": 0.02, "eff_flen": 0.0005}
+    )
+    # Both PSF rows pass; the tie is broken by |delta| / margin: 0.015/0.02 > 0.01/0.02.
     assert out["psf_d80_rel_worst"] == pytest.approx(-0.015)
-    assert out["psf_d80_rel_n"] == 2
     assert out["eff_area_rel_worst"] == pytest.approx(0.003)
-    # eff_flen: |-0.0004|/0.0005 = 0.8 > 0.0002/0.0005 = 0.4
+    # eff_flen: -0.0004 +- 0.00005 reaches the margin (FAIL); 0.0002 +- 0.0001 does not.
     assert out["eff_flen_rel_worst"] == pytest.approx(-0.0004)
     assert out["eff_flen_rel_worst_se"] == pytest.approx(0.00005)
     # psf and area have no uncertainty: no _se key is written.
@@ -439,42 +455,39 @@ def _new_cases():
     paths = []
     for directory in NEW_CASE_DIRS:
         paths += sorted((ROOT / "cases" / directory).glob("*-8.0.0.json"))
-    paths.append(ROOT / "cases/chain/sst-dbg-chain-reference-fix-8.0.0.json")
-    return {case["id"]: case for path in paths for case in load_case_file(path)}
+    cases = (case for path in paths for case in load_case_file(path))
+    # Templates of a retrofit group also carry the 7.0.0 regression rows (id ends -7.0.0).
+    return {case["id"]: case for case in cases if not case["id"].endswith("-7.0.0")}
 
 
 NEW_CASES = _new_cases()
+REGRESSION_ROWS = {
+    case["id"]: case
+    for directory in NEW_CASE_DIRS
+    for path in sorted((ROOT / "cases" / directory).glob("*-8.0.0.json"))
+    for case in load_case_file(path)
+    if case["id"].endswith("-7.0.0")
+}
 
 
 def test_new_cases_exist_for_each_retrofit_group():
     for case_id in (
         "camera.flasher-lstn01-8.0.0",
         "camera.flasher-lstn02-8.0.0",
-        "camera.pedestal-lstn01-8.0.0",
+        "camera.pedestal-nsb-lstn01-8.0.0",
         "camera.timing-lstn02-8.0.0",
         "camera.trigger-lsts01-8.0.0",
         "camera.flasher-ssts01-8.0.0",
-        "camera.pedestal-ssts01-8.0.0",
+        "camera.pedestal-nsb-ssts01-8.0.0",
         "camera.timing-ssts01-8.0.0",
         "camera.trigger-ssts01-8.0.0",
-        "chain.optics-bypass1-ssts-8.0.0",
-        "sst.dbg.chain-reference-fix",
-        "optics.lst-8.0.0",
-        "optics.sst-8.0.0",
     ):
         assert case_id in NEW_CASES
 
 
 @pytest.mark.parametrize("case_id", sorted(NEW_CASES))
 def test_new_case_is_model_8_0_0(case_id):
-    assert "8.0.0" in case_id or case_id == "sst.dbg.chain-reference-fix"
-
-
-def test_sst_debug_case_has_id_and_reference_fix_note():
-    case = _read_json(ROOT / "cases/chain/sst-dbg-chain-reference-fix-8.0.0.json")
-    assert case["id"] == "sst.dbg.chain-reference-fix"
-    assert ">= 3000 showers" in case["name"]
-    assert "SST-DBG-00" in case["name"]
+    assert "8.0.0" in case_id
 
 
 def _equivalence_metrics(case):
@@ -527,7 +540,8 @@ def _produced(name, source):
     [
         case_id
         for case_id in sorted(NEW_CASES)
-        if case_id.split(".", 1)[1].startswith(
+        if any(True for _ in _equivalence_metrics(NEW_CASES[case_id]))
+        and case_id.split(".", 1)[1].startswith(
             ("flasher", "pedestal", "timing", "trigger", "optics", "lst", "sst", "mst")
         )
         or case_id.startswith(("chain.", "sst.dbg"))
@@ -555,10 +569,12 @@ def test_camera_variants_name_the_adapter_command():
     assert case["variants"]["injection"]["expect"] == "FAIL"
 
 
-def test_original_7_0_0_camera_cases_are_unchanged_in_model_version():
-    case = _read_json(ROOT / "cases/camera/timing-lstn01.json")
-    text = json.dumps(case)
-    assert "8.0.0" not in text
+def test_7_0_0_regression_rows_use_model_7_0_0():
+    for case_id in ("flasher", "pedestal-nsb", "timing", "trigger"):
+        case = REGRESSION_ROWS[f"camera.{case_id}-lstn01-7.0.0"]
+        text = json.dumps(case["commands"])
+        assert "7.0.0" in text
+        assert "8.0.0" not in text
 
 
 def test_led_bunch_size_keeps_rows_below_limit():

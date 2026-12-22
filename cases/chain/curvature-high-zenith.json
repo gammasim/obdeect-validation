@@ -11,9 +11,48 @@
     }
   ],
   "metrics": [
-    {"metric": "file_count", "expected": 2, "atol": 0},
-    {"metric": "pe_ratio_vs_prediction_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "simtel_plane_parallel_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "propagation_dropped_photons", "expected": 0, "atol": 0}
-  ]
+    {
+      "metric": "pe_ratio_difference_65deg",
+      "equivalence": {"margin": 0.01, "se_metric": "pe_ratio_difference_se_65deg"},
+      "basis": "chain_curvature.RATIO_FLOOR 1 %, the floor of the 20 deg chain (validation plan §2); it cannot resolve the about 0.2 % curved-to-plane effect (see the module docstring)"
+    },
+    {
+      "metric": "pe_ratio_difference_75deg",
+      "equivalence": {"margin": 0.01, "se_metric": "pe_ratio_difference_se_75deg"},
+      "basis": "chain_curvature.RATIO_FLOOR 1 %, the floor of the 20 deg chain (validation plan §2); it cannot resolve the about 0.2 % curved-to-plane effect (see the module docstring)"
+    },
+    {
+      "metric": "simtel_plane_difference_65deg",
+      "equivalence": {"margin": 0.01, "se_metric": "simtel_plane_difference_se_65deg"},
+      "basis": "chain_curvature.RATIO_FLOOR 1 %, the floor of the 20 deg chain (validation plan §2); it cannot resolve the about 0.2 % curved-to-plane effect (see the module docstring)"
+    },
+    {
+      "metric": "simtel_plane_difference_75deg",
+      "equivalence": {"margin": 0.01, "se_metric": "simtel_plane_difference_se_75deg"},
+      "basis": "chain_curvature.RATIO_FLOOR 1 %, the floor of the 20 deg chain (validation plan §2); it cannot resolve the about 0.2 % curved-to-plane effect (see the module docstring)"
+    },
+    {
+      "metric": "camera_event_id_delta",
+      "record": true,
+      "reason": "the curved candidate changes borderline trigger decisions at high zenith (module docstring)"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "curved-zenith-substitution": ["--inject-metric", "pe_ratio_difference_65deg*=1"]
+      },
+      "description": "metric hook with factor 1: the unmodified result must pass (the injection is judged against it)"
+    },
+    "injection": {
+      "append_argv": {
+        "curved-zenith-substitution": ["--inject-metric", "pe_ratio_difference_65deg+=0.05"]
+      },
+      "expect": "FAIL",
+      "detect": ["pe_ratio_difference_65deg"],
+      "description": "written value of pe_ratio_difference_65deg shifted beyond its margin (pe_ratio_difference_65deg+=0.05); the gate must fail"
+    }
+  }
 }

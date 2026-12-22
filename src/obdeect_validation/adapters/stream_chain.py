@@ -105,8 +105,8 @@ def variants(root, source, native):
         "photon_event_telescope_key_delta"
     ]
     metrics["variant_to_simtel_stdin_bunch_delta"] = photons["bunch_count_delta"]
-    metrics["variant_to_simtel_stdin_codec_bounds_exceeded"] = photons[
-        "codec_bounds_exceeded"
+    metrics["variant_to_simtel_stdin_codec_fields_over_bound"] = photons[
+        "codec_fields_over_bound"
     ]
     metrics["variant_to_simtel_stdin_bytes_differ"] = int(
         common.sha256(to_simtel_file) != common.sha256(to_simtel_stdin)

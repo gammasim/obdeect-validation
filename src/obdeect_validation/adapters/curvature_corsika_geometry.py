@@ -37,8 +37,9 @@ from eventio.iact import IACTFile
 from numpy.polynomial.legendre import leggauss
 
 from obdeect_validation.adapters import common, curved_showers
+from obdeect_validation.adapters import physics_constants as pc
 
-EARTH_RADIUS_M = 6371315.0
+EARTH_RADIUS_M = pc.EARTH_RADIUS_CORSIKA_M
 # Observation level of the cards (OBSLEV 215600 cm); the run header of each file is checked too.
 SITE_ALTITUDE_M = 2156.0
 GAUSS_ORDER = (
@@ -595,6 +596,7 @@ def _plot_zem(rows, path) -> None:
 
 
 def main() -> int:
+    common.consume_injection(None)
     root = Path(os.environ.get("VALIDATION_INPUTS", common.VALIDATION / "inputs"))
     missing = check_inputs(root)
     if missing:

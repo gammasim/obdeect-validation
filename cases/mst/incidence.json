@@ -21,7 +21,8 @@
       },
       {"metric": "focal_inc_rms_deg", "record": true, "reason": "focal-plane incidence spread"},
       {"metric": "primary_inc_mean_deg", "record": true, "reason": "M1 incidence mean"}
-    ]
+    ],
+    "tier": "study"
   },
   "matrix": [{"tag": "mstn02", "telescope": "MSTN-02"}, {"tag": "msts02", "telescope": "MSTS-02"}]
 }

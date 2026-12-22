@@ -15,7 +15,9 @@ import math
 
 import numpy as np
 
-C_M_NS = 0.299792458
+from obdeect_validation.adapters import physics_constants
+
+C_M_NS = physics_constants.C_M_PER_NS
 ALPHA_FS = 1.0 / 137.035999
 
 # --------------------------------------------------------------------------- pulses
@@ -336,3 +338,16 @@ def frank_tamm_yield_per_m(n_minus_one, wl_min_nm, wl_max_nm, beta=1.0):
 def cherenkov_cos(n_minus_one, beta=1.0):
     """cos of the Cherenkov angle for a constant index."""
     return 1.0 / (beta * (1.0 + n_minus_one))
+
+
+def holm_min_adjusted_p(pvalues):
+    """Smallest Holm-adjusted p-value, min(1, m * min p).
+
+    Holm rejects a hypothesis at level alpha when its adjusted p-value is at most alpha, so the
+    smallest adjusted value is below alpha exactly when the step-down test rejects something. Cases
+    gate this value with a range (min = alpha).
+    """
+    values = np.asarray(pvalues, dtype=float)
+    if values.size == 0:
+        raise ValueError("holm_min_adjusted_p needs at least one p-value")
+    return float(min(1.0, values.size * float(values.min())))

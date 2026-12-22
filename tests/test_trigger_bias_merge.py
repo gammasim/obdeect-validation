@@ -28,8 +28,12 @@ def test_merged_analysis_equals_single_run_of_summed_counts():
     chunks = [table([100, 20], [110, 18]), table([120, 25], [95, 22])]
     summed = table([220, 45], [205, 40], 0.02)
     assert (
-        bc.analyse_table(merge.merge_tables(chunks), proton_file=None)["metrics"]
-        == bc.analyse_table(summed, proton_file=None)["metrics"]
+        bc.analyse_table(
+            merge.merge_tables(chunks), margin=0.1, min_rate=100.0, proton_file=None
+        )["metrics"]
+        == bc.analyse_table(summed, margin=0.1, min_rate=100.0, proton_file=None)[
+            "metrics"
+        ]
     )
 
 
@@ -70,7 +74,10 @@ def test_main_writes_metrics(tmp_path, monkeypatch):
         )
         dirs.append(str(directory))
     monkeypatch.chdir(tmp_path)
-    assert merge.main(["--chunks", *dirs]) == 0
+    assert (
+        merge.main(["--chunks", *dirs, "--rate-margin", "0.1", "--min-rate-hz", "100"])
+        == 0
+    )
     details = json.loads((tmp_path / "details.json").read_text())
     assert details["events"] == 20000
     assert details["chunk_events"] == [10000, 10000]

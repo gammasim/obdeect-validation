@@ -19,5 +19,6 @@
       "reason": "Cherenkov-weighted, optical responses only; design ~40 % includes PDE"
     },
     {"metric": "detected_fraction_400nm", "record": true, "reason": "fraction at 400 nm"}
-  ]
+  ],
+  "tier": "study"
 }

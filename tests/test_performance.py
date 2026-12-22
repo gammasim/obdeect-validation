@@ -240,5 +240,8 @@ def test_stages_case_uses_the_air_shower_setup() -> None:
     )
     measure = next(c for c in case["commands"] if c["name"] == "measure-stages")
     assert measure["argv"][-2:] == ["--config", "cfg/model/7.0.0/CTAO.cfg"]
-    completed = next(m for m in case["metrics"] if m["metric"] == "stages_completed")
-    assert completed["expected"] == 6
+    gated = [m["metric"] for m in case["metrics"] if "record" not in m]
+    assert gated == [
+        "iact_input_vs_stream_weight_relative_delta",
+        "from_corsika_to_simtel_weight_relative_delta",
+    ]

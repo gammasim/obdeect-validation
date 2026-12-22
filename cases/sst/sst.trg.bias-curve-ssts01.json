@@ -19,7 +19,7 @@
         "--site", "South", "--model-version", "8.0.0", "--config", "cfg/model/8.0.0/CTAO.cfg",
         "--focal-length", "2.15", "--events", "2000", "--candidate-binary",
         "/opt/mode3/sim_telarray", "--thresholds", "5,6,7,7.5,8,8.5", "--nsb-levels", "1,5",
-        "--workers", "4"
+        "--workers", "4", "--rate-margin", "0.1", "--min-rate-hz", "100"
       ],
       "timeout": 27000
     }
@@ -27,16 +27,32 @@
   "metrics": [
     {
       "metric": "bias_worst_ratio_minus_1_x1",
-      "equivalence": {"margin": 0.1, "se_metric": "bias_worst_se_x1"}
+      "equivalence": {"margin": 0.1, "se_metric": "bias_worst_se_x1"},
+      "basis": "validation plan §2 (2026-12-06): accidental (NSB) trigger rate 10 % at rates >= 100 Hz; relative bias, cluster se from Poisson counts"
     },
     {
       "metric": "bias_worst_ratio_minus_1_x5",
-      "equivalence": {"margin": 0.1, "se_metric": "bias_worst_se_x5"}
+      "equivalence": {"margin": 0.1, "se_metric": "bias_worst_se_x5"},
+      "basis": "validation plan §2 (2026-12-06): accidental (NSB) trigger rate 10 % at rates >= 100 Hz; relative bias, cluster se from Poisson counts"
     },
     {
-      "metric": "safe_threshold_recorded_only",
+      "metric": "safe_threshold",
       "record": true,
-      "reason": "proton rate table not available (science tests); safe threshold recorded only"
+      "reason": "safe threshold (NSB at 2x dark = 1.5x proton rate); proton rate table not available (science tests), so None"
     }
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "sim_telarray",
+  "variants": {
+    "null": {
+      "append_argv": {"bias-curve": ["--null-reference"]},
+      "description": "second sim_telarray seed replaces the native camera"
+    },
+    "injection": {
+      "append_argv": {"bias-curve": ["--inject-scale", "0.9"]},
+      "expect": "FAIL",
+      "detect": ["bias_worst_ratio_minus_1_x1"],
+      "description": "injected error: native trigger threshold x 0.9"
+    }
+  }
 }

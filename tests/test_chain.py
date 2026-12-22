@@ -2,10 +2,12 @@ import importlib
 import itertools
 import math
 
+import numpy as np
 import pytest
 
 pytest.importorskip("eventio")
 chain_optics = importlib.import_module("obdeect_validation.adapters.chain_optics")
+chain_showers = importlib.import_module("obdeect_validation.adapters.chain_showers")
 atmosphere_chain = importlib.import_module(
     "obdeect_validation.adapters.atmosphere_chain"
 )
@@ -175,9 +177,45 @@ def test_trigger_difference_identical_samples_not_flagged(monkeypatch):
     monkeypatch.setattr(chain_optics, "TELESCOPES", (1,))
     events = {"100": {"telescope_events": {"1": {}}}, "101": {"telescope_events": {}}}
     row = chain_optics.trigger_difference(events, events, ["100", "101"])[1]
-    assert (row["difference"], row["se"], row["flag"], row["mcnemar_p"]) == (
+    assert (row["difference"], row["se"], row["mcnemar_p"]) == (
         0.0,
         0.0,
-        0,
         1.0,
     )
+
+
+def test_compare_camera_photoelectron_se_is_clustered_by_event(tmp_path):
+    # Telescopes of one shower are correlated: the p.e. bias se is the ratio-of-sums se over events.
+    from obdeect_validation import gates
+
+    def event(pe, times):
+        return {
+            "trigger_information": {"trigger_pattern": [1]},
+            "photoelectrons": {
+                1: {
+                    "n_pe": float(sum(pe)),
+                    "photoelectrons": np.asarray(pe, dtype=float),
+                    "time": np.asarray(times, dtype=float),
+                },
+            },
+            "telescope_events": {},
+        }
+
+    ref = {
+        "1": event([5.0, 5.0], [1.0]),
+        "2": event([10.0, 0.0], [2.0]),
+        "3": event([4.0, 4.0], [3.0]),
+    }
+    cand = {
+        "1": event([5.5, 5.5], [1.1]),
+        "2": event([10.0, 1.0], [2.0]),
+        "3": event([4.4, 4.4], [3.2]),
+    }
+    result = chain_showers.compare_camera(ref, cand, tmp_path, {1: "lst"})
+    ref_sums = [10.0, 10.0, 8.0]
+    cand_sums = [11.0, 11.0, 8.8]
+    bias, se = gates.ratio_bias(cand_sums, ref_sums)
+    assert result["photoelectron_relative_bias"] == pytest.approx(bias)
+    assert result["photoelectron_relative_bias_se"] == pytest.approx(se)
+    assert "photoelectron_bias_limit_exceeded" not in result
+    assert result["mean_arrival_time_difference_se_ns"] > 0.0

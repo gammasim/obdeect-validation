@@ -175,6 +175,11 @@ def check(data: dict, summary: dict) -> tuple[dict, dict]:
     rows = int(c["x"].size)
     misses = int(summary.get("misses_sphere", -1))
     run_end_misses = int(data["run_end"].get("misses_sphere", -1))
+    if not 0 < chord < 1:
+        # A pull needs a probability strictly between 0 and 1: no value is written in its place.
+        raise ValueError(
+            f"chord fraction {chord} outside (0, 1): the line pull is undefined"
+        )
     total = n_line + n_point
     metrics = {
         "rows": rows,
@@ -186,12 +191,12 @@ def check(data: dict, summary: dict) -> tuple[dict, dict]:
         ),
         "line_rows_outside": int(np.count_nonzero(line_outside)),
         "line_rows_inside": inside_count,
-        "line_inside_pull": pull(inside_count, n_line, chord) if 0 < chord < 1 else 0.0,
+        "line_inside_pull": pull(inside_count, n_line, chord),
         "point_rows": kept_point,
         "point_kept_pull": pull(kept_point, n_point, p_point),
         "line_on_track_max_m": line_geometry["on_track_max_m"],
-        "line_along_violations": line_geometry["along_range_violations"],
-        "inside_radius_violations": line_geometry["inside_radius_violations"],
+        "line_along_outside_count": line_geometry["along_range_violations"],
+        "inside_radius_outside_count": line_geometry["inside_radius_violations"],
         "inside_path_nonzero": int(np.count_nonzero(inside & (path != 0.0))),
         "outside_path_zero": int(np.count_nonzero(~inside & (path <= 0.0))),
         "entry_radius_max_error_m": line_geometry["outside_radius_error_m"],

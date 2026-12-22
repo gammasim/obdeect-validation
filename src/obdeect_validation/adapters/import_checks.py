@@ -38,11 +38,8 @@ def _ensure_models_env() -> None:
 
 
 def _value(recs: dict, name: str):
-    """Value of a model parameter record (scalars from their first element, lists as they are)."""
-    value = recs[name]["value"]
-    if isinstance(value, list) and value and not isinstance(value[0], (list, dict)):
-        return value
-    return value
+    """Value of a model parameter record, as stored."""
+    return recs[name]["value"]
 
 
 def _scalar(recs: dict, name: str) -> float:
@@ -80,7 +77,7 @@ def load_telescope(name: str, out_root: Path) -> dict:
     return _CACHE[name]
 
 
-def compile_model(name: str, out_root: Path, seed: int = 1) -> dict:
+def compile_document(name: str, out_root: Path, seed: int = 1) -> dict:
     """Compiled optical-model document of a telescope for one instrument seed."""
     from obdeect.ray_tracing.compile import optical_model_from_records
 
@@ -98,11 +95,8 @@ def compile_model(name: str, out_root: Path, seed: int = 1) -> dict:
 
 
 def read_ecsv(path: Path):
-    """Columns of an ECSV table as a dict of numpy arrays."""
-    from astropy.table import Table
-
-    table = Table.read(path, format="ascii.ecsv")
-    return {name: np.asarray(table[name]) for name in table.colnames}
+    """Columns of an ECSV table as a dict of numpy arrays (see common.read_ecsv)."""
+    return common.read_ecsv(path)[0]
 
 
 # ---------------------------------------------------------------- pure analysis functions
@@ -154,7 +148,7 @@ def check_mirrors(name: str, out_root: Path) -> tuple[dict, dict]:
     """LST-IMP-01, MST-IMP-01: compiled facets against the mirror_list file."""
     loaded = load_telescope(name, out_root)
     table = read_ecsv(loaded["files"]["mirror_list"])
-    facets = compile_model(name, out_root)["optics"]["primary"]["facets"]
+    facets = compile_document(name, out_root)["optics"]["primary"]["facets"]
     file_xy = np.column_stack([table["mirror_x"], table["mirror_y"]]) / 100.0
     model_xy = np.array([f["centre_m"][:2] for f in facets])
     index, distance = match_nearest(file_xy, model_xy)
@@ -207,7 +201,7 @@ def check_area(name: str, out_root: Path) -> tuple[dict, dict]:
     """LST-IMP-02: hexagon areas and projected mirror area."""
     loaded = load_telescope(name, out_root)
     table = read_ecsv(loaded["files"]["mirror_list"])
-    doc = compile_model(name, out_root)
+    doc = compile_document(name, out_root)
     facets = doc["optics"]["primary"]["facets"]
     flat_file_m = np.asarray(table["mirror_diameter"], dtype=float) / 100.0
     area_file = hexagon_area(flat_file_m)
@@ -242,7 +236,7 @@ def check_focus(name: str, out_root: Path) -> tuple[dict, dict]:
     focal = _scalar(recs, "focal_length")
     analytic = analytic_focus_offset(focal)
     model_offset = _scalar(recs, "focus_offset")
-    doc = compile_model(name, out_root)
+    doc = compile_document(name, out_root)
     plane_z_m = float(doc["optics"]["focal_surface"]["plane_z_m"])
     vertex_z_m = float(doc["optics"]["primary"]["vertex_z_m"])
     compiled_offset_cm = (plane_z_m - vertex_z_m) * 100.0 - focal
@@ -268,7 +262,7 @@ def check_obscurer(name: str, out_root: Path) -> tuple[dict, dict]:
     """LST-IMP-04, MST-IMP-04 (camera body part), SST-IMP-03 (camera body)."""
     loaded = load_telescope(name, out_root)
     recs = loaded["records"]
-    doc = compile_model(name, out_root)
+    doc = compile_document(name, out_root)
     obscurers = {o["name"]: o for o in doc["optics"]["obscurers"]}
     body = obscurers.get("camera-front") or obscurers.get("camera-back")
     body_file_cm = _scalar(recs, "camera_body_diameter")
@@ -298,7 +292,11 @@ DOCUMENTED_FOV = {
     "LST": (4.327, 2930.565, "LST.pdf Prod5 (f_eff 2930.57 cm)"),
     "NC": (7.703, 1644.505, "MST-NectarCam.pdf Prod5 (f_eff 1644.505 cm)"),
     "FC": (7.501, 1644.505, "MST-FlashCam.pdf Prod5 (f_eff 1644.505 cm)"),
-    "SST": (8.842, 215.173, "sst.md (document f_eff 215.173 cm)"),
+    "SST": (
+        8.842,
+        215.191,
+        "sst.md FoV 8.842 deg; f_eff 215.191 cm from the model (SST-OPT-02)",
+    ),
 }
 
 
@@ -446,21 +444,48 @@ def check_fov(name: str, out_root: Path) -> tuple[dict, dict]:
     return metrics, details
 
 
+def _per_seed_spread_test(
+    per_seed: list[np.ndarray], sigma: float, rng_seed: int
+) -> dict:
+    """Anderson-Darling test of the per-seed spread against N(0, sigma) samples of the same sizes.
+
+    The facets of one seed belong to one compiled configuration, so they are not independent
+    samples. Each seed gives ONE value (the standard deviation of its facet draws), and the
+    sample size of the test is the number of seeds. The reference is the same statistic of
+    Gaussian samples of the same facet counts. ``distribution_pvalue`` is the value the case gates
+    (range, min 0.001); a p-value floored by SciPy is written as 0 (p <= 0.001).
+    """
+    rng = np.random.default_rng(rng_seed)
+    observed = [float(np.std(draws, ddof=1)) for draws in per_seed]
+    reference = [
+        float(np.std(rng.normal(0.0, sigma, size=len(draws)), ddof=1))
+        for draws in per_seed
+    ]
+    result = gates.distribution_pvalue(observed, reference)
+    return {
+        "distribution_test": "ad",
+        "distribution_samples": len(observed),
+        "distribution_pvalue": result["pvalue"],
+        "distribution_pvalue_scipy": result["pvalue_scipy"],
+        "distribution_floored": 1.0 if result["floored"] else 0.0,
+    }
+
+
 def check_random_focal(name: str, out_root: Path, seeds: int) -> tuple[dict, dict]:
     """MST-IMP-03 (focal-length part): spread of drawn facet focal lengths around the nominal value."""
     loaded = load_telescope(name, out_root)
     recs = loaded["records"]
     nominal = _scalar(recs, "mirror_focal_length")
     target = _scalar(recs, "random_focal_length")
-    draws = []
+    per_seed = []
     for seed in range(1, seeds + 1):
-        facets = compile_model(name, out_root, seed=seed)["optics"]["primary"]["facets"]
-        draws.extend(f["radius_of_curvature_m"] * 50.0 - nominal for f in facets)
-    draws = np.asarray(draws)
-    rng = np.random.default_rng(12345)
-    reference = rng.normal(0.0, target, size=len(draws))
-    pvalue = gates.anderson_darling_2samp(draws, reference)
-    ks_p = gates.ks_2samp(draws, reference)[1]
+        facets = compile_document(name, out_root, seed=seed)["optics"]["primary"][
+            "facets"
+        ]
+        per_seed.append(
+            np.asarray([f["radius_of_curvature_m"] * 50.0 - nominal for f in facets])
+        )
+    draws = np.concatenate(per_seed)
     sigma = float(np.std(draws, ddof=1))
     metrics = {
         "draws": len(draws),
@@ -468,18 +493,15 @@ def check_random_focal(name: str, out_root: Path, seeds: int) -> tuple[dict, dic
         "sigma_target_cm": target,
         "sigma_rel_error": sigma / target - 1.0,
         "mean_cm": float(np.mean(draws)),
-        "ad_pvalue": float(pvalue),
-        "ks_pvalue": ks_p,
-        "ad_pvalue_ok": 1.0
-        if ks_p >= 0.001
-        else 0.0,  # AD p-value is clamped at 0.001 by SciPy
+        **_per_seed_spread_test(per_seed, target, 12345),
     }
     details = {
         "telescope": name,
         "reference_class": "analytic",
         "seeds": seeds,
-        "reference": "Gaussian(0, random_focal_length) sample of equal size",
-        "gate_note": "Anderson-Darling p >= 0.001 (Holm not needed: one test) plus sigma within 5 %",
+        "reference": "Gaussian(0, random_focal_length) samples of the facet count of each seed",
+        "gate_note": "Anderson-Darling p > 0.001 on the per-seed standard deviation (one value per seed, "
+        "sample size = seeds; Holm not needed: one test) plus pooled sigma within 5 %",
     }
     return metrics, details
 
@@ -488,7 +510,7 @@ def check_sst_surfaces(name: str, out_root: Path) -> tuple[dict, dict]:
     """SST-IMP-01: compiled asphere sags against the model polynomials (independent evaluation)."""
     loaded = load_telescope(name, out_root)
     recs = loaded["records"]
-    doc = compile_model(name, out_root)
+    doc = compile_document(name, out_root)
     pairs = {
         "primary": (
             doc["optics"]["primary"]["asphere"],
@@ -542,7 +564,7 @@ def check_sst_segments(name: str, out_root: Path) -> tuple[dict, dict]:
     """SST-IMP-02: primary segment positions against the file; typo entries recorded only."""
     loaded = load_telescope(name, out_root)
     segments_file = _value(loaded["records"], "primary_mirror_segmentation")
-    doc = compile_model(name, out_root)
+    doc = compile_document(name, out_root)
     segments = doc["optics"]["primary"]["segments"]
     file_xy = np.array(
         [[s["x"]["value"], s["y"]["value"]] for s in segments_file], dtype=float
@@ -734,7 +756,7 @@ def check_camera_provenance(name: str, out_root: Path) -> tuple[dict, dict]:
         "telescope": name,
         "reference_class": "analytic",
         "ignored": provenance.get("ignored", []),
-        "schema": f"{model['schema']} {model['schema_version']}",
+        "schema": model["schema"],
     }
     return metrics, details
 
@@ -764,9 +786,12 @@ def check_mst_alignment(name: str, out_root: Path, seeds: int) -> tuple[dict, di
     )
     # The importer places the centres at z - overall, overall = mirror_offset (cm, signed).
     overall = _scalar(recs, "mirror_offset") / 100.0 if "mirror_offset" in recs else 0.0
-    residuals = []
+    per_seed = []
     for seed in range(1, seeds + 1):
-        facets = compile_model(name, out_root, seed=seed)["optics"]["primary"]["facets"]
+        facets = compile_document(name, out_root, seed=seed)["optics"]["primary"][
+            "facets"
+        ]
+        seed_residuals = []
         for facet in facets:
             x, y, z_centre = facet["centre_m"]
             r = math.hypot(x, y)
@@ -775,12 +800,9 @@ def check_mst_alignment(name: str, out_root: Path, seeds: int) -> tuple[dict, di
             nominal = math.hypot(focal - height, r) * (
                 1 + opt[2] + opt[1] * r * r / focal**2
             )
-            residuals.append((drawn - nominal) * 100.0)
-    residuals = np.asarray(residuals)
-    rng = np.random.default_rng(54321)
-    reference = rng.normal(0.0, sigma_cm, size=len(residuals))
-    pvalue = gates.anderson_darling_2samp(residuals, reference)
-    ks_p = gates.ks_2samp(residuals, reference)[1]
+            seed_residuals.append((drawn - nominal) * 100.0)
+        per_seed.append(np.asarray(seed_residuals))
+    residuals = np.concatenate(per_seed)
     sigma = float(np.std(residuals, ddof=1))
     metrics = {
         "draws": len(residuals),
@@ -788,11 +810,7 @@ def check_mst_alignment(name: str, out_root: Path, seeds: int) -> tuple[dict, di
         "sigma_target_cm": sigma_cm,
         "sigma_rel_error": sigma / sigma_cm - 1.0,
         "mean_cm": float(np.mean(residuals)),
-        "ad_pvalue": float(pvalue),
-        "ks_pvalue": ks_p,
-        "ad_pvalue_ok": 1.0
-        if ks_p >= 0.001
-        else 0.0,  # AD p-value is clamped at 0.001 by SciPy
+        **_per_seed_spread_test(per_seed, sigma_cm, 54321),
     }
     details = {
         "telescope": name,
@@ -800,6 +818,8 @@ def check_mst_alignment(name: str, out_root: Path, seeds: int) -> tuple[dict, di
         "seeds": seeds,
         "formula": "d = hypot(f - z_centre, r); nominal = hypot(f - h, r) * (1 + opt2 + opt1 r^2/f^2), "
         "h = dish - sqrt(dish^2 - r^2)",
+        "gate_note": "Anderson-Darling p > 0.001 on the per-seed standard deviation (one value per seed, "
+        "sample size = seeds), plus pooled sigma within tolerance",
         "caveat": "facets with mirror_list z > 0 are not randomised; the MST list has z = 0",
     }
     return metrics, details
@@ -810,7 +830,7 @@ def check_structure(name: str, out_root: Path) -> tuple[dict, dict]:
     import glob
 
     loaded = load_telescope(name, out_root)
-    doc = compile_model(name, out_root)
+    doc = compile_document(name, out_root)
     repo = common.models_root() / "model_parameters"
     files = sorted(glob.glob(str(repo / "*" / "telescope_structure*" / "*")))
     metrics = {

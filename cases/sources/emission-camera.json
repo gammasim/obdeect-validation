@@ -1,0 +1,113 @@
+{
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "tier": "acceptance",
+    "requires": ["obdeect", "{{tool}}", "python3"],
+    "commands": [
+      {
+        "name": "compare",
+        "timeout": 1800,
+        "argv": ["{python}", "-m", "obdeect_validation.adapters.source_camera", "{{source}}"]
+      }
+    ],
+    "reference": "lightemission",
+    "metrics": [
+      {
+        "metric": "{{photon}}",
+        "equivalence": {"margin": 0.01, "reference": 1, "se_metric": "{{photon}}_se"},
+        "basis": "validation plan §2 (2026-12-06): photons per event, mean ratio 1 % (≤ 1/10 of a typical energy-scale systematic budget)"
+      },
+      {
+        "metric": "cx_delta_sigma",
+        "expected": 0,
+        "atol": 5,
+        "basis": "5 sigma pull of the mean direction (adapter constant of the former flag; false alarm 6e-7 per test)"
+      },
+      {
+        "metric": "cy_delta_sigma",
+        "expected": 0,
+        "atol": 5,
+        "basis": "5 sigma pull of the mean direction (adapter constant of the former flag; false alarm 6e-7 per test)"
+      },
+      {
+        "metric": "cx_ks_pvalue",
+        "min": 0.0001,
+        "basis": "KS family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT comment)"
+      },
+      {
+        "metric": "cy_ks_pvalue",
+        "min": 0.0001,
+        "basis": "KS family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT comment)"
+      },
+      {
+        "metric": "t_mean_delta",
+        "equivalence": {"margin": 0.1, "se_metric": "t_mean_delta_se"},
+        "basis": "validation plan §2 (2026-12-06): mean photon / p.e. arrival time 0.1 ns (timing parameters, trigger coincidence)"
+      },
+      {
+        "metric": "t_rms_delta",
+        "record": true,
+        "reason": "absolute RMS difference (context); the gate is the relative RMS (validation plan §2)"
+      },
+      {
+        "metric": "t_rms_relative_delta",
+        "equivalence": {"margin": 0.03, "se_metric": "t_rms_relative_delta_se"},
+        "basis": "validation plan §2 (2026-12-06): arrival-time RMS 3 % (relative to the reference RMS)"
+      },
+      {
+        "metric": "wavelength_mean_delta",
+        "equivalence": {"margin": 0.01, "se_metric": "wavelength_mean_delta_se"},
+        "basis": "validation plan §2 addition (2026-12-21): photon wavelength mean and RMS 0.01 nm (existing value, accepted by the user)"
+      },
+      {
+        "metric": "wavelength_rms_delta",
+        "equivalence": {"margin": 0.01, "se_metric": "wavelength_rms_delta_se"},
+        "basis": "validation plan §2 addition (2026-12-21): photon wavelength mean and RMS 0.01 nm (existing value, accepted by the user)"
+      },
+      {
+        "metric": "camera_pe_ratio",
+        "equivalence": {"margin": 0.01, "reference": 1, "se_metric": "camera_pe_ratio_se"},
+        "basis": "validation plan §2 (2026-12-06): photoelectrons per telescope event 1 %; independent samples, event scatter"
+      },
+      {
+        "metric": "camera_image_reduced_chi2",
+        "record": true,
+        "reason": "chi2/ndf kept as a record (null expectation 1); gated through the chi2 p-value"
+      },
+      {
+        "metric": "camera_image_chi2_p_value",
+        "min": 0.001,
+        "basis": "chi2 p-value of the pixel shares (ndf = pixels - 1, source_camera.camera_metrics), G-DIST rule p >= 0.001 (validation plan §2); one chi2 test per case, no Holm needed"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"compare": ["--inject-metric", "{{photon}}*=1"]},
+        "description": "{{photon}} scaled by 1: the gates must PASS (checks the metric hook)"
+      },
+      "injection": {
+        "append_argv": {"compare": ["--inject-metric", "{{photon}}+=1"]},
+        "expect": "FAIL",
+        "detect": ["{{photon}}"],
+        "description": "{{photon}} set to +=1: must be detected (metric-level injection, checks the gate)"
+      }
+    }
+  },
+  "matrix": [
+    {
+      "id": "sources.point-source",
+      "name": "Point source versus xyzls (emission and camera; photons inside the 14 m acceptance radius)",
+      "source": "point-source",
+      "tool": "xyzls",
+      "photon": "photon_ratio_accepted"
+    },
+    {
+      "id": "sources.flasher-dish",
+      "name": "Dish flasher versus ff-1m (emission and camera)",
+      "source": "flasher-dish",
+      "tool": "ff-1m",
+      "photon": "photon_ratio"
+    }
+  ]
+}

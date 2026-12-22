@@ -140,10 +140,19 @@ _rt_docker_build() {
 # Apptainer: the .def file mirrors the Dockerfile; ignore file (context.ignore) is not applied, %files
 # copies the listed paths only. Run from the workspace root (%files paths are relative to it).
 # The Dockerfile's USER 1000:1000 has no equivalent: apptainer runs as the calling user.
+# simtools is the checkout SIMTOOLS_DIR (default: simtools), the build context "simtools".
 rt_build_simtools_prod() {
-  local base=$1 tag=$2 sif def
+  local base=$1 tag=$2 sif def simtools_dir
+  simtools_dir=$(cd "${SIMTOOLS_DIR:-simtools}" && pwd)
+  local -a _rt_provenance_args=(
+    --build-arg "SIMTOOLS_VERSION=${SIMTOOLS_VERSION:-0.0.0}"
+    --build-arg "OBDEECT_COMMIT=${OBDEECT_COMMIT:-unknown}"
+    --build-arg "SIMTOOLS_COMMIT=${SIMTOOLS_COMMIT:-unknown}"
+  )
   if [[ "$CONTAINER_RUNTIME" == docker ]]; then
     _rt_docker_build obdeect-validation/containers/Dockerfile.simtools-prod \
+      "${_rt_provenance_args[@]}" \
+      --build-context "simtools=$simtools_dir" \
       --build-arg "SIMTOOLS_PROD_IMAGE=$base" \
       --tag "$tag"
     return 0
@@ -151,6 +160,8 @@ rt_build_simtools_prod() {
   if [[ "$CONTAINER_RUNTIME" != apptainer ]]; then
     "$CONTAINER_RUNTIME" build --rm \
       --ignorefile obdeect-validation/containers/context.ignore \
+      "${_rt_provenance_args[@]}" \
+      --build-context "simtools=$simtools_dir" \
       --build-arg "SIMTOOLS_PROD_IMAGE=$base" \
       --file obdeect-validation/containers/Dockerfile.simtools-prod \
       --tag "$tag" .
@@ -162,10 +173,10 @@ rt_build_simtools_prod() {
   def=${sif%.sif}.def
   {
     printf 'Bootstrap: docker\nFrom: %s\n' "$(_rt_docker_ref "$base")"
-    cat <<'EOF'
+    cat <<EOF
 %files
     obdeect /opt/obdeect
-    simtools /opt/simtools-checkout
+    $simtools_dir /opt/simtools-checkout
     obdeect-validation/pyproject.toml /opt/obdeect-validation/pyproject.toml
     obdeect-validation/src /opt/obdeect-validation/src
     obdeect-validation/cases /opt/obdeect-validation/cases
@@ -175,6 +186,7 @@ rt_build_simtools_prod() {
 
 %post
     set -e
+    export SETUPTOOLS_SCM_PRETEND_VERSION_FOR_GAMMASIMTOOLS=${SIMTOOLS_VERSION:-0.0.0}
     python -m pip uninstall -y obdeect && python -m pip install --no-cache-dir \
         /opt/obdeect/src/stream \
         /opt/obdeect/src/propagation \
@@ -188,6 +200,7 @@ rt_build_simtools_prod() {
 
 %environment
     export PATH="/workdir/simulation_software/sim_telarray/LightEmission:/workdir/env/bin:/usr/local/bin:/usr/bin:/bin"
+    export OBDEECT_COMMIT=${OBDEECT_COMMIT:-unknown} SIMTOOLS_COMMIT=${SIMTOOLS_COMMIT:-unknown} SIMTOOLS_VERSION=${SIMTOOLS_VERSION:-0.0.0}
 EOF
   } >"$def"
   rm -f -- "$sif"
@@ -238,34 +251,12 @@ rt_build_mode3() {
 %files
     $simtel_src /opt/mode3-src-in
     $hessio_src /opt/hessio-git
+    obdeect-validation/containers/build-mode3.sh /opt/build-mode3.sh
 
 %post
     set -e
-    cp -a /opt/hessio-git /opt/hessio-src && \\
-        cd /opt/hessio-src && \\
-        sed -i 's|hessioxxx-prepare: build-doc doc/eventio_en.pdf doc/hessio_refman.pdf|hessioxxx-prepare:|' Makefile && \\
-        touch Makefile.LaTeX Makefile.Common ChangeLog && mkdir -p doc && \\
-        touch doc/eventio_en.pdf doc/hessio_refman.pdf && \\
-        make hessioxxx-prepare && \\
-        cd hessioxxx && make -j2 CDEBUGFLAGS='-O2 -DCTA_PROD6 -DMAXIMUM_TELESCOPES=99' EXTRA_DEFINES='-DCTA_PROD6 -DMAXIMUM_TELESCOPES=99'
-    GSL_SHA256=6a99eeed15632c6354895b1dd542ed5a855c0f15d9ad1326c6fe2b2c9e423190
-    wget -q https://ftp.gnu.org/gnu/gsl/gsl-2.8.tar.gz -O /tmp/gsl.tar.gz && \\
-        echo "\${GSL_SHA256}  /tmp/gsl.tar.gz" | sha256sum -c - && \\
-        mkdir -p /tmp/gsl-source /opt/gsl-include/gsl && python3 -c "import tarfile; tarfile.open('/tmp/gsl.tar.gz').extractall('/tmp/gsl-source')" && \\
-        find /tmp/gsl-source -name 'gsl*.h' -exec cp '{}' /opt/gsl-include/gsl/ \\;
-    mv /opt/mode3-src-in /opt/mode3-src && \\
-        cd /opt/mode3-src && find common corsika hess -name '*.o' -delete && \\
-        make -j2 sim_telarray HESSIO_PATH=/opt/hessio-src/hessioxxx \\
-        EXTRA_DEFINES='-DCTA_PROD6 -DMAXIMUM_TELESCOPES=99 -DWITH_GSL -DWITH_GSL_RNG' \\
-        EXTRA_CFLAGS=-I/opt/gsl-include CDEBUGFLAGS=-O2 && \\
-        grep -c "camera only" sim_telarray && \\
-        mkdir -p /opt/mode3/lib && \\
-        cp /opt/mode3-src/sim_telarray /opt/mode3/sim_telarray.bin && \\
-        cp -L /opt/hessio-src/hessioxxx/lib/*.so* /opt/mode3/lib/ && \\
-        cp /workdir/simulation_software/sim_telarray/bin/pfp /opt/mode3/pfp && \\
-        printf '%s\\n' '#!/bin/sh' 'LD_LIBRARY_PATH=/opt/mode3/lib\${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH} exec /opt/mode3/sim_telarray.bin "\$@"' > /opt/mode3/sim_telarray && \\
-        chmod 755 /opt/mode3/sim_telarray /opt/mode3/sim_telarray.bin /opt/mode3/pfp
-    chmod 755 /opt/mode3/sim_telarray /opt/mode3/sim_telarray.bin /opt/mode3/pfp
+    mv /opt/mode3-src-in /opt/mode3-src
+    JOBS=2 SIMTEL_REF="$simtel_ref" /opt/build-mode3.sh
 EOF
   } >"$def"
   rm -f -- "$sif"

@@ -20,7 +20,8 @@
         "reason": "1 if the compiled model has explicit structure; 8.0.0 has none"
       },
       {"metric": "n_facets", "record": true, "reason": "facets of the parametrised shadowing model"}
-    ]
+    ],
+    "tier": "study"
   },
   "matrix": [{"tag": "mstn02", "telescope": "MSTN-02"}, {"tag": "msts02", "telescope": "MSTS-02"}]
 }

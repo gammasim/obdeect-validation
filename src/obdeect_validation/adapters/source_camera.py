@@ -27,16 +27,22 @@ from pathlib import Path
 import numpy as np
 from eventio import SimTelFile
 
-from obdeect_validation.adapters import common, readers
+from obdeect_validation.adapters import common, physics_constants, readers
 from obdeect_validation.adapters import obdeect_cli as cli
 
-C_M_NS = 0.299792458
+C_M_NS = physics_constants.C_M_PER_NS
 TIME_RADIUS_CM = 1500.0
 MIN_CAMERA_EVENTS = (
     1  # with one event the standard error is the Poisson error of the total
 )
 KEYS = ("cx", "cy", "cz", "t", "z", "w", "wavelength", "x", "y")
-KS_P_LIMIT = 1e-4  # two-sample KS significance level of the shape gate, see _ks_flag
+# Two-sample KS p-value below which the shape of an angular or time distribution is judged different.
+# Under the null (same physical distribution) the p-value is uniform on (0, 1), so each test has a
+# false-alarm rate of KS_P_LIMIT; the emission and camera cases run a few dozen KS tests, so the
+# family-wise false-alarm rate stays below about 0.5 %. The KS distance is not gated: no physics
+# requirement gives an effect-size floor, and a floor combined with the p-value by AND would
+# disable the test for small but significant shifts. Location shifts are gated by the pull checks.
+KS_P_LIMIT = 1e-4
 
 # Dish flasher position (camera frame, m). z is negative: the dish is on the optical side of the
 # camera plane z = 0 (docs/stream/format.md, camera frame convention), and the preset emits along +z
@@ -298,25 +304,6 @@ def _ks(a, b):
     return float(result.statistic), float(result.pvalue)
 
 
-def _ks_flag(p_value):
-    """KS shape gate: fail when the two-sample p-value is below KS_P_LIMIT.
-
-    Justification: both samples come from the same physical distribution when the source is
-    right, so under that hypothesis the p-value is uniform on (0, 1) and a flag has a false-alarm
-    rate of KS_P_LIMIT per test. The emission and camera cases together run a few dozen KS tests,
-    so the family-wise false-alarm rate stays below about 0.5 %. The KS distance D is kept in the
-    metrics and details but is not gated: the repository states no physics requirement on the
-    shape of the angular or time distribution that would give an effect-size floor, and a floor
-    combined with the p-value by AND would disable the test for any small but significant shift.
-    Location shifts are gated separately by the 5 sigma mean checks.
-    """
-    return int(bool(p_value < KS_P_LIMIT))
-
-
-def _flag(value, limit):
-    return int(bool(value > limit))
-
-
 def plane_path(z_m, cz):
     """Path [m] to the plane z = 0 and the mask of photons heading for it (-z/cz >= 0).
 
@@ -410,8 +397,8 @@ def air_delay_ns(z_m, cz, heights_m, index_minus_one, obslev_m):
 FF_GCT_MIN_ABS_CZ = 0.3
 
 
-def _time_block(native_t, native_w, ref_t, ref_w, tol=0.05):
-    """Weighted mean and rms of two time samples with their limit flags (as in emission_metrics)."""
+def _time_block(native_t, native_w, ref_t, ref_w):
+    """Weighted mean and rms of two time samples with their standard errors (as in emission_metrics)."""
     mn, sn = _weighted_mean(native_t, native_w)
     mr, sr = _weighted_mean(ref_t, ref_w)
     se = float(np.hypot(sn, sr))
@@ -422,11 +409,12 @@ def _time_block(native_t, native_w, ref_t, ref_w, tol=0.05):
         "t_mean_reference": mr,
         "t_mean_delta": mn - mr,
         "t_mean_delta_se": se,
-        "t_mean_limit_exceeded": _flag(abs(mn - mr), max(tol, 5 * se)),
         "t_rms_native": rn,
         "t_rms_reference": rr,
         "t_rms_delta": rn - rr,
-        "t_rms_limit_exceeded": _flag(abs(rn - rr), max(tol, 5 * se_rms)),
+        "t_rms_delta_se": se_rms,
+        "t_rms_relative_delta": (rn - rr) / rr,
+        "t_rms_relative_delta_se": se_rms / rr,
     }
 
 
@@ -520,8 +508,9 @@ def emission_times(native, ref, time_correction):
 def emission_metrics(
     native_counts, native, ref_counts, ref, time_correction, acceptance_radius_cm=None
 ):
-    """Stage 1 numbers and integer limit flags. time_correction is 'geometric' (vacuum path),
-    'geometric_air' (vacuum path plus air delay of the atmprof table) or 'none'."""
+    """Stage 1 values with their standard errors and KS p-values. time_correction is 'geometric'
+    (vacuum path), 'geometric_air' (vacuum path plus air delay of the atmprof table) or 'none'.
+    Judgement is left to the case file (equivalence and range gates on these values)."""
     n_ev, r_ev = len(native_counts), len(ref_counts)
     metrics = {
         "native_event_count": n_ev,
@@ -545,9 +534,6 @@ def emission_metrics(
             "photons_per_event_reference": float(rc.mean()),
             "photon_ratio": ratio,
             "photon_ratio_se": se_ratio,
-            "photon_ratio_limit_exceeded": _flag(
-                abs(ratio - 1), max(0.005, 5 * se_ratio)
-            ),
         }
     )
     if acceptance_radius_cm:
@@ -558,9 +544,6 @@ def emission_metrics(
             {
                 "photon_ratio_accepted": accepted,
                 "photon_ratio_accepted_se": se_accepted,
-                "photon_ratio_accepted_limit_exceeded": _flag(
-                    abs(accepted - 1), max(0.005, 5 * se_accepted)
-                ),
             }
         )
     wn, wr = native["w"], ref["w"]
@@ -573,25 +556,27 @@ def emission_metrics(
         mn, sn = _weighted_mean(native[key], wn)
         mr, sr = _weighted_mean(ref[key], wr)
         se = float(np.hypot(sn, sr))
+        delta = mn - mr
+        # Degenerate samples (all values equal, e.g. a beam at cx = 0) have se at round-off level.
+        degenerate = se < 1e-12
+        if degenerate and abs(delta) > 1e-12:
+            raise ValueError(f"{key}: zero standard error with a non-zero difference")
         d_ks, p_ks = _ks(native[key], ref[key])
         metrics.update(
             {
                 f"{key}_native": mn,
                 f"{key}_reference": mr,
-                f"{key}_delta": mn - mr,
-                f"{key}_delta_sigma": float((mn - mr) / se) if se else 0.0,
-                f"{key}_mean_limit_exceeded": _flag(
-                    abs(mn - mr) / se if se else 0.0, 5
-                ),
+                f"{key}_delta": delta,
+                f"{key}_delta_se": se,
+                f"{key}_delta_sigma": 0.0 if degenerate else float(delta / se),
                 f"{key}_ks_distance": d_ks,
                 f"{key}_ks_pvalue": p_ks,
-                f"{key}_ks_limit_exceeded": _ks_flag(p_ks),
             }
         )
     metrics["t_reference_outside_radius_fraction"] = (
         float(1.0 - np.mean(good)) if good.size else 0.0
     )
-    for key, tol in (("t", 0.05), ("wavelength", 0.01)):
+    for key in ("t", "wavelength"):
         if key == "t":
             xn, wn_t = t_native[native_ok], wn[native_ok]
             xr, wr_ = ref["t"][good], wr[good]
@@ -609,13 +594,20 @@ def emission_metrics(
                 f"{key}_mean_reference": mr,
                 f"{key}_mean_delta": mn - mr,
                 f"{key}_mean_delta_se": se,
-                f"{key}_mean_limit_exceeded": _flag(abs(mn - mr), max(tol, 5 * se)),
                 f"{key}_rms_native": rn,
                 f"{key}_rms_reference": rr,
                 f"{key}_rms_delta": rn - rr,
-                f"{key}_rms_limit_exceeded": _flag(abs(rn - rr), max(tol, 5 * se_rms)),
+                f"{key}_rms_delta_se": se_rms,
             }
         )
+        if key == "t":
+            # validation plan §2: arrival-time RMS 3 % (relative to the reference RMS)
+            metrics.update(
+                {
+                    "t_rms_relative_delta": (rn - rr) / rr,
+                    "t_rms_relative_delta_se": se_rms / rr,
+                }
+            )
     return metrics
 
 
@@ -667,7 +659,11 @@ def camera_metrics(reference, candidate):
     chi2 = float(np.sum((pa[used] - pb[used]) ** 2 / var[used]))
     ndof = max(int(np.count_nonzero(used)) - 1, 1)
     reduced = chi2 / ndof
+    from scipy import stats
+
     return {
+        "image_chi2_ndf": ndof,
+        "image_chi2_p_value": float(stats.chi2.sf(chi2, ndof)),
         "telescope": int(tel),
         "reference_events": int(na.size),
         "candidate_events": int(nb.size),
@@ -675,9 +671,7 @@ def camera_metrics(reference, candidate):
         "pe_per_event_candidate": float(mean_b),
         "pe_ratio": ratio,
         "pe_ratio_se": se,
-        "pe_ratio_limit_exceeded": _flag(abs(ratio - 1), max(0.01, 5 * se)),
         "image_reduced_chi2": reduced,
-        "image_chi2_limit_exceeded": _flag(reduced, 2.0),
     }
 
 

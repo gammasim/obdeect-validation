@@ -12,10 +12,10 @@ Syntax of the camera file (sim_telarray doc_src/sim_hessarray.tex, "Trigger" key
 (or the default keyword Trigger = MajorityTrigger); items are `[+]pixel[ [slave,...] ]`: a leading `+`
 marks a required member, the bracketed list is the presum (slave) pixels of a super pixel.
 
-Metrics: topology_config_groups, topology_obdeect_groups, topology_unmatched_groups (config groups with no
-identical obdeect group plus the reverse), topology_uncovered_pixels_config / _obdeect (pixels of the
-camera in no group), topology_pixels (camera pixel count), topology_multiplicity_star_groups (groups with
-the default multiplicity `*`, recorded only).
+Metrics: topology_unmatched_groups (groups with no identical obdeect group, plus the reverse; kind,
+multiplicity and members must agree), topology_uncovered_enabled_pixels (enabled pixels in no group,
+config plus obdeect), topology_enabled_flag_mismatches (pixel enabled flags that differ), and the
+records topology_config_groups, topology_obdeect_groups, topology_pixels.
 """
 
 from __future__ import annotations
@@ -109,12 +109,24 @@ def obdeect_groups(model: dict) -> dict:
     }
 
 
+#: Trigger kind of the camera file keyword and of the obdeect model (same kind, two spellings).
+KIND_OF_KEYWORD = {
+    "Trigger": "majority",
+    "MajorityTrigger": "majority",
+    "AnalogSumTrigger": "analog_sum",
+    "DigitalSumTrigger": "digital_sum",
+}
+
+
 def group_key(group: dict) -> tuple:
-    return tuple(
+    """Identity of a trigger group: kind, multiplicity and the sorted members (pixel, required, presum)."""
+    kind = KIND_OF_KEYWORD.get(group["kind"], group["kind"])
+    members = tuple(
         sorted(
             (m["pixel"], m["required"], tuple(m["presum"])) for m in group["members"]
         )
     )
+    return (kind, str(group["multiplicity"]), members)
 
 
 def compare(config: dict, obdeect: dict) -> dict:
@@ -141,17 +153,23 @@ def compare(config: dict, obdeect: dict) -> dict:
                 if config["enabled"][p] != obdeect["enabled"].get(p)
             }
         ),
-        "topology_enabled_pixels": len(enabled_cfg),
+        "topology_unmatched_groups": unmatched,
+        "topology_uncovered_enabled_pixels": uncovered_cfg + uncovered_obd,
         "topology_config_groups": len(config["groups"]),
         "topology_obdeect_groups": len(obdeect["groups"]),
-        "topology_unmatched_groups": unmatched,
-        "topology_uncovered_enabled_pixels_config": uncovered_cfg,
-        "topology_uncovered_enabled_pixels_obdeect": uncovered_obd,
         "topology_pixels": npix,
-        "topology_multiplicity_star_groups": sum(
-            1 for g in config["groups"] if g["multiplicity"] == "*"
-        ),
     }
+
+
+def variant_side(
+    config: dict, obdeect: dict, null_reference: bool, drop_group: bool
+) -> dict:
+    """The candidate side of the comparison under the null and injection variants."""
+    if null_reference:
+        return config
+    if drop_group:
+        return {**obdeect, "groups": obdeect["groups"][1:]}
+    return obdeect
 
 
 def camera_file_of(telescope_config: Path) -> Path:
@@ -205,6 +223,16 @@ def main(argv=None) -> int:
         help="CTAO-<telescope>.cfg of the generated configuration (names the camera file)",
     )
     parser.add_argument("--models-root", type=Path, default=None)
+    parser.add_argument(
+        "--null-reference",
+        action="store_true",
+        help="null test: the camera-file groups are compared with themselves",
+    )
+    parser.add_argument(
+        "--inject-drop-group",
+        action="store_true",
+        help="injected error: the first trigger group is removed from the obdeect model side",
+    )
     args = parser.parse_args(argv)
     root = Path.cwd()
     models_root = args.models_root or common.models_root()
@@ -222,8 +250,13 @@ def main(argv=None) -> int:
 
     model = json.loads(Path(export["path"]).read_text(encoding="utf-8"))
     obdeect = obdeect_groups(model)
+    if export["missing_parameters"]:
+        # An incomplete model export is not compared: the command fails (case ERROR).
+        raise RuntimeError(
+            f"model export misses parameters: {export['missing_parameters'][:5]}"
+        )
+    obdeect = variant_side(config, obdeect, args.null_reference, args.inject_drop_group)
     metrics = compare(config, obdeect)
-    metrics["topology_missing_model_parameters"] = len(export["missing_parameters"])
     kinds = Counter(g["kind"] for g in config["groups"])
     details = {
         "telescope": args.telescope,

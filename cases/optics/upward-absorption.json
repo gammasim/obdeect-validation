@@ -1,17 +1,13 @@
 {
   "id": "optics.upward-absorption",
   "name": "Light from below on the optics (LST, MST, SST and the segmented fixture): blocked fraction by the primary back against the projected primary, downward control bit-identical, determinism across threads, pools, chunks and row order",
-  "requires": [
-    "obdeect"
-  ],
+  "tier": "acceptance",
+  "reference": "analytic",
+  "requires": ["obdeect"],
   "commands": [
     {
       "name": "upward-absorption",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.optics_directions"
-      ],
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.optics_directions"],
       "timeout": 1800
     }
   ],
@@ -19,47 +15,56 @@
     {
       "metric": "detected_count",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "upward light must not reach the detector (exact count)"
     },
     {
       "metric": "status_sum_error",
       "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "mirror_back_cases",
-      "expected": 9,
-      "atol": 0
+      "atol": 0,
+      "basis": "status counts add up to the photons (exact)"
     },
     {
       "metric": "mirror_back_pull_max_abs",
       "expected": 0,
-      "atol": 4
-    },
-    {
-      "metric": "fixture_mirror_back_cases",
-      "expected": 3,
-      "atol": 0
+      "atol": 4,
+      "basis": "4 sigma pull: two-sided false-alarm probability 6.3e-5 per pull for a normal pull; stricter than the 5 sigma the validation plan §2 (2026-12-21) uses for count pulls (adapter PULL_LIMIT; binomial pull of the blocked count, LST/MST/SST models)"
     },
     {
       "metric": "fixture_mirror_back_pull_max_abs",
       "expected": 0,
-      "atol": 4
+      "atol": 4,
+      "basis": "4 sigma pull: two-sided false-alarm probability 6.3e-5 per pull for a normal pull; stricter than the 5 sigma the validation plan §2 (2026-12-21) uses for count pulls (adapter PULL_LIMIT; binomial pull, segmented fixture)"
     },
     {
       "metric": "blocked_unknown_surface_count",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "every blocked photon ends on a known primary surface (exact count)"
     },
     {
       "metric": "downward_mismatch_count",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "downward control rows bit-identical with and without the upward beam (exact count)"
     },
     {
       "metric": "determinism_mismatch_count",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "identical per photon across threads, pools, chunks and row order (exact count)"
     }
-  ]
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"upward-absorption": ["--inject-metric", "detected_count*=1"]},
+      "description": "detected_count scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"upward-absorption": ["--inject-metric", "detected_count+=1"]},
+      "expect": "FAIL",
+      "detect": ["detected_count"],
+      "description": "detected_count set to +=1: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

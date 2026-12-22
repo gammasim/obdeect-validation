@@ -1,0 +1,98 @@
+{
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "tier": "acceptance",
+    "requires": ["obdeect", "{{tool}}", "python3"],
+    "commands": [
+      {
+        "name": "compare",
+        "timeout": 1800,
+        "argv": ["{python}", "-m", "obdeect_validation.adapters.source_camera", "{{source}}"]
+      }
+    ],
+    "reference": "lightemission",
+    "metrics": [
+      {
+        "metric": "{{photon}}",
+        "equivalence": {"margin": 0.01, "reference": 1, "se_metric": "{{photon}}_se"},
+        "basis": "validation plan §2 (2026-12-06): photons per event, mean ratio 1 % (≤ 1/10 of a typical energy-scale systematic budget)"
+      },
+      {
+        "metric": "cx_delta_sigma",
+        "expected": 0,
+        "atol": 5,
+        "basis": "5 sigma pull of the mean direction (adapter constant of the former flag; false alarm 6e-7 per test)"
+      },
+      {
+        "metric": "cy_delta_sigma",
+        "expected": 0,
+        "atol": 5,
+        "basis": "5 sigma pull of the mean direction (adapter constant of the former flag; false alarm 6e-7 per test)"
+      },
+      {
+        "metric": "cx_ks_pvalue",
+        "min": 0.0001,
+        "basis": "KS family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT comment)"
+      },
+      {
+        "metric": "cy_ks_pvalue",
+        "min": 0.0001,
+        "basis": "KS family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT comment)"
+      },
+      {
+        "metric": "t_mean_delta",
+        "equivalence": {"margin": 0.1, "se_metric": "t_mean_delta_se"},
+        "basis": "validation plan §2 (2026-12-06): mean photon / p.e. arrival time 0.1 ns (timing parameters, trigger coincidence)"
+      },
+      {
+        "metric": "t_rms_delta",
+        "record": true,
+        "reason": "absolute RMS difference (context); the gate is the relative RMS (validation plan §2)"
+      },
+      {
+        "metric": "t_rms_relative_delta",
+        "equivalence": {"margin": 0.03, "se_metric": "t_rms_relative_delta_se"},
+        "basis": "validation plan §2 (2026-12-06): arrival-time RMS 3 % (relative to the reference RMS)"
+      },
+      {
+        "metric": "wavelength_mean_delta",
+        "equivalence": {"margin": 0.01, "se_metric": "wavelength_mean_delta_se"},
+        "basis": "validation plan §2 addition (2026-12-21): photon wavelength mean and RMS 0.01 nm (existing value, accepted by the user)"
+      },
+      {
+        "metric": "wavelength_rms_delta",
+        "equivalence": {"margin": 0.01, "se_metric": "wavelength_rms_delta_se"},
+        "basis": "validation plan §2 addition (2026-12-21): photon wavelength mean and RMS 0.01 nm (existing value, accepted by the user)"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"compare": ["--inject-metric", "{{photon}}*=1"]},
+        "description": "{{photon}} scaled by 1: the gates must PASS (checks the metric hook)"
+      },
+      "injection": {
+        "append_argv": {"compare": ["--inject-metric", "{{photon}}+=1"]},
+        "expect": "FAIL",
+        "detect": ["{{photon}}"],
+        "description": "{{photon}} set to +=1: must be detected (metric-level injection, checks the gate)"
+      }
+    }
+  },
+  "matrix": [
+    {
+      "id": "sources.beam-scan",
+      "name": "Beam scan versus xyls (emission; camera stage blocked: no intensity option)",
+      "source": "beam-scan",
+      "tool": "xyls",
+      "photon": "photon_ratio"
+    },
+    {
+      "id": "sources.flasher-secondary",
+      "name": "Secondary flasher versus ff-gct (emission; ff-gct time model)",
+      "source": "flasher-secondary",
+      "tool": "ff-gct",
+      "photon": "photon_ratio"
+    }
+  ]
+}

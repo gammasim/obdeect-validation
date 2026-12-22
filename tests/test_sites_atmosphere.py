@@ -13,10 +13,10 @@ from obdeect_validation.adapters import site_atmosphere as atm
 def _synthetic_table():
     wavelengths = np.arange(300.0, 402.0)
     altitudes = np.array([2250.0, 2500.0, 3000.0, 4000.0, 8000.0, 20000.0, 100000.0])
-    # tau decreases with altitude; wavelength dependence smooth and positive
+    # tau increases with altitude (obdeect rejects a decrease); wavelength dependence smooth and positive
     tau = np.outer(
         1.0 + 0.01 * (wavelengths - 300.0) / 100.0,
-        np.linspace(0.5, 0.01, altitudes.size),
+        np.linspace(0.01, 0.5, altitudes.size),
     )
     return {
         "h2_m": 2150.0,
@@ -57,8 +57,14 @@ def test_interpolation_matches_grid_values_and_midpoints():
 def test_ecsv_ragged_grid_keeps_complete_wavelengths(tmp_path):
     lines = [
         "# %ECSV 1.0",
-        "# - {Description: x}",
-        "# H2= 2.150, H1= 2.250 2.350",
+        "# ---",
+        "# datatype:",
+        "# - {name: wavelength, datatype: float64}",
+        "# - {name: altitude, datatype: float64}",
+        "# - {name: extinction, datatype: float64}",
+        "# meta: !!omap",
+        "# - {context: 'H2= 2.150, H1= 2.250 2.350'}",
+        "# schema: astropy-2.0",
         "wavelength altitude extinction",
     ]
     rows = [
@@ -155,7 +161,7 @@ def test_layer_pair_adds_gray_tau_above_height(tmp_path):
     a = obdeect.TransmissionTable(str(path_a), 2150.0)
     b = obdeect.TransmissionTable(str(path_b), 2150.0)
     heights = np.array([4000.0, 8000.0, 20000.0])  # grid levels of the synthetic table
-    wl = np.full(heights.size, 500.0)
+    wl = np.full(heights.size, 350.0)  # inside the table rows (300-401 nm)
     diff = np.asarray(b.optical_depth(wl, heights)) - np.asarray(
         a.optical_depth(wl, heights)
     )

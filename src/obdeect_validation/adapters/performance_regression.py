@@ -732,7 +732,7 @@ def cmd_compare(args) -> int:
             "stages_compared": per_stage,
         }
     )
-    common.write_results(metrics, details, Path.cwd())
+    pcm.write_results_checked(metrics, details, Path.cwd())
     if not details["failures"]:
         shutil.rmtree(work, ignore_errors=True)
     for name, entry in per_stage.items():

@@ -2,133 +2,49 @@
   "id": "chain.simtools-bypass3",
   "name": "simtools simulation chain: obdeect atmosphere + optics + mode-3 sim_telarray (Bypass_Optics=3, camera only) vs simtools direct chain",
   "requires": [
-    "obdeect",
-    "simtools-simulate-prod",
-    "corsika-interaction-tables",
+    "obdeect", "simtools-simulate-prod", "corsika-interaction-tables",
     "sim_telarray-bypass-optics-3"
   ],
   "commands": [
     {
       "name": "simtools-chainA",
       "argv": [
-        "simtools-simulate-prod",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--array_layout_name",
-        "LSTN-01",
-        "--primary",
-        "gamma",
-        "--zenith_angle",
-        "20",
-        "--azimuth_angle",
-        "180",
-        "--energy_range",
-        "100",
-        "GeV",
-        "3000",
-        "GeV",
-        "--core_scatter",
-        "5 700 m",
-        "--showers_per_run",
-        "50",
-        "--corsika_seeds",
-        "1",
-        "2",
-        "3",
-        "4",
-        "--simulation_seed",
-        "1",
-        "2",
-        "--instrument_seed",
-        "1",
-        "--corsika_interaction_table_path",
-        "{validation}/inputs/corsika-interaction-tables",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "DEBUG",
-        "--output_path",
-        "/results/chainA",
-        "--label",
-        "chainA",
-        "--simulation_software",
-        "corsika",
-        "sim_telarray"
+        "simtools-simulate-prod", "--site", "North", "--model_version", "7.0.0",
+        "--array_layout_name", "LSTN-01", "--primary", "gamma", "--zenith_angle", "20",
+        "--azimuth_angle", "180", "--energy_range", "100", "GeV", "3000", "GeV", "--core_scatter",
+        "5 700 m", "--showers_per_run", "50", "--corsika_seeds", "1", "2", "3", "4",
+        "--simulation_seed", "1", "2", "--instrument_seed", "1", "--corsika_interaction_table_path",
+        "{validation}/inputs/corsika-interaction-tables", "--simulation_models_path", "/models",
+        "--log_level", "DEBUG", "--output_path", "/results/chainA", "--label", "chainA",
+        "--simulation_software", "corsika", "sim_telarray"
       ],
       "timeout": 2400
     },
     {
       "name": "simtools-chainC",
       "argv": [
-        "simtools-simulate-prod",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--array_layout_name",
-        "LSTN-01",
-        "--primary",
-        "gamma",
-        "--zenith_angle",
-        "20",
-        "--azimuth_angle",
-        "180",
-        "--energy_range",
-        "100",
-        "GeV",
-        "3000",
-        "GeV",
-        "--core_scatter",
-        "5 700 m",
-        "--showers_per_run",
-        "50",
-        "--corsika_seeds",
-        "1",
-        "2",
-        "3",
-        "4",
-        "--simulation_seed",
-        "1",
-        "2",
-        "--instrument_seed",
-        "1",
-        "--corsika_interaction_table_path",
-        "{validation}/inputs/corsika-interaction-tables",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "DEBUG",
-        "--output_path",
-        "/results/chainC",
-        "--label",
-        "chainC",
-        "--simulation_software",
-        "corsika",
-        "corsika_to_stream",
-        "obdeect_atmosphere",
-        "obdeect_optics",
-        "stream_to_simtel",
-        "sim_telarray:bypass_optics=3"
+        "simtools-simulate-prod", "--site", "North", "--model_version", "7.0.0",
+        "--array_layout_name", "LSTN-01", "--primary", "gamma", "--zenith_angle", "20",
+        "--azimuth_angle", "180", "--energy_range", "100", "GeV", "3000", "GeV", "--core_scatter",
+        "5 700 m", "--showers_per_run", "50", "--corsika_seeds", "1", "2", "3", "4",
+        "--simulation_seed", "1", "2", "--instrument_seed", "1", "--corsika_interaction_table_path",
+        "{validation}/inputs/corsika-interaction-tables", "--simulation_models_path", "/models",
+        "--log_level", "DEBUG", "--output_path", "/results/chainC", "--label", "chainC",
+        "--simulation_software", "corsika", "corsika_to_stream", "obdeect_atmosphere",
+        "obdeect_optics", "stream_to_simtel", "sim_telarray:bypass_optics=3"
       ],
       "timeout": 2400
     },
     {
       "name": "compare-bypass3",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.simtools_chain",
-        "--reference",
+        "{python}", "-m", "obdeect_validation.adapters.simtools_chain", "--reference",
         "chainA/sim_telarray/run000001/gamma_run000001_za20deg_azm180deg_North_LSTN-01_7.0.0_chainA.simtel.zst",
         "--candidate",
         "chainC/sim_telarray/run000001/gamma_run000001_za20deg_azm180deg_North_LSTN-01_7.0.0_chainC.simtel.zst",
         "--candidate-log",
         "chainC/sim_telarray/run000001/gamma_run000001_za20deg_azm180deg_North_LSTN-01_7.0.0_chainC.simtel.err.gz",
-        "--expected-atmosphere",
-        "atmospheric_transmission-2.0.0-OBS-North.dat",
-        "--reduced",
+        "--expected-atmosphere", "atmospheric_transmission-2.0.0-OBS-North.dat", "--reduced",
         "chainA/sim_telarray/run000001/gamma_run000001_za20deg_azm180deg_North_LSTN-01_7.0.0_chainA.reduced_event_data.hdf5"
       ],
       "timeout": 1200
@@ -136,34 +52,43 @@
   ],
   "metrics": [
     {
-      "metric": "candidate_pipeline_complete",
-      "expected": 1,
-      "atol": 0
+      "metric": "photoelectron_relative_bias",
+      "equivalence": {"margin": 0.01, "se_metric": "photoelectron_relative_bias_se"},
+      "basis": "validation plan §2 (2026-12-06): photons/photoelectrons per telescope event 1 %; cluster se over showers"
     },
     {
-      "metric": "photoelectron_bias_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "mean_arrival_time_difference_ns",
+      "equivalence": {"margin": 0.1, "se_metric": "mean_arrival_time_difference_se_ns"},
+      "basis": "validation plan §2 (2026-12-06): mean photon / p.e. arrival time 0.1 ns (timing parameters, trigger coincidence)"
     },
     {
-      "metric": "image_shape_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "mean_image_reduced_chi2",
+      "max": 2.0,
+      "basis": "not justified yet: validation plan lst.md LST-SHW-01 asks for a G-EQ on chi2/ndf against the null-test value + 0.05; no null-test value exists yet, so 2.0 (chain_showers.SHAPE_CHI2_LIMIT) is a loose sanity cap (LST 1.12-1.16, MSTN 1.29 in the 0.11.0 report)"
     },
     {
-      "metric": "arrival_time_bias_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "trigger_probability_diff_worst",
+      "equivalence": {"margin": 0.02, "se_metric": "trigger_probability_diff_worst_se"},
+      "basis": "validation plan §2 (2026-12-06): trigger efficiency at fixed light level 0.02 absolute; paired per telescope, worst by verdict"
     },
     {
-      "metric": "trigger_probability_limit_exceeded",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "atmosphere_table_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "trigger_set_mismatches",
+      "record": true,
+      "reason": "showers triggered in one chain only: threshold statistics, not a limit"
     }
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "simtools",
+  "variants": {
+    "null": {
+      "append_argv": {"compare-bypass3": ["--inject-metric", "photoelectron_relative_bias*=1"]},
+      "description": "metric hook with factor 1: the unmodified result must pass (the injection is judged against it)"
+    },
+    "injection": {
+      "append_argv": {"compare-bypass3": ["--inject-metric", "photoelectron_relative_bias+=0.05"]},
+      "expect": "FAIL",
+      "detect": ["photoelectron_relative_bias"],
+      "description": "written value of photoelectron_relative_bias shifted beyond its margin (photoelectron_relative_bias+=0.05); the gate must fail"
+    }
+  }
 }

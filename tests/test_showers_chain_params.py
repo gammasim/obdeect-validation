@@ -55,9 +55,8 @@ def test_hillas_metrics_gate_quantities_and_distribution_verdict():
     assert np.isclose(metrics["hillas_size_rel"], 0.02, atol=1e-9)
     assert metrics["hillas_size_rel_se"] < 1e-9
     assert metrics["hillas_size_n"] == 300
-    assert (
-        metrics["hillas_dist_rejected"] == 0
-    )  # only the size scaled, KS on size rejects
+    # Holm minimum p above alpha (0.001): no parameter is rejected by the distribution test.
+    assert metrics["hillas_dist_holm_min_p"] > 0.001
     assert "_dist" in details["hillas_distribution"]
 
 

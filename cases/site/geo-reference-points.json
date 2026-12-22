@@ -1,6 +1,6 @@
 {
   "id": "site.geometry.reference-points",
-  "name": "SITE-GEO-05: UTM reference points (EPSG 32628 / 32719) vs layout document, 10 m tolerance",
+  "name": "SITE-GEO-05: UTM reference points (EPSG 32628 / 32719) vs layout document (10 m tolerance); geometric vs geopotential height of the 8.0.0 profiles (record only)",
   "requires": ["obdeect"],
   "commands": [
     {
@@ -9,10 +9,30 @@
     }
   ],
   "metrics": [
-    {"metric": "north_model_vs_doc_m", "expected": 0, "atol": 10},
-    {"metric": "south_model_vs_doc_m", "expected": 0, "atol": 10},
-    {"metric": "north_epsg_matches_doc", "expected": 1, "atol": 0},
-    {"metric": "south_epsg_matches_doc", "expected": 1, "atol": 0},
+    {
+      "metric": "north_model_vs_doc_m",
+      "expected": 0,
+      "atol": 10,
+      "basis": "SITE-GEO-05 layout tolerance 10 m (case name; adapter DOC_REFERENCE_POINTS)"
+    },
+    {
+      "metric": "south_model_vs_doc_m",
+      "expected": 0,
+      "atol": 10,
+      "basis": "SITE-GEO-05 layout tolerance 10 m (case name; adapter DOC_REFERENCE_POINTS)"
+    },
+    {
+      "metric": "north_epsg_mismatch",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: UTM zone of the model equals the layout document (1 when it differs)"
+    },
+    {
+      "metric": "south_epsg_mismatch",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: UTM zone of the model equals the layout document (1 when it differs)"
+    },
     {
       "metric": "north_model_vs_latlon_m",
       "record": true,
@@ -22,6 +42,50 @@
       "metric": "south_model_vs_latlon_m",
       "record": true,
       "reason": "reference point UTM vs latitude/longitude of the model (pyproj)"
+    },
+    {
+      "metric": "north_geopot_A_minus_B_m",
+      "record": true,
+      "reason": "geopotential identity with the same g0 on both sides (contract-type check, recorded, not gated)"
+    },
+    {
+      "metric": "south_geopot_A_minus_B_m",
+      "record": true,
+      "reason": "geopotential identity with the same g0 on both sides (contract-type check, recorded, not gated)"
+    },
+    {
+      "metric": "north_geopot_correction_max_m",
+      "record": true,
+      "reason": "geometric minus geopotential height up to 100 km; profile heights taken as geometric (CORSIKA atmprof)"
+    },
+    {
+      "metric": "south_geopot_correction_max_m",
+      "record": true,
+      "reason": "geometric minus geopotential height up to 100 km"
+    },
+    {
+      "metric": "north_geopot_A_minus_cc_fit_max_m",
+      "record": true,
+      "reason": "geopot.cc closed-form fit, which fails above ~10 km; not a gate"
+    },
+    {
+      "metric": "south_geopot_A_minus_cc_fit_max_m",
+      "record": true,
+      "reason": "geopot.cc closed-form fit, which fails above ~10 km; not a gate"
     }
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "measurement",
+  "variants": {
+    "null": {
+      "append_argv": {"reference-points": ["--inject-metric", "north_model_vs_doc_m*=1"]},
+      "description": "north_model_vs_doc_m scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"reference-points": ["--inject-metric", "north_model_vs_doc_m+=200"]},
+      "expect": "FAIL",
+      "detect": ["north_model_vs_doc_m"],
+      "description": "north_model_vs_doc_m set to +=200: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

@@ -1,99 +1,83 @@
 {
   "id": "propagation.sphere-extinction",
   "name": "Extinction of sphere rows: steep rows against the plane formula, near-horizontal and horizontal rows against the chord integral of the transmission table (flat and spherical), continuity at |u| = 0.1, plane and sphere rows of the same photons, emitted-inside rows",
-  "requires": [
-    "obdeect",
-    "python3"
-  ],
-  "inputs": [
-    "{validation}/fixtures/atm_trans_2000_1_10_0_0_2000.dat"
-  ],
+  "requires": ["obdeect", "python3"],
+  "inputs": ["{validation}/fixtures/atm_trans_2000_1_10_0_0_2000.dat"],
   "commands": [
     {
       "name": "sphere-extinction",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.sphere_extinction"
-      ],
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.sphere_extinction"],
       "timeout": 900
     }
   ],
   "metrics": [
     {
-      "metric": "a_steep_count",
-      "expected": 48,
-      "atol": 0
-    },
-    {
       "metric": "a_steep_max_rel_error",
       "expected": 0,
-      "atol": 1e-06
-    },
-    {
-      "metric": "b_chord_flat_count",
-      "expected": 80,
-      "atol": 0
+      "atol": 1e-06,
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); steep rows against the plane-parallel formula; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "b_chord_flat_max_rel_error",
       "expected": 0,
-      "atol": 1e-06
-    },
-    {
-      "metric": "b_chord_spherical_count",
-      "expected": 80,
-      "atol": 0
+      "atol": 1e-06,
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); chord rows, flat case, against the chord quadrature; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "b_chord_spherical_max_rel_error",
       "expected": 0,
-      "atol": 1e-06
+      "atol": 1e-06,
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); chord rows, spherical case, against the chord quadrature; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "c_formula_depth_difference",
       "expected": 0,
-      "atol": 1e-09
-    },
-    {
-      "metric": "c_continuity_count",
-      "expected": 32,
-      "atol": 0
+      "atol": 1e-09,
+      "basis": "float64 round-off: the two closed forms of the same depth are algebraically identical, 1e-9 absolute is about 4e6 float64 eps for depths of order 1; any larger difference is a formula error"
     },
     {
       "metric": "c_continuity_max_rel_error",
       "expected": 0,
-      "atol": 1e-06
-    },
-    {
-      "metric": "d_pairs",
-      "expected": 40,
-      "atol": 0
+      "atol": 1e-06,
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); continuity at |u| = 0.1 between the two formulas; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "d_plane_vs_sphere_max_rel",
       "expected": 0,
-      "atol": 1e-06
+      "atol": 1e-06,
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); the same photons through the plane and the sphere rows; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "d_plane_vs_reference_max_rel",
       "expected": 0,
-      "atol": 1e-06
-    },
-    {
-      "metric": "e_inside_count",
-      "expected": 5,
-      "atol": 0
+      "atol": 1e-06,
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); plane rows against the reference integral; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "e_inside_max_rel_error",
       "expected": 0,
-      "atol": 1e-06
+      "atol": 1e-06,
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); emitted-inside rows; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "geometry_mismatch_count",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact: geometry classification (kept, below ground, misses) matches the reference"
     }
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"sphere-extinction": ["--inject-metric", "a_steep_max_rel_error*=1"]},
+      "description": "a_steep_max_rel_error scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"sphere-extinction": ["--inject-metric", "a_steep_max_rel_error+=2e-05"]},
+      "expect": "FAIL",
+      "detect": ["a_steep_max_rel_error"],
+      "description": "a_steep_max_rel_error set to +=2e-05: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

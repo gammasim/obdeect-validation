@@ -1,0 +1,31 @@
+{
+  "template": {
+    "id": "{{family}}.optics.single-facet-2f-{{tag}}",
+    "name": "LST-OPT-05, MST-OPT-06: single facet at 2f, 10 facets of {{telescope}} 8.0.0, obdeect only (sim_telarray 2f side not run)",
+    "requires": ["obdeect"],
+    "timeout": 3600,
+    "commands": [
+      {
+        "name": "analyse",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.optics_details", "--check",
+          "single-facet-2f", "--telescope", "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "d80_median_mm",
+        "record": true,
+        "reason": "median D80 of the 10 single facets at 2f"
+      },
+      {"metric": "n_facets", "record": true, "reason": "facets used"}
+    ],
+    "tier": "study"
+  },
+  "matrix": [
+    {"family": "lst", "tag": "lstn01", "telescope": "LSTN-01"},
+    {"family": "mst", "tag": "mstn02", "telescope": "MSTN-02"},
+    {"family": "mst", "tag": "msts02", "telescope": "MSTS-02"}
+  ]
+}

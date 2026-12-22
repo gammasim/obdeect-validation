@@ -9,16 +9,77 @@
     }
   ],
   "metrics": [
-    {"metric": "sample_count", "expected": 28, "atol": 0},
-    {"metric": "max_shift_error_m", "expected": 0, "atol": 0.05},
-    {"metric": "max_shift_error_normalised", "expected": 0, "atol": 1},
-    {"metric": "max_time_error_ns_normalised", "expected": 0, "atol": 1},
-    {"metric": "max_direction_scale_error", "expected": 0, "atol": 1e-6},
-    {"metric": "straight_delay_max_error_ns_normalised", "expected": 0, "atol": 1},
-    {"metric": "reference_wavelength_group_delay_max_error_normalised", "expected": 0, "atol": 1},
-    {"metric": "dispersion_time_max_error_normalised", "expected": 0, "atol": 1},
-    {"metric": "dispersion_position_max_error_normalised", "expected": 0, "atol": 1},
-    {"metric": "plane_limit_max_difference", "expected": 0, "atol": 1},
-    {"metric": "reference_convergence_relative_change", "expected": 0, "atol": 1e-8}
-  ]
+    {
+      "metric": "max_shift_error_normalised",
+      "expected": 0,
+      "atol": 1,
+      "basis": "normalised by the position limit (adapter LIMITS position: max(5 mm, 1e-3 |shift|))"
+    },
+    {
+      "metric": "max_time_error_ns_normalised",
+      "expected": 0,
+      "atol": 1,
+      "basis": "normalised by the time limit (adapter LIMITS time)"
+    },
+    {
+      "metric": "max_direction_scale_error",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "float32 storage: 1e-6 leaves about 16 ulp (adapter LIMITS direction)"
+    },
+    {
+      "metric": "straight_delay_max_error_ns_normalised",
+      "expected": 0,
+      "atol": 1,
+      "basis": "normalised by the time limit (adapter LIMITS straight_delay)"
+    },
+    {
+      "metric": "reference_wavelength_group_delay_max_error_normalised",
+      "expected": 0,
+      "atol": 1,
+      "basis": "normalised by the time limit"
+    },
+    {
+      "metric": "dispersion_time_max_error_normalised",
+      "expected": 0,
+      "atol": 1,
+      "basis": "normalised by the time limit"
+    },
+    {
+      "metric": "dispersion_position_max_error_normalised",
+      "expected": 0,
+      "atol": 1,
+      "basis": "normalised by the position limit"
+    },
+    {
+      "metric": "plane_limit_max_difference",
+      "expected": 0,
+      "atol": 1,
+      "basis": "normalised: R -> infinity spherical against the plane-parallel result (adapter LIMITS plane_limit)"
+    },
+    {
+      "metric": "reference_convergence_relative_change",
+      "expected": 0,
+      "atol": 1e-08,
+      "basis": "composite Simpson error O(h^4): the reference must be converged (adapter LIMITS convergence)"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "independent",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "independent-tracer-and-obdeect": ["--inject-metric", "max_shift_error_normalised*=1"]
+      },
+      "description": "max_shift_error_normalised scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {
+        "independent-tracer-and-obdeect": ["--inject-metric", "max_shift_error_normalised+=20"]
+      },
+      "expect": "FAIL",
+      "detect": ["max_shift_error_normalised"],
+      "description": "max_shift_error_normalised set to +=20: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

@@ -7,26 +7,28 @@ from obdeect_validation.adapters import common
 from obdeect_validation.adapters import optics_psf_angles as adapter
 
 
-def test_gate_threshold_is_the_requirement_and_noise_is_underpowered():
-    stats = {
-        "obdeect": {"mean": 10.0, "std": 0.0},
-        "sim_telarray": {"mean": 10.0, "std": 0.0},
-    }
-    gate = adapter._gate(stats, 0.05)
-    assert gate["threshold"] == pytest.approx(0.05)
-    assert gate["exceeded"] is False
+def test_paired_gate_is_the_mean_of_per_seed_differences():
+    # identical seeds: zero difference, zero spread
+    gate = adapter._paired_gate([10.0, 10.0, 10.0], [10.0, 10.0, 10.0], relative=False)
+    assert gate["value"] == pytest.approx(0.0)
+    assert gate["dof"] == 2
+    # obdeect 0.2 higher on every seed: the mean difference is 0.2 with no spread
+    gate = adapter._paired_gate([10.2, 10.2, 10.2], [10.0, 10.0, 10.0], relative=False)
+    assert gate["value"] == pytest.approx(0.2)
+    assert gate["se"] == pytest.approx(0.0)
 
-    stats["obdeect"]["mean"] = 10.2
-    assert adapter._gate(stats, 0.05)["exceeded"] is True
 
-    noisy = {
-        "obdeect": {"mean": 10.0, "std": 0.1},
-        "sim_telarray": {"mean": 10.0, "std": 0.1},
-    }
-    gate = adapter._gate(noisy, 0.05)
-    assert gate["sigma_seed"] == pytest.approx(0.1)
-    assert gate["threshold"] == pytest.approx(0.05)
-    assert gate["underpowered"] is True
+def test_paired_relative_gate_uses_the_ratio_minus_one_per_seed():
+    gate = adapter._paired_gate([1.01, 0.99, 1.02], [1.0, 1.0, 1.0], relative=True)
+    assert gate["value"] == pytest.approx(0.0067, abs=1e-4)
+    assert gate["se"] > 0
+    with pytest.raises(adapter.StudyError, match="zero"):
+        adapter._paired_gate([1.0, 1.0, 1.0], [0.0, 1.0, 1.0], relative=True)
+
+
+def test_paired_gate_needs_paired_seeds():
+    with pytest.raises(adapter.StudyError, match="same length"):
+        adapter._paired_gate([1.0, 1.0, 1.0], [1.0, 1.0], relative=False)
 
 
 def test_mean_std_and_seed_options():

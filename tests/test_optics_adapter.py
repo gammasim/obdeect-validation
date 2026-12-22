@@ -12,7 +12,7 @@ from astropy.table import QTable
 from obdeect_validation.adapters import common
 from obdeect_validation.adapters import simtools_validate_optics as adapter
 
-LIMITS = {"psf_cm": 0.02, "eff_area": 0.01, "eff_flen": 0.002}
+MARGINS = {"psf_cm": 0.02, "eff_area": 0.02, "eff_flen": 0.0005}
 
 
 def table_file(path: Path, *, include_units: bool = True, rows: int = 2) -> Path:
@@ -90,56 +90,67 @@ def test_table_rejects_missing_and_empty_outputs(tmp_path: Path) -> None:
         adapter._table(tmp_path)
 
 
-def test_rows_signed_delta_and_stat_threshold() -> None:
+def test_rows_carry_signed_delta_and_error_without_verdict() -> None:
     sim = side([1.0, 2.0], [1.0, 2.0], [None, 28.0], flen_err=[None, 0.0])
     obd = side([1.0, 2.1], [1.0, 2.0], [None, 28.0 * 1.001], flen_err=[None, 0.0])
-    rows = adapter._rows(sim, obd, LIMITS)
+    rows = adapter._rows(sim, obd)
     assert rows[1]["psf_cm"]["delta"] == pytest.approx(0.05)
-    assert rows[1]["psf_cm"]["exceeded"] is True  # 5% > 2%
     assert rows[1]["eff_flen"]["delta"] == pytest.approx(0.001)
-    assert rows[1]["eff_flen"]["exceeded"] is False  # 0.1% < 0.2%
     assert rows[0]["eff_flen"] is None
+    # No verdict is written per offset: the gate lives in the case file.
+    assert "exceeded" not in rows[1]["psf_cm"]
+    assert "underpowered" not in rows[1]["eff_flen"]
 
 
-def test_rows_limit_is_not_widened_and_noisy_offsets_are_underpowered() -> None:
-    # 0.5% deviation exceeds the 0.2% limit; 3 * rel_se (se = 0.3 / 28 per backend) is larger than
-    # the limit, so the offset is also underpowered (the comparison cannot resolve the limit).
+def test_rows_error_of_focal_length_from_both_backends() -> None:
     sim = side([1.0, 1.0], [1.0, 1.0], [None, 28.0], flen_err=[None, 0.3])
     obd = side([1.0, 1.0], [1.0, 1.0], [None, 28.14], flen_err=[None, 0.3])
-    row = adapter._rows(sim, obd, LIMITS)[1]["eff_flen"]
+    row = adapter._rows(sim, obd)[1]["eff_flen"]
     assert row["rel_se"] == pytest.approx(math.hypot(0.3, 0.3 * 28.14 / 28.0) / 28.0)
-    assert row["threshold"] == LIMITS["eff_flen"]
-    assert row["exceeded"] is True
-    assert row["underpowered"] is True
 
 
 def test_rows_reject_one_sided_undefined_and_zero_reference() -> None:
     sim = side([1.0, 1.0], [1.0, 1.0], [None, 28.0])
     obd = side([1.0, 1.0], [1.0, 1.0], [1.0, 28.0])
     with pytest.raises(adapter.AdapterError, match="only one backend"):
-        adapter._rows(sim, obd, LIMITS)
+        adapter._rows(sim, obd)
     zero = side([0.0, 1.0], [1.0, 1.0], [None, 28.0])
     with pytest.raises(adapter.AdapterError, match="reference psf_cm is zero"):
-        adapter._rows(zero, side([1.0, 1.0], [1.0, 1.0], [None, 28.0]), LIMITS)
+        adapter._rows(zero, side([1.0, 1.0], [1.0, 1.0], [None, 28.0]))
 
 
-def test_summary_reports_worst_offset_and_sign() -> None:
+def test_gate_quantities_pick_the_worst_offset_by_verdict() -> None:
+    # psf and area have no uncertainty: the worst offset is the largest |delta| / margin, signed.
     sim = side(
         [1.0, 2.0, 4.0], [1.0, 1.0, 1.0], [None, 28.0, 28.0], flen_err=[None, 0.0, 0.0]
     )
     obd = side(
         [1.0, 2.2, 3.6], [1.0, 1.0, 1.0], [None, 28.0, 28.0], flen_err=[None, 0.0, 0.0]
     )
-    summary = adapter._summary(adapter._rows(sim, obd, LIMITS))
-    assert summary["psf_cm"]["max_abs_delta"] == pytest.approx(0.1)
-    assert summary["psf_cm"]["signed_delta_at_max"] == pytest.approx(
-        0.1
-    )  # first of the two equal maxima
-    assert [entry["angle_deg"] for entry in summary["psf_cm"]["exceeded_offsets"]] == [
-        1.0,
-        2.0,
+    out = adapter.gate_quantities(adapter._rows(sim, obd), MARGINS)
+    assert out["psf_d80_rel_worst"] == pytest.approx(0.1)
+    assert "psf_d80_rel_worst_se" not in out
+    assert out["eff_area_rel_worst"] == pytest.approx(0.0)
+
+
+def test_gate_quantities_fail_row_beats_larger_pass_row() -> None:
+    # Offset 1: +0.02 % with error 0.001 %: PASS at the 0.05 % margin. Offset 2: +0.09 % with the
+    # same error: FAIL. The worst offset is the FAIL one, although the PASS one is not smaller.
+    rows = [
+        {
+            "psf_cm": None,
+            "eff_area": None,
+            "eff_flen": {"delta": 0.0002, "rel_se": 0.00001},
+        },
+        {
+            "psf_cm": None,
+            "eff_area": None,
+            "eff_flen": {"delta": 0.0009, "rel_se": 0.00001},
+        },
     ]
-    assert summary["eff_area"]["exceeded_offsets"] == []
+    out = adapter.gate_quantities(rows, MARGINS)
+    assert out["eff_flen_rel_worst"] == pytest.approx(0.0009)
+    assert out["eff_flen_rel_worst_se"] == pytest.approx(0.00001)
 
 
 def test_execute_writes_application_config_outputs_and_compares_paired_offsets(
@@ -154,7 +165,6 @@ def test_execute_writes_application_config_outputs_and_compares_paired_offsets(
                     "application": "simtools-validate-optics",
                     "configuration": {"model_version": "7.0.0", "telescope": "LSTN-01"},
                 },
-                "limits": LIMITS,
             }
         ),
         encoding="utf-8",
@@ -179,7 +189,7 @@ def test_execute_writes_application_config_outputs_and_compares_paired_offsets(
             "eff_flen_err": [None, 0.0],
         },
     )
-    metrics = adapter.execute(config, tmp_path / "output")
+    metrics = adapter.execute(config, tmp_path / "output", margins=MARGINS)
     assert [
         entry["applications"][0]["configuration"]["ray_tracing_backend"]
         for entry in configs
@@ -192,8 +202,8 @@ def test_execute_writes_application_config_outputs_and_compares_paired_offsets(
         for entry in configs
     )
     assert metrics["n_offsets"] == 2
-    assert metrics["max_rel_eff_flen"] == 0
-    assert metrics["exceeded_limits"] == 0
+    assert metrics["eff_flen_rel_worst"] == pytest.approx(0.0)
+    assert not [key for key in metrics if "exceeded" in key or "underpowered" in key]
     assert (
         json.loads((tmp_path / "output" / "metrics.json").read_text(encoding="utf-8"))
         == metrics
@@ -201,7 +211,7 @@ def test_execute_writes_application_config_outputs_and_compares_paired_offsets(
     details = json.loads(
         (tmp_path / "output" / "details.json").read_text(encoding="utf-8")
     )
-    assert details["status"].startswith("requirement set by the project")
+    assert details["margins"] == MARGINS
     assert (tmp_path / "output" / "optics_relative_difference.png").stat().st_size > 0
 
 
@@ -214,7 +224,6 @@ def test_execute_rejects_mismatched_offset_pairing(monkeypatch, tmp_path: Path) 
                     "application": "simtools-validate-optics",
                     "configuration": {"model_version": "7.0.0"},
                 },
-                "limits": LIMITS,
             }
         ),
         encoding="utf-8",
@@ -246,18 +255,10 @@ def test_execute_rejects_mismatched_offset_pairing(monkeypatch, tmp_path: Path) 
     )
     monkeypatch.setattr(adapter, "_table", lambda _path: next(result_tables))
     with pytest.raises(adapter.AdapterError, match="offset rows do not align"):
-        adapter.execute(config, tmp_path / "output")
+        adapter.execute(config, tmp_path / "output", margins=MARGINS)
 
 
-@pytest.mark.parametrize(
-    ("goals", "message"),
-    [
-        ({"psf": 0.01}, "goals may only define"),
-        ({"psf_cm": "1%"}, "goals.psf_cm must be a finite non-negative number"),
-        ({"eff_area": -0.01}, "goals.eff_area must be a finite non-negative number"),
-    ],
-)
-def test_config_rejects_malformed_goals(tmp_path: Path, goals, message):
+def test_config_rejects_limits_and_goals_now_in_the_case(tmp_path: Path):
     config = tmp_path / "config.json"
     config.write_text(
         json.dumps(
@@ -266,10 +267,19 @@ def test_config_rejects_malformed_goals(tmp_path: Path, goals, message):
                     "application": "simtools-validate-optics",
                     "configuration": {},
                 },
-                "limits": LIMITS,
-                "goals": goals,
+                "limits": {"psf_cm": 0.02, "eff_area": 0.02, "eff_flen": 0.002},
             }
         )
     )
-    with pytest.raises(adapter.AdapterError, match=message):
+    with pytest.raises(adapter.AdapterError, match="simtools_config only"):
         adapter._config(config)
+
+
+def test_parse_margins_requires_the_three_gate_quantities() -> None:
+    assert adapter.parse_margins(json.dumps(MARGINS)) == MARGINS
+    with pytest.raises(adapter.AdapterError, match="exactly"):
+        adapter.parse_margins('{"psf_cm": 0.02}')
+    with pytest.raises(adapter.AdapterError, match="positive"):
+        adapter.parse_margins(json.dumps({**MARGINS, "eff_area": 0}))
+    with pytest.raises(adapter.AdapterError, match="not JSON"):
+        adapter.parse_margins("{psf_cm: 0.02")

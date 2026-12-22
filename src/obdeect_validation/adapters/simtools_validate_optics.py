@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import common
 
 METRICS = ("psf_cm", "eff_area", "eff_flen")
@@ -18,25 +19,33 @@ GATE_NAMES = {
     "eff_area": "eff_area_rel",
     "eff_flen": "eff_flen_rel",
 }
-LIMIT_STATUS = (
-    "requirement set by the project (2026-11-24): goal 1 %, acceptable at most 2 %"
-)
-LIMIT_BASIS = (
-    "D80 and effective area: goal 1 %, acceptable at most 2 % per offset (limits = acceptance, "
-    "goals reported, not gated). Effective focal length: 0.2 % (stricter than the requirement; "
-    "measured agreement 0.1 %, phase1.md). The limit is not widened by the statistical error: an "
-    "offset whose 3-sigma error exceeds the limit is reported as underpowered and fails"
-)
 STAT_BASIS = {
     "psf_cm": "not available: simtools output has no D80 uncertainty",
     "eff_area": "not available: simtools output has no effective-area uncertainty",
     "eff_flen": "eff_flen_err (centroid-propagated) per backend, combined in quadrature",
 }
-SIGMA_FACTOR = 3.0
 
 
 class AdapterError(ValueError):
     """Invalid optics adapter configuration or result."""
+
+
+def parse_margins(text: str) -> dict[str, float]:
+    """Margins of the gate quantities from the command line: JSON object {psf_cm, eff_area, eff_flen}."""
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise AdapterError(f"--margins is not JSON: {exc}") from exc
+    if not isinstance(value, dict) or set(value) != set(METRICS):
+        raise AdapterError(f"--margins must define exactly {', '.join(METRICS)}")
+    for key, margin in value.items():
+        if (
+            isinstance(margin, bool)
+            or not isinstance(margin, (int, float))
+            or not margin > 0
+        ):
+            raise AdapterError(f"--margins.{key} must be a positive number")
+    return {key: float(margin) for key, margin in value.items()}
 
 
 def _config(path: Path) -> dict[str, Any]:
@@ -44,14 +53,8 @@ def _config(path: Path) -> dict[str, Any]:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise AdapterError(f"cannot read config {path}: {exc}") from exc
-    if not isinstance(value, dict) or not (
-        {"simtools_config", "limits"}
-        <= set(value)
-        <= {"simtools_config", "limits", "goals"}
-    ):
-        raise AdapterError(
-            "config must contain simtools_config, limits and optionally goals"
-        )
+    if not isinstance(value, dict) or set(value) != {"simtools_config"}:
+        raise AdapterError("config must contain simtools_config only")
     app = value["simtools_config"]
     if (
         not isinstance(app, dict)
@@ -67,25 +70,6 @@ def _config(path: Path) -> dict[str, Any]:
         raise AdapterError(
             "configuration must omit ray_tracing_backend and output_path; adapter sets them per backend"
         )
-    limits = value["limits"]
-    if not isinstance(limits, dict) or set(limits) != set(METRICS):
-        raise AdapterError(
-            "limits must define psf_cm, eff_area, and eff_flen relative limits"
-        )
-    goals = value.get("goals", {})
-    if not isinstance(goals, dict) or not set(goals) <= set(METRICS):
-        raise AdapterError("goals may only define psf_cm, eff_area, and eff_flen")
-    for block, entries in (("limits", limits), ("goals", goals)):
-        for key, limit in entries.items():
-            if (
-                isinstance(limit, bool)
-                or not isinstance(limit, (int, float))
-                or not math.isfinite(limit)
-                or limit < 0
-            ):
-                raise AdapterError(
-                    f"{block}.{key} must be a finite non-negative number"
-                )
     return value
 
 
@@ -170,8 +154,8 @@ def _sorted(table: dict[str, list[float | None]]) -> dict[str, list[float | None
     return {key: [values[i] for i in order] for key, values in table.items()}
 
 
-def _rows(sim: dict, obd: dict, limits: dict[str, float]) -> list[dict[str, Any]]:
-    """Per aligned offset: signed relative difference (obd/sim - 1), statistical error and flags."""
+def _rows(sim: dict, obd: dict) -> list[dict[str, Any]]:
+    """Per aligned offset: signed relative difference (obd/sim - 1) and its statistical error."""
     rows = []
     for index in range(len(sim["off_x"])):
         off_x, off_y = sim["off_x"][index], sim["off_y"][index]
@@ -201,42 +185,14 @@ def _rows(sim: dict, obd: dict, limits: dict[str, float]) -> list[dict[str, Any]
                     obd["eff_flen_err"][index],
                 )
                 se = math.hypot(err_obd, err_sim * right / left) / abs(left)
-            threshold = limits[metric]
             row[metric] = {
                 "sim": left,
                 "obd": right,
                 "delta": delta,
                 "rel_se": se,
-                "threshold": threshold,
-                "exceeded": abs(delta) > threshold,
-                # The comparison cannot resolve the limit: its 3-sigma error is larger.
-                "underpowered": SIGMA_FACTOR * (se or 0.0) > threshold,
             }
         rows.append(row)
     return rows
-
-
-def _summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    summary: dict[str, Any] = {}
-    for metric in METRICS:
-        values = [row[metric] for row in rows if row[metric] is not None]
-        worst = max(values, key=lambda v: abs(v["delta"]))
-        summary[metric] = {
-            "max_abs_delta": abs(worst["delta"]),
-            "signed_delta_at_max": worst["delta"],
-            "exceeded_offsets": [
-                {
-                    "angle_deg": row["angle_deg"],
-                    "off_x_deg": row["off_x_deg"],
-                    "off_y_deg": row["off_y_deg"],
-                    "delta": row[metric]["delta"],
-                    "threshold": row[metric]["threshold"],
-                }
-                for row in rows
-                if row[metric] is not None and row[metric]["exceeded"]
-            ],
-        }
-    return summary
 
 
 VALUE_LABELS = {
@@ -288,12 +244,12 @@ def plot_values(rows: list[dict[str, Any]], path: Path, label: str) -> None:
 
 
 def _plot(
-    rows: list[dict[str, Any]], limits: dict[str, float], path: Path, label: str
+    rows: list[dict[str, Any]], margins: dict[str, float], path: Path, label: str
 ) -> None:
     """Relative obd/sim difference per metric against off-axis angle.
 
     Colour is the telescope (same colour in every figure), marker and line the offset
-    direction; the shaded band is the limit.
+    direction; the shaded band is the gate margin.
     """
     from obdeect_validation.adapters import plotting
 
@@ -301,11 +257,11 @@ def _plot(
     fig, axes = plotting.figure(len(METRICS), 1, (6, 8))
     for axis, metric in zip(axes[:, 0], METRICS, strict=True):
         axis.axhspan(
-            -100 * limits[metric],
-            100 * limits[metric],
+            -100 * margins[metric],
+            100 * margins[metric],
             color=plotting.LIMIT,
             alpha=0.18,
-            label=f"limit ±{100 * limits[metric]:g} %",
+            label=f"margin ±{100 * margins[metric]:g} %",
         )
         axis.axhline(0, color=plotting.ANALYTIC, linewidth=0.6)
         points = [row for row in rows if row[metric] is not None]
@@ -397,22 +353,28 @@ def run_simtools(
     return returncode
 
 
-def gate_quantities(rows: list[dict[str, Any]]) -> dict[str, float | int | None]:
-    """Worst offset of each relative difference: <name>_worst (signed delta obdeect/sim_telarray - 1),
-    <name>_n (offsets used), and <name>_worst_se for eff_flen (the only metric with an uncertainty).
+def gate_quantities(
+    rows: list[dict[str, Any]], margins: dict[str, float]
+) -> dict[str, float | None]:
+    """Worst offset of each relative difference obdeect/sim_telarray - 1 by verdict.
 
-    The worst offset has the largest |delta| / threshold (threshold = the acceptance limit).
+    <name>_worst is the signed difference of the worst offset; for eff_flen, <name>_worst_se is its
+    error (the only metric with an uncertainty; psf_cm and eff_area have none, so their rows are
+    UNDERPOWERED in equivalence terms and the worst is the largest |difference| / margin).
     """
-    out: dict[str, float | int | None] = {}
+    out: dict[str, float | None] = {}
     for metric, name in GATE_NAMES.items():
-        values = [row[metric] for row in rows if row[metric] is not None]
-        if not values:
+        rows_metric = [
+            {"value": row[metric]["delta"], "se": row[metric]["rel_se"]}
+            for row in rows
+            if row[metric] is not None
+        ]
+        if not rows_metric:
             continue
-        worst = max(values, key=lambda v: abs(v["delta"]) / v["threshold"])
-        out[f"{name}_worst"] = worst["delta"]
-        out[f"{name}_n"] = len(values)
+        worst = gates.worst_by_verdict(rows_metric, margins[metric])
+        out[f"{name}_worst"] = worst["value"]
         if metric == "eff_flen":
-            out[f"{name}_worst_se"] = worst["rel_se"]
+            out[f"{name}_worst_se"] = worst["se"]
     return out
 
 
@@ -424,18 +386,20 @@ def execute(
     config_path: Path,
     output: Path,
     *,
+    margins: dict[str, float],
     null_reference: bool = False,
     inject_scale: float = 1.0,
     inject_psf_scale: float = 1.0,
-) -> dict[str, float | int]:
+) -> dict[str, float | int | None]:
     """Optics comparison per offset. Variants (see main):
 
     null_reference: the candidate is a second sim_telarray run with simulation_seed
     NULL_SIMULATION_SEED (reference vs reference). inject_scale: candidate effective area (optical
     efficiency) x scale; inject_psf_scale: candidate PSF D80 x scale (analysis level, injected error).
+    margins: equivalence margin per metric (the case file holds the same values); used only to
+    choose the worst offset.
     """
     config = _config(config_path)
-    limits = config["limits"]
     output.mkdir(parents=True, exist_ok=True)
     result_tables = {}
     backends: dict[str, Any] = {}
@@ -486,40 +450,16 @@ def execute(
         ):
             raise AdapterError("backend offset rows do not align")
 
-    rows = _rows(sim, obd, limits)
-    summary = _summary(rows)
-    metrics: dict[str, float | int] = {"n_offsets": len(rows)}
-    for metric in METRICS:
-        metrics[f"max_rel_{metric}"] = summary[metric]["max_abs_delta"]
-        metrics[f"{metric}_limit_exceeded"] = int(
-            bool(summary[metric]["exceeded_offsets"])
-        )
-    metrics["exceeded_limits"] = sum(
-        metrics[f"{metric}_limit_exceeded"] for metric in METRICS
-    )
-    # Gate quantities: worst offset (largest |delta| / limit) of each relative difference
-    # obdeect/sim_telarray - 1. <name>_se exists only for eff_flen (centroid-propagated error of
-    # simtools); psf_cm and eff_area have no uncertainty in the simtools output, so no _se is written
-    # (an equivalence gate on them is therefore not evaluable; see details["statistical_uncertainty"]).
-    metrics.update(gate_quantities(rows))
-    goals = config.get("goals", {})
-    for metric in METRICS:
-        values = [row[metric] for row in rows if row[metric] is not None]
-        metrics[f"{metric}_underpowered"] = sum(int(v["underpowered"]) for v in values)
-        if metric in goals:
-            # Reported only: offsets above the goal (below the limit they still pass).
-            metrics[f"{metric}_goal_exceeded_offsets"] = sum(
-                int(abs(v["delta"]) > goals[metric]) for v in values
-            )
+    rows = _rows(sim, obd)
+    metrics: dict[str, float | int | None] = {"n_offsets": len(rows)}
+    # Gate quantities: worst offset by verdict of each relative difference obdeect/sim_telarray - 1.
+    # <name>_worst_se exists only for eff_flen; psf_cm and eff_area have no uncertainty in the
+    # simtools output (see details["statistical_uncertainty"]).
+    metrics.update(gate_quantities(rows, margins))
 
     details = {
-        "status": LIMIT_STATUS,
-        "limits_basis": LIMIT_BASIS,
-        "limits": limits,
-        "goals": config.get("goals", {}),
+        "margins": margins,
         "statistical_uncertainty": STAT_BASIS,
-        "exceeded_rule": "abs(obd/sim - 1) > limit per offset",
-        "underpowered_rule": f"{SIGMA_FACTOR:g} * rel_se > limit per offset",
         "configuration": config["simtools_config"]["configuration"],
         "versions": _versions(),
         "backends": backends,
@@ -535,14 +475,13 @@ def execute(
             "inject_psf_d80_scale": inject_psf_scale,
             "injection_level": "candidate optics table (analysis level, after simtools)",
         },
-        "summary": summary,
         "rows": rows,
     }
     (output / "details.json").write_text(
         json.dumps(details, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     telescope = config["simtools_config"]["configuration"].get("telescope", "optics")
-    _plot(rows, limits, output / "optics_relative_difference.png", telescope)
+    _plot(rows, margins, output / "optics_relative_difference.png", telescope)
     plot_values(rows, output / "optics_values.png", telescope)
     (output / "metrics.json").write_text(
         json.dumps(metrics, indent=2, sort_keys=True) + "\n", encoding="utf-8"
@@ -554,6 +493,11 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path.cwd())
+    parser.add_argument(
+        "--margins",
+        required=True,
+        help='equivalence margins as JSON, e.g. {"psf_cm": 0.02, "eff_area": 0.02, "eff_flen": 0.0005}',
+    )
     parser.add_argument(
         "--null-reference",
         action="store_true",
@@ -578,6 +522,7 @@ def main(argv: list[str] | None = None) -> int:
                 execute(
                     args.config,
                     args.output,
+                    margins=parse_margins(args.margins),
                     null_reference=args.null_reference,
                     inject_scale=args.inject_scale,
                     inject_psf_scale=args.inject_psf_scale,

@@ -176,17 +176,20 @@ def test_summarize_counts_variants_and_controls():
             "accepted": True,
         },
     ]
-    metrics = rr.summarize(results)
-    assert metrics["nesting_violations_accepted"] == 1
-    assert metrics["control_rejected"] == 1
-    assert metrics["reader_first_call_accepted"] == 0
-    assert metrics["reader_continues_after_rejection"] == 1
-    assert metrics["write_failure_exit_zero"] == 0
+    counts = rr.tally(results)
+    assert counts["nesting_violations_accepted"] == 1
+    assert counts["control_rejected"] == 1
+    assert counts["reader_first_call_accepted"] == 0
+    assert counts["reader_continues_after_rejection"] == 1
+    assert counts["write_failure_exit_zero"] == 0
+    totals = rr.summarize(results)
+    assert totals == {"invalid_accepted_total": 2, "control_rejected_total": 1}
 
 
 def test_case_metrics_match_adapter_output():
     case = json.loads(CASE.read_text())
     expected = set(rr.summarize([]).keys())
+    assert expected == {"invalid_accepted_total", "control_rejected_total"}
     listed = {m["metric"] for m in case["metrics"]}
     assert listed == expected
     assert all(m["expected"] == 0 and m["atol"] == 0 for m in case["metrics"])

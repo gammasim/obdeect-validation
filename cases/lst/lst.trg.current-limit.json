@@ -32,5 +32,6 @@
       "record": true,
       "reason": "analytic current (information); obdeect disabled set not observable (see adapter docstring)"
     }
-  ]
+  ],
+  "tier": "contract"
 }

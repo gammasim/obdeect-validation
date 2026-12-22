@@ -38,16 +38,16 @@ def test_pixel_map_consistent_with_identical_samples():
     result = ill.pixel_map_metrics(ref, cand)
     assert result["pixel_map_pixels_used"] == 50
     assert 0.3 < result["pixel_map_reduced_chi2"] < 2.0
-    assert result["pixel_map_reduced_chi2_limit_exceeded"] == 0
+    assert not any(k.endswith("limit_exceeded") for k in result)
 
 
-def test_pixel_map_flags_a_5_percent_scale_difference_with_enough_events():
+def test_pixel_map_writes_a_5_percent_scale_difference_as_large_chi2():
     rng = np.random.default_rng(2)
     mean = np.full(200, 200.0)
     ref = rng.poisson(mean, size=(400, 200)).astype(float)
     cand = rng.poisson(1.05 * mean, size=(400, 200)).astype(float)
     result = ill.pixel_map_metrics(ref, cand)
-    assert result["pixel_map_reduced_chi2_limit_exceeded"] == 1
+    assert result["pixel_map_reduced_chi2"] > 2.0
 
 
 def test_pixel_map_needs_two_events():
@@ -103,3 +103,16 @@ def test_bent_excess_grazing_differs_from_straight_air_delay():
 def test_cone_ratio_expected_is_close_to_margin_squared_at_large_distance():
     assert ill.cone_ratio_expected(1120.0) == pytest.approx(1.02**2, rel=2e-4)
     assert ill.cone_ratio_expected(200.0) > 1.0404
+
+
+def test_pixel_map_chi2_p_value_matches_sum_of_squares():
+    from scipy import stats
+
+    rng = np.random.default_rng(1)
+    mean = np.full(50, 30.0)
+    ref = rng.poisson(mean, size=(40, 50)).astype(float)
+    cand = rng.poisson(mean, size=(40, 50)).astype(float)
+    result = ill.pixel_map_metrics(ref, cand)
+    ndf = result["pixel_map_pixels_used"]
+    chi2 = result["pixel_map_reduced_chi2"] * ndf
+    assert result["pixel_map_chi2_p_value"] == pytest.approx(stats.chi2.sf(chi2, ndf))

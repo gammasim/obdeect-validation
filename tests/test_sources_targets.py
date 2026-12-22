@@ -105,7 +105,7 @@ def test_threshold_check_is_per_side_against_own_light():
     # Each side agrees with its own analytic sphere fraction (the light is continuous across 1.02 R);
     # the two sides do not agree with each other (their true light differs: the old check was wrong).
     res = T.threshold_jump(T.SEED + 1000)
-    assert res["violations"] == 0
+    assert res["max_pull"] <= T.GATE_PULL
     assert abs(res["pull_below"]) <= T.GATE_PULL
     assert abs(res["pull_above"]) <= T.GATE_PULL
     light_difference = res["sphere_light_below"] - res["sphere_light_above"]

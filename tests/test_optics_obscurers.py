@@ -47,37 +47,38 @@ def test_mean_std_uses_sample_standard_deviation():
     assert common.mean_std([5.0]) == (5.0, 0.0)
 
 
-def test_compare_gate_uses_limit_or_three_pooled_seed_sigmas():
-    # Identical seeds: no spread; the 2 % acceptance limit is the threshold.
-    same = [runs([({o: 0.95 for o in OFFSETS}, {o: 0.9 for o in OFFSETS})] * 3)] * 2
-    rows = adapter.compare_rows({"sim_telarray": same[0], "obdeect": same[1]}, OFFSETS)
-    assert all(not row["rho_baffle"]["exceeded"] for row in rows)
-    assert rows[0]["rho_baffle"]["threshold"] == pytest.approx(adapter.LIMIT)
-
-    # A 2 % offset between the backend means exceeds the 1 % limit at every offset.
-    sim = [runs([({o: 0.95 for o in OFFSETS}, {o: 0.9 for o in OFFSETS})] * 3)]
-    obd = [runs([({o: 0.97 for o in OFFSETS}, {o: 0.9 for o in OFFSETS})] * 3)]
-    rows = adapter.compare_rows({"sim_telarray": sim[0], "obdeect": obd[0]}, OFFSETS)
-    assert all(row["rho_baffle"]["exceeded"] for row in rows)
-    assert all(not row["rho_structure"]["exceeded"] for row in rows)
-
-
-def test_compare_limit_is_fixed_and_noisy_seeds_are_underpowered():
-    noisy_sim = runs(
-        [
-            ({o: 0.95 + d for o in OFFSETS}, {o: 0.9 for o in OFFSETS})
-            for d in (-0.02, 0.0, 0.02)
-        ]
-    )
+def test_loss_gate_is_the_relative_loss_difference_per_offset():
+    # sim: rho 0.98 (loss 2 %) on every seed; obdeect: rho 0.97 (loss 3 %): relative loss difference 0.5
+    sim = runs([({o: 0.98 for o in OFFSETS}, {o: 0.9 for o in OFFSETS})] * 3)
     obd = runs([({o: 0.97 for o in OFFSETS}, {o: 0.9 for o in OFFSETS})] * 3)
-    rows = adapter.compare_rows({"sim_telarray": noisy_sim, "obdeect": obd}, OFFSETS)
+    rows = adapter.compare_rows({"sim_telarray": sim, "obdeect": obd}, OFFSETS)
     gate = rows[0]["rho_baffle"]
-    # The limit is not widened by the seed spread; a spread whose 3 sigma exceeds the limit makes
-    # the comparison underpowered (it fails, more seeds are needed).
-    assert gate["sigma_seed"] > 0
-    assert gate["threshold"] == pytest.approx(adapter.LIMIT)
-    assert gate["exceeded"] is (abs(gate["delta"]) > adapter.LIMIT)
-    assert gate["underpowered"] is (3 * gate["sigma_seed"] > adapter.LIMIT)
+    assert gate["value"] == pytest.approx(0.5)
+    assert gate["se"] == pytest.approx(0.0)
+    assert gate["dof"] == 2
+    # the structure ratio is identical on both backends: zero relative loss difference
+    assert rows[0]["rho_structure"]["value"] == pytest.approx(0.0)
+    # the ratio itself would hide this loss behind the 2 % absolute margin; the loss does not
+    assert "exceeded" not in gate and "threshold" not in gate
+
+
+def test_loss_gate_spread_gives_the_seed_standard_error():
+    sim = runs([({o: 0.98 for o in OFFSETS}, {o: 0.9 for o in OFFSETS})] * 3)
+    values = (0.96, 0.97, 0.98)
+    obd = runs([({o: v for o in OFFSETS}, {o: 0.9 for o in OFFSETS}) for v in values])
+    gate = adapter.compare_rows({"sim_telarray": sim, "obdeect": obd}, OFFSETS)[0][
+        "rho_baffle"
+    ]
+    losses = [(1 - v) / 0.02 - 1 for v in values]
+    assert gate["value"] == pytest.approx(sum(losses) / 3)
+    assert gate["se"] > 0
+
+
+def test_loss_gate_refuses_an_offset_without_sim_telarray_loss():
+    sim = runs([({o: 1.0 for o in OFFSETS}, {o: 0.9 for o in OFFSETS})] * 3)
+    obd = runs([({o: 0.97 for o in OFFSETS}, {o: 0.9 for o in OFFSETS})] * 3)
+    with pytest.raises(adapter.StudyError, match="no loss"):
+        adapter.compare_rows({"sim_telarray": sim, "obdeect": obd}, OFFSETS)
 
 
 def test_config_rejects_missing_sections_and_backend_in_options(tmp_path: Path):

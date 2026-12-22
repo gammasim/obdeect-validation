@@ -16,7 +16,6 @@ def _one_pixel_model():
     }
     return {
         "schema": "obdeect.camera.model",
-        "schema_version": "0.1.0",
         "name": "fractional-bunch-statistics",
         "pixel_shape": "hexagon",
         "pixel_size": 0.05,

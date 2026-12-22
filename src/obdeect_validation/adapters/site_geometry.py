@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from obdeect_validation.adapters import common
+from obdeect_validation.adapters import physics_constants as pc
 
 # Layout documents (CTA-SPE-PSC-000000-0001 "Layouts of the CTAO Arrays", as quoted in the plan).
 DOC_REFERENCE_POINTS = {
@@ -36,7 +37,7 @@ SITE_ELEMENTS_LAYOUT = {
     "OBS-South": "array_layouts-5.0.0.json",
 }
 ILLUMINATORS = {"OBS-North": ["ILLN-01", "ILLN-02"], "OBS-South": ["ILLS-01"]}
-EARTH_MEAN_RADIUS_M = 6371008.8  # IUGG mean radius
+EARTH_MEAN_RADIUS_M = pc.EARTH_MEAN_RADIUS_M
 G_STANDARD = 9.80665  # standard gravity [m s^-2]
 
 
@@ -242,9 +243,7 @@ def _analyse_geometry(root: Path):
         checks = reference_point_checks(models, site)
         metrics[f"{prefix}_model_vs_latlon_m"] = checks["model_vs_latlon_m"]
         metrics[f"{prefix}_model_vs_doc_m"] = checks["model_vs_doc_m"]
-        metrics[f"{prefix}_epsg_matches_doc"] = int(
-            checks["epsg"] == checks["epsg_doc"]
-        )
+        metrics[f"{prefix}_epsg_mismatch"] = int(checks["epsg"] != checks["epsg_doc"])
         lat = float(parameter_value(models, site, "reference_point_latitude"))
         alt, _pres, _rho = read_profile(
             next(

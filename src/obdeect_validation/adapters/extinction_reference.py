@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from obdeect_validation.adapters import common
+from obdeect_validation.adapters import physics_constants as pc
 
 
 def table_reference(path: Path):
@@ -35,10 +36,9 @@ def table_reference(path: Path):
         )
         if height_m <= h2_km * 1000.0:
             return 0.0
-        log_grid = np.log10(heights_km * 1000.0)
-        reference_grid = np.concatenate(([np.log10(h2_km * 1000.0)], log_grid))
+        reference_grid = np.concatenate(([h2_km * 1000.0], heights_km * 1000.0))
         reference_tau = np.concatenate(([0.0], tau[row]))
-        return float(np.interp(np.log10(height_m), reference_grid, reference_tau))
+        return float(pc.interp_log_height(height_m, reference_grid, reference_tau))
 
     return h2_km * 1000.0, depth
 

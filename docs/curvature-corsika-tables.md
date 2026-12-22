@@ -254,7 +254,7 @@ Checked (metrics, exact limits):
   digits, so the agreement should be near 1e-13.
 - `cell_index_mismatch_count == 0`. The indices recomputed from the printed WEMIS and ZAPP equal the
   printed `N2`, `M2`.
-- `bunch_count_positive == 1` and `file_count == 2`.
+- Both traces are needed: the adapter exits with code 3 if one is missing (adapter `LIMITS`, `file_count`).
 
 Also in details, not gated: `CARTIM = TEMIS*1e9 + TOFIP` (`cartim_max_relative_error`), and the
 printed grid rows against the cell corners where a corner is a printed node.

@@ -54,11 +54,19 @@ def sim_argv(
     nsb_level: float,
     threshold: float,
     key: str,
+    seed_offset: int = 0,
 ) -> list[str]:
-    """sim_telarray camera-only command with the NSB level and the threshold set (-C)."""
+    """sim_telarray camera-only command with the NSB level and the threshold set (-C).
+
+    seed_offset: added to the random seed (the null variant runs a second sim_telarray seed).
+    """
     # random_seed follows --seed (default 1 keeps SIMTEL_RANDOM_SEED), so chunks of one run differ.
     argv = cc.simtel_argv(
-        setup, iact, out_dir, nsb_level, seed=cc.SIMTEL_RANDOM_SEED + setup.seed - 1
+        setup,
+        iact,
+        out_dir,
+        nsb_level,
+        seed=cc.SIMTEL_RANDOM_SEED + setup.seed - 1 + seed_offset,
     )
     # sim_telarray takes options before the input file (the last element of simtel_argv).
     return argv[:-1] + ["-C", f"{key}={threshold:g}", argv[-1]]
@@ -95,21 +103,16 @@ def native_run(setup, model_path: Path, pst: Path, out: Path, workers: int) -> P
     return out
 
 
-def run_point(
-    setup, pst, iact, model, root, tag, threshold, nsb_level, key, workers=1
-) -> tuple[int, int]:
-    """Native and reference triggered counts of one threshold and NSB level."""
-    model_path = root / f"{tag}-model.json"
-    model_path.write_text(
-        json.dumps(scaled_model(model, threshold, nsb_level)), encoding="utf-8"
-    )
-    native = native_run(setup, model_path, pst, root / f"{tag}-native.npz", workers)
-    native_count = int(np.count_nonzero(cc.read_native(native)["triggered"]))
-    out_dir = root / f"{tag}-simtel"
+NULL_SEED_OFFSET = 100_000
+
+
+def sim_count(setup, iact, root, tag, threshold, nsb_level, key, seed_offset=0) -> int:
+    """Triggered events of one sim_telarray camera-only run at the threshold and NSB level."""
+    out_dir = root / f"{tag}-simtel{'-null' if seed_offset else ''}"
     out_dir.mkdir(parents=True, exist_ok=True)
     for stale in (out_dir / "sim.simtel", out_dir / "sim.hdata"):
         stale.unlink(missing_ok=True)
-    argv = sim_argv(setup, iact, out_dir, nsb_level, threshold, key)
+    argv = sim_argv(setup, iact, out_dir, nsb_level, threshold, key, seed_offset)
     common.command(argv, out_dir / "sim_telarray.log", cwd=out_dir)
     output = out_dir / "sim.simtel"
     if not output.is_file():
@@ -119,7 +122,31 @@ def run_point(
     )
     if dropped:
         raise RuntimeError(f"sim_telarray dropped input ({dropped[0]})")
-    return native_count, count_sim_triggers(output, setup.telescope_id)
+    return count_sim_triggers(output, setup.telescope_id)
+
+
+def run_point(
+    setup, pst, iact, model, root, tag, threshold, nsb_level, key, workers=1
+) -> tuple[int, int]:
+    """Candidate and reference triggered counts of one threshold and NSB level.
+
+    Variants: null_reference replaces the native camera by a second sim_telarray seed;
+    inject_scale multiplies the native trigger threshold (injected error of the candidate).
+    """
+    if setup.null_reference:
+        candidate = sim_count(
+            setup, iact, root, tag, threshold, nsb_level, key, NULL_SEED_OFFSET
+        )
+    else:
+        model_path = root / f"{tag}-model.json"
+        native_threshold = threshold * setup.inject_scale
+        model_path.write_text(
+            json.dumps(scaled_model(model, native_threshold, nsb_level)),
+            encoding="utf-8",
+        )
+        native = native_run(setup, model_path, pst, root / f"{tag}-native.npz", workers)
+        candidate = int(np.count_nonzero(cc.read_camera_npz(native)["triggered"]))
+    return candidate, sim_count(setup, iact, root, tag, threshold, nsb_level, key)
 
 
 def empty_stream(setup: cc.Setup, work: Path, events: int) -> tuple[Path, Path]:
@@ -202,6 +229,18 @@ def add_arguments(parser) -> None:
         "--nsb-levels", default="1", help="comma-separated NSB multipliers (default 1)"
     )
     parser.add_argument(
+        "--rate-margin",
+        type=float,
+        required=True,
+        help="equivalence margin of the relative rate bias (case gate)",
+    )
+    parser.add_argument(
+        "--min-rate-hz",
+        type=float,
+        required=True,
+        help="reference rate (Hz) above which a threshold enters the bias comparison",
+    )
+    parser.add_argument(
         "--exposure-per-event-ns",
         type=float,
         default=1000.0,
@@ -242,7 +281,9 @@ def analyse(root: Path, args) -> tuple[dict, dict]:
                 }
             )
         table["nsb"][label] = {"native": native_counts, "reference": ref_counts}
-    result = bc.analyse_table(table, proton_file=None)
+    result = bc.analyse_table(
+        table, margin=args.rate_margin, min_rate=args.min_rate_hz, proton_file=None
+    )
     details = {
         "reference_class": "sim_telarray (Bypass_Optics=3, camera-only, zero signal photons)",
         "trigger_kind": model["trigger"]["kind"],

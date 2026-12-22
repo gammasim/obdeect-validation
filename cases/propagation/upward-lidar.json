@@ -10,26 +10,88 @@
     }
   ],
   "metrics": [
-    {"metric": "sample_count", "expected": 12000, "atol": 0},
-    {"metric": "up_100m_total_yield_pull", "expected": 0, "atol": 4},
-    {"metric": "up_1km_total_yield_pull", "expected": 0, "atol": 4},
-    {"metric": "down_100m_total_yield_pull", "expected": 0, "atol": 4},
-    {"metric": "up_100m_time_chi2_p_below_limit", "expected": 0, "atol": 0},
-    {"metric": "up_1km_time_chi2_p_below_limit", "expected": 0, "atol": 0},
-    {"metric": "down_100m_time_chi2_p_below_limit", "expected": 0, "atol": 0},
-    {"metric": "up_100m_time_max_abs_pull", "expected": 0, "atol": 4},
-    {"metric": "up_1km_time_max_abs_pull", "expected": 0, "atol": 4},
-    {"metric": "down_100m_time_max_abs_pull", "expected": 0, "atol": 4},
-    {"metric": "up_100m_plane_up_count_error", "expected": 0, "atol": 0},
-    {"metric": "up_100m_plane_down_count_error", "expected": 0, "atol": 0},
-    {"metric": "up_100m_moving_away_error", "expected": 0, "atol": 0},
-    {"metric": "up_1km_plane_up_count_error", "expected": 0, "atol": 0},
-    {"metric": "up_1km_plane_down_count_error", "expected": 0, "atol": 0},
-    {"metric": "up_1km_moving_away_error", "expected": 0, "atol": 0},
-    {"metric": "down_100m_plane_up_count_error", "expected": 0, "atol": 0},
-    {"metric": "down_100m_plane_down_count_error", "expected": 0, "atol": 0},
-    {"metric": "down_100m_moving_away_error", "expected": 0, "atol": 0},
-    {"metric": "empty_bin_content", "expected": 0, "atol": 0},
-    {"metric": "reference_quadrature_relative", "expected": 0, "atol": 1e-4}
-  ]
+    {
+      "metric": "up_100m_total_yield_pull",
+      "expected": 0,
+      "atol": 4,
+      "basis": "4 sigma pull: two-sided false-alarm probability 6.3e-5 per pull for a normal pull; stricter than the 5 sigma the validation plan §2 (2026-12-21) uses for count pulls (total yield against the numerical lidar equation)"
+    },
+    {
+      "metric": "up_1km_total_yield_pull",
+      "expected": 0,
+      "atol": 4,
+      "basis": "4 sigma pull: two-sided false-alarm probability 6.3e-5 per pull for a normal pull; stricter than the 5 sigma the validation plan §2 (2026-12-21) uses for count pulls (total yield against the numerical lidar equation)"
+    },
+    {
+      "metric": "down_100m_total_yield_pull",
+      "expected": 0,
+      "atol": 4,
+      "basis": "4 sigma pull: two-sided false-alarm probability 6.3e-5 per pull for a normal pull; stricter than the 5 sigma the validation plan §2 (2026-12-21) uses for count pulls (total yield against the numerical lidar equation)"
+    },
+    {
+      "metric": "up_100m_time_chi2_p",
+      "basis": "false-alarm level 1e-4 per configuration (adapter CHI2_P_LIMIT; same level as the KS gate)",
+      "min": 0.0001
+    },
+    {
+      "metric": "up_1km_time_chi2_p",
+      "basis": "false-alarm level 1e-4 per configuration (adapter CHI2_P_LIMIT; same level as the KS gate)",
+      "min": 0.0001
+    },
+    {
+      "metric": "down_100m_time_chi2_p",
+      "basis": "false-alarm level 1e-4 per configuration (adapter CHI2_P_LIMIT; same level as the KS gate)",
+      "min": 0.0001
+    },
+    {
+      "metric": "up_100m_time_max_abs_pull",
+      "expected": 0,
+      "atol": 4,
+      "basis": "4 sigma pull: two-sided false-alarm probability 6.3e-5 per pull for a normal pull; stricter than the 5 sigma the validation plan §2 (2026-12-21) uses for count pulls per arrival-time bin (the largest of the bins; the family rate is the bin count times 6.3e-5)"
+    },
+    {
+      "metric": "up_1km_time_max_abs_pull",
+      "expected": 0,
+      "atol": 4,
+      "basis": "4 sigma pull: two-sided false-alarm probability 6.3e-5 per pull for a normal pull; stricter than the 5 sigma the validation plan §2 (2026-12-21) uses for count pulls per arrival-time bin (the largest of the bins; the family rate is the bin count times 6.3e-5)"
+    },
+    {
+      "metric": "down_100m_time_max_abs_pull",
+      "expected": 0,
+      "atol": 4,
+      "basis": "4 sigma pull: two-sided false-alarm probability 6.3e-5 per pull for a normal pull; stricter than the 5 sigma the validation plan §2 (2026-12-21) uses for count pulls per arrival-time bin (the largest of the bins; the family rate is the bin count times 6.3e-5)"
+    },
+    {
+      "metric": "classification_count_error_total",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: photons reaching the plane up/down and moving-away counts equal the scattering points"
+    },
+    {
+      "metric": "empty_bin_content",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: no photon in an arrival-time bin where the reference is empty"
+    },
+    {
+      "metric": "reference_quadrature_relative",
+      "expected": 0,
+      "atol": 0.0001,
+      "basis": "not justified yet: 1e-4 convergence of the reference quadrature (coarse against fine grid) kept from the former case"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"upward-lidar": ["--inject-metric", "up_100m_total_yield_pull*=1"]},
+      "description": "up_100m_total_yield_pull scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"upward-lidar": ["--inject-metric", "up_100m_total_yield_pull+=80"]},
+      "expect": "FAIL",
+      "detect": ["up_100m_total_yield_pull"],
+      "description": "up_100m_total_yield_pull set to +=80: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

@@ -9,11 +9,48 @@
     }
   ],
   "metrics": [
-    {"metric": "file_count", "expected": 2, "atol": 0},
-    {"metric": "median_slant_depth_outside_range_count", "expected": 0, "atol": 0},
-    {"metric": "mean_zenith_gate_exceeded_count", "expected": 0, "atol": 0},
-    {"metric": "long_format_violation_count", "expected": 0, "atol": 0},
-    {"metric": "header_flag_mismatch_count", "expected": 0, "atol": 0},
-    {"metric": "curved_log_missing_count", "expected": 0, "atol": 0}
-  ]
+    {
+      "metric": "mean_zenith_error_max_deg",
+      "expected": 0,
+      "atol": 0.5,
+      "basis": "requirement 0.5 deg: refraction-scale agreement of the mean zenith at 75 deg (adapter LIMITS zenith_gate_deg); the 5 SE term is not applied"
+    },
+    {
+      "metric": "median_slant_depth_outside_range_count",
+      "record": true,
+      "reason": "shower maximum band 200-500 g/cm2 (plausibility window, adapter LIMITS xmax_band_g_cm2): count of files outside, record only"
+    },
+    {
+      "metric": "long_format_violation_count",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: long-format photon blocks of the CURVED files"
+    },
+    {
+      "metric": "header_flag_mismatch_count",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: CORSIKA curved flag and IACT curved bit agree in the headers"
+    },
+    {
+      "metric": "curved_log_missing_count",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: the CORSIKA log of each curved file says curved"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "corsika",
+  "variants": {
+    "null": {
+      "append_argv": {"curved-corsika-files": ["--inject-metric", "mean_zenith_error_max_deg*=1"]},
+      "description": "mean_zenith_error_max_deg scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"curved-corsika-files": ["--inject-metric", "mean_zenith_error_max_deg+=10"]},
+      "expect": "FAIL",
+      "detect": ["mean_zenith_error_max_deg"],
+      "description": "mean_zenith_error_max_deg set to +=10: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

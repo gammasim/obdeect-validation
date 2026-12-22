@@ -24,6 +24,25 @@ from . import __version__, gates
 
 VARIANTS = ("null", "injection")
 
+#: Case tiers. acceptance: physics or computational cross-check with at least one gate (the
+#: validation verdict); contract: software behaviour (formats, determinism, robustness, model
+#: import round trips); study: record-only values for the reader, never a verdict; performance:
+#: run time and memory on a quiet host.
+TIERS = ("acceptance", "contract", "study", "performance")
+
+#: What an acceptance case compares obdeect with. analytic: closed form or numerical integral;
+#: independent: a re-implementation that shares no code with obdeect; corsika, sim_telarray,
+#: lightemission, simtools: the external program; measurement: a measured value.
+REFERENCES = (
+    "analytic",
+    "independent",
+    "corsika",
+    "sim_telarray",
+    "lightemission",
+    "simtools",
+    "measurement",
+)
+
 
 class ConfigError(ValueError):
     """Raised when a suite or case violates the documented JSON contract."""
@@ -65,6 +84,8 @@ def validate_case(case: dict[str, Any], where: str = "case") -> dict[str, Any]:
         {
             "id",
             "name",
+            "tier",
+            "reference",
             "requires",
             "inputs",
             "timeout",
@@ -75,6 +96,10 @@ def validate_case(case: dict[str, Any], where: str = "case") -> dict[str, Any]:
         where,
     )
     _string(case["id"], f"{where}.id")
+    if case.get("tier", "acceptance") not in TIERS:
+        raise ConfigError(f"{where}.tier: expected one of {', '.join(TIERS)}")
+    if "reference" in case and case["reference"] not in REFERENCES:
+        raise ConfigError(f"{where}.reference: expected one of {', '.join(REFERENCES)}")
     if not isinstance(case["commands"], list) or not case["commands"]:
         raise ConfigError(f"{where}.commands: expected a non-empty list")
     if "name" in case:
@@ -113,7 +138,9 @@ def validate_case(case: dict[str, Any], where: str = "case") -> dict[str, Any]:
     for i, check in enumerate(metrics):
         _validate_check(check, f"{where}.metrics[{i}]")
     if "variants" in case:
-        _validate_variants(case["variants"], case["commands"], f"{where}.variants")
+        _validate_variants(
+            case["variants"], case["commands"], metrics, f"{where}.variants"
+        )
     return case
 
 
@@ -128,11 +155,15 @@ def _finite_number(value: Any, where: str) -> float:
 
 
 def _validate_check(check: Any, label: str) -> None:
-    """Metric check forms: tolerance, equivalence, or record-only."""
+    """Metric check forms: tolerance, range (min and/or max), equivalence, or record-only."""
     if not isinstance(check, dict):
         raise ConfigError(f"{label}: expected an object")
+    if "basis" in check:
+        _string(check["basis"], f"{label}.basis")
     if "equivalence" in check:
-        _keys(check, {"metric", "equivalence"}, {"metric", "equivalence"}, label)
+        _keys(
+            check, {"metric", "equivalence"}, {"metric", "equivalence", "basis"}, label
+        )
         _string(check["metric"], f"{label}.metric")
         eq = check["equivalence"]
         where = f"{label}.equivalence"
@@ -141,9 +172,11 @@ def _validate_check(check: Any, label: str) -> None:
         _keys(
             eq,
             {"margin", "se_metric"},
-            {"margin", "se_metric", "reference", "power_factor"},
+            {"margin", "se_metric", "reference", "power_factor", "dof_metric"},
             where,
         )
+        if "dof_metric" in eq:
+            _string(eq["dof_metric"], f"{where}.dof_metric")
         if _finite_number(eq["margin"], f"{where}.margin") <= 0:
             raise ConfigError(f"{where}.margin: must be positive")
         _string(eq["se_metric"], f"{where}.se_metric")
@@ -167,7 +200,23 @@ def _validate_check(check: Any, label: str) -> None:
             raise ConfigError(f"{label}.record: must be true")
         _string(check["reason"], f"{label}.reason")
         return
-    _keys(check, {"metric", "expected", "atol"}, {"metric", "expected", "atol"}, label)
+    if "min" in check or "max" in check:
+        _keys(check, {"metric"}, {"metric", "min", "max", "basis"}, label)
+        _string(check["metric"], f"{label}.metric")
+        bounds = [
+            _finite_number(check[key], f"{label}.{key}")
+            for key in ("min", "max")
+            if key in check
+        ]
+        if len(bounds) == 2 and bounds[0] > bounds[1]:
+            raise ConfigError(f"{label}: min must not exceed max")
+        return
+    _keys(
+        check,
+        {"metric", "expected", "atol"},
+        {"metric", "expected", "atol", "basis"},
+        label,
+    )
     _string(check["metric"], f"{label}.metric")
     for key in ("expected", "atol"):
         _finite_number(check[key], f"{label}.{key}")
@@ -175,7 +224,9 @@ def _validate_check(check: Any, label: str) -> None:
         raise ConfigError(f"{label}.atol: must be non-negative")
 
 
-def _validate_variants(variants: Any, commands: list[Any], where: str) -> None:
+def _validate_variants(
+    variants: Any, commands: list[Any], metrics: list[Any], where: str
+) -> None:
     if not isinstance(variants, dict):
         raise ConfigError(f"{where}: expected an object")
     names = {command["name"] for command in commands}
@@ -187,7 +238,28 @@ def _validate_variants(variants: Any, commands: list[Any], where: str) -> None:
             )
         if not isinstance(spec, dict):
             raise ConfigError(f"{label}: expected an object")
-        _keys(spec, {"append_argv"}, {"append_argv", "expect", "description"}, label)
+        _keys(
+            spec,
+            {"append_argv"},
+            {"append_argv", "expect", "description", "detect"},
+            label,
+        )
+        if "detect" in spec:
+            gated = {m["metric"] for m in metrics if "record" not in m}
+            detect = spec["detect"]
+            if (
+                not isinstance(detect, list)
+                or not detect
+                or any(not isinstance(name, str) for name in detect)
+            ):
+                raise ConfigError(
+                    f"{label}.detect: expected a non-empty list of metrics"
+                )
+            unknown = sorted(set(detect) - gated)
+            if unknown:
+                raise ConfigError(
+                    f"{label}.detect: not a gated metric of the case: {', '.join(unknown)}"
+                )
         append = spec["append_argv"]
         if not isinstance(append, dict):
             raise ConfigError(f"{label}.append_argv: expected an object")
@@ -279,13 +351,26 @@ def expand_cases(value: dict[str, Any], where: str) -> list[dict[str, Any]]:
         or not all(isinstance(r, dict) for r in rows)
     ):
         raise ConfigError(f"{where}.matrix: expected a non-empty list of objects")
-    return [
-        validate_case(
-            _substitute(value["template"], row, f"{where}.matrix[{i}]"),
-            f"{where}.matrix[{i}]",
-        )
-        for i, row in enumerate(rows)
-    ]
+    cases = []
+    for i, row in enumerate(rows):
+        spot = f"{where}.matrix[{i}]"
+        case = _substitute(value["template"], row, spot)
+        # Optional per-row gate differences, explicit in the row: ``drop_metrics`` (metric names
+        # removed from the template) and ``extra_metrics`` (checks appended).
+        dropped = row.get("drop_metrics", [])
+        if dropped:
+            known = {check.get("metric") for check in case.get("metrics", [])}
+            if not set(dropped) <= known:
+                raise ConfigError(
+                    f"{spot}.drop_metrics: not in the template: {sorted(set(dropped) - known)}"
+                )
+            case["metrics"] = [
+                check for check in case["metrics"] if check.get("metric") not in dropped
+            ]
+        if row.get("extra_metrics"):
+            case["metrics"] = [*case.get("metrics", []), *row["extra_metrics"]]
+        cases.append(validate_case(case, spot))
+    return cases
 
 
 def load_case_file(path: Path) -> list[dict[str, Any]]:
@@ -511,6 +596,7 @@ def _provenance(environment: dict[str, Any]) -> dict[str, Any]:
         "obdeect-camera",
         "gammasimtools",
         "numpy",
+        "scipy",
         "astropy",
         "eventio",
     ):
@@ -540,6 +626,11 @@ def _provenance(environment: dict[str, Any]) -> dict[str, Any]:
         "distributions": distributions,
         "sources": sources,
         "git": _git_provenance(),
+        # Commits the container image was built from (containers/run-validation.sh build args).
+        "image_commits": {
+            name: os.environ.get(name) or None
+            for name in ("OBDEECT_COMMIT", "SIMTOOLS_COMMIT", "SIMTOOLS_VERSION")
+        },
     }
 
 
@@ -655,16 +746,22 @@ def _with_variant(case: dict[str, Any], variant: str) -> dict[str, Any]:
     return updated
 
 
-def _judge_injection(result: dict[str, Any], expect: str) -> dict[str, Any]:
+def _judge_injection(
+    result: dict[str, Any], expect: str, detect: list[str] | None = None
+) -> dict[str, Any]:
     """An injected error is detected when the gated status equals ``expect``.
 
-    The gated status comes from the equivalence checks when the case has any (an exact check
-    failing for an unrelated reason does not count as detection), else from the case status.
+    The gated status comes from the checks named in the variant's ``detect`` list, or from all
+    gated checks (tolerance and equivalence; record-only checks never count) when there is no
+    list. Name the checks the injected error must trip when other gates could fail for an
+    unrelated reason.
     """
     if result["status"] in ("ERROR", "BLOCKED"):
         return result
-    gates_only = [m for m in result.get("metrics", []) if "equivalence" in m]
-    gated = _checks_status(gates_only) if gates_only else result["status"]
+    checks = [m for m in result.get("metrics", []) if m.get("status") != "REC"]
+    if detect:
+        checks = [m for m in checks if m["metric"] in detect]
+    gated = _checks_status(checks) if checks else "RECORDED"
     result["gated_status"] = gated
     if gated == expect:
         result["status"] = "PASS"
@@ -729,6 +826,8 @@ def _run_case(
     result: dict[str, Any] = {
         "id": case["id"],
         "name": case.get("name", case["id"]),
+        "tier": case.get("tier", "acceptance"),
+        "reference": case.get("reference"),
         "fingerprint": fingerprint,
         "status": "BLOCKED" if missing or missing_inputs or missing_modules else "PASS",
         "missing": missing,
@@ -809,6 +908,9 @@ def _run_case(
         if step["status"] != "PASS":
             result["status"] = "ERROR"
             break
+    if result["status"] == "PASS" and not case.get("metrics"):
+        # No checks: the commands ran, but nothing was compared, so this is not a pass.
+        result["status"] = "RECORDED"
     if result["status"] == "PASS" and case.get("metrics"):
         metric_files = list(
             dict.fromkeys(
@@ -923,12 +1025,14 @@ def _check_metric(check: dict[str, Any], values: dict[str, Any]) -> dict[str, An
             }
         actual = _number(values, check["metric"])
         se = _number(values, eq["se_metric"])
+        dof = _number(values, eq["dof_metric"]) if "dof_metric" in eq else None
         try:
             verdict = gates.equivalence(
                 actual - reference,
                 se,
                 eq["margin"],
                 eq.get("power_factor", 4.0),
+                dof,
             )
         except ValueError as exc:
             raise _MetricError(f"equivalence check {check['metric']!r}: {exc}") from exc
@@ -937,6 +1041,7 @@ def _check_metric(check: dict[str, Any], values: dict[str, Any]) -> dict[str, An
             "actual": actual,
             "reference": reference,
             "se": se,
+            "dof": dof,
             "lower": verdict["lower"],
             "upper": verdict["upper"],
             "status": verdict["verdict"],
@@ -947,17 +1052,20 @@ def _check_metric(check: dict[str, Any], values: dict[str, Any]) -> dict[str, An
             actual = _number(values, check["metric"])
         return {**check, "actual": actual, "status": "REC"}
     actual = _number(values, check["metric"])
-    passed = abs(actual - check["expected"]) <= check["atol"]
+    if "expected" in check:
+        passed = abs(actual - check["expected"]) <= check["atol"]
+    else:
+        passed = check.get("min", -math.inf) <= actual <= check.get("max", math.inf)
     return {**check, "actual": actual, "status": "PASS" if passed else "FAIL"}
 
 
 def _checks_status(entries: list[dict[str, Any]]) -> str:
     """Case status from check entries: FAIL beats UNDERPOWERED beats PASS; REC ignored.
 
-    A case whose checks are all record-only has no gate: its status is RECORDED, not PASS.
+    A case without gates (no checks, or record-only checks) has status RECORDED, not PASS.
     """
     statuses = {entry["status"] for entry in entries}
-    if statuses == {"REC"}:
+    if statuses <= {"REC"}:
         return "RECORDED"
     return next(
         (s for s in ("FAIL", "UNDERPOWERED") if s in statuses),
@@ -1126,8 +1234,8 @@ def run(
             cached = previous.get(case["id"])
             if (
                 cached
-                # Same inputs and tools give the same verdict; FAIL and ERROR are rerun.
-                and cached.get("status") in ("PASS", "RECORDED", "UNDERPOWERED")
+                # Same inputs and tools give the same verdict; FAIL, ERROR and UNDERPOWERED are rerun.
+                and cached.get("status") in ("PASS", "RECORDED")
                 and cached.get("fingerprint") == fingerprint
             ):
                 case_result = cached
@@ -1152,9 +1260,8 @@ def run(
                         "metrics": [],
                     }
                 if variant == "injection":
-                    _judge_injection(
-                        case_result, case["variants"]["injection"]["expect"]
-                    )
+                    spec = case["variants"]["injection"]
+                    _judge_injection(case_result, spec["expect"], spec.get("detect"))
                 removed = remove_intermediate(output / _safe_id(case["id"]))
                 if removed["files"]:
                     case_result["removed_intermediate"] = removed

@@ -32,7 +32,7 @@
       "metric": "variation_output_var_percent",
       "record": true,
       "reason": "model sigma recorded; realised output amplitude not exposed"
-    },
-    {"metric": "obdeect_realised_visible", "expected": 0, "atol": 0}
-  ]
+    }
+  ],
+  "tier": "study"
 }

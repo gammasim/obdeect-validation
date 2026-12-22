@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from obdeect_validation.adapters import common
+from obdeect_validation.adapters import common, physics_constants
 
 EARTH_RADIUS_M = 6_378_137.0
 SATELLITE_ALTITUDE_M = 400_000.0
@@ -26,7 +26,7 @@ RECEIVER_RADIUS_M = 2.0
 PHOTONS = 128
 POINTS_PER_PHOTON = 16
 SEED = 20261130
-C_M_NS = 0.299792458
+C_M_NS = physics_constants.C_M_PER_NS
 
 
 def _basis(latitude_deg: float, longitude_deg: float) -> np.ndarray:
@@ -203,13 +203,14 @@ def analyse(root: Path):
         ref["expected_phase_ratio"], 1e-12
     )
     height = ref["shell_height"]
+    if len(height) == 0:
+        raise AssertionError("satellite beam produced no scattering points")
     metrics = {
         "row_count": len(height),
-        "empty_output": 0,
         "sphere_radius_error_m": float(ref["position_error"].max()),
         "direction_norm_error": float(ref["direction_error"].max()),
         "beam_axis_cross_track_m": float(ref["cross_track"].max()),
-        "shell_height_outside_table": int(
+        "shell_height_outside_count": int(
             np.count_nonzero((height < 100.0) | (height > 60_000.0))
         ),
         "shell_vs_wgs84_height_max_m": float(

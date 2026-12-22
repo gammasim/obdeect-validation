@@ -26,7 +26,9 @@ from pathlib import Path
 
 import numpy as np
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import common
+from obdeect_validation.adapters import obdeect_cli as cli
 
 #: Site altitude (m a.s.l.) and atmosphere table of the validation cases (OBS-North / OBS-South).
 SITES = {
@@ -45,11 +47,6 @@ SIMTEL_RANDOM_SEED = 20261113
 LED_DISK_SEED = 20261129
 #: Limits shared by the camera cases; the statistical term is in standard errors.
 SIGMA = 3.0
-PE_BIAS_FLOOR = 0.01
-CHARGE_BIAS_FLOOR = 0.01
-PEDESTAL_RMS_LIMIT = 0.02
-TIME_BIAS_FLOOR_NS = 0.05
-PEDESTAL_MEAN_FLOOR_ADC = 0.5
 #: Pixels with fewer mean photoelectrons than this are left out of the per-pixel ratios.
 PIXEL_MIN_PE = 5.0
 
@@ -513,6 +510,28 @@ def make_photons(
 # --------------------------------------------------------------------------------------------
 
 
+def native_argv(
+    setup: Setup,
+    model: Path,
+    pst: Path,
+    out: Path,
+    nsb: bool = False,
+    pedestal_events: int = 0,
+) -> list:
+    """obdeect camera run command line (see run_native)."""
+    return cli.camera_run(
+        model,
+        pst,
+        seed=setup.seed,
+        telescope=setup.telescope_id,
+        output=out,
+        # Always given: the model's NSB zenith auto-scale needs it, even with NSB off.
+        zenith_deg=f"{setup.zenith_deg:g}",
+        nsb=nsb,
+        pedestal_events=pedestal_events or None,
+    )
+
+
 def run_native(
     setup: Setup,
     model: Path,
@@ -527,28 +546,74 @@ def run_native(
     nonzero pixel_rotation (the LST and MST models have one; see the design note, blockers).
     """
     out.unlink(missing_ok=True)
-    argv = [
-        "obdeect",
-        "camera",
-        "run",
-        model,
-        pst,
-        "--seed",
-        setup.seed,
-        "--telescope",
-        setup.telescope_id,
-        "--output",
-        out,
-        # Always given: the model's NSB zenith auto-scale needs it, even with NSB off.
-        "--zenith-deg",
-        f"{setup.zenith_deg:g}",
-    ]
-    if nsb:
-        argv.append("--nsb")
-    if pedestal_events:
-        argv += ["--pedestal-events", pedestal_events]
-    common.command(argv, out.with_suffix(".log"))
+    common.command(
+        native_argv(setup, model, pst, out, nsb, pedestal_events),
+        out.with_suffix(".log"),
+    )
     return out
+
+
+def _option(argv: list, name: str):
+    """Value after ``name`` in an argv list (None when absent)."""
+    items = [str(item) for item in argv]
+    return items[items.index(name) + 1] if name in items else None
+
+
+def _simtel_define(argv: list, key: str):
+    """Value of ``-C key=value`` in a sim_telarray argv (None when absent)."""
+    prefix = f"{key}="
+    values = [str(a)[len(prefix) :] for a in argv if str(a).startswith(prefix)]
+    return values[-1] if values else None
+
+
+def stimulus_settings(setup: Setup) -> dict:
+    """The stimulus both simulators must share, stated once (recorded in details.json).
+
+    Events and photons are shared by construction (one photon set, make_photons, feeds both runs);
+    the orientation and the telescope are checked on the command lines (require_same_stimulus).
+    """
+    return {
+        "events": setup.events,
+        "telescope_id": setup.telescope_id,
+        "zenith_deg": setup.zenith_deg,
+        "azimuth_deg": POINTING_AZIMUTH_DEG,
+    }
+
+
+def require_same_stimulus(setup: Setup, native: list, simtel: list) -> dict:
+    """Check that the candidate and the reference command lines carry the same stimulus.
+
+    Compares telescope, zenith angle (when the native line states it; it does not with an explicit
+    --nsb-scale), pointing azimuth and the NSB on/off state with stimulus_settings(setup);
+    raises ValueError naming every difference. Returns the settings that were checked.
+    """
+    expected = stimulus_settings(setup)
+    nsb_native = "--nsb" in [str(a) for a in native] or (
+        _option(native, "--nsb-scale") is not None
+    )
+    factor = _simtel_define(simtel, "nsb_scaling_factor")
+    found = {
+        "telescope_id": {"native": _option(native, "--telescope")},
+        "zenith_deg": {
+            "native": _option(native, "--zenith-deg"),
+            "simtel": _simtel_define(simtel, "telescope_theta"),
+        },
+        "azimuth_deg": {"simtel": _simtel_define(simtel, "telescope_phi")},
+    }
+    problems = []
+    for key, sides in found.items():
+        for side, value in sides.items():
+            if value is None and key == "zenith_deg" and side == "native":
+                continue
+            if value is None or float(value) != float(expected[key]):
+                problems.append(f"{key}: {side} {value}, expected {expected[key]}")
+    if factor is None or (float(factor) > 0.0) != nsb_native:
+        problems.append(f"NSB: native on={nsb_native}, sim_telarray scale {factor}")
+    if problems:
+        raise ValueError(
+            "candidate and reference stimulus differ: " + "; ".join(problems)
+        )
+    return expected
 
 
 def simtel_argv(
@@ -666,9 +731,24 @@ def telescope_events(
     return out
 
 
-def read_native(path: Path) -> dict:
+def read_camera_npz(path: Path) -> dict:
     with np.load(path) as data:
         return {key: data[key] for key in data.files}
+
+
+def telescope_index(telescope_ids, telescope_id: int) -> int:
+    """0-based position of ``telescope_id`` in the file's telescope list (pyeventio's pe key).
+
+    Without a list (header lacks ``tel_id``) ids 1..N in order are assumed; an unknown id raises.
+    """
+    if telescope_ids is None:
+        return telescope_id - 1
+    ids = [int(i) for i in telescope_ids]
+    if telescope_id not in ids:
+        raise ValueError(
+            f"telescope id {telescope_id} not in the file's telescopes {ids}"
+        )
+    return ids.index(telescope_id)
 
 
 def sim_photoelectrons(path: Path, telescope_id: int) -> dict[int, np.ndarray]:
@@ -677,10 +757,11 @@ def sim_photoelectrons(path: Path, telescope_id: int) -> dict[int, np.ndarray]:
 
     out = {}
     with SimTelFile(str(path)) as stream:
+        # pyeventio keys the photoelectrons by the 0-based index in the run header's telescope list;
+        # the ADC data (telescope_events) are keyed by telescope id.
+        index = telescope_index(stream.header.get("tel_id"), telescope_id)
         for event in stream:
-            # pyeventio keys the telescopes by their 0-based index (telescope id 1 -> index 0).
             pe = event.get("photoelectrons") or {}
-            index = telescope_id - 1
             if index not in pe:
                 continue
             out[int(event["event_id"])] = np.asarray(
@@ -730,6 +811,11 @@ def run_chain(
     if photon_injection and setup.inject_scale != 1.0:
         scaled = max(1, round(photons * setup.inject_scale))
         native_photons, _, _ = make_photons(setup, work, f"{tag}-inj", scaled, events)
+    require_same_stimulus(
+        setup,
+        native_argv(setup, model, native_photons, work / f"{tag}-native.npz", nsb),
+        simtel_argv(setup, iact, work / f"{tag}-sim", 1.0 if nsb else 0.0),
+    )
     native = run_native(
         setup, model, native_photons, work / f"{tag}-native.npz", nsb=nsb
     )
@@ -772,7 +858,7 @@ def simtel_as_native(
     Event list and pixel count are taken from the native npz of the same photon stream; triggered
     events are those sim_telarray wrote, trigger_time = its photon-frame trigger time, time_origin 0.
     """
-    template = read_native(native_path)
+    template = read_camera_npz(native_path)
     numbers = np.asarray(template["event"])
     row_of = {int(number): i for i, number in enumerate(numbers)}
     samples_map = telescope_events(read_eventio(simtel), telescope_id)
@@ -820,9 +906,27 @@ def simtel_as_native(
 
 def injection_scale_native(native_path: Path, scale: float, out: Path) -> Path:
     """Candidate npz with detected photoelectrons and ADC amplitudes multiplied by scale (injected error)."""
-    data = read_native(native_path)
+    data = read_camera_npz(native_path)
     data["pe_pixel"] = np.asarray(data["pe_pixel"], dtype=float) * scale
     data["samples"] = np.asarray(data["samples"], dtype=float) * scale
+    np.savez(out, **data)
+    return out
+
+
+def injection_pixel_split_native(native_path: Path, scale: float, out: Path) -> Path:
+    """Candidate npz with every second pixel (even index) scaled by scale (injected pixel-to-pixel error).
+
+    A uniform scale leaves the relative pixel spread (std/mean) unchanged; scaling half of the pixels
+    changes it, so the pixel-flat gate can see the injection.
+    """
+    data = read_camera_npz(native_path)
+    pe = np.asarray(data["pe_pixel"], dtype=float)
+    pe[..., ::2] *= scale
+    data["pe_pixel"] = pe
+    samples = np.asarray(data["samples"], dtype=float)
+    if samples.size:
+        samples[..., ::2, :] *= scale
+    data["samples"] = samples
     np.savez(out, **data)
     return out
 
@@ -856,7 +960,7 @@ def aligned_events(chain: dict, telescope_id: int) -> dict:
     sim_telarray writes the events it triggers (EventIO); the native run covers every event of the
     stream. Returns the aligned arrays and the counts of events on one side only.
     """
-    native = read_native(chain["native"])
+    native = read_camera_npz(chain["native"])
     sim_samples = telescope_events(read_eventio(chain["simtel"]), telescope_id)
     sim_pe = sim_photoelectrons(chain["simtel"], telescope_id)
     native_row = {int(number): i for i, number in enumerate(native["event"])}
@@ -906,20 +1010,7 @@ def clustered_ratio_bias(numerator, denominator) -> tuple[float, float]:
 
     residual_k = num_k - (1 + bias) den_k; se = sqrt(K/(K-1) sum residual_k^2) / sum(den).
     """
-    num = np.asarray(numerator, dtype=float)
-    den = np.asarray(denominator, dtype=float)
-    k = len(num)
-    if k < 2 or den.sum() <= 0:
-        raise ValueError("a ratio needs at least two events with a positive reference")
-    ratio = num.sum() / den.sum()
-    residual = num - ratio * den
-    se = math.sqrt(k / (k - 1) * np.sum(residual**2)) / den.sum()
-    return float(ratio - 1.0), float(se)
-
-
-def limit_exceeded(value: float, se: float, floor: float, sigma: float = SIGMA) -> int:
-    """1 if |value| > max(floor, sigma se), else 0."""
-    return int(abs(value) > max(floor, sigma * se))
+    return gates.ratio_bias(numerator, denominator)
 
 
 def mean_se(values) -> tuple[float, float, float]:
@@ -989,27 +1080,6 @@ def paired_difference(reference, candidate) -> tuple[float, float, float]:
     return mean_se(diff)
 
 
-def time_bias_exceeded(mean: float, se: float) -> int:
-    return limit_exceeded(mean, se, TIME_BIAS_FLOOR_NS)
-
-
-def paired_fraction_difference(reference, candidate) -> tuple[float, float]:
-    """Candidate minus reference fraction of True values over paired events, and its paired se.
-
-    Clusters are events. se = sqrt(discordant - (c - r)^2 / n) / n (paired discordant formula).
-    """
-    ref = np.asarray(reference, dtype=bool)
-    cand = np.asarray(candidate, dtype=bool)
-    n = ref.size
-    if n < 2 or cand.size != n:
-        raise ValueError("a paired fraction needs at least two events on both sides")
-    cand_only = int(np.sum(cand & ~ref))
-    ref_only = int(np.sum(ref & ~cand))
-    diff = (cand_only - ref_only) / n
-    variance = max(cand_only + ref_only - (cand_only - ref_only) ** 2 / n, 0.0)
-    return float(diff), float(math.sqrt(variance) / n)
-
-
 def jackknife_se(n_events: int, statistic) -> float:
     """Event-cluster jackknife standard error of statistic(index_array) over n_events events."""
     if n_events < 2:
@@ -1039,6 +1109,7 @@ def collect_details(setup: Setup, extra: dict | None = None) -> dict:
         "config": str(setup.config),
         "candidate_binary": setup.candidate_binary,
         "events": setup.events,
+        "stimulus": stimulus_settings(setup),
         "photons_per_led": setup.photons,
         "pulse_mean_ns": setup.pulse_mean_ns,
         "seed": setup.seed,
@@ -1086,17 +1157,17 @@ __all__ = [
     "clustered_ratio_bias",
     "collect_details",
     "export_model",
+    "injection_pixel_split_native",
     "injection_scale_native",
     "jackknife_se",
-    "limit_exceeded",
     "make_photons",
     "mean_se",
     "paired_difference",
-    "paired_fraction_difference",
     "pedestal_summary",
     "pixel_ratio_stats",
+    "read_camera_npz",
     "read_eventio",
-    "read_native",
+    "require_same_stimulus",
     "run_chain",
     "run_native",
     "run_simtel",
@@ -1106,6 +1177,5 @@ __all__ = [
     "sim_photon_frame_times",
     "simtel_as_native",
     "telescope_events",
-    "time_bias_exceeded",
     "write_blocked",
 ]

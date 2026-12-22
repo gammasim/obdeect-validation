@@ -53,8 +53,9 @@ from pathlib import Path
 import numpy as np
 
 from obdeect_validation.adapters import common, streams
+from obdeect_validation.adapters import physics_constants as pc
 
-EARTH_RADIUS_M = 6371315.0
+EARTH_RADIUS_M = pc.EARTH_RADIUS_CORSIKA_M
 SCALE_HEIGHT_M = 8000.0
 SITE_M = 2000.0
 VERTICAL_DEPTH = 1.0
@@ -96,7 +97,7 @@ LIMITS = {
             "tested only where it is reached (the residual at larger zenith is in details.json)."
         ),
     ),
-    "curved_below_plane_violations": (
+    "curved_below_plane_count": (
         0,
         (
             "curvature shortens the slant path, so the curved transmission is not below the "
@@ -158,13 +159,14 @@ class PiecewiseTable:
     """tau linear in log10 h between the table heights (the table's own form), zero slope above."""
 
     def __init__(self, heights_m, tau):
-        self.log_h = np.log10(np.asarray(heights_m, dtype=float))
+        self.heights_m = np.asarray(heights_m, dtype=float)
+        self.log_h = np.log10(self.heights_m)
         self.tau = np.asarray(tau, dtype=float)
         self.slope = np.diff(self.tau) / np.diff(self.log_h)
         self.top_m = float(heights_m[-1])
 
     def depth(self, height_m):
-        return np.interp(np.log10(height_m), self.log_h, self.tau)
+        return pc.interp_log_height(height_m, self.heights_m, self.tau)
 
     def derivative(self, height_m):
         h = np.asarray(height_m, dtype=float)
@@ -405,7 +407,7 @@ def analyse(root: Path) -> tuple[dict, dict]:
         "max_transmission_relative_error_vs_reference": max(rel_ref),
         "max_transmission_relative_error_vs_chapman": max(rel_chap),
         "flat_limit_max_relative_error": max(rel_flat),
-        "curved_below_plane_violations": violations,
+        "curved_below_plane_count": violations,
     }
     details = {
         "limits": LIMITS,

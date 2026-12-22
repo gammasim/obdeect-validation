@@ -1,6 +1,6 @@
 {
   "id": "lst.shw.differential-atmosphere-lstn01-8.0.0",
-  "name": "README 2a: atmosphere aerosol/volcanic table A vs B differential response (LSTN-01, absolute, margin 0.2 %): obdeect chain under variant A and B (model 8.0.0)",
+  "name": "README §2a: atmosphere table A vs B differential response of the obdeect-to-sim_telarray bias (LSTN-01, absolute, margin 0.2 %, model 8.0.0)",
   "requires": ["obdeect", "simtools-generate-array-config"],
   "commands": [
     {
@@ -16,7 +16,8 @@
       "argv": [
         "{python}", "-m", "obdeect_validation.adapters.shower_differential", "--mode", "absolute",
         "--config", "cfg/model/8.0.0/CTAO.cfg", "--telescope", "LSTN-01", "--site", "North",
-        "--model-version", "8.0.0", "--input-a", "{validation}/inputs/gamma-20deg-100-3000GeV.iact"
+        "--model-version", "8.0.0", "--input-a", "{validation}/inputs/gamma-20deg-100-3000GeV.iact",
+        "--margin", "0.002"
       ],
       "timeout": 7200
     }
@@ -24,25 +25,23 @@
   "metrics": [
     {
       "metric": "differential_value",
-      "equivalence": {"margin": 0.002, "se_metric": "differential_se"}
-    },
-    {
-      "metric": "bias_a",
-      "record": true,
-      "reason": "chain bias of variant A (candidate/reference - 1)"
-    },
-    {
-      "metric": "bias_b",
-      "record": true,
-      "reason": "chain bias of variant B (candidate/reference - 1)"
+      "equivalence": {"margin": 0.002, "se_metric": "differential_se"},
+      "basis": "validation plan sites-atmosphere.md SITE-ATM-11/-12/-14: differential response (A vs B change of the chain response) G-EQ 0.2 % absolute"
     }
   ],
   "variants": {
     "injection": {
       "append_argv": {"differential-response": ["--inject-scale-b", "0.98"]},
       "expect": "FAIL",
-      "description": "variant B candidate photoelectrons x 0.98"
+      "detect": ["differential_value"],
+      "description": "variant B candidate photoelectrons x 0.98 (2 %, beyond the margin)"
+    },
+    "null": {
+      "append_argv": {"differential-response": ["--inject-metric", "differential_value*=1"]},
+      "description": "metric hook with factor 1: the unmodified result must pass (the injection is judged against it)"
     }
   },
-  "inputs": ["{validation}/inputs/gamma-20deg-100-3000GeV.iact"]
+  "inputs": ["{validation}/inputs/gamma-20deg-100-3000GeV.iact"],
+  "tier": "acceptance",
+  "reference": "sim_telarray"
 }

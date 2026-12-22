@@ -279,24 +279,32 @@ def default_obdeect_include() -> Path:
 def build_driver(
     out_dir: Path, include_dir: Path | None = None, compiler: str = "clang++"
 ) -> Path:
-    """Compile trigger_kernel_driver.cpp against obdeect's trigger.hpp into out_dir."""
+    """Compile trigger_kernel_driver.cpp against obdeect's trigger.hpp into out_dir.
+
+    The camera headers include headers of other obdeect components (e.g. obdeect/stream), so
+    the include directories of all components next to include_dir (src/*/cpp/include) are added.
+    """
     include_dir = include_dir or default_obdeect_include()
+    component_includes = sorted(include_dir.parents[2].glob("*/cpp/include"))
+    includes = [include_dir, *(d for d in component_includes if d != include_dir)]
     out_dir.mkdir(parents=True, exist_ok=True)
     binary = out_dir / "trigger_kernel_driver"
-    subprocess.run(
+    result = subprocess.run(
         [
             compiler,
             "-std=c++17",
             "-O1",
-            f"-I{include_dir}",
+            *(f"-I{d}" for d in includes),
             str(DRIVER_SOURCE),
             "-o",
             str(binary),
         ],
-        check=True,
+        check=False,
         capture_output=True,
         text=True,
     )
+    if result.returncode != 0:
+        raise RuntimeError(f"building {binary.name} failed:\n{result.stderr}")
     return binary
 
 
@@ -413,8 +421,20 @@ def driver_input(case: KernelCase) -> str:
 _RESULT = re.compile(r"group (\d+) fired (\d) time (\S+)")
 
 
+#: Variant hook (--inject-flip): the first kernel result of the run has its fired flag inverted.
+_INJECT = {"flip_pending": False}
+
+
 def run_kernel(binary: Path, case: KernelCase) -> dict:
     """Evaluate the obdeect kernel: {"triggered", "time", "first_group", "groups": [(fired, time)]}."""
+    result = _run_kernel(binary, case)
+    if _INJECT["flip_pending"]:
+        _INJECT["flip_pending"] = False
+        result = {**result, "triggered": 1 - result["triggered"]}
+    return result
+
+
+def _run_kernel(binary: Path, case: KernelCase) -> dict:
     proc = subprocess.run(
         [str(binary)],
         input=driver_input(case),
@@ -633,7 +653,13 @@ def main(argv=None) -> int:
         default="all",
         help="which kernel family to run (each case gates its own family)",
     )
+    parser.add_argument(
+        "--inject-flip",
+        action="store_true",
+        help="injected error: invert the fired flag of the first kernel result",
+    )
     args = parser.parse_args(argv)
+    _INJECT["flip_pending"] = args.inject_flip
     root = Path.cwd()
     binary = build_driver(root / "driver", args.include)
     metrics = {}
@@ -653,6 +679,11 @@ def main(argv=None) -> int:
     metrics["kernel_mismatches"] = sum(
         v for k, v in metrics.items() if k.endswith("_mismatches")
     )
+    cases = sum(v for k, v in metrics.items() if k.endswith("_cases"))
+    fired = sum(v for k, v in metrics.items() if k.endswith("_fired"))
+    metrics["kernel_cases"] = cases
+    # A sweep in which nothing fires would agree trivially: the gate needs a firing fraction.
+    metrics["kernel_fired_fraction"] = fired / cases if cases else float("nan")
     common.write_results(metrics, details, root)
     return 0
 

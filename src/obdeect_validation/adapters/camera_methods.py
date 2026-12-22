@@ -21,8 +21,6 @@ from obdeect_validation import gates
 #: Distribution test: Anderson-Darling p-values, Holm over this many pixel groups, alpha.
 DIST_ALPHA = 0.001
 DIST_GROUPS = 8
-#: Smallest p-value that scipy.stats.anderson_ksamp reports (floor).
-AD_FLOOR = 0.001
 #: Afterpulse tail threshold [pe] (LST-CAM-09).
 AFTERPULSE_PE = 4.0
 #: Overlap window of the HG/LG charge ratio [pe] (NC-REQ-02).
@@ -34,50 +32,18 @@ HG_LG_OVERLAP_PE = (20.0, 400.0)
 # --------------------------------------------------------------------------------------------
 
 
-def _ratio_residuals(num, den) -> tuple[float, np.ndarray]:
-    """Ratio of sums R = sum(num)/sum(den) and its per-event linearised residuals z_e.
-
-    sum(z_e) = 0 by construction; z_e = (num_e - R den_e) / sum(den).
-    """
-    n = np.asarray(num, dtype=float)
-    d = np.asarray(den, dtype=float)
-    if n.size < 2 or d.sum() <= 0:
-        raise ValueError(
-            "a ratio needs at least two events with a positive denominator"
-        )
-    ratio = float(n.sum() / d.sum())
-    return ratio, (n - ratio * d) / d.sum()
-
-
-def _cluster_se(z) -> float:
-    """Event-cluster standard error of a sum of per-event terms with zero total."""
-    z = np.asarray(z, dtype=float)
-    k = z.size
-    return float(math.sqrt(k / (k - 1) * np.sum(z**2)))
-
-
 def cluster_ratio_of_sums(num_a, den_a, num_b, den_b) -> tuple[float, float]:
-    """Relative difference R_a / R_b - 1 of two ratios of sums, with a paired event-cluster se.
-
-    R_a = sum(num_a)/sum(den_a) and likewise R_b. The two tools run on the same events, so the
-    linearised residuals of the two ratios are paired (same event index): identical inputs give 0.
-    """
-    r_a, z_a = _ratio_residuals(num_a, den_a)
-    r_b, z_b = _ratio_residuals(num_b, den_b)
-    if r_b == 0:
-        raise ValueError("reference ratio is zero")
-    value = r_a / r_b - 1.0
-    dz = z_a / r_b - r_a * z_b / r_b**2
-    return float(value), _cluster_se(dz)
+    """Relative difference R_a / R_b - 1 of two ratios of sums over the same events (gates.paired_ratio_difference)."""
+    return gates.paired_ratio_difference(num_a, den_a, num_b, den_b)
 
 
 def fraction_difference(
     events_hits_n, events_total_n, events_hits_r, events_total_r
 ) -> tuple[float, float]:
-    """Absolute difference of two fractions (candidate - reference), paired event-cluster se."""
-    r_c, z_c = _ratio_residuals(events_hits_n, events_total_n)
-    r_r, z_r = _ratio_residuals(events_hits_r, events_total_r)
-    return float(r_c - r_r), _cluster_se(z_c - z_r)
+    """Candidate - reference fraction difference, paired event-cluster se (gates.paired_fraction_difference)."""
+    return gates.paired_fraction_difference(
+        events_hits_n, events_total_n, events_hits_r, events_total_r
+    )
 
 
 def afterpulse_tail(pe_truth, threshold_pe: float = AFTERPULSE_PE) -> np.ndarray:
@@ -109,25 +75,37 @@ def spectrum_distribution_test(
 ) -> dict:
     """Two-sample Anderson-Darling per pixel group (pixel index mod groups), Holm over the groups.
 
-    charges_*: (events, pixels). A rejection makes the verdict FAIL (G-DIST, p-value alone never passes).
+    charges_*: (events, pixels). Pixels of one event share the light, gain and noise draw, so
+    their charges are not independent samples. Each event contributes ONE value per pixel group,
+    the mean charge over the pixels of the group, and the sample size is the number of events.
+    A rejection makes the verdict FAIL (G-DIST, p-value alone never passes). A p-value that SciPy
+    floors at 0.001 is a rejection candidate (p <= 0.001) and is flagged in ``floored``.
     """
     cn = np.asarray(charges_native, dtype=float)
     cs = np.asarray(charges_sim, dtype=float)
     if cn.shape != cs.shape or cn.ndim != 2:
         raise ValueError("charges must be two (events, pixels) arrays of equal shape")
     pvalues = []
+    effective = []
+    floored = []
     for g in range(groups):
         idx = np.arange(cn.shape[1]) % groups == g
-        pvalues.append(
-            gates.anderson_darling_2samp(cn[:, idx].ravel(), cs[:, idx].ravel())
+        result = gates.distribution_pvalue(
+            cn[:, idx].mean(axis=1), cs[:, idx].mean(axis=1)
         )
-    # SciPy floors the Anderson-Darling p-value at 0.001: a floored value means "below 0.001", so it
-    # enters Holm as 0 (otherwise Holm over 8 groups could never reject at alpha = 0.001).
-    effective = [0.0 if p <= AD_FLOOR + 1e-12 else p for p in pvalues]
+        effective.append(result["pvalue"])
+        pvalues.append(result["pvalue_scipy"])
+        floored.append(result["floored"])
     rejected = gates.holm(effective, alpha)
     return {
+        "test": "ad",
+        "events": int(cn.shape[0]),
         "p_values": pvalues,
+        "floored": floored,
         "min_p": float(min(pvalues)),
+        # Holm-adjusted smallest p-value: m * p_(1) (rejects at alpha exactly when a group is rejected).
+        "holm_min_p": float(min(1.0, len(effective) * min(effective))),
+        "min_p_floored": bool(any(floored)),
         "rejected": int(sum(rejected)),
         "reject": int(any(rejected)),
     }

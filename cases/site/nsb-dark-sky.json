@@ -8,12 +8,8 @@
     {
       "metric": "north_dark_band_over_lons",
       "record": true,
-      "reason": "measurement class C: integral 300-600 nm of the NSB reference spectrum vs LONS (1.75 +- 0.4)e12 ph m-2 s-1 sr-1; the same spectrum is used for both sites"
-    },
-    {
-      "metric": "south_dark_band_over_lons",
-      "record": true,
-      "reason": "same spectrum file as North in 8.0.0 for the NSB reference"
+      "reason": "measurement class C: integral 300-600 nm of the NSB reference spectrum vs LONS (1.75 +- 0.4)e12 ph m-2 s-1 sr-1 (the same spectrum is used for both sites)"
     }
-  ]
+  ],
+  "tier": "study"
 }

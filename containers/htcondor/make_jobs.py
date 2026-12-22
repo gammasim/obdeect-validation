@@ -33,7 +33,7 @@ from obdeect_validation.runner import load_case_file
 
 # (case file, case id) with an ``--events`` argument; ~1e5 events per threshold for 1 % rates.
 JOBS = [
-    ("cases/lst/trg-bias-curve-lstn01.json", "lst.trg.bias-curve-lstn01-long"),
+    ("cases/lst/trg-bias-curve-lstn01.json", "lst.trg.bias-curve-lstn01"),
     (
         "cases/flashcam/flashcam.trg.bias-curve-msts02.json",
         "flashcam.trg.bias-curve-msts02",

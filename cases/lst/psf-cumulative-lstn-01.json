@@ -26,5 +26,6 @@
     {"metric": "cum_r95_cm", "record": true, "reason": "cumulative PSF; REC for 8.0.0"},
     {"metric": "cum_fraction_1cm", "record": true, "reason": "cumulative PSF at 1 cm"},
     {"metric": "n_detected", "record": true, "reason": "photon count"}
-  ]
+  ],
+  "tier": "study"
 }

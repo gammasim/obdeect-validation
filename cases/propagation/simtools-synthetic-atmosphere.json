@@ -9,13 +9,51 @@
     }
   ],
   "metrics": [
-    {"metric": "wavelength_count", "expected": 2, "atol": 0},
-    {"metric": "height_count", "expected": 3, "atol": 0},
-    {"metric": "zenith_count", "expected": 3, "atol": 0},
-    {"metric": "transmission_max_absolute_error", "expected": 0, "atol": 2e-6},
-    {"metric": "telescope_path_depth_max_absolute_error", "expected": 0, "atol": 2e-6},
-    {"metric": "optical_model_count", "expected": 2, "atol": 0},
-    {"metric": "optical_model_path_max_absolute_error_m", "expected": 0, "atol": 1e-9},
-    {"metric": "path_extinction_max_absolute_error", "expected": 0, "atol": 2e-6}
-  ]
+    {
+      "metric": "transmission_max_absolute_error",
+      "expected": 0,
+      "atol": 2e-06,
+      "basis": "float32 budget: float32 table and float32 weights (relative rounding 6e-8 each); 2e-6 is twice the 1e-6 (about 16 roundings) budget of the other extinction gates for the two roundings (table, weight)"
+    },
+    {
+      "metric": "telescope_path_depth_max_absolute_error",
+      "expected": 0,
+      "atol": 2e-06,
+      "basis": "float32 budget: float32 table and float32 weights (relative rounding 6e-8 each); 2e-6 is twice the 1e-6 (about 16 roundings) budget of the other extinction gates for the two roundings (table, weight)"
+    },
+    {
+      "metric": "optical_model_path_max_absolute_error_m",
+      "expected": 0,
+      "atol": 1e-09,
+      "basis": "path length of the optical model, float64 round-off"
+    },
+    {
+      "metric": "path_extinction_max_absolute_error",
+      "expected": 0,
+      "atol": 2e-06,
+      "basis": "float32 budget: float32 table and float32 weights (relative rounding 6e-8 each); 2e-6 is twice the 1e-6 (about 16 roundings) budget of the other extinction gates for the two roundings (table, weight)"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "ecsv-transmission-and-optics-path": [
+          "--inject-metric", "transmission_max_absolute_error*=1"
+        ]
+      },
+      "description": "transmission_max_absolute_error scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {
+        "ecsv-transmission-and-optics-path": [
+          "--inject-metric", "transmission_max_absolute_error+=4e-05"
+        ]
+      },
+      "expect": "FAIL",
+      "detect": ["transmission_max_absolute_error"],
+      "description": "transmission_max_absolute_error set to +=4e-05: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

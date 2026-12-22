@@ -388,9 +388,7 @@ def run_all(root: Path) -> tuple[dict, dict]:
         "trace_summary": hsummary,
     }
 
-    # the fixture sphere is accepted: its trace above returned (the enclosure check passed)
-    fixture_radius_accepted = True
-    # enclosure: a 0.5 m sphere is rejected (message), the fixture sphere is accepted
+    # enclosure: a 0.5 m sphere is rejected (message); the fixture sphere is accepted above
     small_grid = _write(
         root / "small-sphere.pst", parallel_beam(200, FIXTURE_DISK_M, SEED + 2), 0.5
     )
@@ -461,35 +459,37 @@ def run_all(root: Path) -> tuple[dict, dict]:
         "fixture_max_direction_difference": fx.get(
             "max_direction_difference", math.inf
         ),
-        "lst_compared": int(lst_part is not None),
-        "lst_detected_set_mismatch": (lst_part or {}).get("set_mismatch", 0),
-        "lst_position_budget_ratio": (lst_part or {}).get("position_budget_ratio", 0.0),
-        "lst_time_residual_budget_ratio": (
-            (lst_part or {}).get("time_convention") or {}
-        ).get("residual_budget_ratio", 0.0),
-        "lst_time_offset_max_ns": ((lst_part or {}).get("time_convention") or {}).get(
-            "offset_max_ns", 0.0
-        ),
-        "lst_time_residual_max_ns": ((lst_part or {}).get("time_convention") or {}).get(
-            "residual_max_ns", 0.0
-        ),
-        "lst_time_raw_budget_ratio": (lst_part or {}).get("time_budget_ratio", 0.0),
-        "lst_max_position_difference_m": (lst_part or {}).get(
-            "max_position_difference_m", 0.0
-        ),
-        "lst_max_time_difference_ns": (lst_part or {}).get(
-            "max_time_difference_ns", 0.0
-        ),
-        "horizontal_rows_traced": int(hsummary["photons_in"] == len(hrows["x"])),
         "horizontal_sphere_rows": len(hrows["x"]),
-        "enclosure_small_rejected": rejected,
-        "enclosure_message_names_element": int(
-            "must enclose the optical model" in message
-        ),
-        "enclosure_fixture_accepted": int(
-            fx["detected_sphere"] > 0 and fixture_radius_accepted
-        ),
     }
+    # The LST metrics exist only when the LST part ran; without them the case gates are ERROR
+    # (never a silent zero). Guard checks (horizontal rows, enclosure) are in details.json and in
+    # tests/test_sphere_optics.py, not in the verdict.
+    if lst_part is not None:
+        # A value missing from the comparison (no common photons) is NaN: the case gate then
+        # reports ERROR instead of passing on a default.
+        time_lst = lst_part.get("time_convention") or {}
+        metrics.update(
+            {
+                "lst_detected_set_mismatch": lst_part.get("set_mismatch", math.nan),
+                "lst_position_budget_ratio": lst_part.get(
+                    "position_budget_ratio", math.nan
+                ),
+                "lst_time_residual_budget_ratio": time_lst.get(
+                    "residual_budget_ratio", math.nan
+                ),
+                "lst_time_offset_max_ns": time_lst.get("offset_max_ns", math.nan),
+                "lst_time_residual_max_ns": time_lst.get("residual_max_ns", math.nan),
+                "lst_time_raw_budget_ratio": lst_part.get(
+                    "time_budget_ratio", math.nan
+                ),
+                "lst_max_position_difference_m": lst_part.get(
+                    "max_position_difference_m", math.nan
+                ),
+                "lst_max_time_difference_ns": lst_part.get(
+                    "max_time_difference_ns", math.nan
+                ),
+            }
+        )
     return metrics, details
 
 

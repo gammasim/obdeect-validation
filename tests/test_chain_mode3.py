@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import chain_mode3 as c3
 from obdeect_validation.adapters import performance_chain as pc
 
@@ -30,19 +31,15 @@ def test_clustered_pe_bias_needs_two_showers() -> None:
         c3.clustered_pe_bias([(1.0, 10.0, None)])
 
 
-@pytest.mark.parametrize(
-    ("value", "se", "floor", "expected"),
-    [
-        (0.009, 0.0, 0.01, 0),  # inside the 1 % floor
-        (0.011, 0.001, 0.01, 1),  # above the floor, 11 se
-        (0.011, 0.005, 0.01, 0),  # inside 3 se (0.015)
-        (0.016, 0.005, 0.01, 1),  # above 3 se
-    ],
-)
-def test_bias_limit_is_the_larger_of_floor_and_three_standard_errors(
-    value, se, floor, expected
-) -> None:
-    assert c3.bias_limit_exceeded(value, se, floor) == expected
+def test_clustered_pe_bias_matches_the_shared_ratio_of_sums() -> None:
+    # Same cluster (shower) definition as gates.ratio_bias: ratio of sums and its se.
+    rows = [(1.0, 10.0, None), (2.0, 20.0, None), (-1.0, 12.0, None), (0.5, 9.0, None)]
+    bias, se = c3.clustered_pe_bias(rows)
+    expected_bias, expected_se = gates.ratio_bias(
+        [ref + diff for diff, ref, _ in rows], [ref for _, ref, _ in rows]
+    )
+    assert bias == pytest.approx(expected_bias)
+    assert se == pytest.approx(expected_se)
 
 
 def test_clustered_time_bias_is_the_mean_over_showers() -> None:

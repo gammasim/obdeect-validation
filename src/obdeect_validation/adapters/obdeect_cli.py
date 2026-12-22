@@ -57,6 +57,11 @@ def obdeect(*command: Any, extra=(), executable="obdeect", **options: Any) -> li
     return argv
 
 
+def camera_run(model, stream, **options) -> list:
+    """obdeect camera run model stream, then the options in keyword order (see obdeect)."""
+    return obdeect("camera", "run", model, stream, **options)
+
+
 def compile_model(
     output,
     model: str = "LSTN-01",

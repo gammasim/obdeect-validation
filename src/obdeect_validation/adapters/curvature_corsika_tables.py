@@ -55,6 +55,7 @@ from pathlib import Path
 import numpy as np
 
 from obdeect_validation.adapters import common
+from obdeect_validation.adapters import physics_constants as pc
 from obdeect_validation.adapters import refraction_curved_reference as refraction
 
 FORMAT_VERSION = "1"
@@ -92,7 +93,7 @@ INTERPOLATION_LIMIT = (
     1e-6  # relative; the metric's limit lives in cases/propagation/...json
 )
 FORTRAN_FACT = 180.0 / math.pi  # FACT in DISTIP and TOFIP
-C_M_PER_NS = 0.299792458
+C_M_PER_NS = pc.C_M_PER_NS
 ZENITH_EDGES_DEG = (60.0, 65.0, 70.0, 75.0, 80.0, 85.0, 90.0)
 HEIGHT_EDGES_KM = (0.0, 5.0, 10.0, 15.0, 20.0, 30.0, 60.0, 113.0)
 

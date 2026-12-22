@@ -14,17 +14,27 @@
   "metrics": [
     {
       "metric": "yield_relative_difference",
-      "equivalence": {"margin": 0.02, "se_metric": "yield_relative_difference_se"}
+      "equivalence": {"margin": 0.02, "se_metric": "yield_relative_difference_se"},
+      "basis": "validation plan calibration-devices.md CAL-MU-01: G-ANA 2 %"
     },
     {
       "metric": "azimuth_ks_p",
-      "record": true,
-      "reason": "azimuthal (ring) uniformity of the emission about the track; KS p >= 0.001 expected"
-    },
-    {
-      "metric": "max_track_height_m",
-      "record": true,
-      "reason": "analytic maximum emission height R/sin(theta_c) = 519 m, matches the stream"
+      "min": 0.001,
+      "basis": "validation plan calibration-devices.md CAL-FL-01 (G-DIST): KS p >= 0.001 for the ring symmetry"
     }
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"muon": ["--inject-metric", "yield_relative_difference*=1"]},
+      "description": "yield_relative_difference scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"muon": ["--inject-metric", "yield_relative_difference+=2"]},
+      "expect": "FAIL",
+      "detect": ["yield_relative_difference"],
+      "description": "yield_relative_difference set to +=2: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

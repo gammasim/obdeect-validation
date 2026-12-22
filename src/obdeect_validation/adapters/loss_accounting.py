@@ -435,6 +435,7 @@ def generated_scattered(columns_rows, telescope, centre_r, transmission):
         1,
         0,
         SCATTERING_POINTS,
+        1,  # telescope id of the photon block
     )
     generated = sum(len(v["x"]) for v in result.values())
     zero = sum(int(np.count_nonzero(v["w"] == 0)) for v in result.values())

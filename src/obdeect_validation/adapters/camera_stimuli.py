@@ -16,7 +16,7 @@ Modes (--mode):
   trigger time per level (camera_timing.timing_metrics; LST-CAM-06, NC-CAM-04, SST-CAM-06); intensity
   resolution per level (B-TEL-1010); transfer-function deviation (B-TEL-1390).
 - pedestal-nsb: pedestal per NSB multiplier (0 = off, then --levels such as 1,3,10), pedestal_metrics of
-  camera_pedestal per level, AC residual (zero analytically), DC baseline rise linearity, afterpulse tail
+  camera_pedestal per level, AC residual (zero analytically), DC baseline rise linearity, NSB photoelectron tail
   fraction >= 4 pe in the NSB x1 events (LST-CAM-09; LED light is 1 photon per LED here).
 - pixel-flat: flat field of --photons-per-pe x pe-level photons; pixel-to-pixel spread of the mean charge
   per pixel (LST-CAM-05, NC-REQ-08), paired-bootstrap relative difference.
@@ -34,14 +34,16 @@ from pathlib import Path
 
 import numpy as np
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import camera_methods as cm
 from obdeect_validation.adapters import camera_pedestal as pedestal
 from obdeect_validation.adapters import camera_timing as timing
 from obdeect_validation.adapters import common, site_nsb
+from obdeect_validation.adapters import obdeect_cli as cli
 
 MODES = ("single-pe", "linearity", "pedestal-nsb", "pixel-flat")
-#: Pe threshold of the afterpulse tail (LST-CAM-09).
+#: Pe threshold of the NSB photoelectron tail (LST-CAM-09).
 AFTERPULSE_PE = cm.AFTERPULSE_PE
 
 
@@ -61,6 +63,41 @@ def nsb_autoscale(model: Path, zenith_deg: float) -> float:
     )
 
 
+def native_argv(
+    setup,
+    model: Path,
+    pst: Path,
+    out: Path,
+    nsb_scale: float,
+    forced_trigger: bool = False,
+    forced_time_ns: float | None = None,
+) -> list:
+    """obdeect camera run command line (see native_run)."""
+    # obdeect takes --nsb-scale or --zenith-deg, not both, and an explicit scale replaces the
+    # zenith auto-scale: give the auto-scale at this zenith times the level.
+    scaled = nsb_scale > 0 and nsb_scale != 1.0
+    return cli.camera_run(
+        model,
+        pst,
+        seed=setup.seed,
+        telescope=setup.telescope_id,
+        output=out,
+        nsb=nsb_scale > 0,
+        nsb_scale=(
+            f"{nsb_autoscale(model, setup.zenith_deg) * nsb_scale:g}"
+            if scaled
+            else None
+        ),
+        zenith_deg=None if scaled else f"{setup.zenith_deg:g}",
+        readout_all=forced_trigger,
+        forced_readout_time=(
+            f"{forced_time_ns:g}"
+            if forced_trigger and forced_time_ns is not None
+            else None
+        ),
+    )
+
+
 def native_run(
     setup,
     model: Path,
@@ -77,32 +114,9 @@ def native_run(
     the median photoelectron time, the native default (trace start) would miss the pulse.
     """
     out.unlink(missing_ok=True)
-    argv = [
-        "obdeect",
-        "camera",
-        "run",
-        model,
-        pst,
-        "--seed",
-        setup.seed,
-        "--telescope",
-        setup.telescope_id,
-        "--output",
-        out,
-    ]
-    if nsb_scale > 0:
-        argv.append("--nsb")
-    if nsb_scale > 0 and nsb_scale != 1.0:
-        # obdeect takes --nsb-scale or --zenith-deg, not both, and an explicit scale replaces the
-        # zenith auto-scale: give the auto-scale at this zenith times the level.
-        factor = nsb_autoscale(model, setup.zenith_deg) * nsb_scale
-        argv += ["--nsb-scale", f"{factor:g}"]
-    else:
-        argv += ["--zenith-deg", f"{setup.zenith_deg:g}"]
-    if forced_trigger:
-        argv.append("--readout-all")
-        if forced_time_ns is not None:
-            argv += ["--forced-readout-time", f"{forced_time_ns:g}"]
+    argv = native_argv(
+        setup, model, pst, out, nsb_scale, forced_trigger, forced_time_ns
+    )
     common.command(argv, out.with_suffix(".log"))
     return out
 
@@ -166,17 +180,34 @@ def run_level(
     events: int,
     nsb_scale: float,
     forced_trigger: bool = False,
+    pixel_split: bool = False,
 ) -> dict:
     """One photon set through both simulators at one NSB scale; variants as in camera_common.run_chain.
 
     forced_trigger: every event is read out on both sides (single pe: the light is far below the
     trigger threshold, so a trigger would select nothing).
+    pixel_split: the injected error (inject_scale) scales every second pixel instead of all pixels
+    (pixel-flat: a uniform scale does not change the relative pixel spread).
     """
     work.mkdir(parents=True, exist_ok=True)
     model = work / "model.json"
     if not model.is_file():
         cc.export_model(setup, model)
     pst, iact, n_pixels = cc.make_photons(setup, work, tag, photons, events)
+    cc.require_same_stimulus(
+        setup,
+        native_argv(
+            setup, model, pst, work / f"{tag}-native.npz", nsb_scale, forced_trigger
+        ),
+        cc.simtel_argv(
+            setup,
+            iact,
+            work / f"{tag}-sim",
+            nsb_scale,
+            seed=cc.SIMTEL_RANDOM_SEED,
+            forced_trigger=forced_trigger,
+        ),
+    )
     simtel = simtel_run(
         setup,
         iact,
@@ -218,9 +249,12 @@ def run_level(
         )
         simtel = second
     if setup.inject_scale != 1.0:
-        native = cc.injection_scale_native(
-            native, setup.inject_scale, work / f"{tag}-injected-native.npz"
+        inject = (
+            cc.injection_pixel_split_native
+            if pixel_split
+            else cc.injection_scale_native
         )
+        native = inject(native, setup.inject_scale, work / f"{tag}-injected-native.npz")
     remove_inputs(pst, iact)
     return {
         "native": native,
@@ -272,6 +306,12 @@ def single_pe_metrics(
     spectrum = cm.spectrum_distribution_test(q_native, q_sim)
     gain_native = cm.two_gaussian_spe_gain(q_native.ravel())
     gain_sim = cm.two_gaussian_spe_gain(q_sim.ravel())
+    if not (gain_native["fit_ok"] and gain_sim["fit_ok"]):
+        # The gain is defined only when both two-Gaussian fits converge: no gate value otherwise.
+        raise RuntimeError(
+            "two-Gaussian gain fit did not converge: "
+            f"native {bool(gain_native['fit_ok'])}, sim_telarray {bool(gain_sim['fit_ok'])}"
+        )
     ped_native = cc.pedestal_summary(aligned["native_samples"], ped)["rms_adc_median"]
     ped_sim = cc.pedestal_summary(aligned["sim_samples"], ped)["rms_adc_median"]
     phot_native = cm.photostatistics_gain(
@@ -292,13 +332,13 @@ def single_pe_metrics(
         "spe_charge_bias": bias,
         "spe_charge_bias_se": se,
         "spe_charge_bias_n": n,
-        "spe_spectrum_reject": spectrum["reject"],
+        "spe_spectrum_holm_min_p": spectrum["holm_min_p"],
         "spe_spectrum_min_p": spectrum["min_p"],
         "spe_pe_per_pixel_native": float(aligned["native_pe"].mean()),
         "spe_pe_per_pixel_sim": float(aligned["sim_pe"].mean()),
         "spe_gain_native_adc": gain_native["gain_adc_per_pe"],
         "spe_gain_sim_adc": gain_sim["gain_adc_per_pe"],
-        "spe_gain_fit_ok": min(gain_native["fit_ok"], gain_sim["fit_ok"]),
+        "spe_gain_fit_converged": min(gain_native["fit_ok"], gain_sim["fit_ok"]),
         "spe_gain_rel_diff": gain_diff,
         "spe_gain_rel_diff_se": gain_se,
         "spe_photostat_gain_native_adc": phot_native,
@@ -345,17 +385,17 @@ def linearity_metrics(
     photons_by_level: dict[float, int],
     fadc_max,
     cells: float,
+    margins: dict[str, float],
     n_boot: int = cm.BOOTSTRAP_REPLICAS,
 ) -> dict:
-    """Linearity, gain switching, timing, intensity resolution and transfer function (see docstring)."""
+    """Linearity, gain switching, timing, intensity resolution and transfer function (see docstring).
+
+    margins: equivalence margins of the worst-point gates ("charge", "resolution", "switch"); the
+    worst point of each is the one with the worst verdict (gates.worst_by_verdict).
+    """
     ped, win = setup.pedestal_samples, setup.window
     metrics: dict = {}
-    worst = {
-        "charge": (0.0, 0.0, 0),
-        "switch": (0.0, 0.0, 0),
-        "time": (0.0, 0.0, 0),
-        "resolution": (0.0, 0.0, 0),
-    }
+    rows: dict[str, list[dict]] = {"charge": [], "switch": [], "resolution": []}
     pe_native_mean: dict[float, float] = {}
     pe_sim_mean: dict[float, float] = {}
     pe_sum_native: list[np.ndarray] = []
@@ -389,8 +429,7 @@ def linearity_metrics(
                 + len(aligned["sim_only"]),
             }
         )
-        if abs(bias) > abs(worst["charge"][0]):
-            worst["charge"] = (bias, se, n)
+        rows["charge"].append({"value": bias, "se": se, "level": level, "n": n})
         # Intensity resolution (B-TEL-1010): sigma/mean of the charge sum per event, relative diff.
         if q_n.size >= 2 and q_s.size >= 2 and q_n.mean() > 0 and q_s.mean() > 0:
             res_n = float(q_n.std(ddof=1) / q_n.mean())
@@ -407,21 +446,16 @@ def linearity_metrics(
             metrics[f"{tag}_resolution_sim"] = res_s
             metrics[f"{tag}_resolution_rel_diff"] = res_diff
             metrics[f"{tag}_resolution_rel_diff_se"] = res_se
-            if abs(res_diff) > abs(worst["resolution"][0]):
-                worst["resolution"] = (res_diff, res_se, len(q_n))
-        # Trigger time per intensity (LST-CAM-06, NC-CAM-04, SST-CAM-06); camera_timing's metric.
+            rows["resolution"].append(
+                {"value": res_diff, "se": res_se, "level": level, "n": len(q_n)}
+            )
+        # Trigger time per intensity (LST-CAM-06, NC-CAM-04, SST-CAM-06); camera_timing's metric
+        # (record only here: the timing case gates it).
         try:
             t = timing.timing_metrics(chain, setup)
             metrics[f"{tag}_trigger_time_diff_ns"] = t["trigger_time_diff_ns"]
             metrics[f"{tag}_trigger_time_diff_ns_se"] = t["trigger_time_diff_ns_se"]
             metrics[f"{tag}_trigger_time_diff_ns_n"] = t["trigger_time_diff_ns_n"]
-            cand = (
-                t["trigger_time_diff_ns"],
-                t["trigger_time_diff_ns_se"],
-                t["trigger_time_diff_ns_n"],
-            )
-            if abs(cand[0]) > abs(worst["time"][0]):
-                worst["time"] = cand
         except RuntimeError:  # too few triggers at this level: no gate value
             metrics[f"{tag}_trigger_time_note"] = 0
         n_gains = aligned["native_samples"].shape[1]
@@ -439,8 +473,9 @@ def linearity_metrics(
             metrics[f"{tag}_switch_fraction_diff_se"] = diff_se
             metrics[f"{tag}_switch_fraction_native"] = float(sw_n.mean())
             metrics[f"{tag}_switch_fraction_sim"] = float(sw_s.mean())
-            if abs(diff) > abs(worst["switch"][0]):
-                worst["switch"] = (diff, diff_se, n)
+            rows["switch"].append(
+                {"value": diff, "se": diff_se, "level": level, "n": n}
+            )
             clip = cm.clipping_mismatch(
                 aligned["native_samples"][:, 0], aligned["sim_samples"][:, 0], fadc_max
             )
@@ -455,18 +490,20 @@ def linearity_metrics(
                 )
             except ValueError:
                 pass  # no pixel-events in the overlap window at this level
-    metrics["lin_charge_bias_worst"] = worst["charge"][0]
-    metrics["lin_charge_bias_worst_se"] = worst["charge"][1]
-    metrics["lin_charge_bias_worst_n"] = worst["charge"][2]
-    if worst["time"][2]:
-        metrics["lin_trigger_time_worst_ns"] = worst["time"][0]
-        metrics["lin_trigger_time_worst_se_ns"] = worst["time"][1]
-    if worst["resolution"][2]:
-        metrics["lin_resolution_rel_worst"] = worst["resolution"][0]
-        metrics["lin_resolution_rel_worst_se"] = worst["resolution"][1]
-    if any(k.endswith("_switch_fraction_diff") for k in metrics):
-        metrics["lin_switch_fraction_diff_worst"] = worst["switch"][0]
-        metrics["lin_switch_fraction_diff_worst_se"] = worst["switch"][1]
+    for name, key in (
+        ("lin_charge_bias_worst", "charge"),
+        ("lin_resolution_rel_worst", "resolution"),
+        ("lin_switch_fraction_diff_worst", "switch"),
+    ):
+        if not rows[key]:
+            continue
+        if key not in margins:
+            raise ValueError(f"linearity: margin {key!r} missing (case --margins)")
+        worst = gates.worst_by_verdict(rows[key], margins[key])
+        metrics[name] = worst["value"]
+        metrics[f"{name}_se"] = worst["se"]
+        metrics[f"{name}_n"] = worst["n"]
+        metrics[f"{name}_level"] = worst["level"]
     # B-TEL-1390 transfer function: output pe sum per event against the photon count (input).
     if len(levels) >= 3:
         photons = [float(photons_by_level[lv]) for lv in levels]
@@ -518,8 +555,8 @@ def pedestal_nsb_metrics(setup, chains: dict[str, dict]) -> dict:
         shift_n = s["native"]["mean_adc"] - off["native"]["mean_adc"]
         se_n = float(
             np.hypot(
-                gates_se(s["native"]["per_event_mean_adc"]),
-                gates_se(off["native"]["per_event_mean_adc"]),
+                gates.cluster_mean_se(s["native"]["per_event_mean_adc"])[1],
+                gates.cluster_mean_se(off["native"]["per_event_mean_adc"])[1],
             )
         )
         metrics[f"ac_residual_native_{tag}_adc"] = float(shift_n)
@@ -535,31 +572,25 @@ def pedestal_nsb_metrics(setup, chains: dict[str, dict]) -> dict:
     if 1.0 in rises_native and len(rises_native) >= 2:
         metrics["dc_rise_linearity_native"] = cm.dc_rise_linearity(rises_native)
     # LST-CAM-09: pixel-events with >= 4 pe in the NSB x1 events (LED light is ~1 photon per LED).
+    # No afterpulse model: the tail is the NSB photoelectron tail above 4 pe.
     if "nsb1" in aligned_by_tag:
         a = aligned_by_tag["nsb1"]
         try:
             value, se = cm.afterpulse_tail_ratio(
                 a["native_pe"], a["sim_pe"], AFTERPULSE_PE
             )
-            metrics["ap_tail_rel"] = value
-            metrics["ap_tail_rel_se"] = se
+            metrics["nsb_tail_ge4pe_rel"] = value
+            metrics["nsb_tail_ge4pe_rel_se"] = se
         except ValueError:  # no tail on the sim side: no ratio (not a pass)
             pass
-        metrics["ap_tail_native_fraction"] = float(
+        metrics["nsb_tail_ge4pe_native_fraction"] = float(
             cm.afterpulse_tail(a["native_pe"], AFTERPULSE_PE).sum()
             / a["native_pe"].size
         )
-        metrics["ap_tail_sim_fraction"] = float(
+        metrics["nsb_tail_ge4pe_sim_fraction"] = float(
             cm.afterpulse_tail(a["sim_pe"], AFTERPULSE_PE).sum() / a["sim_pe"].size
         )
     return metrics
-
-
-def gates_se(values) -> float:
-    """Standard error of the mean of per-event values (events as clusters)."""
-    from obdeect_validation import gates
-
-    return gates.cluster_mean_se(values)[1]
 
 
 # --------------------------------------------------------------------------------------------
@@ -594,6 +625,11 @@ def main(argv=None) -> int:
         "--cells", type=float, default=0.0, help="SiPM pixel_cells (SST saturation)"
     )
     parser.add_argument(
+        "--margins",
+        default="{}",
+        help='linearity: equivalence margins of the worst-point gates, JSON, e.g. {"charge": 0.01}',
+    )
+    parser.add_argument(
         "--bootstrap",
         type=int,
         default=cm.BOOTSTRAP_REPLICAS,
@@ -624,7 +660,9 @@ def main(argv=None) -> int:
         elif args.mode == "pixel-flat":
             level = 50.0
             n_photons = max(1, round(level * args.photons_per_pe))
-            chain = run_level(setup, work, "flat", n_photons, setup.events, 0.0)
+            chain = run_level(
+                setup, work, "flat", n_photons, setup.events, 0.0, pixel_split=True
+            )
             aligned = cc.aligned_events(chain, setup.telescope_id)
             metrics.update(pixel_flat_metrics(aligned, setup, args.bootstrap))
             details["photons_per_led"] = n_photons
@@ -640,7 +678,13 @@ def main(argv=None) -> int:
                 photons[level] = n_photons
             metrics.update(
                 linearity_metrics(
-                    setup, chains, photons, args.fadc_max, args.cells, args.bootstrap
+                    setup,
+                    chains,
+                    photons,
+                    args.fadc_max,
+                    args.cells,
+                    json.loads(args.margins),
+                    args.bootstrap,
                 )
             )
             details["photons_by_level"] = {f"{k:g}": v for k, v in photons.items()}

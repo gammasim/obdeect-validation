@@ -13,13 +13,30 @@
     }
   ],
   "metrics": [
-    {"metric": "focal_inc_mean_deg", "expected": 16.0, "atol": 0.5},
+    {
+      "metric": "focal_inc_mean_deg",
+      "expected": 16.0,
+      "atol": 0.5,
+      "basis": "validation plan lst.md LST-OPT-10: mean about 16 deg (limitations.md), G-ANA 0.5 deg"
+    },
     {
       "metric": "focal_inc_rms_deg",
       "record": true,
-      "reason": "spread of the focal-plane incidence over the FoV"
+      "reason": "spread of the focal-plane incidence angle, recorded"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"analyse": ["--inject-metric", "focal_inc_mean_deg*=1"]},
+      "description": "metric hook with factor 1: the unmodified result must pass"
     },
-    {"metric": "primary_inc_mean_deg", "record": true, "reason": "incidence on M1 over the FoV"},
-    {"metric": "primary_inc_rms_deg", "record": true, "reason": "spread on M1"}
-  ]
+    "injection": {
+      "append_argv": {"analyse": ["--inject-metric", "focal_inc_mean_deg+=5"]},
+      "expect": "FAIL",
+      "detect": ["focal_inc_mean_deg"],
+      "description": "5 deg shift of the mean focal incidence (limit 0.5 deg) must fail"
+    }
+  }
 }

@@ -112,17 +112,14 @@ def read_ecsv_grid(path: Path, value_column: str):
 
     Returns (wavelengths_nm, angles_deg, values) with values[i_wavelength, i_angle].
     """
-    rows = []
-    header = None
-    for line in Path(path).read_text().splitlines():
-        if not line.strip() or line.startswith("#"):
-            continue
-        if header is None:
-            header = line.split()
-            continue
-        rows.append([float(v) for v in line.split()])
-    data = np.array(rows, dtype=float)
-    columns = {name: i for i, name in enumerate(header)}
+    table = common.read_ecsv(path)[0]
+    data = np.column_stack(
+        [
+            np.asarray(table[name], dtype=float)
+            for name in ("wavelength", "incidence_angle", value_column)
+        ]
+    )
+    columns = {"wavelength": 0, "incidence_angle": 1, value_column: 2}
     wavelengths = np.unique(data[:, columns["wavelength"]])
     angles = np.unique(data[:, columns["incidence_angle"]])
     grid = np.full((wavelengths.size, angles.size), np.nan)

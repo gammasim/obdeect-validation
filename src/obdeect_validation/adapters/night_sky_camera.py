@@ -56,8 +56,8 @@ efficiency per photon, sum(p1 p2) / sum(p1) = 0.26355, equals R * D * W * QE_hig
 the sim gives 8931 +- 20 p.e./event, 3.5 % above the 8622 of the case, as 1/T_tel predicts. The
 photon statistics are stored in details.json as photon_statistics.
 
-Limit: |sim / expected - 1| <= max(5 %, 5 standard errors), set before the first run. The
-expectation has no fitted parameter. The 5 % covers the geometry approximations that are not
+Tolerance (in the case file, set before the first run): |sim / expected - 1| within 5 %, with the
+standard error of the mean. The expectation has no fitted parameter. The 5 % covers the geometry approximations that are not
 modelled here: the hexagon footprint instead of the exact facet shadowing, the facet-to-focus slope
 rho/f, and the focal-plane mapping with f = 2930.565 cm. The limit is the same as in the first version.
 
@@ -83,7 +83,6 @@ CAMERA_FILE = CFG / "CTA" / "camera_CTA-LST-1_analogsum21_v2020-04-14.dat"
 LST_CFG = CFG / "CTA" / "CTA-PROD6-LST.cfg"
 LG_TABLE = CFG / "CTA" / "CTA-LST_lightguide_eff_2020-04-12_average.dat"
 WAVELENGTH_NM = sc.NIGHT["spectrum_nm"]
-ANALYTIC_LIMIT = 0.05
 UNIT_TRANSMISSION = common.VALIDATION / "fixtures" / "unit-transmission.dat"
 # Observation level of the camera run: below the lowest emission height of the night-sky photons (2147.5 m).
 OBS_ALTITUDE_M = 2140.0
@@ -370,7 +369,7 @@ def _analyse(root: Path):
         "case": "night-sky camera (analytic expectation, no nsbls)",
         "expectation": expected,
         "photon_statistics": photon_statistics(work / "camera-native.log"),
-        "limit": f"|sim/expected - 1| <= max({ANALYTIC_LIMIT}, 5 se)",
+        "limit": "tolerance in the case file (sources.night-sky-camera)",
         "camera_pe_native": values.tolist(),
     }
     if values.size < 2:
@@ -380,14 +379,12 @@ def _analyse(root: Path):
         se = float(values.std(ddof=1) / math.sqrt(values.size))
         ratio = mean / expected["expected_pe_per_event"]
         ratio_se = se / expected["expected_pe_per_event"]
-        limit = max(ANALYTIC_LIMIT, 5.0 * ratio_se)
         metrics.update(
             {
                 "camera_pe_per_event_native": mean,
                 "camera_pe_per_event_native_se": se,
                 "camera_pe_ratio_to_expected": ratio,
                 "camera_pe_ratio_to_expected_se": ratio_se,
-                "camera_pe_ratio_limit_exceeded": int(abs(ratio - 1.0) > limit),
             }
         )
         details["status"] = "run"

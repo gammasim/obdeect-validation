@@ -27,10 +27,11 @@ GOLDEN_ANGLE = np.pi * (3.0 - np.sqrt(5.0))
 SEED = 20261122
 ROUND_TRIP_FRAMES = ("sky", "ground", "telescope", "camera")
 SIMTEL_FRAMES = ("ground", "telescope", "camera")
-#: Frames whose cz sign sim_telarray cannot store: obdeect refuses upward and horizontal photons.
-REJECTING_FRAMES = ("ground", "telescope")
-#: The camera frame takes photons of any sign (they are at the camera entrance; only cx, cy are used).
-ANY_SIGN_FRAME = "camera"
+#: Frames whose cz sign sim_telarray cannot store: obdeect refuses upward and horizontal photons
+#: (camera frame: any photon that does not have the sign of the mirror class).
+REJECTING_FRAMES = ("ground", "telescope", "camera")
+#: Sign of cz that converts, per frame (camera frame, single mirror: towards the camera, cz > 0).
+CONTROL_CZ = {"ground": -0.8, "telescope": -0.8, "camera": 0.8}
 CAMERA_MAPS = {
     "telescope": "1 2 0.0\n",
     "camera": "1 1 0.0\n",
@@ -45,6 +46,9 @@ SIGN_COLORS = {
 REJECTION = (
     "{frame}-frame photon must move downwards (cz < 0): "
     "sim_telarray does not store the sign of cz"
+)
+CAMERA_REJECTION = (
+    "camera-frame photon of mirror class 1 must have cz > 0 (single mirror)"
 )
 
 
@@ -246,70 +250,52 @@ def to_simtel(stream: Path, output: Path, camera_map: str | None, log: Path):
     return converted, Path(log).read_text(encoding="utf-8", errors="replace")
 
 
-def rejection_checks(root: Path) -> tuple[dict, dict, dict]:
-    """Ground and telescope: an upward plus horizontal stream is refused; camera: any sign converts.
+def rejection_checks(root: Path) -> tuple[dict, dict]:
+    """Every SIMTEL frame refuses an upward plus horizontal stream (camera: horizontal); a control converts.
 
-    The downward control (same layout, cz < 0 only) must convert in every SIMTEL frame. The camera
-    frame takes a mixed stream (upward, downward and horizontal photons) as it is.
+    The control has the same layout with cz of the accepted sign only (downward for ground and
+    telescope, cz > 0 for the single-mirror camera frame).
     """
-    rejected, accepted, camera_mixed = {}, {}, {}
+    rejected, accepted = {}, {}
     for frame in SIMTEL_FRAMES:
         camera_map = CAMERA_MAPS.get(frame)
-        if frame == ANY_SIGN_FRAME:
-            # Upward, downward and horizontal photons together: must convert.
-            signs = stream_with_photons(
-                root / f"{frame}-any-sign.pst",
-                frame,
-                cx=[0.6, 0.6, 0.0],
-                cy=[0.0, 0.0, 1.0],
-                cz=[0.8, -0.8, 0.0],
-            )
-            output = root / f"{frame}-any-sign.simtel"
-            converted_all, text_all = to_simtel(
-                signs, output, camera_map, root / f"{frame}-any-sign.log"
-            )
-            camera_mixed[frame] = {
-                "converted": converted_all
-                and output.is_file()
-                and output.stat().st_size > 0,
-                "log_tail": [line for line in text_all.strip().splitlines()[-2:]],
-            }
-        else:
-            mixed = stream_with_photons(
-                root / f"{frame}-mixed.pst",
-                frame,
-                cx=[0.6, 0.0],
-                cy=[0.0, 1.0],
-                cz=[0.8, 0.0],
-            )
-            converted, text = to_simtel(
-                mixed,
-                root / f"{frame}-mixed.simtel",
-                camera_map,
-                root / f"{frame}-mixed.log",
-            )
-            message = REJECTION.format(frame=frame)
-            rejected[frame] = {
-                "converted": converted,
-                "message_found": message in text,
-                "log_tail": [line for line in text.strip().splitlines()[-2:]],
-            }
+        mixed = stream_with_photons(
+            root / f"{frame}-mixed.pst",
+            frame,
+            cx=[0.6, 0.0],
+            cy=[0.0, 1.0],
+            cz=[0.8, 0.0],
+        )
+        converted, text = to_simtel(
+            mixed,
+            root / f"{frame}-mixed.simtel",
+            camera_map,
+            root / f"{frame}-mixed.log",
+        )
+        message = (
+            CAMERA_REJECTION if frame == "camera" else REJECTION.format(frame=frame)
+        )
+        rejected[frame] = {
+            "converted": converted,
+            "message_found": message in text,
+            "log_tail": [line for line in text.strip().splitlines()[-2:]],
+        }
         control = stream_with_photons(
-            root / f"{frame}-downward.pst",
+            root / f"{frame}-control.pst",
             frame,
             cx=[0.6, -0.6],
             cy=[0.0, 0.0],
-            cz=[-0.8, -0.8],
+            cz=[CONTROL_CZ[frame]] * 2,
         )
-        output = root / f"{frame}-downward.simtel"
+        output = root / f"{frame}-control.simtel"
         converted, text = to_simtel(
-            control, output, camera_map, root / f"{frame}-downward.log"
+            control, output, camera_map, root / f"{frame}-control.log"
         )
         accepted[frame] = {
             "converted": converted and output.is_file() and output.stat().st_size > 0,
             "output_bytes": output.stat().st_size if output.is_file() else 0,
         }
-    return rejected, accepted, camera_mixed
+    return rejected, accepted
 
 
 def plot_sky(path: Path, chunks: dict) -> None:
@@ -365,7 +351,7 @@ def analyse(root: Path) -> tuple[dict, dict]:
         name: count * len(written) for name, count in expected_counts.items()
     }
 
-    rejected, accepted, camera_mixed = rejection_checks(root)
+    rejected, accepted = rejection_checks(root)
     plot_sky(root / "sky-map.png", chunks)
 
     metrics = {
@@ -393,10 +379,7 @@ def analyse(root: Path) -> tuple[dict, dict]:
             for case in rejected.values()
             if not case["converted"] and case["message_found"]
         ),
-        "camera_any_sign_accepted": sum(
-            1 for case in camera_mixed.values() if case["converted"]
-        ),
-        "accepted_downward": sum(1 for case in accepted.values() if case["converted"]),
+        "accepted_control": sum(1 for case in accepted.values() if case["converted"]),
     }
     details = {
         "grid_size": GRID_SIZE,
@@ -412,9 +395,9 @@ def analyse(root: Path) -> tuple[dict, dict]:
         "readback_sign_counts_all_frames": readback_counts,
         "round_trip": comparison,
         "rejection_message": REJECTION,
+        "camera_rejection_message": CAMERA_REJECTION,
         "rejection_by_frame": rejected,
-        "camera_any_sign_by_frame": camera_mixed,
-        "downward_control_by_frame": accepted,
+        "control_by_frame": accepted,
         "command": "obdeect stream to-simtel [--camera-map FILE] -o OUT IN",
     }
     return metrics, details

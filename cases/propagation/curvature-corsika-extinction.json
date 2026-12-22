@@ -11,9 +11,40 @@
     }
   ],
   "metrics": [
-    {"metric": "file_count", "expected": 2, "atol": 0},
-    {"metric": "propagation_dropped_photons", "expected": 0, "atol": 0},
-    {"metric": "curved_transmission_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "predicted_ratio_monotonic_violations", "expected": 0, "atol": 0}
-  ]
+    {
+      "metric": "curved_transmission_worst",
+      "equivalence": {"margin": 0.001, "se_metric": "curved_transmission_worst_se"},
+      "basis": "numerical floor 1e-3, about ten times the float32 accumulation and quadrature error (adapter LIMITS); worst row (65, 75 deg) by verdict"
+    },
+    {
+      "metric": "propagation_dropped_count",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: every bunch of a curved file has a finite curved transmission"
+    },
+    {
+      "metric": "predicted_ratio_nonmonotonic_count",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: curved/plane prediction is >= 1 and non-decreasing with zenith (exact per bunch)"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "corsika",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "curved-showers-corsika-extinction": ["--inject-metric", "curved_transmission_worst*=1"]
+      },
+      "description": "curved_transmission_worst scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {
+        "curved-showers-corsika-extinction": ["--inject-metric", "curved_transmission_worst+=0.1"]
+      },
+      "expect": "FAIL",
+      "detect": ["curved_transmission_worst"],
+      "description": "curved_transmission_worst set to +=0.1: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

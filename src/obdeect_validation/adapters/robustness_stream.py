@@ -203,14 +203,21 @@ def analyse(root, args):
         ),
     )
 
-    metrics = {"setup_stage_failures": sum(e2e.classify(s) != "ok" for s in setup)}
+    # Setup and reference failures raise (the case is then an ERROR); the gates are totals.
+    if any(e2e.classify(s) != "ok" for s in setup):
+        raise RuntimeError("setup stages failed")
     details = {"variants": {}}
     reference_stages = run_chain(root, "reference", prop, model, camera_map)
     details["variants"]["reference"] = {
         "verdict": verdict(reference_stages),
         "stages": [e2e.describe(s) for s in reference_stages],
     }
-    metrics["reference_chain_not_ok"] = int(verdict(reference_stages) != "ok")
+    if verdict(reference_stages) != "ok":
+        raise RuntimeError("the undamaged reference chain did not succeed")
+    crash_or_hang = 0
+    silent_success = 0
+    photons_out = 0
+    empty_event_bad = 0
     _, reference_trace = run_trace(root, "reference", prop, model)
     reference_rows = e2e.photon_rows(reference_trace)
 
@@ -230,9 +237,9 @@ def analyse(root, args):
             "verdict": result,
             "stages": [e2e.describe(s) for s in stages],
         }
-        metrics[f"{name}_crash_or_hang"] = int(result in ("crash", "hang"))
+        crash_or_hang += int(result in ("crash", "hang"))
         if name in DAMAGED:
-            metrics[f"{name}_silent_success"] = int(result == "ok")
+            silent_success += int(result == "ok")
         if name in ("empty_event", "telescope_no_photons", "no_events"):
             trace_stages, trace = run_trace(root, name, variants[name], model)
             trace_result = verdict(trace_stages)
@@ -240,20 +247,17 @@ def analyse(root, args):
                 "verdict": trace_result,
                 "stages": [e2e.describe(s) for s in trace_stages],
             }
-            metrics[f"{name}_trace_crash_or_hang"] = int(
-                trace_result in ("crash", "hang")
-            )
+            crash_or_hang += int(trace_result in ("crash", "hang"))
             rows = e2e.photon_rows(trace)
             if name == "empty_event":
                 comparison = e2e.compare_rows(
                     e2e.drop_events(reference_rows, [EVENT_WITHOUT_PHOTONS]), rows
                 )
-                metrics["empty_event_photon_mismatch"] = comparison["photon_mismatches"]
-                metrics["empty_event_empty_comparison"] = int(
+                empty_event_bad += comparison["photon_mismatches"] + int(
                     comparison["photons_compared"] < MIN_PHOTONS
                 )
             else:
-                metrics[f"{name}_photons_out"] = len(rows["x"]) if "x" in rows else 0
+                photons_out += len(rows["x"]) if "x" in rows else 0
 
     early = e2e.pipeline(
         [cli.obdeect("stream", "cat", "-"), ["head", "-c", "4096"]],
@@ -263,7 +267,16 @@ def analyse(root, args):
         timeout=120,
     )
     details["early_exit_verdicts"] = [e2e.describe(s) for s in early]
-    metrics["early_exit_hang"] = int(any(s.timed_out for s in early))
+    crash_or_hang += int(any(s.timed_out for s in early))
+    # Totals (the gates): damaged streams accepted silently; crashes or hangs (any stage, the early
+    # consumer exit included); photons from the empty-event, empty-telescope and no-event streams
+    # that should not be there; empty-event photons that differ from the reference.
+    metrics = {
+        "damaged_silent_success_total": silent_success,
+        "crash_or_hang_total": crash_or_hang,
+        "no_photons_out_total": photons_out,
+        "empty_event_mismatch_total": empty_event_bad,
+    }
     e2e.summary_figure(
         root / "summary.png", metrics, "robustness (damaged and unusual streams)"
     )

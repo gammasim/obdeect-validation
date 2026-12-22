@@ -21,5 +21,6 @@
     {"metric": "focal_inc_rms_deg", "record": true, "reason": "spread on the focal plane"},
     {"metric": "primary_inc_mean_deg", "record": true, "reason": "M1 incidence mean"},
     {"metric": "secondary_inc_mean_deg", "record": true, "reason": "M2 incidence mean"}
-  ]
+  ],
+  "tier": "study"
 }

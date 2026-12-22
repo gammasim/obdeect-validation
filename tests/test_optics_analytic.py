@@ -88,9 +88,20 @@ def test_bilinear_clamps_at_the_edges():
     assert float(oa.bilinear(x, y, grid, 5.0, -3.0)) == 3.0
 
 
+ECSV_HEADER = [
+    "# %ECSV 1.0",
+    "# ---",
+    "# datatype:",
+    "# - {name: wavelength, datatype: float64}",
+    "# - {name: incidence_angle, datatype: float64}",
+    "# - {name: reflectivity, datatype: float64}",
+    "# schema: astropy-2.0",
+]
+
+
 def test_envelope_old_is_on_axis_and_fixed_is_maximum_over_angle(tmp_path):
     path = tmp_path / "table.ecsv"
-    rows = ["wavelength incidence_angle reflectivity"]
+    rows = [*ECSV_HEADER, "wavelength incidence_angle reflectivity"]
     for wl in (300.0, 400.0):
         for th, r in ((0.0, 0.5), (30.0, 0.7), (60.0, 0.6)):
             rows.append(f"{wl} {th} {r + (wl - 300.0) / 1000.0}")
@@ -139,7 +150,8 @@ def test_d80_analytic_outgoing():
 def test_read_ecsv_grid_rejects_irregular_tables(tmp_path):
     path = tmp_path / "bad.ecsv"
     path.write_text(
-        "wavelength incidence_angle reflectivity\n300 0 0.5\n300 30 0.6\n400 0 0.5\n"
+        "\n".join(ECSV_HEADER)
+        + "\nwavelength incidence_angle reflectivity\n300 0 0.5\n300 30 0.6\n400 0 0.5\n"
     )
     with pytest.raises(ValueError):
         oa.read_ecsv_grid(path, "reflectivity")

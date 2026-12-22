@@ -8,7 +8,7 @@ therefore not measured. This adapter records the model sigmas that the realisati
 record is complete; the G-DIST comparison is NOT IMPLEMENTED.
 
 Metrics (record-only): variation_threshold_sigma_mv, variation_output_var_percent,
-variation_threshold_sigma_relative (sigma / threshold), obdeect_realised_visible (0).
+variation_threshold_sigma_relative (sigma / threshold).
 """
 
 from __future__ import annotations
@@ -32,7 +32,6 @@ def variation_metrics(model: dict) -> dict:
         "variation_threshold_sigma_relative": sigma / threshold
         if threshold
         else float("nan"),
-        "obdeect_realised_visible": 0,
     }
 
 

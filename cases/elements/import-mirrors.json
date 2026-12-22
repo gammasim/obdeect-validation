@@ -1,0 +1,37 @@
+{
+  "template": {
+    "id": "{{family}}.import.mirrors-{{tag}}",
+    "name": "{{family}} facet positions, diameters and focal lengths vs mirror_list ({{telescope}})",
+    "tier": "contract",
+    "requires": ["obdeect"],
+    "timeout": 1800,
+    "commands": [
+      {
+        "name": "mirrors",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.import_checks", "mirrors", "--telescope",
+          "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {"metric": "mirrors_model", "expected": "{{mirrors}}", "atol": 0},
+      {"metric": "unique_matches", "expected": "{{mirrors}}", "atol": 0},
+      {"metric": "max_position_error_um", "expected": 0.0, "atol": 1.0},
+      {"metric": "max_diameter_error_um", "expected": 0.0, "atol": 1.0},
+      {"metric": "max_focal_length_error_um", "expected": 0.0, "atol": 1.0},
+      {"metric": "max_focal_length_rel_error", "expected": 0.0, "atol": 1e-06}
+    ]
+  },
+  "matrix": [
+    {"family": "lst", "tag": "lstn01", "telescope": "LSTN-01", "mirrors": 198},
+    {"family": "lst", "tag": "lstn02", "telescope": "LSTN-02", "mirrors": 198},
+    {"family": "lst", "tag": "lstn03", "telescope": "LSTN-03", "mirrors": 198},
+    {"family": "lst", "tag": "lstn04", "telescope": "LSTN-04", "mirrors": 198},
+    {"family": "lst", "tag": "lsts01", "telescope": "LSTS-01", "mirrors": 198},
+    {"family": "mst", "tag": "mstn02", "telescope": "MSTN-02", "mirrors": 86},
+    {"family": "mst", "tag": "mstn03", "telescope": "MSTN-03", "mirrors": 86},
+    {"family": "mst", "tag": "msts02", "telescope": "MSTS-02", "mirrors": 86},
+    {"family": "mst", "tag": "msts03", "telescope": "MSTS-03", "mirrors": 86}
+  ]
+}

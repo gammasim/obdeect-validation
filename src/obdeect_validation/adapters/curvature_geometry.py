@@ -48,11 +48,12 @@ from pathlib import Path
 import numpy as np
 
 from obdeect_validation.adapters import common, endtoend_common, streams
+from obdeect_validation.adapters import physics_constants as pc
 
-EARTH_RADIUS_M = 6371315.0
+EARTH_RADIUS_M = pc.EARTH_RADIUS_CORSIKA_M
 FLAT_RADIUS_M = 1e12
 SITE_M = 2000.0
-LIGHT_SPEED_M_PER_S = 299792458.0
+LIGHT_SPEED_M_PER_S = pc.C_M_PER_S
 LATERAL_KM = (0.0, 2.0, 5.0, 10.0)
 TELESCOPE_Z_M = (0.0, 3.7, 9.9)
 EMISSION_LATERAL_M = (

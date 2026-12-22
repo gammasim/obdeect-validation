@@ -11,7 +11,10 @@ hessio_rev=${HESSIO_REV:-604578331f4696703001e4af3b95a19cdcaa3852}
 hessio_repo=${HESSIO_REPO:-hessio}
 # Reference sim_telarray: a commit with the composition listed in run-validation.sh.
 simtel_ref=${SIMTEL_REF:-202612-validation-reference}
-simtel_commit=$(git -C sim_telarray rev-parse --verify "$simtel_ref^{commit}")
+simtel_commit=$(git -C sim_telarray rev-parse --verify "$simtel_ref^{commit}" 2>/dev/null) || {
+  echo "error: the reference sim_telarray ref '$simtel_ref' does not exist in ./sim_telarray (default: branch 202612-validation-reference); fetch it or set SIMTEL_REF" >&2
+  exit 2
+}
 obdeect_commit=$(git -C obdeect rev-parse HEAD)
 [[ -z "$(git -C obdeect status --porcelain)" ]] || obdeect_commit="$obdeect_commit+dirty"
 simtools_dir=$(cd "${SIMTOOLS_DIR:-simtools}" && pwd)
@@ -32,11 +35,19 @@ for item in pyproject.toml src cases suites environments fixtures; do
 done
 git -C "$hessio_repo" archive "$hessio_rev" | tar -x -C "$stage/hessio"
 git -C sim_telarray archive "$simtel_commit" | tar -x -C "$stage/simtel"
+cp obdeect-validation/containers/build-mode3.sh "$stage/build-mode3.sh"
 patch_file=obdeect-validation/containers/patches/sim_telarray-camera-only-array-trigger.patch
 if patch -p1 -N --dry-run -d "$stage/simtel" < "$patch_file" >/dev/null 2>&1; then
   patch -p1 -d "$stage/simtel" < "$patch_file"
+  echo applied > "$stage/simtel/.camera-only-patch"
+elif patch -p1 -R --dry-run -d "$stage/simtel" < "$patch_file" >/dev/null 2>&1; then
+  echo already_in_reference > "$stage/simtel/.camera-only-patch"
+elif [[ "${ALLOW_SKIP_PATCH:-0}" == 1 ]]; then
+  echo "warning: $patch_file does not apply to $simtel_commit; skipped (ALLOW_SKIP_PATCH=1)" >&2
+  echo skipped > "$stage/simtel/.camera-only-patch"
 else
-  echo "skipping $patch_file: does not apply to $simtel_commit" >&2
+  echo "error: $patch_file does not apply to sim_telarray $simtel_commit (set ALLOW_SKIP_PATCH=1 to build without it)" >&2
+  exit 2
 fi
 apptainer build --fakeroot --force \
   --build-arg BASE="$base" --build-arg STAGE="$stage" \

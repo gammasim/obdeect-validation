@@ -18,7 +18,7 @@ def test_identical_samples_pass():
     metrics = sfc.pixel_comparison(events, events)
 
     assert metrics["pixels_tested"] == 200
-    assert metrics["pixel_ratio_limit_exceeded"] == 0
+    assert metrics["pixel_max_significance"] == pytest.approx(0.0, abs=1e-9)
     assert metrics["image_reduced_chi2"] == pytest.approx(0.0, abs=1e-12)
 
 
@@ -28,7 +28,7 @@ def test_consistent_samples_are_within_limits():
     candidate = _samples(rng, 40, 1000.0, scatter=0.03)
     metrics = sfc.pixel_comparison(reference, candidate)
 
-    assert metrics["pixel_ratio_limit_exceeded"] == 0
+    assert metrics["pixel_max_significance"] < 5.0
     assert 0.3 < metrics["image_reduced_chi2"] < 2.0
 
 
@@ -39,8 +39,8 @@ def test_one_deviating_pixel_is_counted():
     candidate[:, 0] *= 1.5  # shape difference far beyond the event scatter
     metrics = sfc.pixel_comparison(reference, candidate)
 
-    assert metrics["pixel_ratio_limit_exceeded"] == 1
-    assert metrics["image_reduced_chi2"] > sfc.REDUCED_CHI2_LIMIT
+    assert metrics["pixel_max_significance"] > 5.0
+    assert metrics["image_reduced_chi2"] > 2.0
 
 
 def test_pixels_below_minimum_are_not_tested():
@@ -53,12 +53,20 @@ def test_pixels_below_minimum_are_not_tested():
     assert metrics["pixels_tested"] == 2
 
 
+def test_no_pixel_with_enough_events_is_refused():
+    rng = np.random.default_rng(6)
+    reference = _samples(rng, 10, 1000.0, scatter=0.02, pixels=3)
+    reference[:] = 1.0  # 1 p.e. per event everywhere: no pixel is tested
+    with pytest.raises(ValueError, match="no pixel with enough"):
+        sfc.pixel_comparison(reference, reference.copy())
+
+
 def test_shares_remove_the_total_scale():
     rng = np.random.default_rng(5)
     reference = _samples(rng, 20, 1000.0, scatter=0.02)
     metrics = sfc.pixel_comparison(reference, 3.0 * reference)
 
-    assert metrics["pixel_ratio_limit_exceeded"] == 0
+    assert metrics["pixel_max_significance"] == pytest.approx(0.0, abs=1e-6)
     assert metrics["image_reduced_chi2"] == pytest.approx(0.0, abs=1e-9)
 
 
@@ -98,12 +106,48 @@ def test_moment_size_gate_has_no_standard_error_condition():
     ref_m = sfc.event_moments(ref, x, y)
     cand_m = sfc.event_moments(cand, x, y)
     rel = abs(cand_m[:, 3].mean() - ref_m[:, 3].mean()) / ref_m[:, 3].mean()
-    # A 0.5 % width difference is inside the 1 % gate, however many standard errors it is.
-    assert rel < sfc.MOMENT_RELATIVE
-    assert sfc.MOMENT_RELATIVE == pytest.approx(0.01)
+    # A 0.5 % width difference is written as is (case gate: 1 %), whatever its standard error.
+    assert rel == pytest.approx(0.005, abs=0.002)
 
 
 def test_nearest_pitch_of_a_regular_grid():
     x = np.arange(-3, 4) * 50.0
     xx, yy = (g.ravel() for g in np.meshgrid(x, x))
     assert sfc._nearest_pitch_mm(xx, yy) == pytest.approx(50.0)
+
+
+def test_chi2_p_value_matches_reduced_chi2_and_passes_consistent_samples():
+    from scipy import stats
+
+    rng = np.random.default_rng(2)
+    reference = _samples(rng, 40, 1000.0, scatter=0.03)
+    candidate = _samples(rng, 40, 1000.0, scatter=0.03)
+    metrics = sfc.pixel_comparison(reference, candidate)
+
+    ndof = metrics["image_chi2_ndf"]
+    chi2 = metrics["image_reduced_chi2"] * ndof
+    assert metrics["image_chi2_p_value"] == pytest.approx(stats.chi2.sf(chi2, ndof))
+    assert metrics["image_chi2_p_value"] >= 0.001
+
+
+def test_chi2_p_value_rejects_one_deviating_pixel():
+    rng = np.random.default_rng(3)
+    reference = _samples(rng, 40, 1000.0, scatter=0.03)
+    candidate = _samples(rng, 40, 1000.0, scatter=0.03)
+    candidate[:, 0] *= 1.5
+    metrics = sfc.pixel_comparison(reference, candidate)
+
+    assert metrics["image_chi2_p_value"] < 0.001
+
+
+def test_effective_focal_length_prefers_the_effective_value_and_converts_to_degrees():
+    assert sfc.effective_focal_length_mm(
+        {"effective_focal_length": 29.237, "focal_length": 28.0}
+    ) == pytest.approx(29237.0)
+    assert sfc.effective_focal_length_mm(
+        {"effective_focal_length": 0.0, "focal_length": 28.0}
+    ) == pytest.approx(28000.0)
+    with pytest.raises(ValueError):
+        sfc.effective_focal_length_mm({"focal_length": 0.0})
+    # 0.73 mm at 29.237 m: the reference-vs-reference centroid shift in the module docstring
+    assert sfc.mm_to_deg(0.73, 29237.0) == pytest.approx(0.00143, abs=1e-5)

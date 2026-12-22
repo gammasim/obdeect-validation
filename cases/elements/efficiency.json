@@ -1,0 +1,34 @@
+{
+  "template": {
+    "id": "{{family}}.req.efficiency-{{tag}}",
+    "name": "LST-REQ-01, FC-REQ-01: total efficiency 300-550 nm (Cherenkov-weighted), {{telescope}} 8.0.0, obdeect chain; recorded against the A-PERF-2025 values (sim_telarray testeff not run)",
+    "requires": ["obdeect"],
+    "timeout": 3600,
+    "commands": [
+      {
+        "name": "analyse",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.optics_details", "--check", "efficiency",
+          "--telescope", "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "total_efficiency_300_550",
+        "record": true,
+        "reason": "obdeect total efficiency 300-550 nm"
+      },
+      {
+        "metric": "total_efficiency_minus_reference_pp",
+        "record": true,
+        "reason": "difference to the A-PERF-2025 reference (0.513 LST, 0.510 MST-FC), percentage points"
+      }
+    ],
+    "tier": "study"
+  },
+  "matrix": [
+    {"family": "lst", "tag": "lstn01", "telescope": "LSTN-01"},
+    {"family": "mst", "tag": "msts02", "telescope": "MSTS-02"}
+  ]
+}

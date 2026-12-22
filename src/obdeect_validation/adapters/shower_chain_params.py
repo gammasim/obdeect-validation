@@ -9,7 +9,8 @@ Metrics (gate quantities with event-cluster standard errors; clusters = matched 
   hillas_<p>_rel, hillas_<p>_rel_se, hillas_<p>_n for p in size, width, length, distance,
   time_gradient (mean of per-event candidate/reference - 1, G-EQ 1 %);
   hillas_skewness_diff, _se, _n (absolute, record);
-  hillas_dist_rejected: number of parameters rejected by the Holm-corrected KS test (G-DIST);
+  hillas_dist_holm_min_p: smallest Holm-adjusted Anderson-Darling p-value over the parameters
+  (G-DIST; 0 when SciPy floors a p-value, None when no distribution test ran);
   trigger_multiplicity_diff, _se, _n (mean triggered telescopes per shower, candidate - reference; record).
 Not implemented here (details.json says why): saturation (LST-SHW-04) needs gain-channel data that
 the pe records do not carry; off-axis pe vs offset (LST-SHW-05) needs diffuse gamma inputs (none in
@@ -141,9 +142,9 @@ def hillas_metrics(rows_ref, rows_cand):
         metrics[f"hillas_{name}_diff"] = entry["value"]
         metrics[f"hillas_{name}_diff_se"] = entry["se"]
         metrics[f"hillas_{name}_n"] = entry["n"]
-    metrics["hillas_dist_rejected"] = len(result["_dist"]["rejected"])
+    metrics["hillas_dist_holm_min_p"] = result["_dist"]["holm_min_p"]
     details["hillas_distribution"] = {
-        name: {k: v for k, v in result[name].items() if k in ("ad_p", "ks_p")}
+        name: {k: v for k, v in result[name].items() if k in ("ad_p", "ad_p_floored")}
         for name in si.HILLAS_PARAMETERS
     }
     details["hillas_distribution"]["_dist"] = result["_dist"]

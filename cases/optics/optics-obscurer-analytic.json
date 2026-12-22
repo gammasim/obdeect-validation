@@ -1,17 +1,38 @@
 {
   "id": "optics.obscurer-analytic-sct-7.0.0",
   "name": "Obscurer mass balance (SCTS-design 7.0.0): area ratio with obscurers equals 1 - census share, obdeect only",
-  "requires": [],
+  "tier": "acceptance",
+  "reference": "analytic",
+  "requires": ["obdeect"],
   "commands": [
     {
       "name": "obdeect-census",
       "cwd": "analytic",
       "timeout": 1800,
-      "argv": ["{python}", "-m", "obdeect_validation.adapters.optics_obscurers", "analytic", "--config", "{validation}/fixtures/optics-inputs/optics-obscurer-shadowing.json"]
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.optics_obscurers", "analytic", "--config",
+        "{validation}/fixtures/optics-inputs/optics-obscurer-shadowing.json"
+      ]
     }
   ],
   "metrics": [
-    {"metric": "analytic_n_offsets", "expected": 9, "atol": 0},
-    {"metric": "analytic_limit_exceeded", "expected": 0, "atol": 0}
-  ]
+    {
+      "metric": "analytic_max_abs_residual",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "round-off bound of the mass balance: float32 weights of the same photons summed in float64 (optics_obscurers docstring)"
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"obdeect-census": ["--inject-metric", "analytic_max_abs_residual*=1"]},
+      "description": "analytic_max_abs_residual scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"obdeect-census": ["--inject-metric", "analytic_max_abs_residual+=2e-05"]},
+      "expect": "FAIL",
+      "detect": ["analytic_max_abs_residual"],
+      "description": "analytic_max_abs_residual set to +=2e-05: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

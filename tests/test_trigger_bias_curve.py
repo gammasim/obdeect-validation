@@ -9,6 +9,21 @@ import pytest
 from obdeect_validation.adapters import trigger_bias_curve as bc
 
 
+def _bias(native, reference, thresholds, exposure_s):
+    return bc.bias_comparison(
+        native, reference, thresholds, exposure_s, min_rate=100.0, margin=0.1
+    )
+
+
+def test_zero_native_counts_enter_the_comparison_as_a_failing_point():
+    # Reference 1000 Hz and 0 native counts at threshold 10: relative bias -1, not skipped.
+    bias = _bias([0, 1000], [1000, 1000], [10, 11], 1.0)
+    assert bias["bias_points"] == 2
+    assert bias["bias_worst_threshold"] == 10
+    assert bias["bias_worst_ratio_minus_1"] == pytest.approx(-1.0)
+    assert bc.equivalence_verdict(bias, 0.1)["verdict"] == "FAIL"
+
+
 def test_rate_and_poisson_error():
     rate, err = bc.rate_with_error([100, 400], 2.0)
     assert rate.tolist() == [50.0, 200.0]
@@ -17,7 +32,7 @@ def test_rate_and_poisson_error():
 
 def test_bias_comparison_uses_only_rates_above_100_hz():
     # exposure 1 s: reference rates 1000, 150, 50 Hz; the 50 Hz point is excluded.
-    bias = bc.bias_comparison([1100, 150, 60], [1000, 150, 50], [10, 11, 12], 1.0)
+    bias = _bias([1100, 150, 60], [1000, 150, 50], [10, 11, 12], 1.0)
     assert bias["bias_points"] == 2
     assert bias["bias_worst_threshold"] == 10
     assert bias["bias_worst_ratio_minus_1"] == pytest.approx(0.1)
@@ -26,16 +41,14 @@ def test_bias_comparison_uses_only_rates_above_100_hz():
 
 
 def test_bias_equivalence_margin_and_underpowered():
-    bias = bc.bias_comparison(
-        [1000000], [1000000], [10], 1.0
-    )  # se 1.4e-3 << margin / 4
-    assert bc.equivalence_verdict(bias)["verdict"] == "PASS"
-    bias = bc.bias_comparison(
+    bias = _bias([1000000], [1000000], [10], 1.0)  # se 1.4e-3 << margin / 4
+    assert bc.equivalence_verdict(bias, 0.1)["verdict"] == "PASS"
+    bias = _bias(
         [1000], [100], [10], 1.0
     )  # reference 100 Hz: 1000 vs 100 is a 900 % bias
-    assert bc.equivalence_verdict(bias)["verdict"] == "FAIL"
-    none = bc.bias_comparison([5], [5], [10], 1.0)
-    assert bc.equivalence_verdict(none)["verdict"] == "UNDERPOWERED"
+    assert bc.equivalence_verdict(bias, 0.1)["verdict"] == "FAIL"
+    none = _bias([5], [5], [10], 1.0)
+    assert bc.equivalence_verdict(none, 0.1)["verdict"] == "UNDERPOWERED"
 
 
 def test_threshold_at_rate_log_interpolation():
@@ -62,16 +75,16 @@ def test_safe_threshold_crossing_and_record_only():
     )  # no sign change
 
 
-def test_analyse_table_records_safe_threshold_only_without_proton(tmp_path):
+def test_analyse_table_records_safe_threshold_only_without_proton():
     table = {
         "thresholds": [10.0, 20.0, 30.0],
         "exposure_s": 10.0,
         "nsb": {"1": {"native": [1e5, 1e3, 1e1], "reference": [1e5, 1e3, 1e1]}},
     }
-    result = bc.analyse_table(table)
+    result = bc.analyse_table(table, margin=0.1, min_rate=100.0)
     assert result["metrics"]["bias_worst_ratio_minus_1_x1"] == pytest.approx(0.0)
     assert result["metrics"]["safe_threshold"] is None
-    assert result["metrics"]["safe_threshold_recorded_only"] == 1
+    assert "safe_threshold_recorded_only" not in result["metrics"]
 
 
 def test_threshold_at_rate_with_zero_rate_point():

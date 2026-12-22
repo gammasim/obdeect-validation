@@ -16,16 +16,18 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from obdeect_validation.adapters import common, readers
+from obdeect_validation import gates
+from obdeect_validation.adapters import common, physics_constants, readers
 from obdeect_validation.adapters import obdeect_cli as cli
 from obdeect_validation.adapters.chain_showers import camera_events, simulate
 from obdeect_validation.adapters.common import REFERENCE, run_tool, tool
-from obdeect_validation.adapters.source_camera import KS_P_LIMIT, _ks_flag
+from obdeect_validation.adapters.source_camera import KS_P_LIMIT
 
-C_M_NS = 0.299792458
+C_M_NS = physics_constants.C_M_PER_NS
 ALPHA = 0.0072973526
-KS_ALPHA = KS_P_LIMIT  # critical distances are quoted at the same level as the flags
-RATIO_FLOOR = 0.01
+KS_ALPHA = (
+    KS_P_LIMIT  # critical distances are quoted at the same level as the p-value gate
+)
 FWHM_TO_SIGMA = 2.35482004503095
 
 # Physical configuration shared by obdeect and sim_telarray (see details.json for the mapping).
@@ -124,17 +126,6 @@ def ks_pvalue(statistic, n, m=None):
     return float(kolmogorov(math.sqrt(n_eff) * statistic))
 
 
-def ratio_limit(ratio_se):
-    return max(RATIO_FLOOR, 5.0 * ratio_se)
-
-
-def mean_se(values):
-    values = np.asarray(values, dtype=float)
-    return float(np.mean(values)), float(
-        np.std(values, ddof=1) / math.sqrt(values.size)
-    )
-
-
 # ---------------------------------------------------------------- physics helpers
 
 
@@ -193,7 +184,7 @@ def centre_plane_time(t, points, d, speed_m_per_ns=C_M_NS):
 # ---------------------------------------------------------------- data readers
 
 
-def read_native(path):
+def read_native_columns(path):
     """obdeect photon stream: positions m, times ns, wavelengths nm, weights (missing columns empty)."""
     # Only the columns are used here, not the per-event weights.
     return readers.read_native(path, require_events=False)[1]
@@ -366,27 +357,19 @@ def camera_comparison(native_pe, reference_pe):
         "camera_pe_mean_reference": float(mean_b),
         "camera_pe_ratio": float(ratio),
         "camera_pe_ratio_se": float(ratio_se),
-        "camera_pe_ratio_limit_exceeded": int(abs(ratio - 1.0) > ratio_limit(ratio_se)),
     }
 
 
-def flag(metrics, name, value, limit):
-    """Store a raw value and an integer flag set when the value exceeds the limit."""
+def value_se(metrics, name, value, se):
+    """Store a value and its standard error; the case file decides what is acceptable."""
     metrics[name] = float(value)
-    metrics[f"{name}_limit_exceeded"] = int(abs(value) > limit)
+    metrics[f"{name}_se"] = float(se)
 
 
-def ks_flags(metrics, name, statistic, n, m=None):
-    """KS distance, its p-value and the shape flag (p below KS_P_LIMIT, as source_camera).
-
-    The critical distance at KS_P_LIMIT is recorded next to the p-value for reference; the
-    flag is set by the p-value, not by comparing D with the critical distance.
-    """
-    p_value = ks_pvalue(statistic, n, m)
+def ks_values(metrics, name, statistic, n, m=None):
+    """KS distance and its asymptotic p-value; the case gates the p-value (range, min KS_P_LIMIT)."""
     metrics[f"{name}_ks"] = float(statistic)
-    metrics[f"{name}_ks_critical"] = ks_critical(n, m)
-    metrics[f"{name}_ks_pvalue"] = p_value
-    metrics[f"{name}_ks_limit_exceeded"] = _ks_flag(p_value)
+    metrics[f"{name}_ks_pvalue"] = ks_pvalue(statistic, n, m)
 
 
 def write_outputs(metrics, details, plot, plot_path, rows=2, columns=2):
@@ -536,7 +519,7 @@ def muon_track(work, variant=NO_VARIANT):
         fake_muon_argv(str(reference_file), MUON["events"]), work / "fake-muon.log"
     )
 
-    native, reference = read_native(native_file), read_reference(reference_file)
+    native, reference = read_native_columns(native_file), read_reference(reference_file)
     native = injected_photons(native, variant)
     n_events = MUON["events"]
     dirs_n, dirs_r = unit_vectors(native), unit_vectors(reference)
@@ -558,19 +541,12 @@ def muon_track(work, variant=NO_VARIANT):
             "analytic_photons_per_event": analytic,
             "yield_ratio_native_reference": yield_ratio,
             "yield_ratio_se": yield_se,
-            "yield_ratio_limit_exceeded": int(
-                abs(yield_ratio - 1) > ratio_limit(yield_se)
-            ),
-            "native_analytic_ratio": (native_total / n_events) / analytic,
-            "native_analytic_limit_exceeded": int(
-                abs((native_total / n_events) / analytic - 1)
-                > ratio_limit(1 / math.sqrt(native_total))
-            ),
-            "reference_analytic_ratio": (reference_total / n_events) / analytic,
-            "reference_analytic_limit_exceeded": int(
-                abs((reference_total / n_events) / analytic - 1)
-                > ratio_limit(1 / math.sqrt(reference_total))
-            ),
+            "native_analytic_ratio_minus_one": (native_total / n_events) / analytic - 1,
+            "native_analytic_ratio_minus_one_se": 1 / math.sqrt(native_total),
+            "reference_analytic_ratio_minus_one": (reference_total / n_events)
+            / analytic
+            - 1,
+            "reference_analytic_ratio_minus_one_se": 1 / math.sqrt(reference_total),
         }
     )
 
@@ -586,27 +562,27 @@ def muon_track(work, variant=NO_VARIANT):
         np.interp(h_reference, table[:, 0], table[:, 1])
     )
     for label, res in (("native", res_native), ("reference", res_reference)):
-        mean, se = mean_se(res)
-        flag(metrics, f"cherenkov_cos_residual_{label}_mean", mean, max(1e-6, 5 * se))
+        mean, se = gates.cluster_mean_se(res)
+        value_se(metrics, f"cherenkov_cos_residual_{label}_mean", mean, se)
         metrics[f"cherenkov_cos_residual_{label}_max_abs"] = float(np.max(np.abs(res)))
 
     # Wavelength: 1/lambda^2 spectrum in the band (analytic CDF) and native against reference.
     def wl_cdf(x):
         return (1.0 / wl1 - 1.0 / x) / (1.0 / wl1 - 1.0 / wl2)
 
-    ks_flags(
+    ks_values(
         metrics,
         "wavelength_native_vs_analytic",
         ks_one_sample(native["wavelength"], wl_cdf),
         native["wavelength"].size,
     )
-    ks_flags(
+    ks_values(
         metrics,
         "wavelength_reference_vs_analytic",
         ks_one_sample(reference["wavelength"], wl_cdf),
         reference["wavelength"].size,
     )
-    ks_flags(
+    ks_values(
         metrics,
         "wavelength_native_vs_reference",
         ks_statistic(native["wavelength"], reference["wavelength"]),
@@ -617,13 +593,13 @@ def muon_track(work, variant=NO_VARIANT):
     # Azimuth around the track (uniform for Cherenkov light) and direction against reference.
     azimuth_n = (np.arctan2(dirs_n[:, 1], dirs_n[:, 0]) + math.pi) / (2 * math.pi)
     azimuth_r = (np.arctan2(dirs_r[:, 1], dirs_r[:, 0]) + math.pi) / (2 * math.pi)
-    ks_flags(
+    ks_values(
         metrics,
         "azimuth_native_vs_analytic",
         ks_one_sample(azimuth_n, lambda x: x),
         azimuth_n.size,
     )
-    ks_flags(
+    ks_values(
         metrics,
         "azimuth_reference_vs_analytic",
         ks_one_sample(azimuth_r, lambda x: x),
@@ -636,14 +612,14 @@ def muon_track(work, variant=NO_VARIANT):
     se_cz = math.sqrt(
         np.var(dirs_n[:, 2]) / dirs_n.shape[0] + np.var(dirs_r[:, 2]) / dirs_r.shape[0]
     )
-    flag(metrics, "cz_mean_difference", mean_cz_diff, max(6e-8, 5 * se_cz))
+    value_se(metrics, "cz_mean_difference", mean_cz_diff, se_cz)
 
     # Positions: IACT x, y are the crossing of each photon with the observation plane z = 0 (checked here:
     # the crossing of the native rays reproduces the reference x, y radii). Native rays start at the emission point.
     crossing = observation_crossing(positions_n(native), dirs_n)
     radial_n = np.hypot(crossing[:, 0], crossing[:, 1])
     radial_r = np.hypot(reference["x"], reference["y"])
-    ks_flags(
+    ks_values(
         metrics,
         "obs_plane_xy_radius_native_vs_reference",
         ks_statistic(radial_n, radial_r),
@@ -653,7 +629,7 @@ def muon_track(work, variant=NO_VARIANT):
 
     # Time: arrival at the telescope plane z = 0 (IACT time = emission time + optical path to z = 0, air
     # delay included). Native arrival is the propagated stream (--profile); the expectation is analytic.
-    t_native = read_native(prop_file)["t"] + variant.inject_time_shift_ns
+    t_native = read_native_columns(prop_file)["t"] + variant.inject_time_shift_ns
     t_expected_native = muon_arrival_expected_ns(native["z"], -dirs_n[:, 2], table)
     t_expected_reference = muon_arrival_expected_ns(
         reference["zem"] - MUON["altitude_m"], -dirs_r[:, 2], table
@@ -665,11 +641,11 @@ def muon_track(work, variant=NO_VARIANT):
     se_diff = math.sqrt(
         np.var(t_native) / t_native.size + np.var(reference["t"]) / reference["t"].size
     )
-    flag(
+    value_se(
         metrics,
         "time_mean_difference_ns",
         float(np.mean(t_native) - np.mean(reference["t"])),
-        max(0.05, 5 * se_diff),
+        se_diff,
     )
     # Gate quantities: signed obdeect - reference (yield relative, time absolute [ns]) and their se.
     metrics.update(
@@ -687,13 +663,13 @@ def muon_track(work, variant=NO_VARIANT):
         np.var(t_native) / t_native.size
         + np.var(t_expected_native) / t_expected_native.size
     )
-    flag(
+    value_se(
         metrics,
         "time_native_vs_analytic_mean_difference_ns",
         float(np.mean(t_native) - np.mean(t_expected_native)),
-        max(0.05, 5 * se_expected),
+        se_expected,
     )
-    ks_flags(
+    ks_values(
         metrics,
         "time_native_vs_analytic",
         ks_statistic(t_native, t_expected_native),
@@ -707,14 +683,8 @@ def muon_track(work, variant=NO_VARIANT):
     metrics["time_reference_vs_analytic_ks"] = float(
         ks_statistic(reference["t"], t_expected_reference)
     )
-    metrics["time_reference_vs_analytic_ks_critical"] = float(
-        ks_critical(reference["t"].size, t_expected_reference.size)
-    )
     metrics["time_native_vs_reference_ks"] = float(
         ks_statistic(t_native, reference["t"])
-    )
-    metrics["time_native_vs_reference_ks_critical"] = float(
-        ks_critical(t_native.size, reference["t"].size)
     )
     # Sources stage only (before propagation, no air delay): emission-time diagnostics.
     t_centre = centre_plane_time(native["t"], positions_n(native), dirs_n)
@@ -907,7 +877,7 @@ def night_sky(work, variant=NO_VARIANT):
         work, native_file, NIGHT["altitude_m"], NIGHT["band_nm"], NIGHT["seed"]
     )
 
-    native, reference = read_native(native_file), read_reference(reference_file)
+    native, reference = read_native_columns(native_file), read_reference(reference_file)
     if variant.null_reference:
         # nsbls run 2 (another seed) is the candidate; the camera part below stays obdeect's.
         null_file = work / "reference-null.iact.gz"
@@ -935,57 +905,41 @@ def night_sky(work, variant=NO_VARIANT):
             "native_photons_per_event": native_total / n_events,
             "reference_photons_per_event": reference_total / n_events,
             "yield_ratio_native_reference": native_total / reference_total,
-            "yield_ratio_native_reference_limit_exceeded": int(
-                abs(native_total / reference_total - 1) > ratio_limit(0.0)
-            ),
             "rate_native_per_sr_ns_cm2": rate_native,
             "rate_reference_per_sr_ns_cm2": rate_reference,
             "rate_configured_per_sr_ns_cm2": NIGHT["rate_per_sr_ns_cm2"],
         }
     )
-    flag(
-        metrics,
-        "rate_native_relative_error",
-        rate_native / NIGHT["rate_per_sr_ns_cm2"] - 1,
-        ratio_limit(0.0),
-    )
-    flag(
-        metrics,
-        "rate_reference_relative_error",
-        rate_reference / NIGHT["rate_per_sr_ns_cm2"] - 1,
-        ratio_limit(0.0),
-    )
-    flag(
+    # Normalisation: the native yield against the configured photons (Poisson error of the total).
+    # The rate is the same yield divided by a constant, so it is not gated separately.
+    value_se(
         metrics,
         "yield_native_expected_relative_error",
         native_total / expected - 1,
-        ratio_limit(0.0),
+        1 / math.sqrt(native_total),
     )
-    flag(
-        metrics,
-        "yield_reference_expected_relative_error",
-        reference_total / expected - 1,
-        ratio_limit(0.0),
-    )
+    metrics["rate_native_per_sr_ns_cm2"] = rate_native
+    metrics["rate_reference_per_sr_ns_cm2"] = rate_reference
+    metrics["yield_reference_expected_relative_error"] = reference_total / expected - 1
 
     # Direction: uniform in solid angle inside the cone (cos of angle to the axis uniform in [cos v, 1]).
     cos_n = -dirs_n[:, 2]
     cos_r = -dirs_r[:, 2]
     uniform_n = (1.0 - cos_n) / (1.0 - math.cos(viewcone))
     uniform_r = (1.0 - cos_r) / (1.0 - math.cos(viewcone))
-    ks_flags(
+    ks_values(
         metrics,
         "cone_uniform_native_vs_analytic",
         ks_one_sample(uniform_n, lambda x: x),
         uniform_n.size,
     )
-    ks_flags(
+    ks_values(
         metrics,
         "cone_uniform_reference_vs_analytic",
         ks_one_sample(uniform_r, lambda x: x),
         uniform_r.size,
     )
-    ks_flags(
+    ks_values(
         metrics,
         "cz_native_vs_reference",
         ks_statistic(dirs_n[:, 2], dirs_r[:, 2]),
@@ -1005,19 +959,19 @@ def night_sky(work, variant=NO_VARIANT):
     b_n = closest_approach(entry_n, dirs_n)
     b_r = closest_approach(entry_r, dirs_r)
     rho2_n, rho2_r = (b_n / radius) ** 2, (b_r / radius) ** 2
-    ks_flags(
+    ks_values(
         metrics,
         "projected_area_uniform_native_vs_analytic",
         ks_one_sample(np.clip(rho2_n, 0, 1), lambda x: x),
         rho2_n.size,
     )
-    ks_flags(
+    ks_values(
         metrics,
         "projected_area_uniform_reference_vs_analytic",
         ks_one_sample(np.clip(rho2_r, 0, 1), lambda x: x),
         rho2_r.size,
     )
-    ks_flags(
+    ks_values(
         metrics,
         "impact_parameter_native_vs_reference",
         ks_statistic(b_n, b_r),
@@ -1025,7 +979,7 @@ def night_sky(work, variant=NO_VARIANT):
         b_r.size,
     )
     # Analytic CDF of b/R = ri for an area-uniform disc (ri^2 uniform): P(ri <= r) = r^2.
-    ks_flags(
+    ks_values(
         metrics,
         "impact_parameter_native_vs_sampler",
         ks_one_sample(np.clip(b_n / radius, 0, 1), lambda r: r * r),
@@ -1042,19 +996,19 @@ def night_sky(work, variant=NO_VARIANT):
     def pulse_cdf(x):
         return np.clip(x / window_ns + 0.5, 0.0, 1.0)
 
-    ks_flags(
+    ks_values(
         metrics,
         "time_native_vs_pulse",
         ks_one_sample(t_centre, pulse_cdf),
         t_centre.size,
     )
-    ks_flags(
+    ks_values(
         metrics,
         "time_reference_vs_pulse",
         ks_one_sample(t_ref_centre, pulse_cdf),
         t_ref_centre.size,
     )
-    ks_flags(
+    ks_values(
         metrics,
         "time_native_vs_reference",
         ks_statistic(t_centre, t_ref_centre),
@@ -1062,7 +1016,7 @@ def night_sky(work, variant=NO_VARIANT):
         t_ref_centre.size,
     )
     mean_diff, se_diff = time_difference(t_centre, t_ref_centre)
-    flag(metrics, "time_mean_difference_ns", mean_diff, max(0.05, 5 * se_diff))
+    value_se(metrics, "time_mean_difference_ns", mean_diff, se_diff)
     # Gate quantities: signed obdeect - reference yield (relative) and time (absolute [ns]) with se.
     # The yield se is the Poisson error of the weighted bunch sums, the time se is unpaired.
     yield_se = weighted_yield_ratio_se(native["w"], reference["w"])
@@ -1297,7 +1251,7 @@ def laser_beam(work):
     ls_entry = _ls_beam_point(r"beam enters FoV at \{ ", point, ls_text)
     ls_exit = _ls_beam_point(r"Laser exits enters FoV at \{ ", point, ls_text)
 
-    native = read_native(native_file)
+    native = read_native_columns(native_file)
     positions = positions_n(native)
     direction = unit_vectors(native)
     beam_dir = np.asarray(pulse["beam"])
@@ -1309,48 +1263,26 @@ def laser_beam(work):
     )
     start = positions[0]
     # Point emission: every row at the same start.
-    flag(
-        metrics,
-        "primary_start_spread_m",
-        float(np.max(np.linalg.norm(positions - start, axis=1))),
-        1e-3,
+    metrics["primary_start_spread_m"] = float(
+        np.max(np.linalg.norm(positions - start, axis=1))
     )
-    flag(
-        metrics,
-        "fov_entry_offset_m",
-        float(np.linalg.norm(start - lo_ref)),
-        LASER["step_m"],
+    metrics["fov_entry_offset_m"] = float(np.linalg.norm(start - lo_ref))
+    metrics["analytic_entry_offset_m"] = float(np.linalg.norm(start - entry))
+    metrics["fov_path_reference_offset_m"] = (
+        float(np.linalg.norm(hi_ref - lo_ref)) - pulse["path_length_m"]
     )
-    flag(metrics, "analytic_entry_offset_m", float(np.linalg.norm(start - entry)), 1e-3)
-    flag(
-        metrics,
-        "fov_path_reference_offset_m",
-        float(np.linalg.norm(hi_ref - lo_ref)) - pulse["path_length_m"],
-        LASER["step_m"],
-    )
-    flag(
-        metrics,
-        "primary_direction_error_rad",
-        float(np.max(np.linalg.norm(direction - beam_dir, axis=1))),
-        1e-6,
+    metrics["primary_direction_error_rad"] = float(
+        np.max(np.linalg.norm(direction - beam_dir, axis=1))
     )
     weight_sum = float(np.sum(native["w"], dtype=np.float64))
-    flag(
-        metrics,
-        "photon_weight_relative_error",
-        (weight_sum - pulse["photons"]) / pulse["photons"],
-        1e-6,
-    )
+    metrics["photon_weight_relative_error"] = (weight_sum - pulse["photons"]) / pulse[
+        "photons"
+    ]
     # ls-beam entry and exit lie on the beam line through the start (1 cm: ls-beam prints cm).
     ref_off_line = np.linalg.norm(
         np.cross(np.stack([lo_ref, hi_ref]) - start, beam_dir), axis=1
     )
-    flag(
-        metrics,
-        "ls_beam_fov_points_off_primary_line_max_m",
-        float(np.max(ref_off_line)),
-        1e-2,
-    )
+    metrics["ls_beam_fov_points_off_primary_line_max_m"] = float(np.max(ref_off_line))
     metrics["primary_rows"] = int(native["w"].size)
     metrics["photon_weight_sum"] = weight_sum
 
@@ -1371,8 +1303,7 @@ def laser_beam(work):
             "exactly at the limit).",
             "not_represented": "The old line had an FoV exit; a pulse is one point, so the exit and the path "
             "are carried by the photon number only (checked as the path of ls-beam against the analytic path).",
-            "limit_setting": "Limits set before the first run: entry 0.1 m (ls-beam samples at 0.1 m), path 0.1 m, "
-            "analytic entry 1 mm, direction 1e-6 rad, photon weight 1e-6 relative, off-line 1 cm.",
+            "limit_setting": "Tolerances are in the case file (sources.laser-beam).",
             "ls_beam_entry_m": ls_entry.tolist(),
             "ls_beam_exit_m": ls_exit.tolist(),
             "native_start_m": start.tolist(),
@@ -1423,6 +1354,7 @@ def main(case, argv=None):
     Variant flags (muon-track and night-sky only; laser-beam has no yield or time gate):
     --null-reference, --inject-scale, --inject-time-shift-ns (see variant_arguments).
     """
+    argv = common.consume_injection(argv)
     work = Path.cwd().resolve()
     if case in ("muon-track", "night-sky"):
         parser = argparse.ArgumentParser(prog=case)

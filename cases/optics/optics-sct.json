@@ -1,16 +1,50 @@
 {
   "id": "optics.sct-7.0.0",
   "name": "Optics SCTS-design (dual mirror, model 7.0.0): simtools sim_telarray vs obdeect, offsets 0-4 deg, N/E",
+  "tier": "acceptance",
+  "reference": "sim_telarray",
   "requires": ["simtools-validate-optics"],
-  "commands": [{"name": "matched-backends", "timeout": 3600, "argv": ["{python}", "-m", "obdeect_validation.adapters.simtools_validate_optics", "--config", "{validation}/fixtures/optics-inputs/optics-sct.json"]}],
+  "commands": [
+    {
+      "name": "matched-backends",
+      "timeout": 3600,
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.simtools_validate_optics", "--config",
+        "{validation}/fixtures/optics-inputs/optics-sct.json", "--margins",
+        "{\"psf_cm\": 0.02, \"eff_area\": 0.02, \"eff_flen\": 0.0005}"
+      ]
+    }
+  ],
   "metrics": [
-    {"metric": "n_offsets", "expected": 9, "atol": 0},
-    {"metric": "psf_cm_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "eff_area_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "eff_flen_limit_exceeded", "expected": 0, "atol": 0},
-    {"metric": "exceeded_limits", "expected": 0, "atol": 0},
-    {"metric": "psf_cm_underpowered", "expected": 0, "atol": 0},
-    {"metric": "eff_area_underpowered", "expected": 0, "atol": 0},
-    {"metric": "eff_flen_underpowered", "expected": 0, "atol": 0}
-  ]
+    {"metric": "n_offsets", "record": true, "reason": "offsets compared (0-4 deg, N and E)"},
+    {
+      "metric": "psf_d80_rel_worst",
+      "expected": 0,
+      "atol": 0.02,
+      "basis": "optics requirement set by the project (2026-11-24): D80 and effective area acceptable at most 2 % per offset (goal 1 %); one simtools run per backend, the simtools output has no uncertainty"
+    },
+    {
+      "metric": "eff_area_rel_worst",
+      "expected": 0,
+      "atol": 0.02,
+      "basis": "optics requirement set by the project (2026-11-24): D80 and effective area acceptable at most 2 % per offset (goal 1 %); one simtools run per backend, the simtools output has no uncertainty"
+    },
+    {
+      "metric": "eff_flen_rel_worst",
+      "equivalence": {"margin": 0.0005, "se_metric": "eff_flen_rel_worst_se"},
+      "basis": "validation plan §2 (2026-12-06): effective focal length 0.05 % (0.001 deg at 2 deg off axis); the old fixture limit was 0.2 %"
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"matched-backends": ["--null-reference"]},
+      "description": "second sim_telarray simulation seed replaces obdeect"
+    },
+    "injection": {
+      "append_argv": {"matched-backends": ["--inject-scale", "0.9", "--inject-psf-scale", "1.1"]},
+      "expect": "FAIL",
+      "detect": ["psf_d80_rel_worst", "eff_area_rel_worst"],
+      "description": "obdeect effective area x 0.9 and D80 x 1.1 (both exceed the 2 % limits)"
+    }
+  }
 }

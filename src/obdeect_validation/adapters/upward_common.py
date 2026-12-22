@@ -28,13 +28,14 @@ from scipy.integrate import quad
 from scipy.interpolate import CubicSpline
 
 from obdeect_validation.adapters import endtoend_common as e2e
+from obdeect_validation.adapters import physics_constants as pc
 from obdeect_validation.adapters import streams
 
 ROOT = Path(__file__).resolve().parents[3]
 PROFILE = ROOT / "fixtures/atmprof_ecmwf_north_winter_fixed.dat"
 TRANSMISSION = ROOT / "fixtures/atm_trans_2000_1_10_0_0_2000.dat"
 SITE_M = 2000.0
-C_M_NS = 0.299792458
+C_M_NS = pc.C_M_PER_NS
 QUAD = {"limit": 800, "epsabs": 1e-12, "epsrel": 1e-11}
 
 
@@ -145,15 +146,15 @@ class Transmission:
                 self.rows[round(float(fields[0]))] = np.array(
                     [float(v) for v in fields[1:]]
                 )
-        self.log_nodes = np.log10(np.concatenate([[self.h2], self.h1]))
+        self.node_heights = np.concatenate([[self.h2], self.h1])
+        self.log_nodes = np.log10(self.node_heights)
 
     def tau_row(self, row: int, height_m) -> np.ndarray:
         """Optical depth of one integer-nm row at heights [m]; 0 at and below H2."""
         nodes = np.concatenate([[0.0], self.rows[row]])
         h = np.asarray(height_m, dtype=np.float64)
-        log_h = np.log10(np.maximum(h, self.h2))
-        value = np.interp(
-            log_h, self.log_nodes, nodes
+        value = pc.interp_log_height(
+            np.maximum(h, self.h2), self.node_heights, nodes
         )  # constant above the last height
         return np.where(h <= self.h2, 0.0, value)
 

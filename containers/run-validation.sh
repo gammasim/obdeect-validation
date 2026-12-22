@@ -22,7 +22,7 @@ RT_ENV=()
 environment=${ENVIRONMENT:-workspace}
 mode3=${MODE3:-0}
 case "$suite" in
-  camera|camera-release)
+  camera)
     environment=${ENVIRONMENT:-camera}
     mode3=${MODE3:-1}
     ;;
@@ -63,6 +63,27 @@ if [[ "$mode3" == 1 && "${SKIP_BUILD:-0}" != 1 ]]; then
   : "${HESSIO_REPO:?set HESSIO_REPO to a hessio git clone containing $hessio_rev}"
 fi
 
+# Commits and versions of the checkouts copied into the image (recorded in container.json and the
+# image; the image has no .git). "+dirty" marks uncommitted changes.
+git_commit() {
+  local dir=$1 commit
+  commit=$(git -C "$dir" rev-parse HEAD 2>/dev/null) || { echo unknown; return 0; }
+  [[ -z "$(git -C "$dir" status --porcelain 2>/dev/null)" ]] || commit="$commit+dirty"
+  echo "$commit"
+}
+if [[ "${SKIP_BUILD:-0}" != 1 ]]; then
+  OBDEECT_COMMIT=$(git_commit obdeect)
+  SIMTOOLS_COMMIT=$(git_commit "${SIMTOOLS_DIR:-simtools}")
+  # PEP 440 version from the nearest simtools tag, as in containers/apptainer/build-image.sh.
+  SIMTOOLS_VERSION=$(git -C "${SIMTOOLS_DIR:-simtools}" describe --tags --long 2>/dev/null \
+    | sed -nE 's/^v?([0-9]+(\.[0-9]+)*)-([0-9]+)-g([0-9a-f]+)$/\1.post\3+g\4/p' || true)
+  if [[ -z "$SIMTOOLS_VERSION" ]]; then
+    echo "warning: no simtools tag found by git describe; recording simtools version 0.0.0+unknown" >&2
+    SIMTOOLS_VERSION=0.0.0+unknown
+  fi
+  export OBDEECT_COMMIT SIMTOOLS_COMMIT SIMTOOLS_VERSION
+fi
+
 mkdir -p "$output"
 output=$(cd "$output" && pwd)
 # SKIP_BUILD=1 reuses the images built by an earlier call (several cases one after another).
@@ -73,16 +94,30 @@ default_simtel_ref=${DEFAULT_SIMTEL_REF:-$(git -C sim_telarray rev-parse --verif
 if [[ "$mode3" == 1 && "${SKIP_BUILD:-0}" != 1 ]]; then
   # sim_telarray source is the git tree at SIMTEL_REF (default: the reference build), exported with git archive.
   simtel_ref=${SIMTEL_REF:-202612-validation-reference}
-  simtel_commit=$(git -C sim_telarray rev-parse --verify "$simtel_ref^{commit}")
+  if ! simtel_commit=$(git -C sim_telarray rev-parse --verify "$simtel_ref^{commit}" 2>/dev/null); then
+    echo "error: the reference sim_telarray ref '$simtel_ref' does not exist in ./sim_telarray." >&2
+    echo "Fetch or create the reference (default branch 202612-validation-reference, commit 65363872...;" >&2
+    echo "composition in this script) or set SIMTEL_REF to the commit to build from." >&2
+    exit 2
+  fi
   simtel_src=$(mktemp -d "${TMPDIR:-/tmp}/simtel-src.XXXXXX")
   git -C sim_telarray archive "$simtel_commit" | tar -x -C "$simtel_src"
-  # Camera-only array trigger patch (containers/patches/); skipped if it no longer applies
-  # (e.g. already included in the reference commit).
+  # Camera-only array trigger patch (containers/patches/). It must apply, or already be part of the
+  # reference commit; the outcome is recorded (containers/build-mode3.sh writes it to the image).
   simtel_patch=obdeect-validation/containers/patches/sim_telarray-camera-only-array-trigger.patch
   if patch -p1 -N --dry-run -d "$simtel_src" < "$simtel_patch" >/dev/null 2>&1; then
     patch -p1 -d "$simtel_src" < "$simtel_patch"
+    echo applied > "$simtel_src/.camera-only-patch"
+  elif patch -p1 -R --dry-run -d "$simtel_src" < "$simtel_patch" >/dev/null 2>&1; then
+    echo already_in_reference > "$simtel_src/.camera-only-patch"
+  elif [[ "${ALLOW_SKIP_PATCH:-0}" == 1 ]]; then
+    echo "warning: $simtel_patch does not apply to $simtel_commit; skipped (ALLOW_SKIP_PATCH=1)" >&2
+    echo skipped > "$simtel_src/.camera-only-patch"
   else
-    echo "skipping $simtel_patch: does not apply to $simtel_commit" >&2
+    echo "error: $simtel_patch does not apply to sim_telarray $simtel_commit." >&2
+    echo "The camera-only array trigger would differ from the documented reference. Fix the" >&2
+    echo "patch or the ref, or set ALLOW_SKIP_PATCH=1 to build without it (recorded as 'skipped')." >&2
+    exit 2
   fi
   # hessio at HESSIO_REV (pinned), exported with git archive from the clone HESSIO_REPO.
   hessio_src=$(mktemp -d "${TMPDIR:-/tmp}/hessio-src.XXXXXX")
@@ -101,7 +136,16 @@ fi
 if [[ "$mode3" == 1 ]]; then
   # The reference commit the run image was built from (also when SKIP_BUILD=1 reuses an image).
   simtel_commit=$(rt_run "$run_image" cat /opt/mode3/REFERENCE_COMMIT)
+  patch_state=$(rt_run "$run_image" sh -c 'cat /opt/mode3/CAMERA_ONLY_PATCH 2>/dev/null || echo unknown')
   RT_ENV+=(SIMTEL_BINARY=/opt/mode3/sim_telarray)
+fi
+patch_state=${patch_state:-not_applicable}
+# Provenance of the image: from the build (this call) or read back from the image (SKIP_BUILD=1).
+if [[ "${SKIP_BUILD:-0}" == 1 ]]; then
+  # Single quotes are intentional: variables must expand inside the container.
+  # shellcheck disable=SC2016
+  read -r OBDEECT_COMMIT SIMTOOLS_COMMIT SIMTOOLS_VERSION < <(
+    rt_run "$run_image" sh -c 'echo "${OBDEECT_COMMIT:-unknown} ${SIMTOOLS_COMMIT:-unknown} ${SIMTOOLS_VERSION:-unknown}"')
 fi
 composition='["ctao","2D-table-reflectivity","mirror-scattering-rotation","202611-xyzls-near-horizontal","cherry-pick e038a617"]'
 [[ "${simtel_commit:-}" == "$default_simtel_ref" ]] || composition='null'
@@ -109,8 +153,9 @@ RT_ENV+=("KEEP_INTERMEDIATE=${KEEP_INTERMEDIATE:-0}")
 image_id=$(rt_image_id "$run_image")
 host=$(host_description)
 RT_ENV+=("OBDEECT_VALIDATION_HOST=$host")
-python3 -c 'import json,sys; json.dump({"base_image":sys.argv[1],"derived_image_id":sys.argv[2],"image":sys.argv[3],"sim_telarray_commit":sys.argv[4],"hessio_rev":sys.argv[5],"host":sys.argv[6],"runtime":sys.argv[8],"reference_sim_telarray":{"commit":sys.argv[4],"composition":json.loads(sys.argv[9])}},open(sys.argv[7],"w"),indent=2); open(sys.argv[7],"a").write(chr(10))' \
-  "$SIMTOOLS_PROD_IMAGE" "$image_id" "$run_image" "${simtel_commit:-}" "${hessio_rev:-}" "$host" "$output/container.json" "$(rt_describe)" "$composition"
+python3 -c 'import json,sys; json.dump({"base_image":sys.argv[1],"derived_image_id":sys.argv[2],"image":sys.argv[3],"sim_telarray_commit":sys.argv[4],"hessio_rev":sys.argv[5],"host":sys.argv[6],"runtime":sys.argv[8],"reference_sim_telarray":{"commit":sys.argv[4],"composition":json.loads(sys.argv[9]),"camera_only_array_trigger_patch":sys.argv[10]},"obdeect_commit":sys.argv[11],"simtools_commit":sys.argv[12],"simtools_version":sys.argv[13]},open(sys.argv[7],"w"),indent=2); open(sys.argv[7],"a").write(chr(10))' \
+  "$SIMTOOLS_PROD_IMAGE" "$image_id" "$run_image" "${simtel_commit:-}" "${hessio_rev:-}" "$host" "$output/container.json" "$(rt_describe)" "$composition" \
+  "$patch_state" "$OBDEECT_COMMIT" "$SIMTOOLS_COMMIT" "$SIMTOOLS_VERSION"
 # Same layout as the development container: checkouts read-only, results writable.
 models=${VALIDATION_MODELS_DIR:-simulation-models-dev}
 RT_MOUNTS=("$PWD/obdeect-validation:/validation:ro"

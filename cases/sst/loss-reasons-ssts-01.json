@@ -18,5 +18,6 @@
     {"metric": "frac_blocked", "record": true, "reason": "blocked by obscurers"},
     {"metric": "frac_missed_secondary", "record": true, "reason": "lost at the secondary"},
     {"metric": "reflections_mean", "record": true, "reason": "mean number of reflections"}
-  ]
+  ],
+  "tier": "study"
 }

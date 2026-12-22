@@ -32,26 +32,42 @@ def test_ks_detects_shape_difference():
     assert d > 0.05 and p < 1e-3
 
 
-def test_emission_identical_streams_have_no_flags():
+def test_emission_identical_streams_give_null_values_within_their_errors():
     a, b = _stream(5000, 1), _stream(5000, 2)
     m = sc.emission_metrics([2500.0, 2500.0], a, [2500.0, 2500.0], b, "none")
-    assert m["photon_ratio_limit_exceeded"] == 0
-    assert m["t_mean_limit_exceeded"] == 0
+    assert m["photon_ratio"] == pytest.approx(1.0)
+    assert m["t_mean_delta"] == pytest.approx(0.0, abs=5 * m["t_mean_delta_se"])
+    assert m["cx_delta_sigma"] == pytest.approx(0.0, abs=5.0)
     assert m["event_count_delta"] == 0
+    assert "t_mean_limit_exceeded" not in m
+    assert not any(k.endswith("_limit_exceeded") for k in m)
 
 
-def test_emission_flags_normalisation_and_timing():
+def test_emission_writes_offsets_and_standard_errors():
     a, b = _stream(5000, 1), _stream(5000, 2, tshift=0.5)
-    m = sc.emission_metrics([2600.0, 2600.0], a, [2500.0, 2500.0], b, "none")
-    assert m["photon_ratio_limit_exceeded"] == 1
-    assert m["t_mean_limit_exceeded"] == 1
+    m = sc.emission_metrics([2600.0, 2620.0], a, [2500.0, 2520.0], b, "none")
+    assert m["photon_ratio"] == pytest.approx(1.04, rel=0.01)
+    assert m["photon_ratio_se"] > 0
+    assert m["t_mean_delta"] == pytest.approx(-0.5, abs=0.01)
+    assert m["t_mean_delta_se"] > 0
+    assert m["t_rms_delta_se"] > 0
+    assert m["wavelength_rms_delta_se"] == pytest.approx(0.0)
+
+
+def test_zero_standard_error_with_a_difference_is_refused():
+    # A pull cannot be formed with zero error and a non-zero difference: no value is written.
+    a, b = _stream(5000, 1), _stream(5000, 2)
+    a["cx"] = np.full(5000, 0.1)
+    b["cx"] = np.full(5000, 0.2)
+    with pytest.raises(ValueError, match="zero standard error"):
+        sc.emission_metrics([2500.0, 2500.0], a, [2500.0, 2500.0], b, "none")
 
 
 def test_emission_single_event_uses_poisson_error():
     a, b = _stream(5000, 1), _stream(5000, 2)
     m = sc.emission_metrics([400000.0], a, [399959.0], b, "none")
     assert np.isfinite(m["photon_ratio_se"])
-    assert m["photon_ratio_limit_exceeded"] == 0
+    assert np.isfinite(m["photon_ratio_se"])
 
 
 def test_emission_excludes_reference_bunches_beyond_fiducial_radius():
@@ -63,26 +79,24 @@ def test_emission_excludes_reference_bunches_beyond_fiducial_radius():
     m = sc.emission_metrics([2500.0, 2500.0], a, [2500.0, 2500.0], b, "none")
     assert m["t_reference_outside_radius_fraction"] == pytest.approx(50 / 5000)
     assert abs(m["t_mean_reference"]) < 100
-    assert m["t_mean_limit_exceeded"] == 0
 
 
-def test_camera_identical_samples_pass():
+def test_camera_identical_samples_give_null_values():
     rng = np.random.default_rng(3)
     pe = {1: (rng.poisson(100, 500).astype(float), rng.poisson(5, 1855).astype(float))}
     m = sc.camera_metrics(pe, pe)
     assert m["pe_ratio"] == pytest.approx(1.0)
-    assert m["pe_ratio_limit_exceeded"] == 0
+    assert m["pe_ratio_se"] > 0
     assert m["image_reduced_chi2"] == pytest.approx(0.0)
-    assert m["image_chi2_limit_exceeded"] == 0
 
 
-def test_camera_flags_gain_difference():
+def test_camera_gain_difference_is_written_with_its_error():
     rng = np.random.default_rng(4)
     a = {1: (rng.poisson(100, 800).astype(float), rng.poisson(5, 1855).astype(float))}
     b = {1: (rng.poisson(120, 800).astype(float), rng.poisson(5, 1855).astype(float))}
     m = sc.camera_metrics(a, b)
     assert m["pe_ratio"] == pytest.approx(1.2, rel=0.03)
-    assert m["pe_ratio_limit_exceeded"] == 1
+    assert m["pe_ratio_se"] == pytest.approx(0.0, abs=0.02)
 
 
 def test_camera_requires_common_telescope():
@@ -200,12 +214,10 @@ def test_camera_frame_flasher_arrival_matches_sky_geometry():
     assert ok_camera.all() and ok_sky.all()
 
 
-def test_ks_gate_is_significance_only():
-    # Fail below KS_P_LIMIT, pass above it, whatever the distance D (kept in the details).
+def test_ks_policy_level_is_the_documented_constant():
+    # The case gates the p-value (min KS_P_LIMIT); the adapter writes no flag.
     assert sc.KS_P_LIMIT == 1e-4
-    assert sc._ks_flag(1e-5) == 1
-    assert sc._ks_flag(1e-3) == 0
-    assert sc._ks_flag(1.0) == 0
+    assert not hasattr(sc, "_ks_flag")
 
 
 def test_ks_gate_flags_significant_small_shift():
@@ -215,4 +227,3 @@ def test_ks_gate_flags_significant_small_shift():
     d, p = sc._ks(rng.normal(0.0, 1.0, 200000), rng.normal(0.02, 1.0, 200000))
     assert d < 0.01
     assert p < sc.KS_P_LIMIT
-    assert sc._ks_flag(p) == 1

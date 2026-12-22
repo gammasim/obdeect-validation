@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -115,31 +116,29 @@ def test_event_and_trigger_comparison():
     assert chain.trigger_mismatches(left, left) == 0
 
 
-def test_ratio_check_accepts_agreement_and_flags_offsets():
+def test_ratio_check_reports_difference_and_error():
     agree = chain.ratio_check(1.2, 1.2, 0.0, 1.0e6, 1.0e6)
-    assert agree["limit_exceeded"] == 0
-    assert agree["limit"] == pytest.approx(
-        0.01
-    )  # the 1 % floor dominates at these counts
+    assert agree["difference"] == pytest.approx(0.0)
+    assert agree["ratio_error"] == pytest.approx(1.2 * math.sqrt(2e-6))
     off = chain.ratio_check(1.2 * 1.05, 1.2, 0.0, 1.0e6, 1.0e6)
-    assert off["limit_exceeded"] == 1
+    assert off["difference"] == pytest.approx(0.06)
+    assert off["relative_difference"] == pytest.approx(0.05)
 
 
 def test_ratio_check_limit_grows_with_few_counts_and_draws():
     result = chain.ratio_check(1.03, 1.0, 0.0, 400.0, 400.0)
-    assert result["limit"] > 0.01
-    assert result["limit_exceeded"] == 0
+    assert result["ratio_error"] == pytest.approx(math.sqrt(2 / 400.0))
     drawn = chain.ratio_check(1.0, 1.0, 0.02, 1.0e9, 1.0e9)
-    assert drawn["limit"] == pytest.approx(0.1, rel=1e-4)  # 5 x 2 % draw error
+    assert drawn["ratio_error"] == pytest.approx(0.02, rel=1e-4)  # the 2 % draw error
 
 
 def test_plane_check_would_flag_a_curved_sim_telarray():
     # A curved sim_telarray lying 10 % from the plane prediction must be flagged.
     plane_count = 0.45 * 1.0e6
     agree = chain.ratio_check(1.001, 1.0, 1e-5, plane_count, 1.0e6)
-    assert agree["limit_exceeded"] == 0
+    assert agree["difference"] == pytest.approx(0.001)
     curved_like = chain.ratio_check(1.10, 1.0, 1e-5, plane_count, 1.0e6)
-    assert curved_like["limit_exceeded"] == 1
+    assert curved_like["difference"] == pytest.approx(0.10)
     assert curved_like["relative_difference"] == pytest.approx(0.10, rel=1e-6)
 
 
@@ -184,4 +183,3 @@ def test_detection_weights_are_quantum_efficiency_times_reflectivity(tmp_path):
 def test_ratio_violations_and_helpers_are_pure():
     assert adapter.ratio_violations([], []) == 0
     assert adapter.LIMITS["predicted_ratio"][0].startswith("curved / plane")
-    assert chain.LIMITS["simtel_plane_parallel"][0].startswith("|N_ref")

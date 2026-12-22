@@ -1,20 +1,11 @@
 {
   "id": "sources.night-sky",
   "name": "Night sky versus nsbls: yield, rate, direction, projected area, time, camera p.e.",
-  "requires": [
-    "obdeect",
-    "nsbls",
-    "python3"
-  ],
+  "requires": ["obdeect", "nsbls", "python3"],
   "commands": [
     {
       "name": "compare-night-sky",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.source_comparison",
-        "night-sky"
-      ],
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.source_comparison", "night-sky"],
       "timeout": 1800
     }
   ],
@@ -22,62 +13,72 @@
     {
       "metric": "wavelength_mismatch_count",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact count of photons with a wavelength outside the configured band"
     },
     {
-      "metric": "yield_ratio_native_reference_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "yield_ratio_minus_one",
+      "equivalence": {"margin": 0.01, "se_metric": "yield_ratio_minus_one_se"},
+      "basis": "validation plan §2 (2026-12-06): photons per event 1 %"
     },
     {
-      "metric": "rate_native_relative_error_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "yield_native_expected_relative_error",
+      "equivalence": {"margin": 0.01, "se_metric": "yield_native_expected_relative_error_se"},
+      "basis": "validation plan §2 (2026-12-06): photons per event 1 %; the normalisation (rate and yield are one test)"
     },
     {
-      "metric": "rate_reference_relative_error_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "cone_uniform_native_vs_analytic_ks_pvalue",
+      "min": 0.0001,
+      "basis": "KS p-value: family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT)"
     },
     {
-      "metric": "yield_native_expected_relative_error_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "cone_uniform_reference_vs_analytic_ks_pvalue",
+      "min": 0.0001,
+      "basis": "KS p-value: family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT)"
     },
     {
-      "metric": "yield_reference_expected_relative_error_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "cz_native_vs_reference_ks_pvalue",
+      "min": 0.0001,
+      "basis": "KS p-value: family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT)"
     },
     {
-      "metric": "cone_uniform_native_vs_analytic_ks_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "impact_parameter_native_vs_sampler_ks_pvalue",
+      "min": 0.0001,
+      "basis": "KS p-value: family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT)"
     },
     {
-      "metric": "cone_uniform_reference_vs_analytic_ks_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "projected_area_uniform_native_vs_analytic_ks_pvalue",
+      "min": 0.0001,
+      "basis": "KS p-value: family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT)"
     },
     {
-      "metric": "cz_native_vs_reference_ks_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "time_native_vs_pulse_ks_pvalue",
+      "min": 0.0001,
+      "basis": "KS p-value: family-wise false alarm below 0.5 % (source_camera KS_P_LIMIT)"
     },
     {
-      "metric": "impact_parameter_native_vs_sampler_ks_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "yield_reference_expected_relative_error",
+      "record": true,
+      "reason": "reference yield against the configured photons (context; same normalisation as native)"
     },
     {
-      "metric": "projected_area_uniform_native_vs_analytic_ks_limit_exceeded",
-      "expected": 0,
-      "atol": 0
-    },
-    {
-      "metric": "time_native_vs_pulse_ks_limit_exceeded",
-      "expected": 0,
-      "atol": 0
+      "metric": "time_mean_difference_ns",
+      "record": true,
+      "reason": "native minus reference mean time (context)"
     }
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"compare-night-sky": ["--inject-metric", "wavelength_mismatch_count*=1"]},
+      "description": "wavelength_mismatch_count scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"compare-night-sky": ["--inject-metric", "wavelength_mismatch_count+=1"]},
+      "expect": "FAIL",
+      "detect": ["wavelength_mismatch_count"],
+      "description": "wavelength_mismatch_count set to +=1: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

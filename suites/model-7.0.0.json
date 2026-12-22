@@ -1,0 +1,11 @@
+{
+  "id": "model-7.0.0",
+  "cases": [
+    "../cases/camera/flasher-8.0.0.json#camera.flasher-lstn01-7.0.0",
+    "../cases/camera/pedestal-nsb-8.0.0.json#camera.pedestal-nsb-lstn01-7.0.0",
+    "../cases/camera/timing-8.0.0.json#camera.timing-lstn01-7.0.0",
+    "../cases/camera/trigger-8.0.0.json#camera.trigger-lstn01-7.0.0",
+    "../cases/chain/optics-bypass1.json#chain.optics-bypass1-lstn01-7.0.0",
+    "../cases/optics/optics-lst.json"
+  ]
+}

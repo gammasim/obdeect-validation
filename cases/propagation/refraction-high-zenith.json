@@ -1,6 +1,6 @@
 {
   "id": "propagation.refraction-high-zenith",
-  "name": "Flat-atmosphere refraction at zenith 60-87 deg (5, 10, 20 km): displacement and arrival time of the stage against a depth-form Snell ray integration (solve_ivp rtol 1e-12); gates 1e-6 m and 1e-6 ns up to 82 deg, 4e-6 m and 1.4e-5 ns at 85 and 87 deg; CORSIKA raybnd residuals reported",
+  "name": "Flat-atmosphere refraction at zenith 60-87 deg (5, 10, 20 km): maximum displacement and arrival-time error per zenith band against a depth-form Snell ray integration (solve_ivp rtol 1e-12); CORSIKA residuals reported in details",
   "requires": ["cc", "obdeect"],
   "commands": [
     {
@@ -10,10 +10,115 @@
     }
   ],
   "metrics": [
-    {"metric": "sample_count", "expected": 21, "atol": 0},
-    {"metric": "displacement_violations", "expected": 0, "atol": 0},
-    {"metric": "time_violations", "expected": 0, "atol": 0},
-    {"metric": "kernel_displacement_violations", "expected": 0, "atol": 0},
-    {"metric": "kernel_time_violations", "expected": 0, "atol": 0}
-  ]
+    {
+      "metric": "dx_error_max_abs_m_z60",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "refraction.md:73, 99-100 (1e-6 m and 1e-6 ns up to 82 deg; adapter docstring 'Gates')"
+    },
+    {
+      "metric": "t_error_max_abs_ns_z60",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "refraction.md:73, 99-100 (1e-6 m and 1e-6 ns up to 82 deg; adapter docstring 'Gates')"
+    },
+    {
+      "metric": "dx_error_max_abs_m_z70",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "refraction.md:73, 99-100 (1e-6 m and 1e-6 ns up to 82 deg; adapter docstring 'Gates')"
+    },
+    {
+      "metric": "t_error_max_abs_ns_z70",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "refraction.md:73, 99-100 (1e-6 m and 1e-6 ns up to 82 deg; adapter docstring 'Gates')"
+    },
+    {
+      "metric": "dx_error_max_abs_m_z75",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "refraction.md:73, 99-100 (1e-6 m and 1e-6 ns up to 82 deg; adapter docstring 'Gates')"
+    },
+    {
+      "metric": "t_error_max_abs_ns_z75",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "refraction.md:73, 99-100 (1e-6 m and 1e-6 ns up to 82 deg; adapter docstring 'Gates')"
+    },
+    {
+      "metric": "dx_error_max_abs_m_z80",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "refraction.md:73, 99-100 (1e-6 m and 1e-6 ns up to 82 deg; adapter docstring 'Gates')"
+    },
+    {
+      "metric": "t_error_max_abs_ns_z80",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "refraction.md:73, 99-100 (1e-6 m and 1e-6 ns up to 82 deg; adapter docstring 'Gates')"
+    },
+    {
+      "metric": "dx_error_max_abs_m_z82",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "refraction.md:73, 99-100 (1e-6 m and 1e-6 ns up to 82 deg; adapter docstring 'Gates')"
+    },
+    {
+      "metric": "t_error_max_abs_ns_z82",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "refraction.md:73, 99-100 (1e-6 m and 1e-6 ns up to 82 deg; adapter docstring 'Gates')"
+    },
+    {
+      "metric": "dx_error_max_abs_m_z85",
+      "expected": 0,
+      "atol": 4e-06,
+      "basis": "borrowed: refraction.md:247-248 gives 4e-6 m and 1.4e-5 ns for 87-89 deg only; applied at 85 and 87 deg (adapter docstring)"
+    },
+    {
+      "metric": "t_error_max_abs_ns_z85",
+      "expected": 0,
+      "atol": 1.4e-05,
+      "basis": "borrowed: refraction.md:247-248 gives 4e-6 m and 1.4e-5 ns for 87-89 deg only; applied at 85 and 87 deg (adapter docstring)"
+    },
+    {
+      "metric": "dx_error_max_abs_m_z87",
+      "expected": 0,
+      "atol": 4e-06,
+      "basis": "borrowed: refraction.md:247-248 gives 4e-6 m and 1.4e-5 ns for 87-89 deg only; applied at 85 and 87 deg (adapter docstring)"
+    },
+    {
+      "metric": "t_error_max_abs_ns_z87",
+      "expected": 0,
+      "atol": 1.4e-05,
+      "basis": "borrowed: refraction.md:247-248 gives 4e-6 m and 1.4e-5 ns for 87-89 deg only; applied at 85 and 87 deg (adapter docstring)"
+    },
+    {
+      "metric": "kernel_displacement_violations",
+      "record": true,
+      "reason": "kernel candidate (bent photons only): count of photons above the stage gate, record only"
+    },
+    {
+      "metric": "kernel_time_violations",
+      "record": true,
+      "reason": "kernel candidate (bent photons only): count above the stage gate, record only"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "independent",
+  "variants": {
+    "null": {
+      "append_argv": {"high-zenith-refraction": ["--inject-metric", "dx_error_max_abs_m_z60*=1"]},
+      "description": "dx_error_max_abs_m_z60 scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {
+        "high-zenith-refraction": ["--inject-metric", "dx_error_max_abs_m_z60+=2e-05"]
+      },
+      "expect": "FAIL",
+      "detect": ["dx_error_max_abs_m_z60"],
+      "description": "dx_error_max_abs_m_z60 set to +=2e-05: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

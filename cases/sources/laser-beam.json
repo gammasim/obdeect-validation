@@ -1,63 +1,76 @@
 {
   "id": "sources.laser-beam",
   "name": "Laser beam (pulse model, old FoV entry, photon number and direction) versus ls-beam: entry, path, direction, photon weight (FoV exit and scattering not compared)",
-  "requires": [
-    "obdeect",
-    "ls-beam",
-    "python3"
-  ],
+  "requires": ["obdeect", "ls-beam", "python3"],
   "commands": [
     {
       "name": "compare-laser-beam",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.source_comparison",
-        "laser-beam"
-      ],
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.source_comparison", "laser-beam"],
       "timeout": 1800
     }
   ],
   "metrics": [
     {
-      "metric": "primary_start_spread_m_limit_exceeded",
+      "metric": "primary_start_spread_m",
       "expected": 0,
-      "atol": 0
+      "atol": 0.001,
+      "basis": "float32 budget: start positions of order km stored as float32 (spacing 2.4e-4 m below 4 km); 1e-3 m kept, about 4 spacings"
     },
     {
-      "metric": "fov_entry_offset_m_limit_exceeded",
+      "metric": "fov_entry_offset_m",
       "expected": 0,
-      "atol": 0
+      "atol": 0.1,
+      "basis": "ls-beam samples the beam every 0.1 m (LASER step_m)"
     },
     {
-      "metric": "analytic_entry_offset_m_limit_exceeded",
+      "metric": "analytic_entry_offset_m",
       "expected": 0,
-      "atol": 0
+      "atol": 0.001,
+      "basis": "float32 budget: start rounded to float32 (half spacing 1.2e-4 m per component below 4 km, norm about 2e-4 m); 1e-3 m kept, about 5x that"
     },
     {
-      "metric": "fov_path_reference_offset_m_limit_exceeded",
+      "metric": "fov_path_reference_offset_m",
       "expected": 0,
-      "atol": 0
+      "atol": 0.1,
+      "basis": "ls-beam samples the beam every 0.1 m (LASER step_m)"
     },
     {
-      "metric": "primary_direction_error_rad_limit_exceeded",
+      "metric": "primary_direction_error_rad",
       "expected": 0,
-      "atol": 0
+      "atol": 1e-06,
+      "basis": "float32 budget: direction components rounded by 6e-8; norm error at most 1.0e-7 rad; 1e-6 rad kept, about 10x that"
     },
     {
-      "metric": "photon_weight_relative_error_limit_exceeded",
+      "metric": "photon_weight_relative_error",
       "expected": 0,
-      "atol": 0
+      "atol": 1e-06,
+      "basis": "float32 budget: each weight rounded by 6e-8 relative; the sum error is at most 6e-8 relative; 1e-6 kept, about 16x that"
     },
     {
-      "metric": "ls_beam_fov_points_off_primary_line_max_m_limit_exceeded",
+      "metric": "ls_beam_fov_points_off_primary_line_max_m",
       "expected": 0,
-      "atol": 0
+      "atol": 0.01,
+      "basis": "ls-beam prints coordinates in cm: 1 cm rounding"
     },
     {
       "metric": "ls_beam_outside_segment_count",
       "expected": 0,
-      "atol": 0
+      "atol": 0,
+      "basis": "exact count: ls-beam emission points outside the beam segment"
     }
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "lightemission",
+  "variants": {
+    "null": {
+      "append_argv": {"compare-laser-beam": ["--inject-metric", "primary_start_spread_m*=1"]},
+      "description": "primary_start_spread_m scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"compare-laser-beam": ["--inject-metric", "primary_start_spread_m+=0.02"]},
+      "expect": "FAIL",
+      "detect": ["primary_start_spread_m"],
+      "description": "primary_start_spread_m set to +=0.02: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

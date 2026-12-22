@@ -9,6 +9,7 @@ inside the analysis functions. The chain execution for the differential response
 from __future__ import annotations
 
 import math
+import re
 import subprocess
 from pathlib import Path
 
@@ -16,6 +17,7 @@ import numpy as np
 
 from obdeect_validation import gates
 from obdeect_validation.adapters import common, site_geometry
+from obdeect_validation.adapters import physics_constants as pc
 
 # Rayleigh optical depth at standard pressure (1013.25 hPa), lambda in micrometre
 # (Bucholtz 1995 form, as used for the vertical Rayleigh term of site tables).
@@ -42,24 +44,15 @@ def read_ecsv_table(path: Path) -> dict:
     Returns the observatory level H2 [m], the integer wavelengths [nm], the altitude levels H1 [m]
     and the optical depth matrix tau[wavelength, altitude] (vertical from H2).
     """
-    text = Path(path).read_text(encoding="utf-8").splitlines()
-    header_line = next((line for line in text if "H2=" in line and "H1=" in line), None)
-    if header_line is None:
+    table, meta = common.read_ecsv(path)
+    match = re.search(r"H2=\s*([0-9.]+)\s*,\s*H1=", meta)
+    if match is None:
         raise ValueError(f"{path}: no 'H2= ..., H1=' description in the table metadata")
-    h2_km = float(header_line.split("H2=", 1)[1].split(",")[0].strip())
-    rows = []
-    columns = None
-    for line in text:
-        if line.startswith("#") or not line.strip():
-            continue
-        if columns is None:
-            columns = line.split()
-            continue
-        fields = line.split()
-        rows.append([float(value) for value in fields])
-    data = np.asarray(rows, dtype=float)
+    h2_km = float(match.group(1))
+    columns = list(table)
     if columns != ["wavelength", "altitude", "extinction"]:
         raise ValueError(f"{path}: unexpected columns {columns}")
+    data = np.column_stack([np.asarray(table[name], dtype=float) for name in columns])
     wavelengths = np.unique(data[:, 0])
     heights_km = np.unique(data[:, 1])
     tau = np.full((wavelengths.size, heights_km.size), np.nan)
@@ -111,13 +104,12 @@ def numpy_optical_depth(table: dict, wavelength_nm, height_m):
     high = np.clip(low + 1, 0, wl_grid.size - 1)
     frac = np.clip(clipped - wl_grid[low], 0.0, 1.0)
     per_row = (1.0 - frac)[..., None] * tau_full[low] + frac[..., None] * tau_full[high]
-    log_grid = np.log10(h_grid)
     out = np.empty(wavelength.shape + height.shape)
     flat_row = per_row.reshape(-1, h_grid.size)
     flat_h = height.reshape(-1)
     result = np.empty((flat_row.shape[0], flat_h.size))
     for i in range(flat_row.shape[0]):
-        result[i] = np.interp(np.log10(np.maximum(flat_h, 1e-9)), log_grid, flat_row[i])
+        result[i] = pc.interp_log_height(np.maximum(flat_h, 1e-9), h_grid, flat_row[i])
     result[:, flat_h <= table["h2_m"]] = 0.0
     out[...] = result.reshape(wavelength.shape + height.shape)
     return out

@@ -13,16 +13,29 @@
     }
   ],
   "metrics": [
-    {"metric": "photons", "expected": 40000000, "atol": 0},
     {
       "metric": "uniformity_rms_over_mean_2p5deg",
-      "record": true,
-      "reason": "LST-CAL-01: photon uniformity inside the emitted cone; compare with the Poisson floor (poisson_floor_2p5deg). Requirement <= 2 %, measured < 1 % within 3.4 deg. No QE/gain flat-field in the photon map; the pe uniformity (G-EQ 0.5 % between tools) needs the camera stage."
+      "max": 0.02,
+      "basis": "validation plan calibration-devices.md LST-CAL-01: requirement <= 2 %; applied to the photon map, which has no QE/gain flat field"
     },
     {
       "metric": "uniformity_rms_over_mean_3p4deg",
       "record": true,
-      "reason": "within 3.4 deg including the empty pixels of the cone edge (dominated by empty pixels, not a camera uniformity)"
+      "reason": "includes the empty pixels at the cone edge; not a camera uniformity"
     }
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "measurement",
+  "variants": {
+    "null": {
+      "append_argv": {"uniformity": ["--inject-metric", "uniformity_rms_over_mean_2p5deg*=1"]},
+      "description": "uniformity_rms_over_mean_2p5deg scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"uniformity": ["--inject-metric", "uniformity_rms_over_mean_2p5deg=1.04"]},
+      "expect": "FAIL",
+      "detect": ["uniformity_rms_over_mean_2p5deg"],
+      "description": "uniformity_rms_over_mean_2p5deg set to =1.04: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

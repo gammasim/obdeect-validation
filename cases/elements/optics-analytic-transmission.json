@@ -1,0 +1,39 @@
+{
+  "template": {
+    "id": "optics.analytic-transmission-{{model}}",
+    "name": "LST-OPT-11, MST-OPT-10: telescope_transmission T(theta), 0-5 deg, of the 8.0.0 parameter set {{model}} equals the sim_telarray formula (obdeect only)",
+    "requires": ["obdeect"],
+    "commands": [
+      {
+        "name": "analyse",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.optics_analytic", "--check",
+          "transmission", "--model", "{{model}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "max_abs_difference",
+        "expected": 0,
+        "atol": 1e-06,
+        "basis": "validation plan lst.md LST-OPT-11: G-ANA 1e-6 for the transmission formula"
+      }
+    ],
+    "variants": {
+      "injection": {
+        "append_argv": {"analyse": ["--inject-scale", "1.05"]},
+        "expect": "FAIL",
+        "detect": ["max_abs_difference"],
+        "description": "transmission x 1.05 must be detected"
+      },
+      "null": {
+        "append_argv": {"analyse": ["--inject-scale", "1.0"]},
+        "description": "no injected scale: the gates must PASS"
+      }
+    },
+    "tier": "acceptance",
+    "reference": "analytic"
+  },
+  "matrix": [{"model": "MSTx-FlashCam"}, {"model": "SSTS-design"}]
+}

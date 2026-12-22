@@ -29,7 +29,7 @@ import tempfile
 from pathlib import Path
 
 from obdeect_validation.adapters import chain_optics as co
-from obdeect_validation.adapters import common, performance_chain
+from obdeect_validation.adapters import performance_chain
 from obdeect_validation.adapters import performance_common as pcm
 
 REPS = 3
@@ -213,7 +213,7 @@ def main() -> None:
             },
         }
         _plot(root / "bottleneck.png", names, metrics)
-        common.write_results(metrics, details, root)
+        pcm.write_results_checked(metrics, details, root)
     finally:
         if work_dir is None:
             shutil.rmtree(work, ignore_errors=True)

@@ -68,6 +68,7 @@ def read_reference(path):
 
 
 def main():
+    common.consume_injection(None)
     obdeect = shutil.which("obdeect")
     sim_telarray = os.environ.get("SIMTOOLS_SIM_TELARRAY_PATH")
     pixled = shutil.which("pixled")

@@ -9,9 +9,18 @@
     }
   ],
   "metrics": [
-    {"metric": "file_count", "expected": 2, "atol": 0},
-    {"metric": "bunch_count_positive", "expected": 1, "atol": 0},
-    {"metric": "cell_index_mismatch_count", "expected": 0, "atol": 0},
-    {"metric": "table_interpolation_max_relative_error", "expected": 0, "atol": 1e-6}
-  ]
+    {
+      "metric": "cell_index_mismatch_count",
+      "expected": 0,
+      "atol": 0,
+      "basis": "exact: cell indices recomputed from the printed values equal the printed indices"
+    },
+    {
+      "metric": "table_interpolation_max_relative_error",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "1e-6 loose bound on printed-precision arithmetic (adapter LIMITS)"
+    }
+  ],
+  "tier": "contract"
 }

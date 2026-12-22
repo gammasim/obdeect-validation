@@ -47,10 +47,9 @@ scattering documentation). ls-beam is run on the same geometry and recorded (yie
 the emission points); it is not judged: ls-beam scales a brightness per metre with exp(-z/7.5 km)
 and has no optical depth or phase function, so its yield is not the same physical quantity.
 
-Limits (set before the first run): yield ratio max(1 %, 5 standard errors of the scattered
-weights); mean cos(theta) and mean cos^2(theta) within max(0.01, 5 se) (the obdeect aim point is
-on the sphere disc, the analytic direction on its centre: the angle differs by up to R/D, about
-0.01 rad here); mean altitude within max(1 m, 5 se).
+The adapter writes values and standard errors; the tolerances are in the case file
+(sources.laser-beam-scattered). The obdeect aim point is on the sphere disc, the analytic direction
+on its centre: the angle differs by up to R/D, about 0.01 rad here.
 """
 
 from __future__ import annotations
@@ -63,6 +62,7 @@ import numpy as np
 
 from obdeect_validation.adapters import common, laser_pulse, readers
 from obdeect_validation.adapters import obdeect_cli as cli
+from obdeect_validation.adapters import physics_constants as pc
 
 LAMBDA_NM = 355
 SITE_ALTITUDE_M = 2156.0
@@ -79,9 +79,6 @@ AEROSOL_SCALE_HEIGHT_M = 1500.0
 AEROSOL_SSA = 0.9
 AEROSOL_G = 0.65
 STEP_M = 0.5
-YIELD_FLOOR = 0.01
-ANGLE_FLOOR = 0.01
-ALTITUDE_FLOOR_M = 1.0
 SWEEP = {
     "laser_position": "-1000,0,3000",
     "laser_theta": "108.5",
@@ -433,7 +430,7 @@ def _analyse(root: Path):
     ):
         heights = np.linspace(low_m, high_m, 20001)
         nu = independent_profile(heights)
-        expected_delay = float(np.trapezoid(nu, heights) / (0.299792458 * cosine))
+        expected_delay = float(np.trapezoid(nu, heights) / (pc.C_M_PER_NS * cosine))
         candidate_delay = float(
             air_delay_ns(air_profile, low_m, high_m, math.acos(cosine))
         )
@@ -445,9 +442,9 @@ def _analyse(root: Path):
     telescope = [(1, 0.0, 0.0, 0.0, TELESCOPE_RADIUS_M)]
     yields, first = [], None
     for seed in API_SEEDS:
-        out = scatter(cols, scat_table, site, telescope, seed, 1, 0, SCATTERING_POINTS)[
-            1
-        ]
+        out = scatter(
+            cols, scat_table, site, telescope, seed, 1, 0, SCATTERING_POINTS, 1
+        )[1]
         yields.append(float(np.sum(out["w"], dtype=np.float64)))
         if first is None:
             first = out
@@ -465,7 +462,6 @@ def _analyse(root: Path):
     cli_yield = _weight_sum(with_scatter) - _weight_sum(base)
 
     ratio = yield_mc / expected["yield"]
-    ratio_limit = max(YIELD_FLOOR, 5.0 * yield_se_rel)
     cos_mean, cos_se = moments["cos_theta"]
     cos2_mean, cos2_se = moments["cos2_theta"]
     z_mean, z_se = moments["z"]
@@ -477,29 +473,22 @@ def _analyse(root: Path):
         "scattered_weight_cli_difference": cli_yield,
         "scattered_weight_analytic": expected["yield"],
         "scattered_yield_ratio": ratio,
-        "scattered_yield_limit_exceeded": int(abs(ratio - 1.0) > ratio_limit),
+        "scattered_yield_ratio_se": ratio * yield_se_rel,
+        "scattered_yield_dof": len(API_SEEDS) - 1,
         "fractional_wavelength_interpolation_relative_error": fractional_interpolation_error,
         "air_delay_reference_error_ns": air_delay_reference_error_ns,
         "cos_theta_mean_mc": cos_mean,
         "cos_theta_mean_analytic": expected["mean_cos_theta"],
         "cos_theta_mean_delta": cos_mean - expected["mean_cos_theta"],
         "cos_theta_mean_delta_se": cos_se,
-        "cos_theta_mean_limit_exceeded": int(
-            abs(cos_mean - expected["mean_cos_theta"]) > max(ANGLE_FLOOR, 5 * cos_se)
-        ),
         "cos2_theta_mean_mc": cos2_mean,
         "cos2_theta_mean_analytic": expected["mean_cos2_theta"],
         "cos2_theta_mean_delta": cos2_mean - expected["mean_cos2_theta"],
-        "cos2_theta_mean_limit_exceeded": int(
-            abs(cos2_mean - expected["mean_cos2_theta"]) > max(ANGLE_FLOOR, 5 * cos2_se)
-        ),
+        "cos2_theta_mean_delta_se": cos2_se,
         "altitude_mean_mc_m": z_mean,
         "altitude_mean_analytic_m": expected["mean_altitude_above_obs_m"],
         "altitude_mean_delta_m": z_mean - expected["mean_altitude_above_obs_m"],
-        "altitude_mean_limit_exceeded": int(
-            abs(z_mean - expected["mean_altitude_above_obs_m"])
-            > max(ALTITUDE_FLOOR_M, 5 * z_se)
-        ),
+        "altitude_mean_delta_se_m": z_se,
     }
     ls_counts, ls = readers.read_iact(ls_out)
     pulse = scattered_pulse()
@@ -525,11 +514,7 @@ def _analyse(root: Path):
             "reason": "ls-beam scales a brightness per metre with exp(-z/7.5 km), no optical depth or phase "
             "function: a different physical model, not compared quantitatively",
         },
-        "limits": {
-            "yield": f"max({YIELD_FLOOR}, 5 se), se = std of 4 seeds / sqrt(4)",
-            "angles": f"max({ANGLE_FLOOR}, 5 se) on the mean cos(theta) and cos^2(theta)",
-            "altitude": f"max({ALTITUDE_FLOOR_M} m, 5 se) on the mean altitude",
-        },
+        "limits": "tolerances are in the case file",
     }
     _plot(z, w, cos_beam, root / "scattered-light.png")
     return metrics, details

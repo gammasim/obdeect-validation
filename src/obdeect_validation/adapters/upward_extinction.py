@@ -31,6 +31,7 @@ from obdeect_validation.adapters import (
 from obdeect_validation.adapters import (
     endtoend_common as e2e,
 )
+from obdeect_validation.adapters import physics_constants as pc
 from obdeect_validation.adapters import (
     upward_common as uc,
 )
@@ -39,7 +40,7 @@ SEED = 20261125
 N_UP = 300
 N_DOWN = 60
 TELESCOPE_Z_M = 3000.0
-EARTH_RADIUS_M = 6371315.0
+EARTH_RADIUS_M = pc.EARTH_RADIUS_CORSIKA_M
 FLAT_RADIUS_M = 1.0e12
 WAVELENGTH_RANGE_NM = (400.0, 600.0)
 MAX_ZENITH_DEG = 60.0  # plane-parallel and spherical samples

@@ -1,0 +1,29 @@
+{
+  "template": {
+    "id": "{{family}}.optics.arrival-time-{{tag}}",
+    "name": "LST-OPT-08, MST-OPT-05, SST-OPT-08: photon arrival-time RMS and mean delay vs off-axis, {{telescope}} 8.0.0, obdeect only (sim_telarray not run)",
+    "requires": ["obdeect"],
+    "timeout": 3600,
+    "commands": [
+      {
+        "name": "analyse",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.optics_details", "--check", "arrival-time",
+          "--telescope", "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {"metric": "rms_0deg_ns", "record": true, "reason": "arrival-time RMS on axis"},
+      {"metric": "rms_2deg_ns", "record": true, "reason": "arrival-time RMS at 2 deg off axis"},
+      {"metric": "delay_2deg_ns", "record": true, "reason": "mean delay at 2 deg off axis"}
+    ],
+    "tier": "study"
+  },
+  "matrix": [
+    {"family": "lst", "tag": "lstn01", "telescope": "LSTN-01"},
+    {"family": "mst", "tag": "mstn02", "telescope": "MSTN-02"},
+    {"family": "mst", "tag": "msts02", "telescope": "MSTS-02"},
+    {"family": "sst", "tag": "ssts01", "telescope": "SSTS-01"}
+  ]
+}

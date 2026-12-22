@@ -60,6 +60,17 @@ def test_spectrum_distribution_accepts_identical_and_rejects_shift():
     )  # AD floor: reported at the floor, counted as rejection
 
 
+def test_spectrum_distribution_uses_events_as_samples_and_flags_floor():
+    rng = np.random.default_rng(5)
+    base = rng.normal(0, 10, size=(500, 64))
+    result = cm.spectrum_distribution_test(base, base + 8.0)
+    assert result["test"] == "ad"
+    assert result["events"] == 500  # one value per event and pixel group
+    assert len(result["p_values"]) == cm.DIST_GROUPS
+    assert result["min_p_floored"] is True
+    assert result["reject"] == 1
+
+
 def test_spectrum_distribution_rejects_bad_shapes():
     with pytest.raises(ValueError):
         cm.spectrum_distribution_test(np.zeros((3, 4)), np.zeros((3, 5)))

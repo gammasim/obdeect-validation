@@ -25,5 +25,9 @@ RUN python -m pip uninstall -y obdeect && python -m pip install --no-cache-dir \
     /opt/obdeect \
     /opt/simtools-checkout \
     "/opt/obdeect-validation[dev,references]" scipy
+# Commits of the checkouts copied above (build args of run-validation.sh), read by the runner's provenance.
+ARG OBDEECT_COMMIT=unknown
+ARG SIMTOOLS_COMMIT=unknown
+ENV OBDEECT_COMMIT=${OBDEECT_COMMIT} SIMTOOLS_COMMIT=${SIMTOOLS_COMMIT} SIMTOOLS_VERSION=${SIMTOOLS_VERSION}
 ENV PATH="/workdir/simulation_software/sim_telarray/LightEmission:/workdir/env/bin:/usr/local/bin:/usr/bin:/bin"
 USER 1000:1000

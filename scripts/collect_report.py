@@ -257,7 +257,7 @@ def _gated_table(case: dict) -> list[str]:
             if isinstance(actual, float)
             else str(actual)
         )
-        limit = f"{check['expected']:g} ± {check['atol']:g}"
+        limit = describe_limit(check)
         lines.append(
             f"| `{check['metric']}` | {actual} | {limit} | {check.get('status', MISSING)} |"
         )
@@ -745,6 +745,24 @@ def _num(value) -> str:
     return str(value)
 
 
+def describe_limit(check: dict) -> str:
+    """The limit of one check as text: ``0 ± 0.01``, ``≤ 2``, ``[0.001, 1]``, ``±0.02 (G-EQ)``."""
+    if "equivalence" in check:
+        eq = check["equivalence"]
+        reference = eq.get("reference", 0)
+        centre = f"{reference:g} " if reference else ""
+        return f"{centre}±{eq['margin']:g} (G-EQ)"
+    if "record" in check:
+        return "record only"
+    if "expected" in check:
+        return f"{check['expected']:g} ± {check['atol']:g}"
+    if "min" in check and "max" in check:
+        return f"[{check['min']:g}, {check['max']:g}]"
+    if "min" in check:
+        return f"≥ {check['min']:g}"
+    return f"≤ {check['max']:g}"
+
+
 def _check_row(check: dict) -> tuple[str, str, str, str]:
     """Gate, value (± standard error), margin and verdict of one check."""
     if "equivalence" in check:
@@ -753,8 +771,12 @@ def _check_row(check: dict) -> tuple[str, str, str, str]:
         return "G-EQ", value, margin, check.get("status", MISSING)
     if "record" in check:
         return "REC", _num(check.get("actual")), MISSING, "REC"
-    margin = f"±{check['atol']:g}" if "atol" in check else MISSING
-    return "tolerance", _num(check.get("actual")), margin, check.get("status", MISSING)
+    return (
+        "tolerance",
+        _num(check.get("actual")),
+        describe_limit(check),
+        check.get("status", MISSING),
+    )
 
 
 def _equivalence_count(cases: list[dict]) -> int:

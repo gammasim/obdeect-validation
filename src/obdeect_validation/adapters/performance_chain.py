@@ -19,7 +19,7 @@ without thinning (report only: thinning and piping gains).
 
 Only ray-tracing trace-stream is multithreaded. The air-shower candidate therefore runs with
 threads=1 and with the obdeect default (0 = every core); the source pipelines are single-threaded
-and run once. Budgets (performance_budget): *_budget_exceeded metrics, 0 = pass.
+and run once. Timing ratios (performance_budget) are records.
 
 Usage (inside the container, in an empty case directory):
     python -m obdeect_validation.adapters.performance_chain air-shower --config cfg/model/7.0.0/CTAO.cfg [--events N] [--reps N]
@@ -895,28 +895,18 @@ def native_camera_argv(camera_model, output, workers=1, telescope=co.TELESCOPES[
     envelope pipe (QE applied by the camera, divided by the bound of the stream's efficiency
     status); NSB on, as in the sim_telarray camera stage.
     """
-    return [
-        "obdeect",
-        "camera",
-        "run",
+    return cli.camera_run(
         str(camera_model),
         "-",
-        "--seed",
-        str(co.SEED),
-        "--telescope",
-        str(telescope),
-        "--nsb",
-        "--zenith-deg",
-        str(co.ZENITH_DEG),
-        "--pointing-zenith-deg",
-        str(co.ZENITH_DEG),
-        "--pointing-azimuth-deg",
-        str(co.AZIMUTH_DEG),
-        "--workers",
-        str(workers),
-        "--output",
-        str(output),
-    ]
+        seed=str(co.SEED),
+        telescope=str(telescope),
+        nsb=True,
+        zenith_deg=str(co.ZENITH_DEG),
+        pointing_zenith_deg=str(co.ZENITH_DEG),
+        pointing_azimuth_deg=str(co.AZIMUTH_DEG),
+        workers=str(workers),
+        output=str(output),
+    )
 
 
 def native_camera_candidate(work, source, inputs, files, camera_model, threads=1):
@@ -1380,7 +1370,6 @@ def run_air_shower(root, work_root, source, config, reps, metrics, details):
             details["counts"][env_label] = pipeline_counts(env_work)
             camera_only = _camera_only_lines(env_work)
             metrics[f"{env_label}_camera_only_lines"] = camera_only
-            metrics[f"{env_label}_camera_only_missing"] = int(camera_only == 0)
         metrics["candidate_envelope_headroom"] = headroom
         details["threads"][env_label] = threads
         candidates.append(env_label)
@@ -1553,7 +1542,7 @@ def main():
     }
     if walls:
         _plot(root / "wall-by-stage.png", walls)
-    common.write_results(metrics, details, root)
+    pcm.write_results_checked(metrics, details, root)
     shutil.rmtree(work_root, ignore_errors=True)
 
 

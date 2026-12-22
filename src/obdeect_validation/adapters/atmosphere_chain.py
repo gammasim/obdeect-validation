@@ -32,38 +32,6 @@ BAND_PATTERN = re.compile(
 )
 STAGE_KEYS = {"Not absorbed/max. Q.E.": "not_absorbed", "Detected": "detected"}
 
-# Limits fixed before looking at results. Each entry: (rule, justification).
-LIMITS = {
-    "photoelectron_bias": (
-        "max(0.01, 5 se)",
-        "1 % agreement of the photon chain; 5 se covers event sampling.",
-    ),
-    "arrival_time_bias": (
-        "max(0.05 ns, 5 se)",
-        "well below the 1 ns camera sample; 5 se covers event sampling.",
-    ),
-    "image_shape": (
-        "mean reduced chi2 <= 2",
-        "equal Poisson images give about 1; above 2 the shape differs.",
-    ),
-    "stage_counts": (
-        "max(0.01, 5 sqrt(1/N_ref + 1/N_cand))",
-        "1 % floor plus Poisson error of the stage counts.",
-    ),
-    "transmission_mean": (
-        "max(0.01, 5 se)",
-        (
-            "obdeect weight loss must match the table expectation at 1 %. The expectation "
-            "includes the telescope altitude and in-telescope focus terms (sim_telarray "
-            "atmospheric_transmission2), as obdeect does."
-        ),
-    ),
-    "trigger": (
-        "0 mismatches",
-        "trigger decisions must not change under unit-transmission substitution.",
-    ),
-}
-
 
 def cherenkov_band(log_text):
     match = BAND_PATTERN.search(log_text)
@@ -128,13 +96,9 @@ def propagation_summary(log_text):
     }
 
 
-def limit_exceeded(bias, limit):
-    return int(abs(bias) > limit)
-
-
-def ratio_limit(reference, candidate):
-    """Limit on the relative difference of two stage counts: 1 % floor or 5 Poisson sigma."""
-    return max(0.01, 5 * math.sqrt(1 / reference + 1 / candidate))
+def poisson_ratio_se(reference, candidate):
+    """Standard error of candidate/reference - 1 for independent Poisson counts."""
+    return math.sqrt(1 / reference + 1 / candidate)
 
 
 def expected_transmission(
@@ -327,11 +291,15 @@ def analyse(root, args):
         candidate_count = sum(stats_candidate[stage])
         bias = candidate_count / reference - 1.0
         stage_metrics[f"{key}_relative_bias"] = bias
-        stage_metrics[f"{key}_limit_exceeded"] = limit_exceeded(
-            bias, ratio_limit(reference, candidate_count)
+        stage_metrics[f"{key}_relative_bias_se"] = poisson_ratio_se(
+            reference, candidate_count
         )
 
     a, b = cs.camera_events(direct), cs.camera_events(candidate)
+    if summary["dropped"]:
+        raise RuntimeError(
+            f"propagation dropped {summary['dropped']} photons: every photon must be propagated or absorbed"
+        )
     metrics = {
         "reference_camera_events": len(a),
         "candidate_camera_events": len(b),
@@ -341,7 +309,6 @@ def analyse(root, args):
     metrics.update(stage_metrics)
     metrics.update(
         {
-            "propagation_dropped_photons": summary["dropped"],
             "weight_ratio_observed": observed,
             "weight_ratio_expected": expected,
             "transmission_mean_difference": observed - expected,
@@ -350,9 +317,7 @@ def analyse(root, args):
                 linear_summary["weight_out"] - summary["weight_out"]
             )
             / input_weight,
-            "transmission_mean_limit_exceeded": limit_exceeded(
-                observed - expected, max(0.01, 5 * expected_se)
-            ),
+            "transmission_mean_difference_se": expected_se,
         }
     )
     details = {
@@ -371,7 +336,6 @@ def analyse(root, args):
         )
         / input_weight,
         "sample_bunches": len(sample),
-        "limits": LIMITS,
         "direct_photon_statistics": stats_direct,
         "candidate_photon_statistics": stats_candidate,
     }

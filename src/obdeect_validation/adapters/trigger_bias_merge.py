@@ -55,6 +55,8 @@ def merge_tables(tables: list[dict]) -> dict:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--chunks", nargs="+", required=True, type=Path)
+    parser.add_argument("--rate-margin", type=float, required=True)
+    parser.add_argument("--min-rate-hz", type=float, required=True)
     args = parser.parse_args(argv)
     details_list = []
     for directory in args.chunks:
@@ -63,7 +65,9 @@ def main(argv=None) -> int:
             raise SystemExit(f"missing chunk result: {path}")
         details_list.append(json.loads(path.read_text(encoding="utf-8")))
     table = merge_tables([d["table"] for d in details_list])
-    result = bc.analyse_table(table, proton_file=None)
+    result = bc.analyse_table(
+        table, margin=args.rate_margin, min_rate=args.min_rate_hz, proton_file=None
+    )
     details = {
         **{
             k: v

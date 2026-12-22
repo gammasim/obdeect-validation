@@ -21,12 +21,31 @@
     }
   ],
   "metrics": [
-    {"metric": "obdeect_minus_formula_max_abs", "expected": 0, "atol": 1e-09},
-    {"metric": "autoscale_formula_at_zenith_20deg", "expected": 1.033, "atol": 0.0005},
     {
-      "metric": "north_dark_band_over_lons",
-      "record": true,
-      "reason": "dark-sky check is SITE-NSB-07 (measurement, record only)"
+      "metric": "obdeect_minus_formula_max_abs",
+      "expected": 0,
+      "atol": 1e-09,
+      "basis": "float64 round-off: obdeect's camera implementation and the closed form evaluate the same expression; 1e-9 is about 4e6 float64 eps for values of order 1"
+    },
+    {
+      "metric": "autoscale_formula_at_zenith_20deg",
+      "expected": 1.033,
+      "atol": 0.0005,
+      "basis": "rounding of the quoted value 1.033 (3 decimals): half a unit of the last digit, 5e-4"
     }
-  ]
+  ],
+  "tier": "acceptance",
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"autoscale": ["--inject-metric", "obdeect_minus_formula_max_abs*=1"]},
+      "description": "obdeect_minus_formula_max_abs scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"autoscale": ["--inject-metric", "obdeect_minus_formula_max_abs+=2e-08"]},
+      "expect": "FAIL",
+      "detect": ["obdeect_minus_formula_max_abs"],
+      "description": "obdeect_minus_formula_max_abs set to +=2e-08: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }
