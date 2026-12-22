@@ -19,6 +19,7 @@
     "../cases/lst/incidence-lstn-01.json",
     "../cases/mst/optics-analytic-roughness.json",
     "../cases/optics/optics-obscurer-analytic.json",
+    "../cases/optics/optics-structure-analytic.json",
     "../cases/optics/sphere-vs-plane.json",
     "../cases/optics/upward-absorption.json",
     "../cases/propagation/atmosphere-corsika.json",

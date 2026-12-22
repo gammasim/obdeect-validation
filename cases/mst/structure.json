@@ -1,7 +1,7 @@
 {
   "template": {
     "id": "mst.optics.structure-{{tag}}",
-    "name": "MST-OPT-04: explicit telescope structure in the 8.0.0 model of {{telescope}} (lost-photon map needs it): record that none exists",
+    "name": "MST-OPT-04: explicit telescope structure in the 8.0.0 model of {{telescope}} (lost-photon map needs it): record its presence",
     "requires": ["obdeect"],
     "timeout": 3600,
     "commands": [
@@ -17,7 +17,7 @@
       {
         "metric": "has_structure",
         "record": true,
-        "reason": "1 if the compiled model has explicit structure; 8.0.0 has none"
+        "reason": "1 if the compiled model has explicit structure (telescope_structure, simulation-models-dev 8.0.0)"
       },
       {"metric": "n_facets", "record": true, "reason": "facets of the parametrised shadowing model"}
     ],

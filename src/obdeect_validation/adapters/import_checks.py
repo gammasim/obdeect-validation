@@ -845,8 +845,8 @@ def check_structure(name: str, out_root: Path) -> tuple[dict, dict]:
         "telescope": name,
         "reference_class": "analytic",
         "structure_files": files,
-        "note": "plan statement (obdeect limitations) that MST has a telescope_structure table is not "
-        "supported by the 8.0.0 model files (record only)",
+        "note": "telescope_structure 1.0.0 is in production 8.0.0 for MSTx-FlashCam and "
+        "MSTx-NectarCam (simulation-models-dev); record only",
     }
     return metrics, details
 

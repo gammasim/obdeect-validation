@@ -11,21 +11,33 @@ Metric: analytic_max_abs_residual (largest |ratio - (1 - first share)| over the 
 gates it with a tolerance. Both sides sum the same float32 weights of the same photons in float64,
 so only round-off can separate them.
 
-``compare`` (container: simtools-validate-optics with both backends). Three variants per seed:
-as modelled (``base``), secondary baffle removed (``secondary_mirror_baffle`` set to r1 = 0,
-the sim_telarray keyword ``secondary_baffle``) and parameterised structure shadowing removed
-(``telescope_transmission`` set to 1, i.e. no shadowing). The modified parameters are passed with
-simtools ``overwrite_model_parameters``; the checkout is not changed. Per offset and backend:
+``compare`` (container: simtools-validate-optics with both backends). Per seed, the model as
+modelled (``base``) and one variant per obscurer listed in ``compare.obscurers``: secondary baffle
+removed (``no_baffle``: ``secondary_mirror_baffle`` set to r1 = 0, the sim_telarray keyword
+``secondary_baffle``) and structure shadowing removed (``no_structure``: ``telescope_transmission``
+set to 1, i.e. no parameterised shadowing; with ``compare.structure_table`` also
+``telescope_structure`` set to none). The modified parameters are passed with simtools
+``overwrite_model_parameters``; the checkout is not changed. Per offset and backend:
 
     rho_baffle    = A(base) / A(no baffle)        loss = 1 - rho
     rho_structure = A(base) / A(no structure)
 
-The gate quantity is the relative loss difference per offset, (1 - rho_obdeect) / (1 - rho_sim) - 1
-(the same seed pairs for both backends, so the difference is taken per seed); its value is the mean
-over the seeds, se the seed spread / sqrt(K), dof = K - 1. The worst offset is chosen by
-equivalence verdict (gates.worst_by_verdict) with the margin given on the command line (the case
-file holds the same value). Gating the ratio itself would hide a loss of about 2 % behind a 2 %
-absolute margin.
+``telescope_structure`` (the explicit structure geometry) is read by obdeect only; obdeect then
+skips ``telescope_transmission``, which sim_telarray applies. With a structure table the structure
+comparison is therefore the traced structure (obdeect) against the parameterised transmission it
+replaces (sim_telarray).
+
+Gate quantity per offset (``compare.quantity``), paired over the seeds (the same seeds for both
+backends, so the difference is taken per seed); its value is the mean over the seeds, se the seed
+spread / sqrt(K), dof = K - 1:
+
+    loss_rel    (1 - rho_obdeect) / (1 - rho_sim) - 1   (default; a small loss is not hidden
+                behind an absolute margin)
+    ratio_diff  rho_obdeect - rho_sim                   (the change of the effective area)
+
+The worst offset is chosen by equivalence verdict (gates.worst_by_verdict) with the margin given on
+the command line (the case file holds the same value). Metrics: <obscurer>_<quantity>_worst, its
+``_se`` and <obscurer>_<quantity>_dof.
 
 The sim_telarray side of ``compare`` has not been run in this workspace (no sim_telarray build on
 the host); see the case documentation.
@@ -50,10 +62,12 @@ from obdeect_validation.adapters.simtools_validate_optics import (
 
 ANALYTIC_NAME = "analytic_max_abs_residual"
 BACKENDS = ("sim_telarray", "obdeect")
-VARIANTS = ("base", "no_baffle", "no_structure")
+OBSCURERS = ("baffle", "structure")
+QUANTITIES = ("loss_rel", "ratio_diff")
 SEEDS_REQUIRED = 3
 BAFFLE = "secondary_mirror_baffle"
 TRANSMISSION = "telescope_transmission"
+STRUCTURE = "telescope_structure"
 
 
 StudyError = AdapterError
@@ -91,6 +105,20 @@ def _config(path: Path) -> dict[str, Any]:
         raise StudyError("compare needs seeds and offsets_deg")
     if len(compare["seeds"]) < SEEDS_REQUIRED:
         raise StudyError(f"compare needs at least {SEEDS_REQUIRED} seeds")
+    obscurers = compare.get("obscurers")
+    if (
+        not isinstance(obscurers, list)
+        or not obscurers
+        or len(set(obscurers)) != len(obscurers)
+        or not set(obscurers) <= set(OBSCURERS)
+    ):
+        raise StudyError(
+            f"compare.obscurers must be a non-empty list from {list(OBSCURERS)}"
+        )
+    if not isinstance(compare.get("structure_table", False), bool):
+        raise StudyError("compare.structure_table must be true or false")
+    if compare.get("quantity", "loss_rel") not in QUANTITIES:
+        raise StudyError(f"compare.quantity must be one of {list(QUANTITIES)}")
     return value
 
 
@@ -206,19 +234,30 @@ def execute_analytic(config: dict[str, Any], output: Path) -> dict[str, float | 
 # --- compare part (container: simtools with both backends) ----------------------------------
 
 
-def variant_overrides(telescope: str) -> dict[str, dict[str, Any] | None]:
+def variant_overrides(
+    telescope: str,
+    obscurers: tuple[str, ...] | list[str] = OBSCURERS,
+    structure_table: bool = False,
+) -> dict[str, dict[str, Any] | None]:
     """simtools overwrite_model_parameters per variant (None: as modelled).
 
     Baffle r1 = 0 means no baffle (schema of secondary_mirror_baffle). A transmission of 1 with
-    method 0 and no amplitude is no shadowing.
+    method 0 and no amplitude is no shadowing. A structure file "none" is no structure (obdeect
+    then applies telescope_transmission, set to 1 here).
     """
-    return {
-        "base": None,
-        "no_baffle": {telescope: {BAFFLE: {"value": [0.0, 0.0, 0.0, 0.0, 0.0]}}},
-        "no_structure": {
-            telescope: {TRANSMISSION: {"value": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]}}
-        },
+    no_structure: dict[str, Any] = {
+        TRANSMISSION: {"value": [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
     }
+    if structure_table:
+        no_structure[STRUCTURE] = {"value": "none"}
+    removed = {
+        "baffle": {BAFFLE: {"value": [0.0, 0.0, 0.0, 0.0, 0.0]}},
+        "structure": no_structure,
+    }
+    overrides: dict[str, dict[str, Any] | None] = {"base": None}
+    for obscurer in obscurers:
+        overrides[f"no_{obscurer}"] = {telescope: removed[obscurer]}
+    return overrides
 
 
 def _run_simtools(
@@ -240,11 +279,21 @@ def _run_simtools(
 
 
 def _ratios(areas: dict[str, dict]) -> dict[str, dict[tuple[float, float], float]]:
-    """rho_baffle and rho_structure per field offset of one seed and backend."""
+    """rho_<obscurer> per field offset of one seed and backend, for each no_<obscurer> variant."""
     base = areas["base"]
     return {
-        "rho_baffle": {k: base[k] / areas["no_baffle"][k] for k in base},
-        "rho_structure": {k: base[k] / areas["no_structure"][k] for k in base},
+        f"rho_{variant[3:]}": {k: base[k] / areas[variant][k] for k in base}
+        for variant in areas
+        if variant.startswith("no_")
+    }
+
+
+def _gate(deltas: list[float]) -> dict[str, float | int | None]:
+    mean, se = gates.cluster_mean_se(deltas)
+    return {
+        "value": mean,
+        "se": None if math.isinf(se) else se,
+        "dof": len(deltas) - 1,
     }
 
 
@@ -260,19 +309,30 @@ def _loss_gate(
                 "sim_telarray shows no loss at this offset; relative loss difference undefined"
             )
         deltas.append((1.0 - o) / loss_sim - 1.0)
-    mean, se = gates.cluster_mean_se(deltas)
-    return {
-        "value": mean,
-        "se": None if math.isinf(se) else se,
-        "dof": len(deltas) - 1,
-    }
+    return _gate(deltas)
+
+
+def _ratio_gate(
+    obdeect: list[float], sim_telarray: list[float]
+) -> dict[str, float | int | None]:
+    """Ratio difference of one offset over the paired seeds: rho_obd - rho_sim."""
+    return _gate([o - s for o, s in zip(obdeect, sim_telarray, strict=True)])
+
+
+GATES = {"loss_rel": _loss_gate, "ratio_diff": _ratio_gate}
+RULES = {
+    "loss_rel": "relative loss difference (1 - rho_obdeect) / (1 - rho_sim_telarray) - 1",
+    "ratio_diff": "ratio difference rho_obdeect - rho_sim_telarray",
+}
 
 
 def compare_rows(
     per_backend: dict[str, list[dict[str, dict[tuple[float, float], float]]]],
     offsets: list[tuple[float, float]],
+    quantity: str = "loss_rel",
 ) -> list[dict[str, Any]]:
-    """Per field offset and ratio: the relative loss difference over the paired seeds."""
+    """Per field offset and ratio: the gate quantity over the paired seeds."""
+    ratios = sorted(per_backend["obdeect"][0])
     rows = []
     for offset in offsets:
         row: dict[str, Any] = {
@@ -280,11 +340,11 @@ def compare_rows(
             "off_y_deg": offset[1],
             "angle_deg": math.hypot(*offset),
         }
-        for ratio in ("rho_baffle", "rho_structure"):
+        for ratio in ratios:
             obd = [run[ratio][offset] for run in per_backend["obdeect"]]
             sim = [run[ratio][offset] for run in per_backend["sim_telarray"]]
             row[ratio] = {
-                **_loss_gate(obd, sim),
+                **GATES[quantity](obd, sim),
                 "rho_obdeect_mean": sum(obd) / len(obd),
                 "rho_sim_telarray_mean": sum(sim) / len(sim),
             }
@@ -296,15 +356,20 @@ def execute_compare(
     config: dict[str, Any], output: Path, margin: float
 ) -> dict[str, float | int]:
     options = dict(config["simtools_config"]["configuration"])
-    seeds = [int(s) for s in config["compare"]["seeds"]]
-    overrides = variant_overrides(options["telescope"])
+    compare = config["compare"]
+    seeds = [int(s) for s in compare["seeds"]]
+    obscurers = list(compare["obscurers"])
+    quantity = compare.get("quantity", "loss_rel")
+    overrides = variant_overrides(
+        options["telescope"], obscurers, compare.get("structure_table", False)
+    )
     per_backend: dict[str, list[dict[str, dict[tuple[float, float], float]]]] = {
         b: [] for b in BACKENDS
     }
     for backend in BACKENDS:
         for seed in seeds:
             areas = {}
-            for variant in VARIANTS:
+            for variant in overrides:
                 run_options = {
                     **options,
                     "instrument_seed": seed,
@@ -315,28 +380,26 @@ def execute_compare(
                     run_options, overrides[variant], backend, run_dir
                 )
             per_backend[backend].append(_ratios(areas))
-    offsets = sorted(per_backend[BACKENDS[0]][0]["rho_baffle"])
-    rows = compare_rows(per_backend, offsets)
+    offsets = sorted(per_backend[BACKENDS[0]][0][f"rho_{obscurers[0]}"])
+    rows = compare_rows(per_backend, offsets, quantity)
     dof = len(seeds) - 1
     metrics: dict[str, float | int | None] = {"n_offsets": len(rows)}
-    for ratio, label in (("rho_baffle", "baffle"), ("rho_structure", "structure")):
+    for label in obscurers:
+        ratio = f"rho_{label}"
         worst = gates.worst_by_verdict(
             [{"value": row[ratio]["value"], "se": row[ratio]["se"]} for row in rows],
             margin,
             dof=dof,
         )
-        metrics[f"{label}_loss_rel_worst"] = worst["value"]
-        metrics[f"{label}_loss_rel_worst_se"] = worst["se"]
-        metrics[f"{label}_loss_rel_dof"] = dof
+        metrics[f"{label}_{quantity}_worst"] = worst["value"]
+        metrics[f"{label}_{quantity}_worst_se"] = worst["se"]
+        metrics[f"{label}_{quantity}_dof"] = dof
     details = {
         "telescope": options["telescope"],
         "margin": margin,
         "seeds": seeds,
         "variants": overrides,
-        "rule": (
-            "relative loss difference (1 - rho_obdeect) / (1 - rho_sim_telarray) - 1 per offset "
-            "over paired seeds; worst offset by equivalence verdict"
-        ),
+        "rule": f"{RULES[quantity]} per offset over paired seeds; worst offset by equivalence verdict",
         "rows": rows,
     }
     output.mkdir(parents=True, exist_ok=True)

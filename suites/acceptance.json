@@ -70,6 +70,8 @@
     "../cases/optics/optics-obscurer-shadowing.json",
     "../cases/optics/optics-psf-angles.json",
     "../cases/optics/optics-sct.json",
+    "../cases/optics/optics-structure-analytic.json",
+    "../cases/optics/optics-structure-shadowing.json",
     "../cases/optics/scan-lst.json",
     "../cases/optics/scan-mst.json",
     "../cases/optics/scan-sst.json",
