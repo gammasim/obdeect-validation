@@ -31,7 +31,6 @@ is reported, not gated. The gated quantity is the paired trigger-probability dif
 (equivalence, worst telescope by verdict); the exact two-sided McNemar p-value is recorded.
 """
 
-import math
 import re
 from pathlib import Path
 
@@ -225,16 +224,6 @@ def camera_keys(source):
     return keys
 
 
-def mcnemar_exact_p(candidate_only, reference_only):
-    """Two-sided exact McNemar (binomial) p-value on the discordant events."""
-    n = candidate_only + reference_only
-    if n == 0:
-        return 1.0
-    k = min(candidate_only, reference_only)
-    tail = sum(math.comb(n, i) for i in range(k + 1)) / 2.0**n
-    return min(1.0, 2.0 * tail)
-
-
 def trigger_difference(reference, candidate, keys):
     """Paired trigger-probability comparison per telescope over the camera events of keys.
 
@@ -260,7 +249,7 @@ def trigger_difference(reference, candidate, keys):
             else 0.0
         )
         se = float(np.sqrt(variance) / n) if n else 0.0
-        p_value = mcnemar_exact_p(candidate_only, reference_only)
+        p_value = gates.mcnemar_exact_p(candidate_only, reference_only)
         rows[tel] = {
             "difference": float(difference),
             "se": se,

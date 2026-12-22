@@ -36,3 +36,14 @@ def test_a_different_trigger_kind_is_unmatched():
     config = _side([_group("AnalogSumTrigger", "1", [0, 1])])
     obdeect = _side([_group("majority", 1, [0, 1])])
     assert topo.compare(config, obdeect)["topology_unmatched_groups"] == 2
+
+
+def test_variant_null_matches_and_injection_is_detected():
+    config = _side([_group("majority", 2, [0, 1]), _group("majority", 2, [1, 2])])
+    obdeect = _side([_group("majority", 2, [0, 1]), _group("majority", 2, [1, 2])])
+    null = topo.variant_side(config, obdeect, True, False)
+    assert topo.compare(config, null)["topology_unmatched_groups"] == 0
+    injected = topo.variant_side(config, obdeect, False, True)
+    assert topo.compare(config, injected)["topology_unmatched_groups"] == 1
+    same = topo.variant_side(config, obdeect, False, False)
+    assert topo.compare(config, same)["topology_unmatched_groups"] == 0

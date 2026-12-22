@@ -33,10 +33,10 @@ from pathlib import Path
 import numpy as np
 from scipy import stats
 
-from obdeect_validation.adapters import common, plotting, streams
+from obdeect_validation.adapters import common, physics_constants, plotting, streams
 from obdeect_validation.adapters import obdeect_cli as cli
 
-C_M_NS = 0.299792458
+C_M_NS = physics_constants.C_M_PER_NS
 SEED = 20261123
 PHOTONS = 200_000
 HEIGHT_M = 100.0

@@ -15,7 +15,9 @@ import math
 
 import numpy as np
 
-C_M_NS = 0.299792458
+from obdeect_validation.adapters import physics_constants
+
+C_M_NS = physics_constants.C_M_PER_NS
 ALPHA_FS = 1.0 / 137.035999
 
 # --------------------------------------------------------------------------- pulses

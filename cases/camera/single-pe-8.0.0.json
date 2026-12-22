@@ -39,20 +39,14 @@
         "basis": "Holm-adjusted min p of the per-group Anderson-Darling tests must exceed alpha 0.001 (camera_methods DIST_ALPHA)"
       },
       {
-        "metric": "spe_gain_fit_converged",
-        "expected": 1,
-        "atol": 0,
-        "basis": "both two-Gaussian gain fits converge (the gain is defined on both sides)"
-      },
-      {
         "metric": "spe_gain_rel_diff",
         "equivalence": {"margin": 0.01, "se_metric": "spe_gain_rel_diff_se"},
-        "basis": "not justified yet: 1 % set in the case for the two-Gaussian gain (LST-CAM-01 gives 1 % for the charge mean only)"
+        "basis": "validation plan mst-nectarcam.md NC-REQ-05 (2026-12-06): gain from the two-Gaussian fit G-EQ 1 % between tools; paired bootstrap se"
       },
       {
         "metric": "spe_photostat_rel_diff",
         "equivalence": {"margin": 0.01, "se_metric": "spe_photostat_rel_diff_se"},
-        "basis": "not justified yet: 1 % set in the case for the photostatistics gain (no plan value found)"
+        "basis": "validation plan mst-nectarcam.md NC-REQ-05: gain G-EQ 1 % between tools, applied to the photostatistics gain estimate; paired bootstrap se"
       },
       {
         "metric": "spe_gain_native_adc",

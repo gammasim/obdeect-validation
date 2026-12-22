@@ -756,7 +756,7 @@ def check_camera_provenance(name: str, out_root: Path) -> tuple[dict, dict]:
         "telescope": name,
         "reference_class": "analytic",
         "ignored": provenance.get("ignored", []),
-        "schema": f"{model['schema']} {model['schema_version']}",
+        "schema": model["schema"],
     }
     return metrics, details
 

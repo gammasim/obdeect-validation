@@ -27,10 +27,10 @@ from pathlib import Path
 import numpy as np
 from eventio import SimTelFile
 
-from obdeect_validation.adapters import common, readers
+from obdeect_validation.adapters import common, physics_constants, readers
 from obdeect_validation.adapters import obdeect_cli as cli
 
-C_M_NS = 0.299792458
+C_M_NS = physics_constants.C_M_PER_NS
 TIME_RADIUS_CM = 1500.0
 MIN_CAMERA_EVENTS = (
     1  # with one event the standard error is the Poisson error of the total

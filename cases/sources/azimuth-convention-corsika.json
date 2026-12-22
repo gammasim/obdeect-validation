@@ -52,5 +52,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "corsika"
+  "reference": "corsika",
+  "variants": {
+    "null": {
+      "append_argv": {"corsika-azimuth": ["--inject-metric", "azimuth_error_deg_max*=1"]},
+      "description": "azimuth_error_deg_max scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"corsika-azimuth": ["--inject-metric", "azimuth_error_deg_max+=0.02"]},
+      "expect": "FAIL",
+      "detect": ["azimuth_error_deg_max"],
+      "description": "azimuth_error_deg_max set to +=0.02: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

@@ -27,7 +27,19 @@
         "equivalence": {"margin": 0.05, "se_metric": "time_worst_difference_se_ns"},
         "basis": "validation plan calibration-devices.md CAL-FL-03: G-EQ 0.05 ns per ring vs LightEmission"
       }
-    ]
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"map": ["--inject-metric", "radial_worst_difference*=1"]},
+        "description": "radial_worst_difference scaled by 1: the gates must PASS (checks the metric hook)"
+      },
+      "injection": {
+        "append_argv": {"map": ["--inject-metric", "radial_worst_difference+=0.5"]},
+        "expect": "FAIL",
+        "detect": ["radial_worst_difference"],
+        "description": "radial_worst_difference set to +=0.5: must be detected (metric-level injection, checks the gate)"
+      }
+    }
   },
   "matrix": [
     {

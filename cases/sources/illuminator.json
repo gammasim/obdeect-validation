@@ -237,7 +237,23 @@
         "min": 0.001,
         "basis": "smallest Holm-adjusted chi2 p-value of the distance's image and pixel-map tests, min(1, 6 p) over the case's 6 chi2 tests (2 per distance, 3 distances); G-DIST rule p >= 0.001 (validation plan §2)"
       }
-    ]
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {
+          "compare-illuminator": ["--inject-metric", "nominal_photon_ratio_accepted*=1"]
+        },
+        "description": "nominal_photon_ratio_accepted scaled by 1: the gates must PASS (checks the metric hook)"
+      },
+      "injection": {
+        "append_argv": {
+          "compare-illuminator": ["--inject-metric", "nominal_photon_ratio_accepted+=1"]
+        },
+        "expect": "FAIL",
+        "detect": ["nominal_photon_ratio_accepted"],
+        "description": "nominal_photon_ratio_accepted set to +=1: must be detected (metric-level injection, checks the gate)"
+      }
+    }
   },
   "matrix": [
     {"name_suffix": "illn-01", "instrument": "ILLN-01"},

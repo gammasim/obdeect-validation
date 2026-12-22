@@ -40,9 +40,8 @@
       },
       {
         "metric": "turnon_unexpected_reference_events",
-        "expected": 0,
-        "atol": 0,
-        "basis": "deterministic: every sim_telarray trigger must come from an input event (event numbers)"
+        "record": true,
+        "reason": "sim_telarray triggers without an input event; the adapter raises (case ERROR) when it is not 0"
       }
     ],
     "variants": {

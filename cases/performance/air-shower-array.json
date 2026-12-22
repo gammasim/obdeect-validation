@@ -58,10 +58,10 @@
       "basis": "validation plan §2 (2026-12-06): mean photoelectron ratio per telescope event, 1 %"
     },
     {
-      "metric": "photon_checks_failed",
+      "metric": "photon_count_mismatch_total",
       "expected": 0,
       "atol": 0,
-      "basis": "exact count of photon checks that failed (deterministic)"
+      "basis": "exact total of photon count differences (bunches read vs used, bunches vs trace rows); deterministic accounting"
     },
     {
       "metric": "array_chain_wall_ratio",

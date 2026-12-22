@@ -326,6 +326,7 @@ def obdeect_run(cfg: Config, scat_path: Path, tr_path: Path, n: int | None = Non
             1,
             i,
             SCATTER_POINTS,
+            1,
         )[1]
         w = np.asarray(out["w"], dtype=np.float64)
         dist = np.sqrt(

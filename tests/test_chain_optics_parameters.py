@@ -6,6 +6,8 @@ import math
 import numpy as np
 import pytest
 
+from obdeect_validation import gates
+
 pytest.importorskip("eventio")
 chain_optics = importlib.import_module("obdeect_validation.adapters.chain_optics")
 
@@ -197,12 +199,12 @@ def test_camera_keys_are_100_times_shower_plus_reuse(monkeypatch):
 
 
 def test_mcnemar_exact_p_values():
-    assert chain_optics.mcnemar_exact_p(0, 0) == 1.0
-    assert chain_optics.mcnemar_exact_p(1, 0) == 1.0
-    assert chain_optics.mcnemar_exact_p(5, 5) == 1.0
-    assert chain_optics.mcnemar_exact_p(0, 10) == pytest.approx(2 / 1024)
+    assert gates.mcnemar_exact_p(0, 0) == 1.0
+    assert gates.mcnemar_exact_p(1, 0) == 1.0
+    assert gates.mcnemar_exact_p(5, 5) == 1.0
+    assert gates.mcnemar_exact_p(0, 10) == pytest.approx(2 / 1024)
     # the trigger test of plan.md: p < 0.01 for a systematic excess of 17 discordant showers
-    assert chain_optics.mcnemar_exact_p(17, 0) < 0.01
+    assert gates.mcnemar_exact_p(17, 0) < 0.01
 
 
 def test_trigger_test_on_synthetic_mapping(monkeypatch):

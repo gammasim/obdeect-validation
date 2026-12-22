@@ -68,5 +68,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "analytic"
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"compare-night-sky": ["--inject-metric", "wavelength_mismatch_count*=1"]},
+      "description": "wavelength_mismatch_count scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"compare-night-sky": ["--inject-metric", "wavelength_mismatch_count+=1"]},
+      "expect": "FAIL",
+      "detect": ["wavelength_mismatch_count"],
+      "description": "wavelength_mismatch_count set to +=1: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

@@ -28,13 +28,13 @@
       "metric": "mirror_back_pull_max_abs",
       "expected": 0,
       "atol": 4,
-      "basis": "not justified yet: PULL_LIMIT 4 in optics_directions.py (binomial pull of the blocked count, LST/MST/SST models)"
+      "basis": "4 sigma pull: two-sided false-alarm probability 6.3e-5 per pull for a normal pull; stricter than the 5 sigma the validation plan §2 (2026-12-21) uses for count pulls (adapter PULL_LIMIT; binomial pull of the blocked count, LST/MST/SST models)"
     },
     {
       "metric": "fixture_mirror_back_pull_max_abs",
       "expected": 0,
       "atol": 4,
-      "basis": "not justified yet: PULL_LIMIT 4 in optics_directions.py (binomial pull, segmented fixture)"
+      "basis": "4 sigma pull: two-sided false-alarm probability 6.3e-5 per pull for a normal pull; stricter than the 5 sigma the validation plan §2 (2026-12-21) uses for count pulls (adapter PULL_LIMIT; binomial pull, segmented fixture)"
     },
     {
       "metric": "blocked_unknown_surface_count",
@@ -54,5 +54,17 @@
       "atol": 0,
       "basis": "identical per photon across threads, pools, chunks and row order (exact count)"
     }
-  ]
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"upward-absorption": ["--inject-metric", "detected_count*=1"]},
+      "description": "detected_count scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"upward-absorption": ["--inject-metric", "detected_count+=1"]},
+      "expect": "FAIL",
+      "detect": ["detected_count"],
+      "description": "detected_count set to +=1: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

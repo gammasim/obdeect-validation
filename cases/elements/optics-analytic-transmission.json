@@ -26,6 +26,10 @@
         "expect": "FAIL",
         "detect": ["max_abs_difference"],
         "description": "transmission x 1.05 must be detected"
+      },
+      "null": {
+        "append_argv": {"analyse": ["--inject-scale", "1.0"]},
+        "description": "no injected scale: the gates must PASS"
       }
     },
     "tier": "acceptance",

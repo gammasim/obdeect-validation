@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from obdeect.stream import Reader
 
-from obdeect_validation.adapters import common
+from obdeect_validation.adapters import common, physics_constants
 
 
 def _json_value(value):
@@ -78,7 +78,7 @@ def _stream(path):
                 item["non_downward_weight"] += float(weights[~downward].sum())
                 times = times[downward] - np.asarray(columns["z"], dtype=np.float64)[
                     downward
-                ] / (cz[downward] * 0.299792458)
+                ] / (cz[downward] * physics_constants.C_M_PER_NS)
                 weights, heights, wavelengths = (
                     column[downward] for column in (weights, heights, wavelengths)
                 )

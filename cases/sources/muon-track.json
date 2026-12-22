@@ -102,5 +102,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "analytic"
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"compare-muon-track": ["--inject-metric", "yield_ratio_native_reference*=1"]},
+      "description": "yield_ratio_native_reference scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"compare-muon-track": ["--inject-metric", "yield_ratio_native_reference+=1"]},
+      "expect": "FAIL",
+      "detect": ["yield_ratio_native_reference"],
+      "description": "yield_ratio_native_reference set to +=1: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

@@ -15,20 +15,22 @@ Metrics (values and standard errors; the case file holds the margins and decides
 - mean_image_reduced_chi2: mean per-pixel chi2 of the paired images (compare_camera), gated by a range.
 - arrival_time_bias_ns and _se_ns: mean pixel-time difference (cand - ref) over showers, cluster standard
   error over showers. Gated by equivalence in the case.
-- trigger_pattern_mismatches: showers whose sim_telarray trigger pattern differs (expected 0).
+- trigger_pattern_mismatches: showers whose sim_telarray trigger pattern differs (record: the chains draw
+  different random sequences).
 - thinned_photons_z: (observed - expected) / sigma, rows that propagation keeps after envelope thinning
   (trace-stream "photons in" of telescope 1) against the expectation sum_i w'_i E(floor(lambda_i)), where
   w' are the weights of the unthinned weighted propagation (the same input and seed) and E the envelope.
   sigma^2 = sum_i w'_i E_i. Thinning keeps a bunch of weight w with probability p = p_atm E, so
   Var = sum w p (1 - p) <= sum w' E: this sigma is an upper bound, and the gate is |z| <= 3.
-- atmosphere_log_failures: sim_telarray logs (reference and candidate) without the production atmosphere
+Configuration guards (the adapter raises, the case is an ERROR, when one fails; counts in details):
+- atmosphere_log: sim_telarray logs (reference and candidate) without the production atmosphere
   line "Read atmospheric transmission data from file ...". CTAO.cfg sets the atmosphere only under
   #if TELESCOPE == 0, so the line is the evidence.
-- qe_table_failures: (a) the QE table name of the config is read by both runs; (b) the scaled table is
+- qe_table: (a) the QE table name of the config is read by both runs; (b) the scaled table is
   found first on the sim_telarray search path (-I table_dir before the config directory); (c) the scaled
   table holds the headroom as its maximum. sim_telarray logs the configured file name only, not its
   directory, so (b) and (c) are checked from the command line and the file, not from the log.
-- bypass_mode_failures: the candidate log has the Bypass_Optics=3 line of sim_telarray (camera only).
+- bypass_mode: the candidate log has the Bypass_Optics=3 line of sim_telarray (camera only).
 
 Event selection: min_photons = 0 on both sides (performance_chain.MIN_PHOTONS, via telescope_arguments).
 sim_telarray otherwise skips an event below the config's min_photons (120 for LSTN-01), counted on the
@@ -46,6 +48,7 @@ from pathlib import Path
 
 import numpy as np
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import chain_optics as co
 from obdeect_validation.adapters import chain_showers as cs
 from obdeect_validation.adapters import common
@@ -90,15 +93,9 @@ def clustered_pe_bias(rows):
     D_k and R_k are the summed differences and reference p.e. of shower k. The residual
     D_k - bias R_k gives se = sqrt(K / (K - 1) * sum r_k^2) / sum R_k.
     """
-    diff = np.array([row[0] for row in rows], dtype=float)
-    ref = np.array([row[1] for row in rows], dtype=float)
-    clusters = len(rows)
-    if clusters < 2 or ref.sum() <= 0:
-        raise ValueError("p.e. bias needs at least two showers with reference p.e.")
-    bias = diff.sum() / ref.sum()
-    residual = diff - bias * ref
-    se = np.sqrt(clusters / (clusters - 1) * np.sum(residual**2)) / ref.sum()
-    return float(bias), float(se)
+    ref = [row[1] for row in rows]
+    # D/R = (D + R)/R - 1: the ratio bias of the candidate sum D + R against the reference R.
+    return gates.ratio_bias([row[0] + row[1] for row in rows], ref)
 
 
 def clustered_time_bias(rows):
@@ -108,7 +105,7 @@ def clustered_time_bias(rows):
         raise ValueError(
             "arrival-time bias needs at least two showers with pixel times"
         )
-    return float(np.mean(means)), float(np.std(means, ddof=1) / np.sqrt(len(means)))
+    return gates.cluster_mean_se(means)
 
 
 def thinned_expectation(weights, wavelengths, envelope):
@@ -232,6 +229,7 @@ def analyse(root, args):
     inputs, cfg_text = pc.prepare_inputs(root, args.config)
     headroom = pc.headroom_for(inputs["qe_variation"])
     metrics = {"candidate_pipeline_complete": 0}
+    failures = {}
     details = {
         "settings": {
             "input": str(source),
@@ -318,16 +316,14 @@ def analyse(root, args):
         }
         argv, _ = pc.simtel_candidate(run["envelope_dir"], inputs, run["files"])
         failures = configuration_failures(inputs, run["files"], argv, texts)
-        metrics.update(
-            {
-                "atmosphere_log_failures": failures["atmosphere"],
-                "qe_table_failures": failures["qe_table"],
-                "bypass_mode_failures": failures["bypass_mode"],
-            }
-        )
         details["settings"]["candidate_command"] = argv
+        details["configuration_failures"] = failures
     except (RuntimeError, OSError, ValueError) as error:  # reported, not hidden
         details["blocked"] = str(error)[:800]
+    # Configuration guard: runs with another atmosphere, QE table or bypass mode are not
+    # measurements of this chain, so the case is an ERROR, not a gated result.
+    if any(failures.values()):
+        raise RuntimeError(f"chain configuration check failed: {failures}")
     return metrics, details
 
 

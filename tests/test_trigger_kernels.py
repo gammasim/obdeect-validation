@@ -155,3 +155,12 @@ def test_kernel_driver_agrees_with_reference(tmp_path: Path):
     )
     assert out["triggered"] == int(fired)
     assert fired and out["time"] == k * 4.0
+
+
+def test_inject_flip_inverts_only_the_first_result(monkeypatch):
+    monkeypatch.setattr(
+        tk, "_run_kernel", lambda binary, case: {"triggered": 1, "time": 3.0}
+    )
+    monkeypatch.setitem(tk._INJECT, "flip_pending", True)
+    assert tk.run_kernel(None, None)["triggered"] == 0
+    assert tk.run_kernel(None, None)["triggered"] == 1

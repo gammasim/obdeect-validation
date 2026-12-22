@@ -60,5 +60,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "lightemission"
+  "reference": "lightemission",
+  "variants": {
+    "null": {
+      "append_argv": {"compare-laser-beam": ["--inject-metric", "primary_start_spread_m*=1"]},
+      "description": "primary_start_spread_m scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"compare-laser-beam": ["--inject-metric", "primary_start_spread_m+=0.02"]},
+      "expect": "FAIL",
+      "detect": ["primary_start_spread_m"],
+      "description": "primary_start_spread_m set to +=0.02: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

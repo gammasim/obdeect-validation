@@ -34,9 +34,10 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from obdeect_validation.adapters import physics_constants as pc
 from obdeect_validation.adapters.atmosphere_chain import MAX_LAMBDA_NM, table_lines
 
-EARTH_RADIUS_M = 6371315.0  # obdeect default (CORSIKA CURVED constant)
+EARTH_RADIUS_M = pc.EARTH_RADIUS_CORSIKA_M
 SIMPSON_INTERVALS = 256  # composite Simpson intervals per table segment (even)
 CHUNK = 128  # bunches per block of the segment quadrature (memory)
 LN10 = math.log(10.0)

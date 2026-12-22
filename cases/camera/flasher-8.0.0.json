@@ -37,7 +37,7 @@
       {
         "metric": "charge_bias",
         "equivalence": {"margin": 0.01, "se_metric": "charge_bias_se"},
-        "basis": "not justified yet: 1 % charge bias floor of the earlier adapter (camera_common CHARGE_BIAS_FLOOR); no requirement or plan value found"
+        "basis": "validation plan lst.md LST-CAM-04 (2026-12-06): charge G-EQ 1 %; paired event se"
       },
       {
         "metric": "pixel_zero_mismatch",

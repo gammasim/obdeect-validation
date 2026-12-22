@@ -611,3 +611,30 @@ def test_template_placeholder_without_value_is_an_error(tmp_path: Path) -> None:
     )
     with pytest.raises(ConfigError, match="no matrix value"):
         runner.load_case_file(path)
+
+
+def test_matrix_row_drops_and_adds_gates(tmp_path: Path) -> None:
+    gate = {"metric": "energy", "expected": 1.0, "atol": 5.0, "basis": "test"}
+    extra = {"metric": "extra", "record": True, "reason": "row only"}
+    path = tmp_path / "t.json"
+    template = {
+        "id": "x-{{tag}}",
+        "commands": [_energy_command()],
+        "metrics": [gate, {"metric": "other", "record": True, "reason": "r"}],
+    }
+    rows = [
+        {"tag": "a"},
+        {"tag": "b", "drop_metrics": ["other"], "extra_metrics": [extra]},
+    ]
+    path.write_text(
+        json.dumps({"template": template, "matrix": rows}), encoding="utf-8"
+    )
+    a, b = runner.load_case_file(path)
+    assert [m["metric"] for m in a["metrics"]] == ["energy", "other"]
+    assert [m["metric"] for m in b["metrics"]] == ["energy", "extra"]
+    rows[1]["drop_metrics"] = ["missing"]
+    path.write_text(
+        json.dumps({"template": template, "matrix": rows}), encoding="utf-8"
+    )
+    with pytest.raises(ConfigError, match="drop_metrics"):
+        runner.load_case_file(path)

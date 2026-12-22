@@ -43,3 +43,43 @@ def test_camera_width_and_signal_use_matched_pixel_readout():
     )
     assert metrics["camera"]["centroid_displacement_deg"]["verdict"] == "unqualified"
     assert metrics["arrival_difference_ns"]["verdict"] == "outside tolerance"
+
+
+def _variant_inputs():
+    arrivals = {
+        "per_event_telescope": [
+            {
+                "reference_density_photons_m2": 100.0,
+                "candidate_density_photons_m2": 120.0,
+                "arrival_difference_ns": 3.0,
+            }
+        ]
+    }
+    focal = [
+        {
+            "reference": {"weight_photons": 10.0, "width_deg": 0.2},
+            "candidate": {"weight_photons": 12.0, "width_deg": 0.3},
+        }
+    ]
+    return arrivals, focal
+
+
+def test_null_variant_makes_candidate_equal_reference():
+    from obdeect_validation.adapters.shower_bootstrap import vary_candidate
+
+    arrivals, focal = _variant_inputs()
+    vary_candidate(arrivals, focal, None, null=True)
+    row = arrivals["per_event_telescope"][0]
+    assert row["candidate_density_photons_m2"] == 100.0
+    assert row["arrival_difference_ns"] == 0.0
+    assert focal[0]["candidate"] == focal[0]["reference"]
+
+
+def test_injection_variant_scales_candidate_only():
+    from obdeect_validation.adapters.shower_bootstrap import vary_candidate
+
+    arrivals, focal = _variant_inputs()
+    vary_candidate(arrivals, focal, None, scale=1.5)
+    assert arrivals["per_event_telescope"][0]["candidate_density_photons_m2"] == 180.0
+    assert focal[0]["candidate"]["weight_photons"] == 18.0
+    assert focal[0]["reference"]["weight_photons"] == 10.0

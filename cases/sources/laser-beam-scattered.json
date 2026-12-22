@@ -49,5 +49,21 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "analytic"
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "compare-laser-beam-scattered": ["--inject-metric", "scattered_yield_ratio*=1"]
+      },
+      "description": "scattered_yield_ratio scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {
+        "compare-laser-beam-scattered": ["--inject-metric", "scattered_yield_ratio+=1"]
+      },
+      "expect": "FAIL",
+      "detect": ["scattered_yield_ratio"],
+      "description": "scattered_yield_ratio set to +=1: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

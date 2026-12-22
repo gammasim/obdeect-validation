@@ -91,7 +91,7 @@ def _parser_args(*extra):
 def test_paired_fraction_difference_counts_candidate_minus_reference():
     reference = [True, True, False, False, True, False]
     candidate = [True, False, True, False, True, False]
-    diff, se = cc.paired_fraction_difference(reference, candidate)
+    diff, se = gates.paired_flag_difference(reference, candidate)
     # candidate-only 1, reference-only 1 -> difference 0
     assert diff == pytest.approx(0.0)
     assert se == pytest.approx(np.sqrt(2.0) / 6.0)
@@ -99,12 +99,12 @@ def test_paired_fraction_difference_counts_candidate_minus_reference():
 
 def test_paired_fraction_difference_identical_is_zero():
     flags = [True, False, True, True]
-    assert cc.paired_fraction_difference(flags, flags) == (0.0, 0.0)
+    assert gates.paired_flag_difference(flags, flags) == (0.0, 0.0)
 
 
 def test_paired_fraction_difference_needs_two_events():
     with pytest.raises(ValueError):
-        cc.paired_fraction_difference([True], [False])
+        gates.paired_flag_difference([True], [False])
 
 
 def test_jackknife_se_of_mean_equals_sample_standard_error():
@@ -474,11 +474,11 @@ def test_new_cases_exist_for_each_retrofit_group():
     for case_id in (
         "camera.flasher-lstn01-8.0.0",
         "camera.flasher-lstn02-8.0.0",
-        "camera.pedestal-lstn01-8.0.0",
+        "camera.pedestal-nsb-lstn01-8.0.0",
         "camera.timing-lstn02-8.0.0",
         "camera.trigger-lsts01-8.0.0",
         "camera.flasher-ssts01-8.0.0",
-        "camera.pedestal-ssts01-8.0.0",
+        "camera.pedestal-nsb-ssts01-8.0.0",
         "camera.timing-ssts01-8.0.0",
         "camera.trigger-ssts01-8.0.0",
     ):
@@ -570,7 +570,7 @@ def test_camera_variants_name_the_adapter_command():
 
 
 def test_7_0_0_regression_rows_use_model_7_0_0():
-    for case_id in ("flasher", "pedestal", "timing", "trigger"):
+    for case_id in ("flasher", "pedestal-nsb", "timing", "trigger"):
         case = REGRESSION_ROWS[f"camera.{case_id}-lstn01-7.0.0"]
         text = json.dumps(case["commands"])
         assert "7.0.0" in text

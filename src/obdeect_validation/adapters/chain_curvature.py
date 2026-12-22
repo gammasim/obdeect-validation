@@ -344,6 +344,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="chain_curvature")
     parser.add_argument("--input-dir", type=Path, default=common.VALIDATION / "inputs")
     parser.add_argument("--transmission", type=Path, default=common.TRANSMISSION_TABLE)
+    common.add_injection_argument(parser)
     args = parser.parse_args(argv)
     root = Path.cwd().resolve()
     try:
@@ -382,9 +383,14 @@ def main(argv=None) -> int:
         for check, name in (("pe_ratio", "pe_ratio"), ("simtel_plane", "simtel_plane")):
             metrics[f"{name}_difference_{zenith}deg"] = row[check]["difference"]
             metrics[f"{name}_difference_se_{zenith}deg"] = row[check]["ratio_error"]
-    metrics["propagation_dropped_photons"] = sum(
-        row["propagation"]["dropped"] for row in rows
-    )
+    dropped = sum(row["propagation"]["dropped"] for row in rows)
+    if dropped:
+        print(
+            f"chain_curvature: propagation dropped {dropped} photons: every photon must be "
+            "propagated or absorbed",
+            file=sys.stderr,
+        )
+        return 2
     details = {
         "site_altitude_m": SITE_ALTITUDE_M,
         "pathlen_m": chain.PATHLEN_M,

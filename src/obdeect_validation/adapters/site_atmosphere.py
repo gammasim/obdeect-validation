@@ -17,6 +17,7 @@ import numpy as np
 
 from obdeect_validation import gates
 from obdeect_validation.adapters import common, site_geometry
+from obdeect_validation.adapters import physics_constants as pc
 
 # Rayleigh optical depth at standard pressure (1013.25 hPa), lambda in micrometre
 # (Bucholtz 1995 form, as used for the vertical Rayleigh term of site tables).
@@ -103,13 +104,12 @@ def numpy_optical_depth(table: dict, wavelength_nm, height_m):
     high = np.clip(low + 1, 0, wl_grid.size - 1)
     frac = np.clip(clipped - wl_grid[low], 0.0, 1.0)
     per_row = (1.0 - frac)[..., None] * tau_full[low] + frac[..., None] * tau_full[high]
-    log_grid = np.log10(h_grid)
     out = np.empty(wavelength.shape + height.shape)
     flat_row = per_row.reshape(-1, h_grid.size)
     flat_h = height.reshape(-1)
     result = np.empty((flat_row.shape[0], flat_h.size))
     for i in range(flat_row.shape[0]):
-        result[i] = np.interp(np.log10(np.maximum(flat_h, 1e-9)), log_grid, flat_row[i])
+        result[i] = pc.interp_log_height(np.maximum(flat_h, 1e-9), h_grid, flat_row[i])
     result[:, flat_h <= table["h2_m"]] = 0.0
     out[...] = result.reshape(wavelength.shape + height.shape)
     return out

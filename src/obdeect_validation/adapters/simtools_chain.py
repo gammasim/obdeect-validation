@@ -89,9 +89,11 @@ def run_comparison(
     )
     metrics["trigger_probability_diff_worst"] = worst["value"]
     metrics["trigger_probability_diff_worst_se"] = worst["se"]
-    metrics["atmosphere_table_failures"] = atmosphere_check(
-        candidate_log, expected_atmosphere
-    )
+    # Configuration guard: a candidate run with another atmospheric table is not a measurement.
+    if atmosphere_check(candidate_log, expected_atmosphere):
+        raise RuntimeError(
+            f"candidate sim_telarray did not read the expected atmosphere {expected_atmosphere}"
+        )
     details["expected_atmosphere"] = expected_atmosphere
     return metrics, details
 

@@ -30,7 +30,7 @@ needs no simulation models).
 Only the geometry is read from the models; the photons and their first hits are traced by obdeect.
 Fixture provenance: ``fixtures/optical-models/segmented.json`` is a copy of
 ``src/ray_tracing/python/tests/data/optical-models/segmented.json`` of the obdeect checkout at commit
-f4ea1bb (7 circular facets, one plate obscurer; the model's own sha256 is inside the file).
+2aba4cb (7 circular facets, one plate obscurer; the model's own sha256 is inside the file).
 """
 
 from __future__ import annotations

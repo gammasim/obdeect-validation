@@ -18,7 +18,7 @@
       {
         "metric": "distribution_pvalue",
         "min": 0.001,
-        "basis": "not justified yet: Anderson-Darling p-value over seeds, alpha 0.001 set in the adapter (no plan value)"
+        "basis": "validation plan README §2 G-DIST and mst-structure.md MST-IMP-03: Anderson-Darling p >= 0.001 (Holm over the case)"
       },
       {"metric": "sigma_cm", "record": true, "reason": "pooled spread of the drawn values, cm"}
     ],

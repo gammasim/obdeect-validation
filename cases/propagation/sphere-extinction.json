@@ -15,49 +15,49 @@
       "metric": "a_steep_max_rel_error",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: 1e-6 relative, steep rows vs plane formula; chord quadrature converged to epsrel 1e-11 (adapter QUAD)"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); steep rows against the plane-parallel formula; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "b_chord_flat_max_rel_error",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: 1e-6 relative; chord quadrature converged to epsrel 1e-11 (adapter QUAD)"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); chord rows, flat case, against the chord quadrature; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "b_chord_spherical_max_rel_error",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: 1e-6 relative; chord quadrature converged to epsrel 1e-11 (adapter QUAD)"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); chord rows, spherical case, against the chord quadrature; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "c_formula_depth_difference",
       "expected": 0,
       "atol": 1e-09,
-      "basis": "not justified yet: absolute depth difference, float64 level"
+      "basis": "float64 round-off: the two closed forms of the same depth are algebraically identical, 1e-9 absolute is about 4e6 float64 eps for depths of order 1; any larger difference is a formula error"
     },
     {
       "metric": "c_continuity_max_rel_error",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: continuity at |u| = 0.1 between the two formulas"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); continuity at |u| = 0.1 between the two formulas; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "d_plane_vs_sphere_max_rel",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: same photons through plane and sphere rows"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); the same photons through the plane and the sphere rows; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "d_plane_vs_reference_max_rel",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: plane rows vs the reference integral"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); plane rows against the reference integral; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "e_inside_max_rel_error",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: emitted-inside rows"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); emitted-inside rows; reference quadrature converged to epsrel 1e-11 (adapter QUAD)"
     },
     {
       "metric": "geometry_mismatch_count",
@@ -67,5 +67,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "analytic"
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"sphere-extinction": ["--inject-metric", "a_steep_max_rel_error*=1"]},
+      "description": "a_steep_max_rel_error scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"sphere-extinction": ["--inject-metric", "a_steep_max_rel_error+=2e-05"]},
+      "expect": "FAIL",
+      "detect": ["a_steep_max_rel_error"],
+      "description": "a_steep_max_rel_error set to +=2e-05: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

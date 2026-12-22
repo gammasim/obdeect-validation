@@ -49,5 +49,17 @@
       "atol": 1,
       "basis": "float32 rounding budget of the time residual, LSTN-01"
     }
-  ]
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"sphere-vs-plane": ["--inject-metric", "fixture_detected_set_mismatch*=1"]},
+      "description": "fixture_detected_set_mismatch scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"sphere-vs-plane": ["--inject-metric", "fixture_detected_set_mismatch+=1"]},
+      "expect": "FAIL",
+      "detect": ["fixture_detected_set_mismatch"],
+      "description": "fixture_detected_set_mismatch set to +=1: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

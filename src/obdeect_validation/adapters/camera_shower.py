@@ -39,6 +39,7 @@ import numpy as np
 from obdeect_validation import gates
 from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import common
+from obdeect_validation.adapters import obdeect_cli as cli
 
 SIGMA = cc.SIGMA
 SIGNAL_PE = 1.0
@@ -166,16 +167,6 @@ def time_difference_stats(native_times, sim_times, clusters) -> dict:
     }
 
 
-def mcnemar_exact_p(native_only: int, sim_only: int) -> float:
-    """Two-sided exact McNemar p-value: discordant pairs split 1/2 : 1/2 under equal trigger rates."""
-    n = native_only + sim_only
-    if n == 0:
-        return 1.0
-    k = min(native_only, sim_only)
-    tail = sum(math.comb(n, i) for i in range(k + 1)) / 2.0**n
-    return min(1.0, 2.0 * tail)
-
-
 def shower_trigger_mcnemar(native_any, sim_any) -> dict:
     """Paired shower trigger (any telescope) of the same showers, native vs sim.
 
@@ -186,7 +177,7 @@ def shower_trigger_mcnemar(native_any, sim_any) -> dict:
     s = np.asarray(sim_any, dtype=bool)
     native_only = int(np.sum(a & ~s))
     sim_only = int(np.sum(~a & s))
-    p = mcnemar_exact_p(native_only, sim_only)
+    p = gates.mcnemar_exact_p(native_only, sim_only)
     return {
         "showers": int(a.size),
         "native_only": native_only,
@@ -627,31 +618,20 @@ def run_native(
     native_npz = work / f"{stem}.npz"
     native_eventio = work / f"{stem}.simtel"
     common.command(
-        [
-            "obdeect",
-            "camera",
-            "run",
+        cli.camera_run(
             native_camera,
             work / "traced.gst",
-            "--seed",
-            args.seed,
-            "--nsb",
-            "--zenith-deg",
-            args.zenith_deg,
-            "--pointing-zenith-deg",
-            args.zenith_deg,
-            "--pointing-azimuth-deg",
-            args.azimuth_deg,
-            "--array-config",
-            args.array_config,
-            "--focal-length",
-            args.focal_length,
-            "--eventio",
-            native_eventio,
-            "--output",
-            native_npz,
-            *(["--workers", workers] if workers > 1 else []),
-        ],
+            seed=args.seed,
+            nsb=True,
+            zenith_deg=args.zenith_deg,
+            pointing_zenith_deg=args.zenith_deg,
+            pointing_azimuth_deg=args.azimuth_deg,
+            array_config=args.array_config,
+            focal_length=args.focal_length,
+            eventio=native_eventio,
+            output=native_npz,
+            workers=workers if workers > 1 else None,
+        ),
         work / f"{stem}.log",
     )
     return native_npz, native_eventio

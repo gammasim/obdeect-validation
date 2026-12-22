@@ -33,7 +33,7 @@ def _metrics(chain_wall, chain_cpu):
     return {
         "reference_wall_s": 10.0,
         "reference_cpu_s": 9.0,
-        "photon_checks_failed": 0,
+        "photon_count_mismatch_total": 0,
     }, {
         "wall_s": chain_wall,
         "cpu_s": chain_cpu,
@@ -127,7 +127,7 @@ def test_photon_checks_pass_when_nothing_is_dropped_and_bunches_match_trace(tmp_
     counts = {t: 100 * t for t, _ in pa.ARRAY}
     metrics, details = {}, {}
     pa.photon_checks(_photon_outputs(tmp_path, counts, counts), metrics, details)
-    assert metrics["photon_checks_failed"] == 0
+    assert metrics["photon_count_mismatch_total"] == 0
     assert metrics["photon_used_ne_all_tel5"] == 0
     assert metrics["to_simtel_bunch_ne_trace_rows_tel5"] == 0
     assert metrics["to_simtel_bunches_tel5"] == 500
@@ -145,7 +145,7 @@ def test_photon_checks_flag_a_gated_or_mismatched_telescope(tmp_path):
     metrics, _ = {}, {}
     pa.photon_checks(_photon_outputs(tmp_path, counts, rows), metrics, {})
     assert metrics["to_simtel_bunch_ne_trace_rows_tel6"] == 1
-    assert metrics["photon_checks_failed"] == 1
+    assert metrics["photon_count_mismatch_total"] == 600 - 3
 
 
 def test_sim_options_disable_the_photon_threshold_on_both_sides():

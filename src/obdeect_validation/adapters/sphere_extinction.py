@@ -33,13 +33,14 @@ import numpy as np
 from scipy.integrate import quad
 
 from obdeect_validation.adapters import common, streams
+from obdeect_validation.adapters import physics_constants as pc
 from obdeect_validation.adapters import upward_common as uc
 
 SEED = 20261128
 TELESCOPE_M = (0.0, 0.0, 30.0)  # sphere centre above the observation level [m]
 RADIUS_M = 12.5
 OBS_M = uc.SITE_M  # 2000 m: H2 of the transmission table
-EARTH_RADIUS_M = 6371315.0
+EARTH_RADIUS_M = pc.EARTH_RADIUS_CORSIKA_M
 WAVELENGTH_BASE_NM = 400.0
 WAVELENGTH_STEP_NM = 0.01
 QUAD = {"limit": 2000, "epsabs": 1e-13, "epsrel": 1e-11}

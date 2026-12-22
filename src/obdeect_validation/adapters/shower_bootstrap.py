@@ -171,6 +171,28 @@ def summarize(
     }
 
 
+def vary_candidate(arrivals, focal, readout, *, null=False, scale=1.0):
+    """Harness variants on the loaded comparisons (in place).
+
+    null: the candidate takes the reference values (compared with itself, all differences 0).
+    scale: candidate densities, weights, signals, lengths and widths are multiplied by scale
+    (an injected relative error of scale - 1).
+    """
+    for row in arrivals["per_event_telescope"]:
+        if null:
+            row["candidate_density_photons_m2"] = row["reference_density_photons_m2"]
+            row["arrival_difference_ns"] = 0.0
+        row["candidate_density_photons_m2"] *= scale
+    scaled = ("weight_photons", "signal_photoelectrons", "length_deg", "width_deg")
+    for rows in (focal, readout or []):
+        for row in rows:
+            for key, value in list(row["candidate"].items()):
+                if null and key in row["reference"]:
+                    row["candidate"][key] = value = row["reference"][key]
+                if key in scaled:
+                    row["candidate"][key] = value * scale
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("work", type=Path)
@@ -181,6 +203,15 @@ def main():
         "--output",
         type=Path,
         help="output path, default: work/bootstrap-comparison.json",
+    )
+    parser.add_argument(
+        "--null-reference", action="store_true", help="variant: candidate := reference"
+    )
+    parser.add_argument(
+        "--inject-scale",
+        type=float,
+        default=1.0,
+        help="variant: multiply candidate totals and shape widths by this factor",
     )
     parser.add_argument("--relative-tolerance", type=float, default=RELATIVE_TOLERANCE)
     parser.add_argument(
@@ -193,6 +224,10 @@ def main():
     arrivals = json.loads((args.work / "arrival-comparison.json").read_text())
     focal = json.loads((args.work / "focal-comparison.json").read_text())
     readout = json.loads(args.camera.read_text()) if args.camera else None
+    if args.null_reference or args.inject_scale != 1.0:
+        vary_candidate(
+            arrivals, focal, readout, null=args.null_reference, scale=args.inject_scale
+        )
     result = summarize(
         arrivals,
         focal,

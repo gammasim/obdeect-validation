@@ -32,6 +32,10 @@
         "expect": "FAIL",
         "detect": ["max_formula_abs_difference_deg"],
         "description": "formula candidate x 1.05 must be detected (the draw RMS does not see the injection)"
+      },
+      "null": {
+        "append_argv": {"analyse": ["--inject-scale", "1.0"]},
+        "description": "no injected scale: the gates must PASS"
       }
     },
     "tier": "acceptance",

@@ -5,6 +5,7 @@ import math
 import numpy as np
 import pytest
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import camera_shower as shower
 
 
@@ -103,13 +104,13 @@ def test_photon_count_se_needs_a_reference():
 
 
 def test_mcnemar_exact_p_known_values():
-    assert shower.mcnemar_exact_p(0, 0) == pytest.approx(1.0)
-    assert shower.mcnemar_exact_p(1, 0) == pytest.approx(
+    assert gates.mcnemar_exact_p(0, 0) == pytest.approx(1.0)
+    assert gates.mcnemar_exact_p(1, 0) == pytest.approx(
         1.0
     )  # one discordant shower: no evidence
-    assert shower.mcnemar_exact_p(10, 0) == pytest.approx(2 / 1024)
-    assert shower.mcnemar_exact_p(7, 3) == pytest.approx(2 * 176 / 1024)
-    assert shower.mcnemar_exact_p(3, 7) == pytest.approx(shower.mcnemar_exact_p(7, 3))
+    assert gates.mcnemar_exact_p(10, 0) == pytest.approx(2 / 1024)
+    assert gates.mcnemar_exact_p(7, 3) == pytest.approx(2 * 176 / 1024)
+    assert gates.mcnemar_exact_p(3, 7) == pytest.approx(gates.mcnemar_exact_p(7, 3))
 
 
 def test_multiplicity_histogram_handles_empty_input():
@@ -250,7 +251,7 @@ def test_shower_trigger_mcnemar_p_is_large_for_symmetric_discordance():
     sim[24:54] = True  # 24 native-only, 30 sim-only (as in the 3000-shower comparison)
     result = shower.shower_trigger_mcnemar(native, sim)
     assert result["native_only"] + result["sim_only"] == 54
-    assert result["p_value"] == pytest.approx(shower.mcnemar_exact_p(24, 30))
+    assert result["p_value"] == pytest.approx(gates.mcnemar_exact_p(24, 30))
     assert result["p_value"] > 0.4
 
 

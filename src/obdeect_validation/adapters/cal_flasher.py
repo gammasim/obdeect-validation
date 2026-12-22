@@ -318,7 +318,7 @@ def emission_metrics(element, params, data, angular, pulse_info, n_photons):
     se_mean = std_t / math.sqrt(n_ev) / sd_an
     se_std = math.sqrt(max(m4 - std_t**4, 0.0) / (4.0 * std_t**2 * n_ev)) / sd_an
     wl = data["wavelength"]
-    wl_mean_dev = float(wl.mean()) / params["wavelength_nm"] - 1.0
+    wl_mean_dev = float(wl.mean()) - params["wavelength_nm"]
     wl_std = float(wl.std(ddof=1)) if wl.size > 1 else 0.0
     if kind == "filled_cone":
         mean_u_an = u0 / 2.0
@@ -335,7 +335,7 @@ def emission_metrics(element, params, data, angular, pulse_info, n_photons):
     return {
         "photons_written": int(data["t"].size),
         "photons_requested": int(n_photons),
-        "acceptance_fraction": float(data["t"].size / n_photons),
+        "photons_lost": int(n_photons - data["t"].size),
         "angular_ks_p": p_angle,
         "angular_ks_statistic": float(ks_angle.statistic),
         "pulse_ks_p": p_pulse,
@@ -347,7 +347,7 @@ def emission_metrics(element, params, data, angular, pulse_info, n_photons):
         "pulse_std_normalised_deviation_se": se_std,
         "angular_mean_u_normalised_deviation": mean_u_dev,
         "angular_mean_u_normalised_deviation_se": mean_u_se,
-        "wavelength_mean_relative_deviation": wl_mean_dev,
+        "wavelength_mean_deviation_nm": wl_mean_dev,
         "wavelength_std_nm": wl_std,
         "analytic_pulse_mean_ns": mu_an,
         "analytic_pulse_std_ns": sd_an,

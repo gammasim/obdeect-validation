@@ -59,7 +59,7 @@ import numpy as np
 from scipy import stats
 from scipy.special import ndtr
 
-from obdeect_validation.adapters import common, streams
+from obdeect_validation.adapters import common, physics_constants, streams
 
 SEED = 20261123
 PHOTONS = 200_000
@@ -69,7 +69,7 @@ GRID_POINTS = 2_000_001
 OBSERVATION_M = 2150.0
 TELESCOPE_RADIUS_M = 12.5
 SOURCE_POSITION_M = (0.0, 0.0, 40.0)
-C_M_PER_NS = 0.299792458
+C_M_PER_NS = physics_constants.C_M_PER_NS
 COS_CONE_DEG = 30.0
 DECIMAL_NM = 400.0
 

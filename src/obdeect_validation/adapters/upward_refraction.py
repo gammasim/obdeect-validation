@@ -337,6 +337,7 @@ def analyse(root: Path) -> tuple[dict, dict]:
         "max_time_error_ns_moderate": float(time_err[moderate].max()),
         "max_time_error_ns_grazing": float(time_err[~moderate].max()),
         "turns_over_reported": int(turned and turn_counts["turns_over"] == 1),
+        "turns_over_missing": int(not (turned and turn_counts["turns_over"] == 1)),
         "turns_over_other_drops": int(
             sum(v for k, v in turn_counts.items() if k != "turns_over")
         ),

@@ -18,5 +18,21 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "analytic"
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "compare-night-sky-camera": ["--inject-metric", "camera_pe_ratio_to_expected*=1"]
+      },
+      "description": "camera_pe_ratio_to_expected scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {
+        "compare-night-sky-camera": ["--inject-metric", "camera_pe_ratio_to_expected+=5"]
+      },
+      "expect": "FAIL",
+      "detect": ["camera_pe_ratio_to_expected"],
+      "description": "camera_pe_ratio_to_expected set to +=5: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

@@ -24,5 +24,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "analytic"
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"muon": ["--inject-metric", "yield_relative_difference*=1"]},
+      "description": "yield_relative_difference scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"muon": ["--inject-metric", "yield_relative_difference+=2"]},
+      "expect": "FAIL",
+      "detect": ["yield_relative_difference"],
+      "description": "yield_relative_difference set to +=2: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

@@ -25,14 +25,26 @@
       {
         "metric": "kernel_fired_fraction",
         "min": 0.05,
-        "basis": "not justified yet: lower bound so that a sweep in which nothing fires fails; 0.05 is a placeholder, to be set from the sweep design"
+        "basis": "not justified yet: guard that a sweep in which nothing fires fails (an all-quiet sweep agrees trivially); the sweeps contain firing cases by design, but 0.05 is not derived from the sweep design"
       },
       {
         "metric": "kernel_cases",
         "record": true,
         "reason": "number of synthetic cases (information only)"
       }
-    ]
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"trigger-kernel": []},
+        "description": "exact comparison of deterministic kernels: the unmodified run is its own null"
+      },
+      "injection": {
+        "append_argv": {"trigger-kernel": ["--inject-flip"]},
+        "expect": "FAIL",
+        "detect": ["kernel_mismatches"],
+        "description": "injected error: fired flag of the first obdeect kernel result inverted"
+      }
+    }
   },
   "matrix": [
     {

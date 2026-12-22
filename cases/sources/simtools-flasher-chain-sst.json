@@ -66,5 +66,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "lightemission"
+  "reference": "lightemission",
+  "variants": {
+    "null": {
+      "append_argv": {"compare-flasher-chain": ["--inject-metric", "pe_ratio*=1"]},
+      "description": "pe_ratio scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"compare-flasher-chain": ["--inject-metric", "pe_ratio+=1"]},
+      "expect": "FAIL",
+      "detect": ["pe_ratio"],
+      "description": "pe_ratio set to +=1: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

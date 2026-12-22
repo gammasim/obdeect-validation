@@ -32,50 +32,18 @@ HG_LG_OVERLAP_PE = (20.0, 400.0)
 # --------------------------------------------------------------------------------------------
 
 
-def _ratio_residuals(num, den) -> tuple[float, np.ndarray]:
-    """Ratio of sums R = sum(num)/sum(den) and its per-event linearised residuals z_e.
-
-    sum(z_e) = 0 by construction; z_e = (num_e - R den_e) / sum(den).
-    """
-    n = np.asarray(num, dtype=float)
-    d = np.asarray(den, dtype=float)
-    if n.size < 2 or d.sum() <= 0:
-        raise ValueError(
-            "a ratio needs at least two events with a positive denominator"
-        )
-    ratio = float(n.sum() / d.sum())
-    return ratio, (n - ratio * d) / d.sum()
-
-
-def _cluster_se(z) -> float:
-    """Event-cluster standard error of a sum of per-event terms with zero total."""
-    z = np.asarray(z, dtype=float)
-    k = z.size
-    return float(math.sqrt(k / (k - 1) * np.sum(z**2)))
-
-
 def cluster_ratio_of_sums(num_a, den_a, num_b, den_b) -> tuple[float, float]:
-    """Relative difference R_a / R_b - 1 of two ratios of sums, with a paired event-cluster se.
-
-    R_a = sum(num_a)/sum(den_a) and likewise R_b. The two tools run on the same events, so the
-    linearised residuals of the two ratios are paired (same event index): identical inputs give 0.
-    """
-    r_a, z_a = _ratio_residuals(num_a, den_a)
-    r_b, z_b = _ratio_residuals(num_b, den_b)
-    if r_b == 0:
-        raise ValueError("reference ratio is zero")
-    value = r_a / r_b - 1.0
-    dz = z_a / r_b - r_a * z_b / r_b**2
-    return float(value), _cluster_se(dz)
+    """Relative difference R_a / R_b - 1 of two ratios of sums over the same events (gates.paired_ratio_difference)."""
+    return gates.paired_ratio_difference(num_a, den_a, num_b, den_b)
 
 
 def fraction_difference(
     events_hits_n, events_total_n, events_hits_r, events_total_r
 ) -> tuple[float, float]:
-    """Absolute difference of two fractions (candidate - reference), paired event-cluster se."""
-    r_c, z_c = _ratio_residuals(events_hits_n, events_total_n)
-    r_r, z_r = _ratio_residuals(events_hits_r, events_total_r)
-    return float(r_c - r_r), _cluster_se(z_c - z_r)
+    """Candidate - reference fraction difference, paired event-cluster se (gates.paired_fraction_difference)."""
+    return gates.paired_fraction_difference(
+        events_hits_n, events_total_n, events_hits_r, events_total_r
+    )
 
 
 def afterpulse_tail(pe_truth, threshold_pe: float = AFTERPULSE_PE) -> np.ndarray:

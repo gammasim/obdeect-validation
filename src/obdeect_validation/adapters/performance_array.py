@@ -568,11 +568,11 @@ def photon_checks(outputs, metrics, details, prefix=""):
     """Per telescope: no photon dropped before the camera, and to-simtel bunches = trace rows.
 
     to-simtel bunch count is taken from sim_telarray's "All photons" (the sum of the bunch photon
-    counts it reads; the to-simtel stream is piped and not stored). Each check is 0 = pass.
+    counts it reads; the to-simtel stream is piped and not stored). The total of the absolute count differences (used vs all, bunches vs trace rows) is gated (exact, 0).
     prefix names the metrics and details of one candidate ('' for the gated tee candidate).
     """
     details[f"{prefix}photon_checks"] = {}
-    failed = 0
+    mismatch = 0
     for telescope, _ in ARRAY:
         work, _ = outputs[telescope]
         key = f"tel{telescope}"
@@ -593,13 +593,13 @@ def photon_checks(outputs, metrics, details, prefix=""):
                 **flags,
             }
         )
-        failed += sum(flags.values())
+        mismatch += abs(used - all_photons) + abs(all_photons - rows)
         details[f"{prefix}photon_checks"][key] = {
             "all": all_photons,
             "used": used,
             "trace_rows": rows,
         }
-    metrics[f"{prefix}photon_checks_failed"] = failed
+    metrics[f"{prefix}photon_count_mismatch_total"] = mismatch
 
 
 def measured(comparison, key, details, prefix=""):

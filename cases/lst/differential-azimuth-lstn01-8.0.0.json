@@ -34,7 +34,12 @@
     "injection": {
       "append_argv": {"differential-response": ["--inject-scale-b", "0.98"]},
       "expect": "FAIL",
-      "description": "variant B candidate photoelectrons x 0.98"
+      "detect": ["differential_value"],
+      "description": "variant B candidate photoelectrons x 0.98 (2 %, beyond the margin)"
+    },
+    "null": {
+      "append_argv": {"differential-response": ["--inject-metric", "differential_value*=1"]},
+      "description": "metric hook with factor 1: the unmodified result must pass (the injection is judged against it)"
     }
   },
   "inputs": [

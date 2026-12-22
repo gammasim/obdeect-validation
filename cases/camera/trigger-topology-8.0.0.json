@@ -50,7 +50,19 @@
         "record": true,
         "reason": "number of trigger groups in the camera file"
       }
-    ]
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"trigger-topology": ["--null-reference"]},
+        "description": "camera-file groups compared with themselves"
+      },
+      "injection": {
+        "append_argv": {"trigger-topology": ["--inject-drop-group"]},
+        "expect": "FAIL",
+        "detect": ["topology_unmatched_groups"],
+        "description": "injected error: first trigger group removed from the obdeect model side"
+      }
+    }
   },
   "matrix": [
     {

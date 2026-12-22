@@ -337,7 +337,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="curvature_corsika_extinction")
     parser.add_argument("--input-dir", type=Path, default=common.VALIDATION / "inputs")
     parser.add_argument("--transmission", type=Path, default=common.TRANSMISSION_TABLE)
-    args = parser.parse_args(argv)
+    args = parser.parse_args(common.consume_injection(argv))
     root = Path.cwd().resolve()
     try:
         check_inputs(args.input_dir)
@@ -380,6 +380,7 @@ def main(argv=None) -> int:
         "propagation_dropped_photons": sum(
             row["propagation"]["dropped"] for row in rows
         ),
+        "propagation_dropped_count": sum(row["propagation"]["dropped"] for row in rows),
         "curved_transmission_worst": worst["value"],
         "curved_transmission_worst_se": worst["se"],
         "predicted_ratio_nonmonotonic_count": ratio_violations(

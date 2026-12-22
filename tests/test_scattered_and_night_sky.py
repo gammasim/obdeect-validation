@@ -85,7 +85,9 @@ def test_depolarized_rayleigh_phase_is_used_by_scattering(tmp_path):
     }
     telescope = (1, 3000.0, 0.0, 0.0, 12.5)
     outputs = [
-        propagation.scatter(primaries, table, transmission, [telescope], 7, 1, 0, 16)[1]
+        propagation.scatter(
+            primaries, table, transmission, [telescope], 7, 1, 0, 16, 1
+        )[1]
         for table in tables
     ]
     plain, depolarized = outputs

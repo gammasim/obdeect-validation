@@ -40,7 +40,7 @@ def turnon_point(chain: dict, setup) -> dict:
     n = len(native_numbers)
     reference_flags = [number in sim_numbers for number in native_numbers]
     candidate_flags = [number in triggered_native for number in native_numbers]
-    fraction_diff, fraction_se = cc.paired_fraction_difference(
+    fraction_diff, fraction_se = gates.paired_flag_difference(
         reference_flags, candidate_flags
     )
     return {
@@ -124,6 +124,12 @@ def main(argv=None) -> int:
         )
         points.append({"photons_per_led": photons, **turnon_point(chain, setup)})
     metrics = turnon_metrics(points, args.fraction_margin)
+    if metrics["turnon_unexpected_reference_events"]:
+        # A sim_telarray trigger without an input event is an event-number mismatch of the run.
+        raise RuntimeError(
+            f"{metrics['turnon_unexpected_reference_events']} sim_telarray triggers have no "
+            "input event (event numbering broken)"
+        )
     details["points"] = points
     common.write_results(metrics, details, root)
     return 0

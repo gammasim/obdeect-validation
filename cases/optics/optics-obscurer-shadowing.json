@@ -35,5 +35,17 @@
       },
       "basis": "not justified yet: 2 % optics requirement (goal 1 %) carried over to the relative loss (1 - rho) difference; the requirement is on the D80/area, not on the obscurer loss"
     }
-  ]
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"matched-backends-variants": ["--inject-metric", "baffle_loss_rel_worst*=1"]},
+      "description": "baffle_loss_rel_worst scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"matched-backends-variants": ["--inject-metric", "baffle_loss_rel_worst+=2"]},
+      "expect": "FAIL",
+      "detect": ["baffle_loss_rel_worst"],
+      "description": "baffle_loss_rel_worst set to +=2: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

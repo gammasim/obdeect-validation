@@ -34,5 +34,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "analytic"
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"geometry": ["--inject-metric", "illn_01_position_max_abs_diff_m*=1"]},
+      "description": "illn_01_position_max_abs_diff_m scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"geometry": ["--inject-metric", "illn_01_position_max_abs_diff_m+=10"]},
+      "expect": "FAIL",
+      "detect": ["illn_01_position_max_abs_diff_m"],
+      "description": "illn_01_position_max_abs_diff_m set to +=10: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

@@ -367,3 +367,21 @@ def test_fake_trigger_time_is_the_mean_of_the_logged_times(tmp_path):
     assert cs.fake_trigger_time(log) == 35.0
     log.write_text("no forced trigger here\n")
     assert cs.fake_trigger_time(log) is None
+
+
+def test_single_pe_metrics_raise_when_a_gain_fit_does_not_converge(monkeypatch):
+    rng = np.random.default_rng(3)
+    s = _samples(rng, amp=5.0)
+    aligned = {
+        "native_samples": s,
+        "sim_samples": s.copy(),
+        "native_pe": np.zeros((EVENTS, PIXELS)),
+        "sim_pe": np.zeros((EVENTS, PIXELS)),
+    }
+    monkeypatch.setattr(
+        cs.cm,
+        "two_gaussian_spe_gain",
+        lambda q: {"gain_adc_per_pe": 1.0, "fit_ok": 0},
+    )
+    with pytest.raises(RuntimeError, match="did not converge"):
+        cs.single_pe_metrics(aligned, _setup())

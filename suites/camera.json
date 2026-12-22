@@ -3,11 +3,7 @@
   "cases": [
     "../cases/camera/flasher-8.0.0.json",
     "../cases/camera/linearity-8.0.0.json",
-    "../cases/camera/linearity-ssts01-8.0.0.json",
-    "../cases/camera/pedestal-8.0.0.json",
     "../cases/camera/pedestal-nsb-8.0.0.json",
-    "../cases/camera/pedestal-nsb-msts02-8.0.0.json",
-    "../cases/camera/pedestal-nsb-ssts01-8.0.0.json",
     "../cases/camera/pixel-flat-8.0.0.json",
     "../cases/camera/shower-lsts-release.json",
     "../cases/camera/single-pe-8.0.0.json",

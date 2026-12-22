@@ -36,7 +36,7 @@ repos:
   hooks:
   - id: codespell
     args: [
-      "--ignore-words-list=als,hel,arrang,aer,chec,SLAC",
+      "--ignore-words-list=als,hel,arrang,aer,chec,SLAC,ue",
     ]
 # markdownlint
 - repo: https://github.com/igorshubovych/markdownlint-cli

@@ -81,7 +81,18 @@
         "basis": "chi2 p-value of the pixel shares (ndf = pixels - 1, source_camera.camera_metrics), G-DIST rule p >= 0.001 (validation plan §2); one chi2 test per case, no Holm needed"
       }
     ],
-    "variants": {}
+    "variants": {
+      "null": {
+        "append_argv": {"compare": ["--inject-metric", "{{photon}}*=1"]},
+        "description": "{{photon}} scaled by 1: the gates must PASS (checks the metric hook)"
+      },
+      "injection": {
+        "append_argv": {"compare": ["--inject-metric", "{{photon}}+=1"]},
+        "expect": "FAIL",
+        "detect": ["{{photon}}"],
+        "description": "{{photon}} set to +=1: must be detected (metric-level injection, checks the gate)"
+      }
+    }
   },
   "matrix": [
     {

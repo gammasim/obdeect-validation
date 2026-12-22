@@ -23,5 +23,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "analytic"
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"timing": ["--inject-metric", "arrival_max_abs_deviation_ns*=1"]},
+      "description": "arrival_max_abs_deviation_ns scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"timing": ["--inject-metric", "arrival_max_abs_deviation_ns+=0.2"]},
+      "expect": "FAIL",
+      "detect": ["arrival_max_abs_deviation_ns"],
+      "description": "arrival_max_abs_deviation_ns set to +=0.2: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

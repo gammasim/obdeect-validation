@@ -40,6 +40,7 @@ from obdeect_validation.adapters import camera_methods as cm
 from obdeect_validation.adapters import camera_pedestal as pedestal
 from obdeect_validation.adapters import camera_timing as timing
 from obdeect_validation.adapters import common, site_nsb
+from obdeect_validation.adapters import obdeect_cli as cli
 
 MODES = ("single-pe", "linearity", "pedestal-nsb", "pixel-flat")
 #: Pe threshold of the NSB photoelectron tail (LST-CAM-09).
@@ -72,33 +73,29 @@ def native_argv(
     forced_time_ns: float | None = None,
 ) -> list:
     """obdeect camera run command line (see native_run)."""
-    argv = [
-        "obdeect",
-        "camera",
-        "run",
+    # obdeect takes --nsb-scale or --zenith-deg, not both, and an explicit scale replaces the
+    # zenith auto-scale: give the auto-scale at this zenith times the level.
+    scaled = nsb_scale > 0 and nsb_scale != 1.0
+    return cli.camera_run(
         model,
         pst,
-        "--seed",
-        setup.seed,
-        "--telescope",
-        setup.telescope_id,
-        "--output",
-        out,
-    ]
-    if nsb_scale > 0:
-        argv.append("--nsb")
-    if nsb_scale > 0 and nsb_scale != 1.0:
-        # obdeect takes --nsb-scale or --zenith-deg, not both, and an explicit scale replaces the
-        # zenith auto-scale: give the auto-scale at this zenith times the level.
-        factor = nsb_autoscale(model, setup.zenith_deg) * nsb_scale
-        argv += ["--nsb-scale", f"{factor:g}"]
-    else:
-        argv += ["--zenith-deg", f"{setup.zenith_deg:g}"]
-    if forced_trigger:
-        argv.append("--readout-all")
-        if forced_time_ns is not None:
-            argv += ["--forced-readout-time", f"{forced_time_ns:g}"]
-    return argv
+        seed=setup.seed,
+        telescope=setup.telescope_id,
+        output=out,
+        nsb=nsb_scale > 0,
+        nsb_scale=(
+            f"{nsb_autoscale(model, setup.zenith_deg) * nsb_scale:g}"
+            if scaled
+            else None
+        ),
+        zenith_deg=None if scaled else f"{setup.zenith_deg:g}",
+        readout_all=forced_trigger,
+        forced_readout_time=(
+            f"{forced_time_ns:g}"
+            if forced_trigger and forced_time_ns is not None
+            else None
+        ),
+    )
 
 
 def native_run(
@@ -309,6 +306,12 @@ def single_pe_metrics(
     spectrum = cm.spectrum_distribution_test(q_native, q_sim)
     gain_native = cm.two_gaussian_spe_gain(q_native.ravel())
     gain_sim = cm.two_gaussian_spe_gain(q_sim.ravel())
+    if not (gain_native["fit_ok"] and gain_sim["fit_ok"]):
+        # The gain is defined only when both two-Gaussian fits converge: no gate value otherwise.
+        raise RuntimeError(
+            "two-Gaussian gain fit did not converge: "
+            f"native {bool(gain_native['fit_ok'])}, sim_telarray {bool(gain_sim['fit_ok'])}"
+        )
     ped_native = cc.pedestal_summary(aligned["native_samples"], ped)["rms_adc_median"]
     ped_sim = cc.pedestal_summary(aligned["sim_samples"], ped)["rms_adc_median"]
     phot_native = cm.photostatistics_gain(
@@ -552,8 +555,8 @@ def pedestal_nsb_metrics(setup, chains: dict[str, dict]) -> dict:
         shift_n = s["native"]["mean_adc"] - off["native"]["mean_adc"]
         se_n = float(
             np.hypot(
-                gates_se(s["native"]["per_event_mean_adc"]),
-                gates_se(off["native"]["per_event_mean_adc"]),
+                gates.cluster_mean_se(s["native"]["per_event_mean_adc"])[1],
+                gates.cluster_mean_se(off["native"]["per_event_mean_adc"])[1],
             )
         )
         metrics[f"ac_residual_native_{tag}_adc"] = float(shift_n)
@@ -588,13 +591,6 @@ def pedestal_nsb_metrics(setup, chains: dict[str, dict]) -> dict:
             cm.afterpulse_tail(a["sim_pe"], AFTERPULSE_PE).sum() / a["sim_pe"].size
         )
     return metrics
-
-
-def gates_se(values) -> float:
-    """Standard error of the mean of per-event values (events as clusters)."""
-    from obdeect_validation import gates
-
-    return gates.cluster_mean_se(values)[1]
 
 
 # --------------------------------------------------------------------------------------------

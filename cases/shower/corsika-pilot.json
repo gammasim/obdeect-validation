@@ -19,30 +19,55 @@
       "name": "evaluate-corsika",
       "argv": [
         "{python}", "-m", "obdeect_validation.adapters.shower_verdict", "--bootstrap",
-        "bootstrap-comparison.json"
+        "bootstrap-comparison.json", "--relative-margin", "0.2", "--centroid-margin-deg", "0.05",
+        "--arrival-margin-ns", "2.0"
       ]
     }
   ],
   "metrics": [
     {
+      "metric": "relative_difference_worst",
+      "equivalence": {"margin": 0.2, "se_metric": "relative_difference_worst_se"},
+      "basis": "not justified yet: pilot tolerance without a plan margin (20 % of density, focal weight, signal, length, width); worst telescope/metric by verdict; se = bootstrap 95 % half-width / 1.96"
+    },
+    {
+      "metric": "centroid_displacement_deg_worst",
+      "equivalence": {"margin": 0.05, "se_metric": "centroid_displacement_deg_worst_se"},
+      "basis": "not justified yet: pilot tolerance without a plan margin (0.05 deg centroid displacement); se from the bootstrap interval"
+    },
+    {
+      "metric": "arrival_difference_ns_worst",
+      "equivalence": {"margin": 2.0, "se_metric": "arrival_difference_ns_worst_se"},
+      "basis": "not justified yet: pilot tolerance without a plan margin (2 ns mean arrival-time difference); se from the bootstrap interval"
+    },
+    {
       "metric": "outside_tolerance",
-      "expected": 0,
-      "atol": 0,
-      "basis": "exact count of events outside tolerance; tolerances 20 % (totals), 0.05 deg (centroid), 2 ns (arrival) are passed to shower_bootstrap: not justified yet"
+      "record": true,
+      "reason": "count of bootstrap verdicts outside the tolerance (the gates above replace it)"
     },
     {
       "metric": "inconclusive",
-      "expected": 0,
-      "atol": 0,
-      "basis": "exact count of undecided events (shower_verdict)"
+      "record": true,
+      "reason": "count of undecided bootstrap verdicts; shower_verdict raises when a metric has no interval"
     },
     {
       "metric": "unqualified",
-      "expected": 0,
-      "atol": 0,
-      "basis": "exact count of events without a qualifying bootstrap (shower_verdict)"
+      "record": true,
+      "reason": "count of metrics without a qualifying bootstrap; shower_verdict raises when one exists"
     }
   ],
   "tier": "acceptance",
-  "reference": "corsika"
+  "reference": "corsika",
+  "variants": {
+    "null": {
+      "append_argv": {"bootstrap-corsika": ["--null-reference"]},
+      "description": "candidate takes the CORSIKA reference values"
+    },
+    "injection": {
+      "append_argv": {"bootstrap-corsika": ["--inject-scale", "1.5"]},
+      "expect": "FAIL",
+      "detect": ["relative_difference_worst"],
+      "description": "candidate totals and shape x 1.5 must break the 20 % equivalence"
+    }
+  }
 }

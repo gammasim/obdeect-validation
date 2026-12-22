@@ -25,13 +25,13 @@
       "metric": "iact_input_vs_stream_weight_relative_delta",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: 1e-6 is the existing value; weight identity between the input and its stream"
+      "basis": "float32 budget (README): photon weights are float32 (relative half-ulp 6e-8) and are summed over the bunches; 1e-6 relative is the tolerance of an identity between input and stream"
     },
     {
       "metric": "from_corsika_to_simtel_weight_relative_delta",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: 1e-6 is the existing value; weight identity from CORSIKA to sim_telarray"
+      "basis": "float32 budget (README): photon weights are float32 (relative half-ulp 6e-8) and are summed over the bunches; 1e-6 relative is the tolerance of an identity from CORSIKA to sim_telarray"
     },
     {
       "metric": "from_corsika_wall_s_median",

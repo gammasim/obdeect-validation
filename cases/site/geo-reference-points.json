@@ -22,16 +22,16 @@
       "basis": "SITE-GEO-05 layout tolerance 10 m (case name; adapter DOC_REFERENCE_POINTS)"
     },
     {
-      "metric": "north_epsg_matches_doc",
+      "metric": "north_epsg_mismatch",
       "expected": 0,
-      "atol": 1,
-      "basis": "exact: UTM zone of the model equals the layout document"
+      "atol": 0,
+      "basis": "exact: UTM zone of the model equals the layout document (1 when it differs)"
     },
     {
-      "metric": "south_epsg_matches_doc",
+      "metric": "south_epsg_mismatch",
       "expected": 0,
-      "atol": 1,
-      "basis": "exact: UTM zone of the model equals the layout document"
+      "atol": 0,
+      "basis": "exact: UTM zone of the model equals the layout document (1 when it differs)"
     },
     {
       "metric": "north_model_vs_latlon_m",
@@ -75,5 +75,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "measurement"
+  "reference": "measurement",
+  "variants": {
+    "null": {
+      "append_argv": {"reference-points": ["--inject-metric", "north_model_vs_doc_m*=1"]},
+      "description": "north_model_vs_doc_m scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"reference-points": ["--inject-metric", "north_model_vs_doc_m+=200"]},
+      "expect": "FAIL",
+      "detect": ["north_model_vs_doc_m"],
+      "description": "north_model_vs_doc_m set to +=200: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

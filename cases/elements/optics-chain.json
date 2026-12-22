@@ -32,6 +32,10 @@
         "expect": "FAIL",
         "detect": ["response_vs_table_max_abs_rel"],
         "description": "traced responses x 0.98 must be detected"
+      },
+      "null": {
+        "append_argv": {"analyse": ["--inject-scale", "1.0"]},
+        "description": "no injected scale: the gates must PASS"
       }
     },
     "tier": "acceptance",

@@ -50,5 +50,21 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "sim_telarray"
+  "reference": "sim_telarray",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "roundtrip-and-camera-threshold": ["--inject-metric", "photoelectron_relative_bias*=1"]
+      },
+      "description": "metric hook with factor 1: the unmodified result must pass (the injection is judged against it)"
+    },
+    "injection": {
+      "append_argv": {
+        "roundtrip-and-camera-threshold": ["--inject-metric", "photoelectron_relative_bias+=0.05"]
+      },
+      "expect": "FAIL",
+      "detect": ["photoelectron_relative_bias"],
+      "description": "written value of photoelectron_relative_bias shifted beyond its margin (photoelectron_relative_bias+=0.05); the gate must fail"
+    }
+  }
 }

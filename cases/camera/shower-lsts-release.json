@@ -59,7 +59,7 @@
     {
       "metric": "pe_chi2",
       "max": 2.0,
-      "basis": "not justified yet: image chi2/ndf limit 2.0 of the chain comparison (chain_showers.py:18); no requirement found"
+      "basis": "not justified yet: expectation of the statistic is 1 for agreeing Poisson counts (Var(n-s)=n+s); the limit 2.0 (twice) is from the chain comparison (chain_showers.py:18), no plan margin (plan §2 gives p >= 0.001 for pixel maps, not for this per-event mean)"
     },
     {
       "metric": "pe_bias",
@@ -83,5 +83,13 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "sim_telarray"
+  "reference": "sim_telarray",
+  "variants": {
+    "injection": {
+      "append_argv": {"camera-shower": ["--inject-scale", "0.95"]},
+      "expect": "FAIL",
+      "detect": ["pe_bias"],
+      "description": "injected error: native detected photoelectrons x 0.95 (analysis level)"
+    }
+  }
 }

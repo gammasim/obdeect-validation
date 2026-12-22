@@ -46,7 +46,7 @@
       {
         "metric": "chain_image_chi2",
         "max": 2.0,
-        "basis": "not justified yet: image reduced chi2 limit of chain_showers.SHAPE_CHI2_LIMIT (no plan margin); validation plan README §7 finding 4: LST ~1.12-1.16, MSTN 1.29"
+        "basis": "not justified yet: validation plan lst.md LST-SHW-01 asks for a G-EQ on chi2/ndf against the null-test value + 0.05; no null-test value exists yet, so 2.0 (chain_showers.SHAPE_CHI2_LIMIT) is a loose sanity cap (LST 1.12-1.16, MSTN 1.29 in the 0.11.0 report)"
       },
       {
         "metric": "camera_event_id_delta",

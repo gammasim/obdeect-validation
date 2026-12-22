@@ -355,7 +355,7 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="compare: equivalence margin of the relative loss difference (the case holds the same value)",
     )
-    args = parser.parse_args(argv)
+    args = parser.parse_args(common.consume_injection(argv))
     try:
         config = _config(args.config)
         if args.part == "analytic":

@@ -48,7 +48,7 @@
       "metric": "selection_chunk_thread_max_weight_difference",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: weight difference of chunked and threaded runs; no source in the adapter"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); chunked and threaded runs of the same selection must agree to float32 rounding of the weights"
     },
     {
       "metric": "scattered_weight_positive_diagnostic",
@@ -57,5 +57,21 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "corsika"
+  "reference": "corsika",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "convert-and-scatter-corsika-shower": ["--inject-metric", "to_sky_drop_rule_mismatch*=1"]
+      },
+      "description": "to_sky_drop_rule_mismatch scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {
+        "convert-and-scatter-corsika-shower": ["--inject-metric", "to_sky_drop_rule_mismatch+=1"]
+      },
+      "expect": "FAIL",
+      "detect": ["to_sky_drop_rule_mismatch"],
+      "description": "to_sky_drop_rule_mismatch set to +=1: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

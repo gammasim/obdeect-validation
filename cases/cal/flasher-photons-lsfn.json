@@ -17,14 +17,19 @@
       "metric": "event_rms_over_mean",
       "expected": 0.0,
       "atol": 0.03,
-      "basis": "validation plan calibration-devices.md CAL-FL-07 quotes G-EQ 3 % on the event RMS; applied here to obdeect's spread against the model's zero spread (not justified yet beyond that)"
+      "basis": "validation plan calibration-devices.md CAL-FL-07: G-EQ 3 % on the event RMS, applied to obdeect's relative spread against the model's zero spread"
     }
   ],
   "variants": {
     "injection": {
       "append_argv": {"photons": ["--inject-var-rel", "0.1"]},
       "expect": "FAIL",
-      "description": "event photon number with 10 % relative spread must fail the 3 % RMS gate"
+      "description": "event photon number with 10 % relative spread must fail the 3 % RMS gate",
+      "detect": ["event_rms_over_mean"]
+    },
+    "null": {
+      "append_argv": {"photons": ["--inject-var-rel", "0.0"]},
+      "description": "no injected spread: the gates must PASS"
     }
   },
   "tier": "acceptance",

@@ -895,28 +895,18 @@ def native_camera_argv(camera_model, output, workers=1, telescope=co.TELESCOPES[
     envelope pipe (QE applied by the camera, divided by the bound of the stream's efficiency
     status); NSB on, as in the sim_telarray camera stage.
     """
-    return [
-        "obdeect",
-        "camera",
-        "run",
+    return cli.camera_run(
         str(camera_model),
         "-",
-        "--seed",
-        str(co.SEED),
-        "--telescope",
-        str(telescope),
-        "--nsb",
-        "--zenith-deg",
-        str(co.ZENITH_DEG),
-        "--pointing-zenith-deg",
-        str(co.ZENITH_DEG),
-        "--pointing-azimuth-deg",
-        str(co.AZIMUTH_DEG),
-        "--workers",
-        str(workers),
-        "--output",
-        str(output),
-    ]
+        seed=str(co.SEED),
+        telescope=str(telescope),
+        nsb=True,
+        zenith_deg=str(co.ZENITH_DEG),
+        pointing_zenith_deg=str(co.ZENITH_DEG),
+        pointing_azimuth_deg=str(co.AZIMUTH_DEG),
+        workers=str(workers),
+        output=str(output),
+    )
 
 
 def native_camera_candidate(work, source, inputs, files, camera_model, threads=1):

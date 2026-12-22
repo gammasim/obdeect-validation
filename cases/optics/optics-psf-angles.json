@@ -61,5 +61,17 @@
       },
       "basis": "not justified yet: 0.05 deg agreement from docs/ray-tracing/VALIDATION.md (cited by the adapter, not in this checkout); seed-mean paired difference, K-1 dof"
     }
-  ]
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"cumulative-psf": ["--inject-metric", "psf_d80_rel*=1"]},
+      "description": "psf_d80_rel scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"cumulative-psf": ["--inject-metric", "psf_d80_rel+=2"]},
+      "expect": "FAIL",
+      "detect": ["psf_d80_rel"],
+      "description": "psf_d80_rel set to +=2: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

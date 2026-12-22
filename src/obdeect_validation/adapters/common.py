@@ -343,16 +343,94 @@ def results_main(analyse, description: str, add_arguments=None, argv=None) -> No
     parser = argparse.ArgumentParser(description=description)
     if add_arguments is not None:
         add_arguments(parser)
+    add_injection_argument(parser)
     args = parser.parse_args(argv)
     root = Path.cwd()
     metrics, details = analyse(root) if add_arguments is None else analyse(root, args)
-    write_results(metrics, details, root)
+    write_results(metrics, details, root, inject=args.inject_metric)
 
 
-def write_results(metrics: dict, details: dict | None = None, root: Path | None = None):
+_INJECTION = re.compile(r"^([^=+*]+)(=|\+=|\*=)(.+)$")
+
+
+_PARSED_INJECTION: list[str] = []
+
+
+class _CollectInjection(argparse.Action):
+    def __call__(self, parser, namespace, values, option_string=None):
+        items = [*(getattr(namespace, self.dest, None) or []), values]
+        setattr(namespace, self.dest, items)
+        _PARSED_INJECTION[:] = items
+
+
+def add_injection_argument(parser) -> None:
+    """Add --inject-metric, the harness hook of the injection and null variants.
+
+    write_results applies the parsed specs, so an adapter only has to add the argument.
+    """
+    parser.add_argument(
+        "--inject-metric",
+        action=_CollectInjection,
+        default=[],
+        metavar="NAME(=|+=|*=)VALUE",
+        help="variant hook: set, shift or scale a written metric (gate must FAIL); "
+        "NAME*=1 is the null",
+    )
+
+
+def consume_injection(argv) -> list[str]:
+    """Remove --inject-metric NAME... pairs from argv, remember them for write_results.
+
+    For adapters whose command line is parsed by hand; returns the remaining arguments.
+    """
+    rest, taken = [], []
+    import sys
+
+    items = list(sys.argv[1:] if argv is None else argv)
+    while items:
+        item = items.pop(0)
+        if item == "--inject-metric":
+            if not items:
+                raise ValueError("--inject-metric needs a value")
+            taken.append(items.pop(0))
+        elif item.startswith("--inject-metric="):
+            taken.append(item.split("=", 1)[1])
+        else:
+            rest.append(item)
+    _PARSED_INJECTION[:] = taken
+    return rest
+
+
+def apply_injection(metrics: dict, specs) -> dict:
+    """Set (=), shift (+=) or scale (*=) written metrics; an unknown name is an error."""
+    for spec in specs or []:
+        match = _INJECTION.match(spec)
+        if match is None:
+            raise ValueError(
+                f"bad --inject-metric {spec!r}; expected NAME=, NAME+= or NAME*=VALUE"
+            )
+        name, operator, text = match.groups()
+        if name not in metrics:
+            raise ValueError(f"--inject-metric: no metric {name!r}")
+        value = float(text)
+        if operator != "=":
+            current = metrics[name]
+            if not isinstance(current, (int, float)) or not math.isfinite(current):
+                raise ValueError(f"--inject-metric: {name!r} is not a finite number")
+            value = current + value if operator == "+=" else current * value
+        metrics[name] = value
+    return metrics
+
+
+def write_results(
+    metrics: dict, details: dict | None = None, root: Path | None = None, inject=None
+):
     """Write metrics.json and details.json into root (default: the current directory)."""
     root = root or Path.cwd()
-    write_json(root / "metrics.json", metrics)
+    write_json(
+        root / "metrics.json",
+        apply_injection(metrics, _PARSED_INJECTION if inject is None else inject),
+    )
     if details is not None:
         write_json(root / "details.json", details)
 

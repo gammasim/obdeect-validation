@@ -40,5 +40,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "corsika"
+  "reference": "corsika",
+  "variants": {
+    "null": {
+      "append_argv": {"curved-corsika-files": ["--inject-metric", "mean_zenith_error_max_deg*=1"]},
+      "description": "mean_zenith_error_max_deg scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"curved-corsika-files": ["--inject-metric", "mean_zenith_error_max_deg+=10"]},
+      "expect": "FAIL",
+      "detect": ["mean_zenith_error_max_deg"],
+      "description": "mean_zenith_error_max_deg set to +=10: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

@@ -28,7 +28,19 @@
         "atol": 3.877,
         "basis": "validation plan lst.md LST-IMP-02: G-MEAS 387.7 m2 (Appendix, sigma 1 %); gate at 1 %"
       }
-    ]
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"area": ["--inject-metric", "hexagon_area_rel_error*=1"]},
+        "description": "metric hook with factor 1: the unmodified result must pass"
+      },
+      "injection": {
+        "append_argv": {"area": ["--inject-metric", "hexagon_area_rel_error+=0.01"]},
+        "expect": "FAIL",
+        "detect": ["hexagon_area_rel_error"],
+        "description": "hexagon area error of 1 % (limit 1e-9) must fail"
+      }
+    }
   },
   "matrix": [{"tag": "lstn01", "telescope": "LSTN-01"}]
 }

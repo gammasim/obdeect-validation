@@ -28,7 +28,19 @@
         "atol": 1.0,
         "basis": "validation plan lst.md LST-IMP-03: G-ANA (1 mm), camera plane vs focus_offset"
       }
-    ]
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"focus": ["--inject-metric", "analytic_minus_model_mm*=1"]},
+        "description": "metric hook with factor 1: the unmodified result must pass"
+      },
+      "injection": {
+        "append_argv": {"focus": ["--inject-metric", "analytic_minus_model_mm+=10"]},
+        "expect": "FAIL",
+        "detect": ["analytic_minus_model_mm"],
+        "description": "10 mm focus difference (limit 1 mm) must fail"
+      }
+    }
   },
   "matrix": [
     {"tag": "lstn01", "telescope": "LSTN-01"},

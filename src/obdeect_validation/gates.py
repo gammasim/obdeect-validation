@@ -169,7 +169,7 @@ def _ratio_residuals(
     return ratio, (n - ratio * d) / d.sum()
 
 
-def _cluster_sum_se(z: np.ndarray) -> float:
+def cluster_sum_se(z: np.ndarray) -> float:
     k = z.size
     return float(math.sqrt(k / (k - 1) * float(np.sum(z**2))))
 
@@ -186,7 +186,7 @@ def paired_ratio_difference(
     if r_b == 0:
         raise ValueError("reference ratio is zero")
     dz = z_a / r_b - r_a * z_b / r_b**2
-    return float(r_a / r_b - 1.0), _cluster_sum_se(dz)
+    return float(r_a / r_b - 1.0), cluster_sum_se(dz)
 
 
 def paired_fraction_difference(
@@ -198,7 +198,37 @@ def paired_fraction_difference(
     """Fraction difference (a - b) over the same clusters, with a paired cluster se."""
     r_a, z_a = _ratio_residuals(hits_a, total_a)
     r_b, z_b = _ratio_residuals(hits_b, total_b)
-    return float(r_a - r_b), _cluster_sum_se(z_a - z_b)
+    return float(r_a - r_b), cluster_sum_se(z_a - z_b)
+
+
+def paired_flag_difference(
+    reference: Sequence[bool], candidate: Sequence[bool]
+) -> tuple[float, float]:
+    """Candidate minus reference fraction of True flags over paired events, and its paired se.
+
+    Clusters are events. se = sqrt(discordant - (c - r)^2 / n) / n (paired discordant formula,
+    no K/(K-1) factor, unlike paired_fraction_difference).
+    """
+    ref = np.asarray(reference, dtype=bool)
+    cand = np.asarray(candidate, dtype=bool)
+    n = ref.size
+    if n < 2 or cand.size != n:
+        raise ValueError("a paired fraction needs at least two events on both sides")
+    cand_only = int(np.sum(cand & ~ref))
+    ref_only = int(np.sum(ref & ~cand))
+    diff = (cand_only - ref_only) / n
+    variance = max(cand_only + ref_only - (cand_only - ref_only) ** 2 / n, 0.0)
+    return float(diff), float(math.sqrt(variance) / n)
+
+
+def mcnemar_exact_p(first_only: int, second_only: int) -> float:
+    """Two-sided exact McNemar (binomial) p-value on the discordant pairs (symmetric in its arguments)."""
+    n = first_only + second_only
+    if n == 0:
+        return 1.0
+    k = min(first_only, second_only)
+    tail = sum(math.comb(n, i) for i in range(k + 1)) / 2.0**n
+    return min(1.0, 2.0 * tail)
 
 
 def required_events(

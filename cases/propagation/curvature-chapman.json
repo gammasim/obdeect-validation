@@ -19,7 +19,7 @@
       "metric": "max_transmission_relative_error_vs_chapman",
       "expected": 0,
       "atol": 0.0028,
-      "basis": "not justified yet: set from the measured 2.711e-3 (table-only error at 89.5 deg, 5 km)"
+      "basis": "not justified yet: 2.8e-3 was set from the observed table-only error (2.711e-3 at 89.5 deg, 5 km); it bounds the interpolation of the 99-height synthetic table, not obdeect. Replace by a table-interpolation bound or a finer table"
     },
     {
       "metric": "flat_limit_max_relative_error",
@@ -35,5 +35,23 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "analytic"
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "curvature-chapman": ["--inject-metric", "max_transmission_relative_error_vs_reference*=1"]
+      },
+      "description": "max_transmission_relative_error_vs_reference scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {
+        "curvature-chapman": [
+          "--inject-metric", "max_transmission_relative_error_vs_reference+=0.0002"
+        ]
+      },
+      "expect": "FAIL",
+      "detect": ["max_transmission_relative_error_vs_reference"],
+      "description": "max_transmission_relative_error_vs_reference set to +=0.0002: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

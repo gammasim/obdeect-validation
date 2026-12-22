@@ -351,13 +351,26 @@ def expand_cases(value: dict[str, Any], where: str) -> list[dict[str, Any]]:
         or not all(isinstance(r, dict) for r in rows)
     ):
         raise ConfigError(f"{where}.matrix: expected a non-empty list of objects")
-    return [
-        validate_case(
-            _substitute(value["template"], row, f"{where}.matrix[{i}]"),
-            f"{where}.matrix[{i}]",
-        )
-        for i, row in enumerate(rows)
-    ]
+    cases = []
+    for i, row in enumerate(rows):
+        spot = f"{where}.matrix[{i}]"
+        case = _substitute(value["template"], row, spot)
+        # Optional per-row gate differences, explicit in the row: ``drop_metrics`` (metric names
+        # removed from the template) and ``extra_metrics`` (checks appended).
+        dropped = row.get("drop_metrics", [])
+        if dropped:
+            known = {check.get("metric") for check in case.get("metrics", [])}
+            if not set(dropped) <= known:
+                raise ConfigError(
+                    f"{spot}.drop_metrics: not in the template: {sorted(set(dropped) - known)}"
+                )
+            case["metrics"] = [
+                check for check in case["metrics"] if check.get("metric") not in dropped
+            ]
+        if row.get("extra_metrics"):
+            case["metrics"] = [*case.get("metrics", []), *row["extra_metrics"]]
+        cases.append(validate_case(case, spot))
+    return cases
 
 
 def load_case_file(path: Path) -> list[dict[str, Any]]:

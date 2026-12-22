@@ -161,6 +161,17 @@ def compare(config: dict, obdeect: dict) -> dict:
     }
 
 
+def variant_side(
+    config: dict, obdeect: dict, null_reference: bool, drop_group: bool
+) -> dict:
+    """The candidate side of the comparison under the null and injection variants."""
+    if null_reference:
+        return config
+    if drop_group:
+        return {**obdeect, "groups": obdeect["groups"][1:]}
+    return obdeect
+
+
 def camera_file_of(telescope_config: Path) -> Path:
     """Camera file named by the telescope configuration (key camera_config_file, same rule as camera_common)."""
     names = cc.CAMERA_CONFIG_KEY.findall(telescope_config.read_text(encoding="utf-8"))
@@ -212,6 +223,16 @@ def main(argv=None) -> int:
         help="CTAO-<telescope>.cfg of the generated configuration (names the camera file)",
     )
     parser.add_argument("--models-root", type=Path, default=None)
+    parser.add_argument(
+        "--null-reference",
+        action="store_true",
+        help="null test: the camera-file groups are compared with themselves",
+    )
+    parser.add_argument(
+        "--inject-drop-group",
+        action="store_true",
+        help="injected error: the first trigger group is removed from the obdeect model side",
+    )
     args = parser.parse_args(argv)
     root = Path.cwd()
     models_root = args.models_root or common.models_root()
@@ -234,6 +255,7 @@ def main(argv=None) -> int:
         raise RuntimeError(
             f"model export misses parameters: {export['missing_parameters'][:5]}"
         )
+    obdeect = variant_side(config, obdeect, args.null_reference, args.inject_drop_group)
     metrics = compare(config, obdeect)
     kinds = Counter(g["kind"] for g in config["groups"])
     details = {

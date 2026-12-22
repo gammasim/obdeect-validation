@@ -34,5 +34,17 @@
       "equivalence": {"margin": 0.0005, "se_metric": "eff_flen_rel_worst_se"},
       "basis": "validation plan §2 (2026-12-06): effective focal length 0.05 % (0.001 deg at 2 deg off axis); the old fixture limit was 0.2 %"
     }
-  ]
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"matched-backends": ["--null-reference"]},
+      "description": "second sim_telarray simulation seed replaces obdeect"
+    },
+    "injection": {
+      "append_argv": {"matched-backends": ["--inject-scale", "0.9", "--inject-psf-scale", "1.1"]},
+      "expect": "FAIL",
+      "detect": ["psf_d80_rel_worst", "eff_area_rel_worst"],
+      "description": "obdeect effective area x 0.9 and D80 x 1.1 (both exceed the 2 % limits)"
+    }
+  }
 }

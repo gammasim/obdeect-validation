@@ -26,7 +26,9 @@ from pathlib import Path
 
 import numpy as np
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import common
+from obdeect_validation.adapters import obdeect_cli as cli
 
 #: Site altitude (m a.s.l.) and atmosphere table of the validation cases (OBS-North / OBS-South).
 SITES = {
@@ -517,27 +519,17 @@ def native_argv(
     pedestal_events: int = 0,
 ) -> list:
     """obdeect camera run command line (see run_native)."""
-    argv = [
-        "obdeect",
-        "camera",
-        "run",
+    return cli.camera_run(
         model,
         pst,
-        "--seed",
-        setup.seed,
-        "--telescope",
-        setup.telescope_id,
-        "--output",
-        out,
+        seed=setup.seed,
+        telescope=setup.telescope_id,
+        output=out,
         # Always given: the model's NSB zenith auto-scale needs it, even with NSB off.
-        "--zenith-deg",
-        f"{setup.zenith_deg:g}",
-    ]
-    if nsb:
-        argv.append("--nsb")
-    if pedestal_events:
-        argv += ["--pedestal-events", pedestal_events]
-    return argv
+        zenith_deg=f"{setup.zenith_deg:g}",
+        nsb=nsb,
+        pedestal_events=pedestal_events or None,
+    )
 
 
 def run_native(
@@ -1018,15 +1010,7 @@ def clustered_ratio_bias(numerator, denominator) -> tuple[float, float]:
 
     residual_k = num_k - (1 + bias) den_k; se = sqrt(K/(K-1) sum residual_k^2) / sum(den).
     """
-    num = np.asarray(numerator, dtype=float)
-    den = np.asarray(denominator, dtype=float)
-    k = len(num)
-    if k < 2 or den.sum() <= 0:
-        raise ValueError("a ratio needs at least two events with a positive reference")
-    ratio = num.sum() / den.sum()
-    residual = num - ratio * den
-    se = math.sqrt(k / (k - 1) * np.sum(residual**2)) / den.sum()
-    return float(ratio - 1.0), float(se)
+    return gates.ratio_bias(numerator, denominator)
 
 
 def mean_se(values) -> tuple[float, float, float]:
@@ -1094,23 +1078,6 @@ def paired_difference(reference, candidate) -> tuple[float, float, float]:
     """Mean of candidate - reference over events, its standard deviation and its standard error."""
     diff = np.asarray(candidate, dtype=float) - np.asarray(reference, dtype=float)
     return mean_se(diff)
-
-
-def paired_fraction_difference(reference, candidate) -> tuple[float, float]:
-    """Candidate minus reference fraction of True values over paired events, and its paired se.
-
-    Clusters are events. se = sqrt(discordant - (c - r)^2 / n) / n (paired discordant formula).
-    """
-    ref = np.asarray(reference, dtype=bool)
-    cand = np.asarray(candidate, dtype=bool)
-    n = ref.size
-    if n < 2 or cand.size != n:
-        raise ValueError("a paired fraction needs at least two events on both sides")
-    cand_only = int(np.sum(cand & ~ref))
-    ref_only = int(np.sum(ref & ~cand))
-    diff = (cand_only - ref_only) / n
-    variance = max(cand_only + ref_only - (cand_only - ref_only) ** 2 / n, 0.0)
-    return float(diff), float(math.sqrt(variance) / n)
 
 
 def jackknife_se(n_events: int, statistic) -> float:
@@ -1196,7 +1163,6 @@ __all__ = [
     "make_photons",
     "mean_se",
     "paired_difference",
-    "paired_fraction_difference",
     "pedestal_summary",
     "pixel_ratio_stats",
     "read_camera_npz",

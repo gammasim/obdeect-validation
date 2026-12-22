@@ -101,5 +101,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "analytic"
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"ground-muon": ["--inject-metric", "rows_plus_misses_minus_emitted*=1"]},
+      "description": "rows_plus_misses_minus_emitted scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"ground-muon": ["--inject-metric", "rows_plus_misses_minus_emitted+=1"]},
+      "expect": "FAIL",
+      "detect": ["rows_plus_misses_minus_emitted"],
+      "description": "rows_plus_misses_minus_emitted set to +=1: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

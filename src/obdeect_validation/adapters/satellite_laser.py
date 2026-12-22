@@ -15,7 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from obdeect_validation.adapters import common
+from obdeect_validation.adapters import common, physics_constants
 
 EARTH_RADIUS_M = 6_378_137.0
 SATELLITE_ALTITUDE_M = 400_000.0
@@ -26,7 +26,7 @@ RECEIVER_RADIUS_M = 2.0
 PHOTONS = 128
 POINTS_PER_PHOTON = 16
 SEED = 20261130
-C_M_NS = 0.299792458
+C_M_NS = physics_constants.C_M_PER_NS
 
 
 def _basis(latitude_deg: float, longitude_deg: float) -> np.ndarray:

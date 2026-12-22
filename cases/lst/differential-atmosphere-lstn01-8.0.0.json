@@ -26,14 +26,19 @@
     {
       "metric": "differential_value",
       "equivalence": {"margin": 0.002, "se_metric": "differential_se"},
-      "basis": "not justified yet: 0.2 % absolute margin set in the case; validation plan README §2a gives the effect size (LST efficiency -0.7 % South, -2 % North), not a margin"
+      "basis": "validation plan sites-atmosphere.md SITE-ATM-11/-12/-14: differential response (A vs B change of the chain response) G-EQ 0.2 % absolute"
     }
   ],
   "variants": {
     "injection": {
       "append_argv": {"differential-response": ["--inject-scale-b", "0.98"]},
       "expect": "FAIL",
-      "description": "variant B candidate photoelectrons x 0.98"
+      "detect": ["differential_value"],
+      "description": "variant B candidate photoelectrons x 0.98 (2 %, beyond the margin)"
+    },
+    "null": {
+      "append_argv": {"differential-response": ["--inject-metric", "differential_value*=1"]},
+      "description": "metric hook with factor 1: the unmodified result must pass (the injection is judged against it)"
     }
   },
   "inputs": ["{validation}/inputs/gamma-20deg-100-3000GeV.iact"],

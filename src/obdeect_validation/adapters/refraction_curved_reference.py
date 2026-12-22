@@ -31,9 +31,10 @@ from pathlib import Path
 import numpy as np
 
 from obdeect_validation.adapters import common
+from obdeect_validation.adapters import physics_constants as pc
 
-C_M_PER_NS = 0.299792458
-EARTH_RADIUS_M = 6371315.0
+C_M_PER_NS = pc.C_M_PER_NS
+EARTH_RADIUS_M = pc.EARTH_RADIUS_CORSIKA_M
 PLANE_RADIUS_M = 1.0e12
 SITE_ALTITUDE_M = 2000.0
 SEED = 1

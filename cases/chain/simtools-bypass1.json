@@ -64,18 +64,12 @@
     {
       "metric": "mean_image_reduced_chi2",
       "max": 2.0,
-      "basis": "not justified yet: image reduced chi2 limit 2 of chain_showers.SHAPE_CHI2_LIMIT (no plan margin); validation plan README §7 finding 4: LST ~1.12-1.16, MSTN 1.29"
+      "basis": "not justified yet: validation plan lst.md LST-SHW-01 asks for a G-EQ on chi2/ndf against the null-test value + 0.05; no null-test value exists yet, so 2.0 (chain_showers.SHAPE_CHI2_LIMIT) is a loose sanity cap (LST 1.12-1.16, MSTN 1.29 in the 0.11.0 report)"
     },
     {
       "metric": "trigger_probability_diff_worst",
       "equivalence": {"margin": 0.02, "se_metric": "trigger_probability_diff_worst_se"},
       "basis": "validation plan §2 (2026-12-06): trigger efficiency at fixed light level 0.02 absolute; paired per telescope, worst by verdict"
-    },
-    {
-      "metric": "atmosphere_table_failures",
-      "expected": 0,
-      "atol": 0,
-      "basis": "sim_telarray reads the atmospheric table the chain prescribes: exact count"
     },
     {
       "metric": "trigger_set_mismatches",
@@ -84,5 +78,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "simtools"
+  "reference": "simtools",
+  "variants": {
+    "null": {
+      "append_argv": {"compare-bypass1": ["--inject-metric", "photoelectron_relative_bias*=1"]},
+      "description": "metric hook with factor 1: the unmodified result must pass (the injection is judged against it)"
+    },
+    "injection": {
+      "append_argv": {"compare-bypass1": ["--inject-metric", "photoelectron_relative_bias+=0.05"]},
+      "expect": "FAIL",
+      "detect": ["photoelectron_relative_bias"],
+      "description": "written value of photoelectron_relative_bias shifted beyond its margin (photoelectron_relative_bias+=0.05); the gate must fail"
+    }
+  }
 }

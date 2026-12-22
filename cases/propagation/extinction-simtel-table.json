@@ -12,13 +12,13 @@
       "metric": "weighted_table_max_absolute_error",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: interpolated table vs sim_telarray; no source in the adapter"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); interpolated table against sim_telarray"
     },
     {
       "metric": "weighted_column_max_absolute_error",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: column weighting vs sim_telarray; no source in the adapter"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); column weighting against sim_telarray"
     },
     {
       "metric": "telescope_depth_max_absolute_error",
@@ -30,21 +30,41 @@
       "metric": "fractional_floor_max_absolute_error",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: fractional-floor interpolation; no source in the adapter"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); fractional-floor interpolation"
     },
     {
       "metric": "fractional_linear_max_absolute_error",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: fractional-linear interpolation; no source in the adapter"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); fractional-linear interpolation"
     },
     {
       "metric": "thinning_count_residual_sigma",
       "expected": 0,
       "atol": 5,
-      "basis": "not justified yet: pull of thinned photon counts against the binomial expectation, 5 sigma; no source in the adapter"
+      "basis": "validation plan §2 (2026-12-21): pull limit 5 sigma for count tests (thinned photon count against the binomial expectation)"
     }
   ],
   "tier": "acceptance",
-  "reference": "sim_telarray"
+  "reference": "sim_telarray",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "table-interpolation-weighting-and-thinning": [
+          "--inject-metric", "weighted_table_max_absolute_error*=1"
+        ]
+      },
+      "description": "weighted_table_max_absolute_error scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {
+        "table-interpolation-weighting-and-thinning": [
+          "--inject-metric", "weighted_table_max_absolute_error+=2e-05"
+        ]
+      },
+      "expect": "FAIL",
+      "detect": ["weighted_table_max_absolute_error"],
+      "description": "weighted_table_max_absolute_error set to +=2e-05: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

@@ -49,5 +49,17 @@
   ],
   "tier": "acceptance",
   "reference": "independent",
-  "name": "LED reference: native pixled-style LED photons versus the reference (events, photons, centroid)"
+  "name": "LED reference: native pixled-style LED photons versus the reference (events, photons, centroid)",
+  "variants": {
+    "null": {
+      "append_argv": {"compare-led-reference": ["--inject-metric", "native_photon_count*=1"]},
+      "description": "native_photon_count scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"compare-led-reference": ["--inject-metric", "native_photon_count+=1"]},
+      "expect": "FAIL",
+      "detect": ["native_photon_count"],
+      "description": "native_photon_count set to +=1: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

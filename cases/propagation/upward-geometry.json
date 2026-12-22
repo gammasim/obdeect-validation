@@ -37,5 +37,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "analytic"
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {"upward-geometry": ["--inject-metric", "dropped*=1"]},
+      "description": "dropped scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"upward-geometry": ["--inject-metric", "dropped+=1"]},
+      "expect": "FAIL",
+      "detect": ["dropped"],
+      "description": "dropped set to +=1: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

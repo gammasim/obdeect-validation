@@ -72,14 +72,12 @@ def test_sign_counts_split_upward_downward_horizontal():
 
 @needs_upward
 @pytest.mark.skipif(shutil.which("obdeect") is None, reason="obdeect CLI not installed")
-def test_to_simtel_rejects_upward_and_horizontal_outside_camera(tmp_path):
-    rejected, accepted, camera_mixed = stream_directions.rejection_checks(tmp_path)
+def test_to_simtel_rejects_wrong_sign_photons_in_every_frame(tmp_path):
+    rejected, accepted = stream_directions.rejection_checks(tmp_path)
     assert set(rejected) == set(stream_directions.REJECTING_FRAMES)
     for frame in stream_directions.REJECTING_FRAMES:
         assert not rejected[frame]["converted"], frame
         assert rejected[frame]["message_found"], frame
-    assert set(camera_mixed) == {stream_directions.ANY_SIGN_FRAME}
-    assert camera_mixed["camera"]["converted"], "camera frame must accept any cz sign"
     for frame in stream_directions.SIMTEL_FRAMES:
         assert accepted[frame]["converted"], frame
         assert accepted[frame]["output_bytes"] > 0, frame

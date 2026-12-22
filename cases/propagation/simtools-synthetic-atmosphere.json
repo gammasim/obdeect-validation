@@ -13,13 +13,13 @@
       "metric": "transmission_max_absolute_error",
       "expected": 0,
       "atol": 2e-06,
-      "basis": "not justified yet: ECSV table vs exponential vertical depth (float32 table); no source in the adapter"
+      "basis": "float32 budget: float32 table and float32 weights (relative rounding 6e-8 each); 2e-6 is twice the 1e-6 (about 16 roundings) budget of the other extinction gates for the two roundings (table, weight)"
     },
     {
       "metric": "telescope_path_depth_max_absolute_error",
       "expected": 0,
       "atol": 2e-06,
-      "basis": "not justified yet: telescope path depth vs closed form; no source in the adapter"
+      "basis": "float32 budget: float32 table and float32 weights (relative rounding 6e-8 each); 2e-6 is twice the 1e-6 (about 16 roundings) budget of the other extinction gates for the two roundings (table, weight)"
     },
     {
       "metric": "optical_model_path_max_absolute_error_m",
@@ -31,9 +31,29 @@
       "metric": "path_extinction_max_absolute_error",
       "expected": 0,
       "atol": 2e-06,
-      "basis": "not justified yet: path extinction vs closed form; no source in the adapter"
+      "basis": "float32 budget: float32 table and float32 weights (relative rounding 6e-8 each); 2e-6 is twice the 1e-6 (about 16 roundings) budget of the other extinction gates for the two roundings (table, weight)"
     }
   ],
   "tier": "acceptance",
-  "reference": "analytic"
+  "reference": "analytic",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "ecsv-transmission-and-optics-path": [
+          "--inject-metric", "transmission_max_absolute_error*=1"
+        ]
+      },
+      "description": "transmission_max_absolute_error scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {
+        "ecsv-transmission-and-optics-path": [
+          "--inject-metric", "transmission_max_absolute_error+=4e-05"
+        ]
+      },
+      "expect": "FAIL",
+      "detect": ["transmission_max_absolute_error"],
+      "description": "transmission_max_absolute_error set to +=4e-05: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

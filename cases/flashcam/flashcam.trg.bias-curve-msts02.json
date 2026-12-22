@@ -37,5 +37,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "sim_telarray"
+  "reference": "sim_telarray",
+  "variants": {
+    "null": {
+      "append_argv": {"bias-curve": ["--null-reference"]},
+      "description": "second sim_telarray seed replaces the native camera"
+    },
+    "injection": {
+      "append_argv": {"bias-curve": ["--inject-scale", "0.9"]},
+      "expect": "FAIL",
+      "detect": ["bias_worst_ratio_minus_1_x1"],
+      "description": "injected error: native trigger threshold x 0.9"
+    }
+  }
 }

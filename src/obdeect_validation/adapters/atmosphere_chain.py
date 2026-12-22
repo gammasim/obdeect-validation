@@ -296,6 +296,10 @@ def analyse(root, args):
         )
 
     a, b = cs.camera_events(direct), cs.camera_events(candidate)
+    if summary["dropped"]:
+        raise RuntimeError(
+            f"propagation dropped {summary['dropped']} photons: every photon must be propagated or absorbed"
+        )
     metrics = {
         "reference_camera_events": len(a),
         "candidate_camera_events": len(b),
@@ -305,7 +309,6 @@ def analyse(root, args):
     metrics.update(stage_metrics)
     metrics.update(
         {
-            "propagation_dropped_photons": summary["dropped"],
             "weight_ratio_observed": observed,
             "weight_ratio_expected": expected,
             "transmission_mean_difference": observed - expected,

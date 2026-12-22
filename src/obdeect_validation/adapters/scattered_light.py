@@ -62,6 +62,7 @@ import numpy as np
 
 from obdeect_validation.adapters import common, laser_pulse, readers
 from obdeect_validation.adapters import obdeect_cli as cli
+from obdeect_validation.adapters import physics_constants as pc
 
 LAMBDA_NM = 355
 SITE_ALTITUDE_M = 2156.0
@@ -429,7 +430,7 @@ def _analyse(root: Path):
     ):
         heights = np.linspace(low_m, high_m, 20001)
         nu = independent_profile(heights)
-        expected_delay = float(np.trapezoid(nu, heights) / (0.299792458 * cosine))
+        expected_delay = float(np.trapezoid(nu, heights) / (pc.C_M_PER_NS * cosine))
         candidate_delay = float(
             air_delay_ns(air_profile, low_m, high_m, math.acos(cosine))
         )
@@ -441,9 +442,9 @@ def _analyse(root: Path):
     telescope = [(1, 0.0, 0.0, 0.0, TELESCOPE_RADIUS_M)]
     yields, first = [], None
     for seed in API_SEEDS:
-        out = scatter(cols, scat_table, site, telescope, seed, 1, 0, SCATTERING_POINTS)[
-            1
-        ]
+        out = scatter(
+            cols, scat_table, site, telescope, seed, 1, 0, SCATTERING_POINTS, 1
+        )[1]
         yields.append(float(np.sum(out["w"], dtype=np.float64)))
         if first is None:
             first = out

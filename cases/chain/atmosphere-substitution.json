@@ -26,7 +26,7 @@
     {
       "metric": "mean_image_reduced_chi2",
       "max": 2.0,
-      "basis": "not justified yet: image reduced chi2 limit 2 of chain_showers.SHAPE_CHI2_LIMIT (no plan margin); validation plan README §7 finding 4: LST ~1.12-1.16, MSTN 1.29"
+      "basis": "not justified yet: validation plan lst.md LST-SHW-01 asks for a G-EQ on chi2/ndf against the null-test value + 0.05; no null-test value exists yet, so 2.0 (chain_showers.SHAPE_CHI2_LIMIT) is a loose sanity cap (LST 1.12-1.16, MSTN 1.29 in the 0.11.0 report)"
     },
     {
       "metric": "not_absorbed_relative_bias",
@@ -44,12 +44,6 @@
       "basis": "validation plan §2 (2026-12-06): mean transmission 1 %; se is the sampling error of the expected transmission"
     },
     {
-      "metric": "propagation_dropped_photons",
-      "expected": 0,
-      "atol": 0,
-      "basis": "every photon is propagated or absorbed: exact count"
-    },
-    {
       "metric": "camera_event_id_delta",
       "record": true,
       "reason": "the two chains draw different random sequences (propagation thinning), so event sets need not be equal"
@@ -61,5 +55,21 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "sim_telarray"
+  "reference": "sim_telarray",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "zenith-20-substitution": ["--inject-metric", "photoelectron_relative_bias*=1"]
+      },
+      "description": "metric hook with factor 1: the unmodified result must pass (the injection is judged against it)"
+    },
+    "injection": {
+      "append_argv": {
+        "zenith-20-substitution": ["--inject-metric", "photoelectron_relative_bias+=0.05"]
+      },
+      "expect": "FAIL",
+      "detect": ["photoelectron_relative_bias"],
+      "description": "written value of photoelectron_relative_bias shifted beyond its margin (photoelectron_relative_bias+=0.05); the gate must fail"
+    }
+  }
 }

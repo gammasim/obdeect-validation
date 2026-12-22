@@ -14,19 +14,19 @@
       "metric": "plane_max_abs_error",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: log10-linear table reference vs obdeect, plane-parallel; no source in the adapter"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); absolute error of a transmission <= 1: log10-linear table reference, plane-parallel"
     },
     {
       "metric": "spherical_max_abs_error",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: slant-integral reference vs obdeect, spherical; no source in the adapter"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); absolute error of a transmission <= 1: slant-integral reference, spherical"
     },
     {
       "metric": "flat_limit_max_abs_error",
       "expected": 0,
       "atol": 1e-06,
-      "basis": "not justified yet: flat limit against the plane-parallel result; no source in the adapter"
+      "basis": "float32 budget: photon weights and the stored columns are float32 (relative rounding 6e-8); 1e-6 is about 16 roundings (as for the refraction gates); absolute error of a transmission <= 1: flat limit against the plane-parallel result"
     },
     {
       "metric": "plane_downward_bitwise_mismatch",
@@ -48,5 +48,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "independent"
+  "reference": "independent",
+  "variants": {
+    "null": {
+      "append_argv": {"upward-extinction": ["--inject-metric", "plane_max_abs_error*=1"]},
+      "description": "plane_max_abs_error scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"upward-extinction": ["--inject-metric", "plane_max_abs_error+=2e-05"]},
+      "expect": "FAIL",
+      "detect": ["plane_max_abs_error"],
+      "description": "plane_max_abs_error set to +=2e-05: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

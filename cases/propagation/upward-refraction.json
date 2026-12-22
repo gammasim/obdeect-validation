@@ -35,10 +35,10 @@
       "basis": "zenith 85 and 88 deg: 1.4e-5 ns sub-interval change at 87 to 89 deg (adapter GRAZING_TIME_NS)"
     },
     {
-      "metric": "turns_over_reported",
+      "metric": "turns_over_missing",
       "expected": 0,
-      "atol": 1,
-      "basis": "exact count: one photon turns over and is reported as turns_over"
+      "atol": 0,
+      "basis": "exact: one photon turns over and is reported as turns_over (1 when it is not)"
     },
     {
       "metric": "turns_over_other_drops",
@@ -72,5 +72,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "independent"
+  "reference": "independent",
+  "variants": {
+    "null": {
+      "append_argv": {"upward-refraction": ["--inject-metric", "max_shift_gate_ratio*=1"]},
+      "description": "max_shift_gate_ratio scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"upward-refraction": ["--inject-metric", "max_shift_gate_ratio+=20"]},
+      "expect": "FAIL",
+      "detect": ["max_shift_gate_ratio"],
+      "description": "max_shift_gate_ratio set to +=20: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

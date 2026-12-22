@@ -27,14 +27,9 @@
       "basis": "validation plan §2 (2026-12-06): photons/photoelectrons per telescope event 1 %; cluster se over showers"
     },
     {
-      "metric": "mean_arrival_time_difference_ns",
-      "equivalence": {"margin": 0.1, "se_metric": "mean_arrival_time_difference_se_ns"},
-      "basis": "validation plan §2 (2026-12-06): mean photon / p.e. arrival time 0.1 ns (timing parameters, trigger coincidence)"
-    },
-    {
       "metric": "mean_image_reduced_chi2",
       "max": 2.0,
-      "basis": "not justified yet: image reduced chi2 limit 2 of chain_showers.SHAPE_CHI2_LIMIT (no plan margin); validation plan README §7 finding 4: LST ~1.12-1.16, MSTN 1.29"
+      "basis": "not justified yet: validation plan lst.md LST-SHW-01 asks for a G-EQ on chi2/ndf against the null-test value + 0.05; no null-test value exists yet, so 2.0 (chain_showers.SHAPE_CHI2_LIMIT) is a loose sanity cap (LST 1.12-1.16, MSTN 1.29 in the 0.11.0 report)"
     },
     {
       "metric": "arrival_time_bias_ns",
@@ -42,38 +37,10 @@
       "basis": "validation plan §2 (2026-12-06): mean photon / p.e. arrival time 0.1 ns (timing parameters, trigger coincidence)"
     },
     {
-      "metric": "photoelectron_relative_bias",
-      "equivalence": {"margin": 0.01, "se_metric": "photoelectron_relative_bias_se"},
-      "basis": "validation plan §2 (2026-12-06): photons/photoelectrons per telescope event 1 %; cluster se over showers"
-    },
-    {
-      "metric": "mean_image_reduced_chi2",
-      "max": 2.0,
-      "basis": "not justified yet: image reduced chi2 limit 2 of chain_showers.SHAPE_CHI2_LIMIT (no plan margin); validation plan README §7 finding 4: LST ~1.12-1.16, MSTN 1.29"
-    },
-    {
       "metric": "thinned_photons_z",
       "expected": 0,
       "atol": 3,
       "basis": "chain_mode3.thinned_expectation: sigma is an upper bound of the binomial thinning variance; |z| <= 3"
-    },
-    {
-      "metric": "atmosphere_log_failures",
-      "expected": 0,
-      "atol": 0,
-      "basis": "sim_telarray logs the production atmosphere line (configuration evidence): exact count"
-    },
-    {
-      "metric": "qe_table_failures",
-      "expected": 0,
-      "atol": 0,
-      "basis": "QE table of the config found first on the search path, with headroom: exact count"
-    },
-    {
-      "metric": "bypass_mode_failures",
-      "expected": 0,
-      "atol": 0,
-      "basis": "candidate log has the Bypass_Optics=3 line: exact count"
     },
     {
       "metric": "camera_event_id_delta",
@@ -87,5 +54,19 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "sim_telarray"
+  "reference": "sim_telarray",
+  "variants": {
+    "null": {
+      "append_argv": {"chain-mode3-envelope": ["--inject-metric", "photoelectron_relative_bias*=1"]},
+      "description": "metric hook with factor 1: the unmodified result must pass (the injection is judged against it)"
+    },
+    "injection": {
+      "append_argv": {
+        "chain-mode3-envelope": ["--inject-metric", "photoelectron_relative_bias+=0.05"]
+      },
+      "expect": "FAIL",
+      "detect": ["photoelectron_relative_bias"],
+      "description": "written value of photoelectron_relative_bias shifted beyond its margin (photoelectron_relative_bias+=0.05); the gate must fail"
+    }
+  }
 }

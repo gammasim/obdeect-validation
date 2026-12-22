@@ -106,5 +106,19 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "independent"
+  "reference": "independent",
+  "variants": {
+    "null": {
+      "append_argv": {"high-zenith-refraction": ["--inject-metric", "dx_error_max_abs_m_z60*=1"]},
+      "description": "dx_error_max_abs_m_z60 scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {
+        "high-zenith-refraction": ["--inject-metric", "dx_error_max_abs_m_z60+=2e-05"]
+      },
+      "expect": "FAIL",
+      "detect": ["dx_error_max_abs_m_z60"],
+      "description": "dx_error_max_abs_m_z60 set to +=2e-05: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

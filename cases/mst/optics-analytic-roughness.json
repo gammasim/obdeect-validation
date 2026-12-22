@@ -39,6 +39,10 @@
       "expect": "FAIL",
       "description": "5 % error in D80 must be detected",
       "detect": ["max_relative_difference"]
+    },
+    "null": {
+      "append_argv": {"analyse": ["--inject-scale", "1.0"]},
+      "description": "no injected scale: the analytic relation must pass"
     }
   },
   "tier": "acceptance",

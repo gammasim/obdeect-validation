@@ -18,7 +18,10 @@ CASE_FILES = sorted((ROOT / "cases").rglob("*.json"))
 #: flags). The threshold belongs in the case file, as a gate on the value itself.
 FLAG = re.compile(
     r"(_exceeded|_exceeded_count|_exceeded_limits|^exceeded_limits|_underpowered|_complete"
-    r"|_completed|_ok|_limit|_limits|_outside_\w*sigma\w*|_violations?)$"
+    r"|_completed|_ok|_limit|_limits|_outside_\w*sigma\w*|_violations?"
+    r"|^acceptance_fraction|_matches_\w+|_reported"
+    r"|_failures|_checks_failed|_converged|_dropped_photons|_unexpected_reference_events"
+    r"|^outside_tolerance|^inconclusive|^unqualified)$"
 )
 
 

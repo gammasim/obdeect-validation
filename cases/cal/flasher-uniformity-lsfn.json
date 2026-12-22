@@ -25,5 +25,17 @@
     }
   ],
   "tier": "acceptance",
-  "reference": "measurement"
+  "reference": "measurement",
+  "variants": {
+    "null": {
+      "append_argv": {"uniformity": ["--inject-metric", "uniformity_rms_over_mean_2p5deg*=1"]},
+      "description": "uniformity_rms_over_mean_2p5deg scaled by 1: the gates must PASS (checks the metric hook)"
+    },
+    "injection": {
+      "append_argv": {"uniformity": ["--inject-metric", "uniformity_rms_over_mean_2p5deg=1.04"]},
+      "expect": "FAIL",
+      "detect": ["uniformity_rms_over_mean_2p5deg"],
+      "description": "uniformity_rms_over_mean_2p5deg set to =1.04: must be detected (metric-level injection, checks the gate)"
+    }
+  }
 }

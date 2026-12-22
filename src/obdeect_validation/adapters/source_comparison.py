@@ -16,13 +16,14 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from obdeect_validation.adapters import common, readers
+from obdeect_validation import gates
+from obdeect_validation.adapters import common, physics_constants, readers
 from obdeect_validation.adapters import obdeect_cli as cli
 from obdeect_validation.adapters.chain_showers import camera_events, simulate
 from obdeect_validation.adapters.common import REFERENCE, run_tool, tool
 from obdeect_validation.adapters.source_camera import KS_P_LIMIT
 
-C_M_NS = 0.299792458
+C_M_NS = physics_constants.C_M_PER_NS
 ALPHA = 0.0072973526
 KS_ALPHA = (
     KS_P_LIMIT  # critical distances are quoted at the same level as the p-value gate
@@ -123,13 +124,6 @@ def ks_pvalue(statistic, n, m=None):
 
     n_eff = n if m is None else n * m / (n + m)
     return float(kolmogorov(math.sqrt(n_eff) * statistic))
-
-
-def mean_se(values):
-    values = np.asarray(values, dtype=float)
-    return float(np.mean(values)), float(
-        np.std(values, ddof=1) / math.sqrt(values.size)
-    )
 
 
 # ---------------------------------------------------------------- physics helpers
@@ -568,7 +562,7 @@ def muon_track(work, variant=NO_VARIANT):
         np.interp(h_reference, table[:, 0], table[:, 1])
     )
     for label, res in (("native", res_native), ("reference", res_reference)):
-        mean, se = mean_se(res)
+        mean, se = gates.cluster_mean_se(res)
         value_se(metrics, f"cherenkov_cos_residual_{label}_mean", mean, se)
         metrics[f"cherenkov_cos_residual_{label}_max_abs"] = float(np.max(np.abs(res)))
 
@@ -1360,6 +1354,7 @@ def main(case, argv=None):
     Variant flags (muon-track and night-sky only; laser-beam has no yield or time gate):
     --null-reference, --inject-scale, --inject-time-shift-ns (see variant_arguments).
     """
+    argv = common.consume_injection(argv)
     work = Path.cwd().resolve()
     if case in ("muon-track", "night-sky"):
         parser = argparse.ArgumentParser(prog=case)

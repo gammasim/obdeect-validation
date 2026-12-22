@@ -413,8 +413,20 @@ def driver_input(case: KernelCase) -> str:
 _RESULT = re.compile(r"group (\d+) fired (\d) time (\S+)")
 
 
+#: Variant hook (--inject-flip): the first kernel result of the run has its fired flag inverted.
+_INJECT = {"flip_pending": False}
+
+
 def run_kernel(binary: Path, case: KernelCase) -> dict:
     """Evaluate the obdeect kernel: {"triggered", "time", "first_group", "groups": [(fired, time)]}."""
+    result = _run_kernel(binary, case)
+    if _INJECT["flip_pending"]:
+        _INJECT["flip_pending"] = False
+        result = {**result, "triggered": 1 - result["triggered"]}
+    return result
+
+
+def _run_kernel(binary: Path, case: KernelCase) -> dict:
     proc = subprocess.run(
         [str(binary)],
         input=driver_input(case),
@@ -633,7 +645,13 @@ def main(argv=None) -> int:
         default="all",
         help="which kernel family to run (each case gates its own family)",
     )
+    parser.add_argument(
+        "--inject-flip",
+        action="store_true",
+        help="injected error: invert the fired flag of the first kernel result",
+    )
     args = parser.parse_args(argv)
+    _INJECT["flip_pending"] = args.inject_flip
     root = Path.cwd()
     binary = build_driver(root / "driver", args.include)
     metrics = {}

@@ -22,8 +22,8 @@
           "cfg/model/8.0.0/CTAO.cfg", "--focal-length", "{{focal_length}}", "--events", "500",
           "--pedestal-samples", "{{pedestal_samples}}", "--window", "{{window}}",
           "--candidate-binary", "/opt/mode3/sim_telarray", "--model-version", "8.0.0", "--levels",
-          "{{levels}}", "--photons-per-pe", "4.0", "--fadc-max", "{{fadc_max}}", "--margins",
-          "{\"charge\": 0.01, \"resolution\": 0.03, \"switch\": 0.02}"
+          "{{levels}}", "--photons-per-pe", "4.0", "--fadc-max", "{{fadc_max}}", "--cells",
+          "{{cells}}", "--margins", "{\"charge\": 0.01, \"resolution\": 0.03, \"switch\": 0.02}"
         ],
         "timeout": 7200
       }
@@ -37,12 +37,12 @@
       {
         "metric": "lin_resolution_rel_worst",
         "equivalence": {"margin": 0.03, "se_metric": "lin_resolution_rel_worst_se"},
-        "basis": "not justified yet: 3 % set in the case; observable is the intensity resolution B-TEL-1010 (validation plan §2a)"
+        "basis": "validation plan sst.md SST-REQ-04 (2026-12-06): intensity resolution (B-TEL-1010) G-EQ 3 % between tools"
       },
       {
         "metric": "tf_dev_diff",
         "equivalence": {"margin": 0.03, "se_metric": "tf_dev_diff_se"},
-        "basis": "not justified yet: 3 % set in the case; requirement B-TEL-1390 transfer function 8 % (validation plan §2a)"
+        "basis": "validation plan sst.md SST-REQ-04: G-EQ 3 % between tools for intensity-response observables; the B-TEL-1390 requirement is 8 %, so 3 % resolves a third of it"
       },
       {
         "metric": "lin_switch_fraction_diff_worst",
@@ -76,7 +76,8 @@
       "levels": "1,10,100,1000,3000",
       "fadc_max": "4249",
       "model": "8.0.0",
-      "pedestal_samples": "0:7"
+      "pedestal_samples": "0:7",
+      "cells": "0"
     },
     {
       "tag": "lstn02",
@@ -88,7 +89,8 @@
       "levels": "1,10,100,1000,3000",
       "fadc_max": "4249",
       "model": "8.0.0",
-      "pedestal_samples": "0:7"
+      "pedestal_samples": "0:7",
+      "cells": "0"
     },
     {
       "tag": "lsts01",
@@ -100,7 +102,8 @@
       "levels": "1,10,100,1000,3000",
       "fadc_max": "4249",
       "model": "8.0.0",
-      "pedestal_samples": "0:7"
+      "pedestal_samples": "0:7",
+      "cells": "0"
     },
     {
       "tag": "mstn02",
@@ -112,7 +115,8 @@
       "levels": "1,10,100,1000,3000,5000",
       "fadc_max": "4095",
       "model": "8.0.0",
-      "pedestal_samples": "0:7"
+      "pedestal_samples": "0:7",
+      "cells": "0"
     },
     {
       "tag": "msts02",
@@ -124,7 +128,34 @@
       "levels": "1,10,100,1000,3000",
       "fadc_max": "65535",
       "pedestal_samples": "0:4",
-      "name": "FC-CAM-04: 8.0.0 MSTS-02 (South) flat-field linearity, gain switching, timing and transfer function, 500 events, native vs sim_telarray mode 3"
+      "name": "FC-CAM-04: 8.0.0 MSTS-02 (South) flat-field linearity, gain switching, timing and transfer function, 500 events, native vs sim_telarray mode 3",
+      "cells": "0"
+    },
+    {
+      "tag": "ssts01",
+      "model": "8.0.0",
+      "telescope": "SSTS-01",
+      "site": "South",
+      "focal_length": "2.15",
+      "window": "24:152",
+      "levels": "1,10,100,1000,3000,5000",
+      "fadc_max": "65535",
+      "pedestal_samples": "0:7",
+      "cells": "14400",
+      "name": "SST-CAM-03/05, SST-CAM-06, SST-REQ-04: 8.0.0 SSTS-01 (South) flat-field linearity, gain switching, timing and transfer function, 500 events, native vs sim_telarray mode 3",
+      "extra_metrics": [
+        {
+          "metric": "sat_scale_dev_native",
+          "expected": 0,
+          "atol": 0.001,
+          "basis": "validation plan sst.md SST-CAM-03 (2026-12-06): G-ANA 1e-3 on the saturation scale exp(-(n-1)/cells), pixel_cells 14400"
+        },
+        {
+          "metric": "sat_scale_dev_sim",
+          "record": true,
+          "reason": "sim_telarray saturation deviation; recorded (the G-EQ 1 % comparison against native needs an se)"
+        }
+      ]
     }
   ]
 }

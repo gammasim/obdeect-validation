@@ -220,7 +220,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("part", choices=("psf", "angles"))
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path.cwd())
-    args = parser.parse_args(argv)
+    args = parser.parse_args(common.consume_injection(argv))
     try:
         section = _config(args.config, args.part)
         run = execute_psf if args.part == "psf" else execute_angles
