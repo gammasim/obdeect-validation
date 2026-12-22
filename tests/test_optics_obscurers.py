@@ -142,6 +142,8 @@ def config_value(compare_extra):
         ({"obscurers": []}, "compare.obscurers"),
         ({"obscurers": ["mast"]}, "compare.obscurers"),
         ({"obscurers": ["structure", "structure"]}, "compare.obscurers"),
+        ({"obscurers": ["structure", []]}, "compare.obscurers"),
+        ({"obscurers": ["structure", 1]}, "compare.obscurers"),
         ({"obscurers": ["structure"], "structure_table": "yes"}, "structure_table"),
         ({"obscurers": ["structure"], "quantity": "ratio"}, "compare.quantity"),
     ],

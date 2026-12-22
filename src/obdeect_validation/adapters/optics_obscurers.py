@@ -109,6 +109,7 @@ def _config(path: Path) -> dict[str, Any]:
     if (
         not isinstance(obscurers, list)
         or not obscurers
+        or not all(isinstance(item, str) for item in obscurers)
         or len(set(obscurers)) != len(obscurers)
         or not set(obscurers) <= set(OBSCURERS)
     ):
