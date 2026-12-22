@@ -279,24 +279,32 @@ def default_obdeect_include() -> Path:
 def build_driver(
     out_dir: Path, include_dir: Path | None = None, compiler: str = "clang++"
 ) -> Path:
-    """Compile trigger_kernel_driver.cpp against obdeect's trigger.hpp into out_dir."""
+    """Compile trigger_kernel_driver.cpp against obdeect's trigger.hpp into out_dir.
+
+    The camera headers include headers of other obdeect components (e.g. obdeect/stream), so
+    the include directories of all components next to include_dir (src/*/cpp/include) are added.
+    """
     include_dir = include_dir or default_obdeect_include()
+    component_includes = sorted(include_dir.parents[2].glob("*/cpp/include"))
+    includes = [include_dir, *(d for d in component_includes if d != include_dir)]
     out_dir.mkdir(parents=True, exist_ok=True)
     binary = out_dir / "trigger_kernel_driver"
-    subprocess.run(
+    result = subprocess.run(
         [
             compiler,
             "-std=c++17",
             "-O1",
-            f"-I{include_dir}",
+            *(f"-I{d}" for d in includes),
             str(DRIVER_SOURCE),
             "-o",
             str(binary),
         ],
-        check=True,
+        check=False,
         capture_output=True,
         text=True,
     )
+    if result.returncode != 0:
+        raise RuntimeError(f"building {binary.name} failed:\n{result.stderr}")
     return binary
 
 
