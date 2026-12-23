@@ -281,7 +281,8 @@ run in two phases: the chunk jobs (`cases.sub`) are waited for, then the merge j
 and waited for; the one `--deadline-minutes` covers both. `submitted.json` records the chunk and merge cluster ids.
 Do not run into the same `DIR` while its jobs are queued.
 
-Per-case wall time, peak memory and the cases over a budget (default 1800 s) from finished runs:
+Wall time, peak memory and the jobs over a budget (default 1800 s) from finished runs, one row per job
+(each chunk job has its own row; the row with the case id of a chunked case is the merge job only):
 `python3 scripts/timing_table.py DIR [--logs DIR/logs] [--budget-seconds 1800] [--csv F] [--markdown F]`.
 Wall time is the sum of the step durations; peak memory is the `Memory (MB)` usage in the HTCondor job
 log `DIR/logs/<case>-<variant>.log` (empty if the log has no such line).
