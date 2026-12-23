@@ -185,3 +185,45 @@ def test_split_sub_keeps_header_and_queue_blocks() -> None:
     assert header == ["universe = vanilla", "executable = /x", ""]
     assert [(c, v) for c, v, _ in blocks] == [("orig", "")]
     assert blocks[0][2][-1] == "queue"
+
+
+def test_wait_submits_the_deferred_merge_once(tmp_path: Path, monkeypatch) -> None:
+    out = make_two_phase(tmp_path)
+    write_result(out, "gate", "orig-c0", [10.0])
+    calls: list[list[str]] = []
+    fake_condor(monkeypatch, out, calls)
+    running = {(7, 1): (2, "")}
+    collect(out, query=lambda clusters: running, deadline_minutes=1)
+    assert calls == []
+    write_result(out, "gate", "orig-c1", [30.0])
+    rows, _ = collect(out, query=lambda clusters: {})
+    assert len(calls) == 1
+    (row,) = rows
+    assert (row.verdict, row.wall_seconds) == ("PASS", 35.0)  # slowest chunk + merge
+    assert row.note == "2 chunks: slowest 30 s + merge 5 s"
+    collect(out, query=lambda clusters: {})
+    assert len(calls) == 1  # not submitted again
+    state = json.loads((out / "submitted.json").read_text())
+    assert state["merge_clusters"] == [8] and state["skipped"] == []
+
+
+def test_merge_deferred_by_the_deadline_only(tmp_path: Path, monkeypatch) -> None:
+    out = make_two_phase(tmp_path)
+    for chunk in CHUNKS:
+        write_result(out, "gate", chunk, [10.0])
+    calls: list[list[str]] = []
+    fake_condor(monkeypatch, out, calls)
+    rows, _ = collect(out, query=lambda clusters: {}, deadline_minutes=0)
+    assert calls == []
+    assert rows[0].note == "deadline reached before the merge job was submitted"
+    rows, _ = collect(out, query=lambda clusters: {})
+    assert len(calls) == 1 and rows[0].verdict == "PASS"
+
+
+def test_truncated_summary_gives_error_row_and_report(tmp_path: Path) -> None:
+    out = make_two_phase(tmp_path, merge_sub=False)
+    (out / "gate" / "orig").mkdir(parents=True)
+    (out / "gate" / "orig" / "summary.json").write_text('{"cases": [')
+    rows, report_ok = collect(out, query=lambda clusters: {})
+    assert report_ok and rows[0].verdict == "ERROR"
+    assert (out / "verdicts.csv").is_file()

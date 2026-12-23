@@ -61,13 +61,12 @@ def sim_argv(
 
     seed_offset: added to the random seed (the null variant runs a second sim_telarray seed).
     """
-    # random_seed follows --seed (default 1 keeps SIMTEL_RANDOM_SEED), so chunks of one run differ.
     argv = cc.simtel_argv(
         setup,
         iact,
         out_dir,
         nsb_level,
-        seed=cc.SIMTEL_RANDOM_SEED + setup.seed - 1 + seed_offset,
+        seed=cc.simtel_seed(setup) + seed_offset,
     )
     # sim_telarray takes options before the input file (the last element of simtel_argv).
     return argv[:-1] + ["-C", f"{key}={threshold:g}", argv[-1]]

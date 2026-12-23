@@ -211,7 +211,7 @@ def run_level(
             iact,
             work / f"{tag}-sim",
             nsb_scale,
-            seed=cc.SIMTEL_RANDOM_SEED,
+            seed=cc.simtel_seed(setup),
             forced_trigger=forced_trigger,
         ),
     )
@@ -220,7 +220,7 @@ def run_level(
         iact,
         work / f"{tag}-sim",
         nsb_scale,
-        cc.SIMTEL_RANDOM_SEED,
+        cc.simtel_seed(setup),
         forced_trigger,
     )
     forced_time = (
@@ -244,7 +244,7 @@ def run_level(
             iact,
             null_dir,
             nsb_scale,
-            cc.SIMTEL_RANDOM_SEED + cc.NULL_SEED_OFFSET,
+            cc.simtel_seed(setup) + cc.NULL_SEED_OFFSET,
             forced_trigger,
         )
         native = cc.simtel_as_native(

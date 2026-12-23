@@ -271,9 +271,11 @@ A case with a `chunks` definition (matrix row `"chunks": {"count": N, "events": 
 `containers/htcondor/run_all.py run --suite suites/X.json --sif S.sif --models M --output DIR
 [--variants null injection] [--deadline-minutes 60]` generates the one-job-per-case submission, submits
 it, waits, merges the one-case results and writes the element report (`DIR/report`). Every case gets a
-row with its wall time and verdict; a case without a result, a held or a removed job is ERROR with the
+row with its wall time and verdict (chunked cases: slowest chunk plus merge, as the chunks run in
+parallel); a case without a result, a held or a removed job is ERROR with the
 reason. Rows are also in `DIR/verdicts.csv`. Jobs still queued at the deadline are not removed; collect
-them later with `run_all.py wait DIR`, which resumes from `DIR/submitted.json` in either phase. Chunked cases
+them later with `run_all.py wait DIR`, which resumes from `DIR/submitted.json` in either phase and
+submits the merge jobs not submitted so far whose chunks now have a verdict. Chunked cases
 run in two phases: the chunk jobs (`cases.sub`) are waited for, then the merge jobs (`merge.sub`) are submitted
 and waited for; the one `--deadline-minutes` covers both. `submitted.json` records the chunk and merge cluster ids.
 Do not run into the same `DIR` while its jobs are queued.

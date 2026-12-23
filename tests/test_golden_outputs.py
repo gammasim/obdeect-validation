@@ -4,6 +4,7 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from obdeect_validation.adapters import golden_outputs as golden
@@ -220,3 +221,27 @@ def test_model_json_provenance_only_change_passes(tmp_path):
     changed["m.json"]["content"]["sha256"] = "different"
     _, mismatches, _ = golden.compare(base, changed)
     assert mismatches == 1
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_non_finite_candidate_values_are_differences(bad):
+    def stream(value):
+        column = {"rows": 2, "sum": value, "sum_abs": abs(value)}
+        record = {"type": "photons", "rows": 2, "sum_weights": 2.0}
+        record["columns"] = {"x": column}
+        return {
+            "kind": "photon_stream",
+            "records": [record],
+            "rows": 2,
+            "sum_weights": 2.0,
+        }
+
+    assert golden.content_differences(stream(1.0), stream(bad))
+    text = {"kind": "text", "lines": [f"P {bad}"]}
+    assert golden.content_differences({"kind": "text", "lines": ["P 1.0"]}, text)
+    assert golden.content_differences(text, text)
+    assert not golden._numbers_close(1.0, bad)
+
+
+def test_sum_of_non_finite_values_does_not_raise():
+    assert not np.isfinite(golden._sum(np.array([np.inf, -np.inf, 1.0])))

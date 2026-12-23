@@ -10,10 +10,12 @@ run: make_case_jobs.py writes DIR/cases.sub (cases without a verdict only; chunk
 and, for chunked cases, DIR/merge.sub. Phase 1: condor_submit submits cases.sub and the chunk jobs are
 waited for. Phase 2 (only if merge.sub exists): a merge job is submitted only if all its chunk jobs have
 a verdict; otherwise its case gets ERROR ("chunk jobs missing: ..."). The submitted merge jobs are waited for.
+Merge jobs not submitted (chunks missing or deadline passed) are considered again by every wait.
 DIR/submitted.json records the phase, the chunk and merge cluster ids and every job. The deadline
 (--deadline-minutes) is measured from the start of run and covers both phases.
 wait: resumes from DIR/submitted.json in either phase and waits for the jobs (jobs are not removed).
-Every case of the suite then gets a row: its one-case verdict and wall time, or ERROR with the reason
+Every case of the suite then gets a row: its one-case verdict and wall time (chunked cases: slowest
+chunk plus merge), or ERROR with the reason
 (missing result, held, removed, still queued at the deadline). The one-case results of each variant
 are merged (scripts/merge_runs.py) into DIR/run, DIR/null-run, DIR/injection-run, and
 scripts/collect_report.py --elements writes DIR/report. Rows are also written to DIR/verdicts.csv.
@@ -222,6 +224,32 @@ def _missing_note(
     return "missing: left the queue without a result"
 
 
+def case_timing(
+    out: Path, variant: str, case_id: str, entry: dict
+) -> tuple[float | None, str]:
+    """Wall time and note of a case with a result.
+
+    A chunked case ran its chunk jobs in parallel, then the merge: the slowest chunk plus the merge
+    (queue time excluded). The time is unknown (None) if a chunk has no step durations.
+    """
+    own = timing_table.wall_seconds(entry)
+    chunk_ids = required_chunks(out, case_id)
+    if not chunk_ids:
+        return own, ""
+    walls = []
+    for chunk_id in chunk_ids:
+        chunk = timing_table.load_case_entry(out / variant / _safe_id(chunk_id))
+        wall = None if chunk is None else timing_table.wall_seconds(chunk)
+        if wall is None:
+            return None, f"no timing of chunk {chunk_id}"
+        walls.append(wall)
+    if own is None:
+        return None, "no timing of the merge"
+    slowest = max(walls)
+    note = f"{len(walls)} chunks: slowest {slowest:.0f} s + merge {own:.0f} s"
+    return round(slowest + own, 1), note
+
+
 def classify(
     out: Path,
     state: dict,
@@ -243,14 +271,9 @@ def classify(
             run_dir = out / variant / _safe_id(case["id"])
             entry = timing_table.load_case_entry(run_dir)
             if entry is not None:
+                wall, note = case_timing(out, variant, case["id"], entry)
                 rows.append(
-                    Row(
-                        variant,
-                        case["id"],
-                        str(entry.get("status", "")),
-                        timing_table.wall_seconds(entry),
-                        "",
-                    )
+                    Row(variant, case["id"], str(entry.get("status", "")), wall, note)
                 )
                 continue
             # make_case_jobs writes an empty variant for the gate variant
@@ -340,15 +363,18 @@ def split_sub(text: str) -> tuple[list[str], list[tuple[str, str, list[str]]]]:
 
 
 def required_chunks(out: Path, case_id: str) -> list[str]:
-    """Chunk case ids of a chunked case, from its merge case (DIR/cases/<case>.json)."""
-    spec = json.loads((out / "cases" / f"{case_id}.json").read_text(encoding="utf-8"))
+    """Chunk case ids of a chunked case, from its merge case (DIR/cases/<case>.json); [] otherwise."""
+    path = out / "cases" / f"{case_id}.json"
+    if not path.is_file():
+        return []
+    spec = json.loads(path.read_text(encoding="utf-8"))
     for command in spec.get("commands", []):
         if command.get("name") == "chunk-merge":
             # argv entries /chunks/<chunk id>/<safe chunk id>
             return [
                 a.split("/")[2] for a in command["argv"] if a.startswith("/chunks/")
             ]
-    raise RuntimeError(f"{case_id}: no chunk-merge command in its case file")
+    return []
 
 
 def chunk_done(out: Path, variant_dir: str, chunk_id: str) -> bool:
@@ -366,23 +392,27 @@ def submit_merges(
 ) -> None:
     """Phase 2: submit the merge jobs of DIR/merge.sub whose chunk jobs all have a verdict.
 
-    A merge job with a missing chunk is not submitted: its case gets an ERROR row with the note
-    "chunk jobs missing: ...". Records the merge clusters and the skipped jobs in state and writes it.
+    A merge job with a missing chunk, or ready only after the deadline, is not submitted: its case
+    gets an ERROR row with the reason, and a later call (run_all.py wait) considers it again. Merge
+    jobs already submitted are left alone. Records the merge clusters and the skipped jobs in state
+    and writes it.
     """
     state["phase"] = "merge"
-    state["merge_clusters"] = []
+    state.setdefault("merge_clusters", [])
     state["skipped"] = []
+    submitted = {(j["case"], j["variant"]) for j in state["jobs"]}
     merge_sub = out / MERGE_SUB
     if merge_sub.is_file():
         header, blocks = split_sub(merge_sub.read_text(encoding="utf-8"))
         ready: list[tuple[str, str, list[str]]] = []
         for case, variant, lines in blocks:
+            if (case, variant) in submitted:
+                continue
             variant_dir = "gate" if variant == "" else variant
-            missing = [
-                c
-                for c in required_chunks(out, case)
-                if not chunk_done(out, variant_dir, c)
-            ]
+            chunk_ids = required_chunks(out, case)
+            if not chunk_ids:
+                raise RuntimeError(f"{case}: no chunk-merge command in its case file")
+            missing = [c for c in chunk_ids if not chunk_done(out, variant_dir, c)]
             if missing:
                 note = "chunk jobs missing: " + ", ".join(missing)
             elif clock() >= deadline_at:
@@ -397,7 +427,7 @@ def submit_merges(
             sub = out / MERGE_SUBMIT_SUB
             sub.write_text(text + "\n", encoding="utf-8")
             cluster = condor_submit(sub)
-            state["merge_clusters"] = cluster
+            state["merge_clusters"] = [*state["merge_clusters"], *cluster]
             state["clusters"] = [*state["clusters"], *cluster]
             state["jobs"] = [
                 *state["jobs"],
@@ -438,10 +468,10 @@ def wait_and_collect(
             clusters, deadline_at, poll_seconds, query_fn, clock, sleep, log
         )
 
-    if state.get("phase", "merge") == "chunks":
+    # a state file without "phase" is from before the two phases: all jobs are in "clusters"
+    if "phase" in state:
         wait(state["chunk_clusters"])
         submit_merges(out, state, deadline_at, clock, log)
-    # phase "merge" (or a state file from before two phases: one list of clusters)
     snapshot = wait(state["clusters"])
     rows = classify(out, state, snapshot, history or condor_history)
     report_ok = collect_reports(out, state, report_runner)

@@ -7,7 +7,8 @@ Usage: python3 scripts/timing_table.py RESULTS [--logs LOGS] [--budget-seconds 1
 RESULTS holds one directory per variant (gate, null, injection), each with one directory per case
 holding a one-case run (summary.json), as written by containers/htcondor/make_case_jobs.py.
 wall_seconds is the sum of the step durations of the case; setup, container start and queue time
-are not included. peak_memory_mb is the memory usage in the termination event of the HTCondor job
+are not included. Rows are per job: for a chunked case the row with the case id is the merge job only
+(run_all.py reports slowest chunk plus merge). peak_memory_mb is the memory usage in the termination event of the HTCondor job
 log LOGS/<case>-<variant>.log (gate: LOGS/<case>-.log). LOGS defaults to RESULTS/logs; the value is
 empty when the log or that line is missing. Cases with wall_seconds above --budget-seconds are
 listed as over budget. Without --csv or --markdown the markdown report goes to stdout.

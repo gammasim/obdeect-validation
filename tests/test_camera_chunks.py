@@ -8,6 +8,7 @@ import importlib.util
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -409,3 +410,10 @@ def test_bias_curve_case_is_10_chunks_merged_by_trigger_bias_merge():
     assert argv[argv.index("--min-rate-hz") + 1] == "100"
     assert merge["metrics"] == case["metrics"]
     runner.validate_case(merge)
+
+
+def test_reference_seed_follows_the_chunk_seed():
+    seeds = [
+        cc.simtel_seed(SimpleNamespace(seed=1 + chunks.SEED_STEP * k)) for k in range(3)
+    ]
+    assert seeds == [cc.SIMTEL_RANDOM_SEED + chunks.SEED_STEP * k for k in range(3)]

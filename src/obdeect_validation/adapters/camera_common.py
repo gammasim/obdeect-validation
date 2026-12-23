@@ -616,6 +616,12 @@ def require_same_stimulus(setup: Setup, native: list, simtel: list) -> dict:
     return expected
 
 
+def simtel_seed(setup: Setup) -> int:
+    """sim_telarray random_seed of a run: follows --seed (default 1 gives SIMTEL_RANDOM_SEED), so
+    the reference runs of the chunks of one case are independent."""
+    return SIMTEL_RANDOM_SEED + setup.seed - 1
+
+
 def simtel_argv(
     setup: Setup,
     iact: Path,
@@ -860,7 +866,7 @@ def run_chain(
         setup, model, native_photons, work / f"{tag}-native.npz", nsb=nsb
     )
     simtel_dir = work / f"{tag}-sim"
-    simtel = run_simtel(setup, iact, simtel_dir, nsb=nsb)
+    simtel = run_simtel(setup, iact, simtel_dir, nsb=nsb, seed=simtel_seed(setup))
     if setup.null_reference:
         null_dir = work / f"{tag}-sim-null"
         second = run_simtel(
@@ -868,7 +874,7 @@ def run_chain(
             iact,
             null_dir,
             nsb=nsb,
-            seed=SIMTEL_RANDOM_SEED + NULL_SEED_OFFSET,
+            seed=simtel_seed(setup) + NULL_SEED_OFFSET,
         )
         native = simtel_as_native(
             native,

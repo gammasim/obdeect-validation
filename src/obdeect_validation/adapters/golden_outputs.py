@@ -76,6 +76,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
+
 from obdeect_validation.adapters import atmosphere_chain as atm
 from obdeect_validation.adapters import common
 from obdeect_validation.adapters import obdeect_cli as cli
@@ -428,6 +430,14 @@ def _plain(value):
     return value
 
 
+def _sum(values) -> float:
+    """math.fsum of the values; inf or NaN (not an exception) if the values are not finite."""
+    if np.isfinite(values).all():
+        return math.fsum(values.tolist())
+    with np.errstate(invalid="ignore"):
+        return float(np.sum(values))
+
+
 def photon_stream_summary(path: Path) -> dict:
     """Content of an obdeect photon stream (obdeect.stream Reader).
 
@@ -435,7 +445,6 @@ def photon_stream_summary(path: Path) -> dict:
     sum of absolute values (float64, math.fsum). Per blob: sha256 of its bytes. Per other record:
     its metadata without version tokens. Totals: photon rows and math.fsum of the block weight sums.
     """
-    import numpy as np
     from obdeect.stream import Reader
 
     records, block_sums, rows = [], [], 0
@@ -448,8 +457,8 @@ def photon_stream_summary(path: Path) -> dict:
                 arr = np.asarray(values, dtype=np.float64)
                 columns[name] = {
                     "rows": int(arr.size),
-                    "sum": math.fsum(arr.tolist()),
-                    "sum_abs": math.fsum(np.abs(arr).tolist()),
+                    "sum": _sum(arr),
+                    "sum_abs": _sum(np.abs(arr)),
                 }
             weights = np.asarray(raw["w"], dtype=np.float64)
             block_sum = float(np.sum(weights, dtype=np.float64))
@@ -475,7 +484,7 @@ def photon_stream_summary(path: Path) -> dict:
         "kind": "photon_stream",
         "records": records,
         "rows": rows,
-        "sum_weights": math.fsum(block_sums),
+        "sum_weights": _sum(np.array(block_sums)),
     }
 
 
@@ -510,16 +519,18 @@ def content_summary(path: Path) -> dict | None:
 
 
 def _numbers_close(a: float, b: float) -> bool:
-    return a == b or abs(a - b) <= RTOL * max(abs(a), abs(b))
+    """Equal within RTOL; false if the new value b is not finite."""
+    if not math.isfinite(b):
+        return False
+    return a == b or (math.isfinite(a) and abs(a - b) <= RTOL * max(abs(a), abs(b)))
 
 
 def _tokens_close(a: str, b: str) -> bool:
-    if a == b:
-        return True
+    """Equal text, or numbers within RTOL; a non-finite new number never matches."""
     try:
         return _numbers_close(float(a), float(b))
     except ValueError:
-        return False
+        return a == b
 
 
 def _value_differences(path: str, base, new, out: list) -> None:
@@ -546,7 +557,9 @@ def _value_differences(path: str, base, new, out: list) -> None:
 def _photon_differences(base: dict, new: dict, out: list) -> None:
     if base["rows"] != new["rows"]:
         out.append(f"photon rows {base['rows']} -> {new['rows']}")
-    if base["sum_weights"] != new["sum_weights"]:
+    if base["sum_weights"] != new["sum_weights"] or not math.isfinite(
+        new["sum_weights"]
+    ):
         out.append(f"sum of weights {base['sum_weights']!r} -> {new['sum_weights']!r}")
     if [r["type"] for r in base["records"]] != [r["type"] for r in new["records"]]:
         out.append("record sequence differs")
@@ -556,7 +569,9 @@ def _photon_differences(base: dict, new: dict, out: list) -> None:
         if x["type"] == "photons":
             if x["rows"] != y["rows"]:
                 out.append(f"{where}: rows {x['rows']} -> {y['rows']}")
-            if x["sum_weights"] != y["sum_weights"]:
+            if x["sum_weights"] != y["sum_weights"] or not math.isfinite(
+                y["sum_weights"]
+            ):
                 out.append(
                     f"{where}: sum of weights {x['sum_weights']!r} -> {y['sum_weights']!r}"
                 )
@@ -571,7 +586,11 @@ def _photon_differences(base: dict, new: dict, out: list) -> None:
                     )
                 scale = max(col["sum_abs"], other["sum_abs"])
                 diff = abs(col["sum"] - other["sum"])
-                if diff > RTOL * scale and diff != 0.0:
+                if not (
+                    math.isfinite(other["sum"]) and math.isfinite(other["sum_abs"])
+                ):
+                    out.append(f"{where}: column {name} has non-finite values")
+                elif not (diff <= RTOL * scale):
                     out.append(
                         f"{where}: column {name} sum {col['sum']!r} -> {other['sum']!r}"
                         f" (relative to sum |x|: {diff / scale:.3e})"
@@ -588,8 +607,6 @@ def _text_differences(base: dict, new: dict, out: list) -> None:
         out.append(f"line count {len(base['lines'])} -> {len(new['lines'])}")
         return
     for number, (x, y) in enumerate(zip(base["lines"], new["lines"]), start=1):
-        if x == y:
-            continue
         xs, ys = x.split(), y.split()
         if len(xs) != len(ys) or not all(_tokens_close(p, q) for p, q in zip(xs, ys)):
             out.append(f"line {number}: {x[:80]!r} -> {y[:80]!r}")
