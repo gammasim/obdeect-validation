@@ -16,7 +16,7 @@
         "5 700 m", "--showers_per_run", "50", "--corsika_seeds", "1", "2", "3", "4",
         "--simulation_seed", "1", "2", "--instrument_seed", "1", "--corsika_interaction_table_path",
         "{validation}/inputs/corsika-interaction-tables", "--simulation_models_path", "/models",
-        "--log_level", "DEBUG", "--output_path", "/results/chainA", "--label", "chainA",
+        "--log_level", "DEBUG", "--output_path", "chainA", "--label", "chainA",
         "--simulation_software", "corsika", "sim_telarray"
       ],
       "timeout": 2400
@@ -30,7 +30,7 @@
         "5 700 m", "--showers_per_run", "50", "--corsika_seeds", "1", "2", "3", "4",
         "--simulation_seed", "1", "2", "--instrument_seed", "1", "--corsika_interaction_table_path",
         "{validation}/inputs/corsika-interaction-tables", "--simulation_models_path", "/models",
-        "--log_level", "DEBUG", "--output_path", "/results/chainC", "--label", "chainC",
+        "--log_level", "DEBUG", "--output_path", "chainC", "--label", "chainC",
         "--simulation_software", "corsika", "corsika_to_stream", "obdeect_atmosphere",
         "obdeect_optics", "stream_to_simtel", "sim_telarray:bypass_optics=camera_only"
       ],
