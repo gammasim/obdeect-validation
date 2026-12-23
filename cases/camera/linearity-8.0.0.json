@@ -71,7 +71,7 @@
       "tag": "lstn01",
       "telescope": "LSTN-01",
       "site": "North",
-      "name": "LST-CAM-04, LST-CAM-06, LST-REQ-05: 8.0.0 LSTN-01 (North) flat-field linearity, gain switching, timing and transfer function, 500 events, native vs sim_telarray mode 3",
+      "name": "LST-CAM-04, LST-CAM-06, LST-REQ-05: 8.0.0 LSTN-01 (North) flat-field linearity, gain switching, timing and transfer function, 504 events (6 chunks of 84), native vs sim_telarray mode 3",
       "focal_length": "28",
       "window": "0:40",
       "levels": "1,10,100,1000",
@@ -85,7 +85,7 @@
       "tag": "lstn02",
       "telescope": "LSTN-02",
       "site": "North",
-      "name": "LST-CAM-04, LST-CAM-06, LST-REQ-05: 8.0.0 LSTN-02 (North) flat-field linearity, gain switching, timing and transfer function, 500 events, native vs sim_telarray mode 3",
+      "name": "LST-CAM-04, LST-CAM-06, LST-REQ-05: 8.0.0 LSTN-02 (North) flat-field linearity, gain switching, timing and transfer function, 504 events (6 chunks of 84), native vs sim_telarray mode 3",
       "focal_length": "28",
       "window": "0:40",
       "levels": "1,10,100,1000",
@@ -99,7 +99,7 @@
       "tag": "lsts01",
       "telescope": "LSTS-01",
       "site": "South",
-      "name": "LST-CAM-04, LST-CAM-06, LST-REQ-05: 8.0.0 LSTS-01 (South) flat-field linearity, gain switching, timing and transfer function, 500 events, native vs sim_telarray mode 3",
+      "name": "LST-CAM-04, LST-CAM-06, LST-REQ-05: 8.0.0 LSTS-01 (South) flat-field linearity, gain switching, timing and transfer function, 504 events (6 chunks of 84), native vs sim_telarray mode 3",
       "focal_length": "28",
       "window": "0:40",
       "levels": "1,10,100,1000",
@@ -113,7 +113,7 @@
       "tag": "mstn02",
       "telescope": "MSTN-02",
       "site": "North",
-      "name": "NC-CAM-03, NC-CAM-04, NC-REQ-03, NC-REQ-04: 8.0.0 MSTN-02 (North) flat-field linearity, gain switching, timing and transfer function, 500 events, native vs sim_telarray mode 3",
+      "name": "NC-CAM-03, NC-CAM-04, NC-REQ-03, NC-REQ-04: 8.0.0 MSTN-02 (North) flat-field linearity, gain switching, timing and transfer function, 504 events (6 chunks of 84), native vs sim_telarray mode 3",
       "focal_length": "16",
       "window": "0:60",
       "levels": "1,10,100,1000",
@@ -133,7 +133,7 @@
       "levels": "1,10,100,1000",
       "fadc_max": "65535",
       "pedestal_samples": "0:4",
-      "name": "FC-CAM-04: 8.0.0 MSTS-02 (South) flat-field linearity, gain switching, timing and transfer function, 500 events, native vs sim_telarray mode 3",
+      "name": "FC-CAM-04: 8.0.0 MSTS-02 (South) flat-field linearity, gain switching, timing and transfer function, 504 events (6 chunks of 84), native vs sim_telarray mode 3",
       "cells": "0"
     },
     {
@@ -148,7 +148,7 @@
       "fadc_max": "65535",
       "pedestal_samples": "0:7",
       "cells": "14400",
-      "name": "SST-CAM-03/05, SST-CAM-06, SST-REQ-04: 8.0.0 SSTS-01 (South) flat-field linearity, gain switching, timing and transfer function, 500 events, native vs sim_telarray mode 3",
+      "name": "SST-CAM-03/05, SST-CAM-06, SST-REQ-04: 8.0.0 SSTS-01 (South) flat-field linearity, gain switching, timing and transfer function, 504 events (6 chunks of 84), native vs sim_telarray mode 3",
       "extra_metrics": [
         {
           "metric": "sat_scale_dev_native",

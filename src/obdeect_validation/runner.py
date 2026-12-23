@@ -185,7 +185,10 @@ def _validate_check(check: Any, label: str) -> None:
         _string(check["basis"], f"{label}.basis")
     if "equivalence" in check:
         _keys(
-            check, {"metric", "equivalence"}, {"metric", "equivalence", "basis"}, label
+            check,
+            {"metric", "equivalence"},
+            {"metric", "equivalence", "basis", "reason"},
+            label,
         )
         _string(check["metric"], f"{label}.metric")
         if "reason" in check:
@@ -938,10 +941,9 @@ def _run_case(
         if step["status"] != "PASS":
             result["status"] = "ERROR"
             break
-    if result["status"] == "PASS" and not case.get("metrics"):
-        # No checks: the commands ran, but nothing was compared, so this is not a pass.
-        result["status"] = "RECORDED"
-    if result["status"] == "PASS" and case.get("metrics"):
+    if result["status"] == "PASS":
+        # Also without checks (chunk jobs of a chunked case): a blocked candidate run must not be
+        # recorded as a result, since its chunk would be merged.
         metric_files = list(
             dict.fromkeys(
                 case_dir / command.get("cwd", ".") / "metrics.json"
@@ -979,7 +981,7 @@ def _run_case(
                 result["metric_error"] = "candidate pipeline incomplete: " + (
                     reason or "no reason recorded in details.json"
                 )
-        if result["status"] == "PASS":
+        if result["status"] == "PASS" and case.get("metrics"):
             for check in case["metrics"]:
                 try:
                     result["metrics"].append(_check_metric(check, values))
@@ -989,6 +991,9 @@ def _run_case(
                     break
             if result["status"] == "PASS":
                 result["status"] = _checks_status(result["metrics"])
+        elif result["status"] == "PASS":
+            # No checks: the commands ran, but nothing was compared, so this is not a pass.
+            result["status"] = "RECORDED"
     return result
 
 
@@ -1296,7 +1301,8 @@ def run(
                         "steps": [],
                         "metrics": [],
                     }
-                if variant == "injection":
+                if variant == "injection" and case.get("metrics"):
+                    # A chunk job (no checks) is not judged: its merge job judges the injection.
                     spec = case["variants"]["injection"]
                     _judge_injection(case_result, spec["expect"], spec.get("detect"))
                 removed = remove_intermediate(output / _safe_id(case["id"]))

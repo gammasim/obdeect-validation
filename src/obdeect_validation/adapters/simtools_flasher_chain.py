@@ -2,7 +2,7 @@
 
 Reference: ``simtools-simulate-flasher`` with the default chain (LightEmission program of
 sim_telarray, then sim_telarray). Candidate: the same flasher with the obdeect chain
-(``obdeect_flasher stream_to_simtel sim_telarray:bypass_optics=1``). Both use the light source
+(``obdeect_flasher stream_to_simtel sim_telarray:bypass_optics=camera_entrance``). Both use the light source
 LSFS-design, telescope LSTS-01, South, model 7.0.0, and the same flasher photon yield per event.
 The two samples are independent (different random seeds), so events are not paired.
 

@@ -1,88 +1,88 @@
 {
-  "note": "Shower inputs are not in Git. Regenerate with CORSIKA 7.8010 from the cards, or copy them to inputs/; checked by sha256. Each shower file needs its CORSIKA log as <name>.corsika.log (wavelength band for the atmosphere case). The sha256 values are those of the files in inputs/ that were regenerated on 2026-11-23 and 2026-11-24 (per-file date in \"generated\", from the file modification time). CORSIKA writes the run date into the run header, so a regenerated file is not byte-identical to an earlier one and its sha256 differs even for the same showers (compare the .corsika.log instead). The earlier recorded hashes are kept as \"previous_sha256\". The curved and flat 65 deg and the curved 75 deg files (curved and flat CORSIKA binaries, see obdeect_validation.adapters.curved_showers) are generated with: python -m obdeect_validation.adapters.curved_showers run --geometry curved|flat --zenith ZENITH --energy-min LO --energy-max HI --root WORKDIR, then copy WORKDIR/<name>.iact and WORKDIR/<name>.corsika.log to inputs/ and set the sha256 (null until generated).",
+  "note": "Shower inputs are not in Git. Regenerate with CORSIKA 7.8010 from the cards, or copy them to inputs/; checked by sha256. Each shower file needs its CORSIKA log as <name>.corsika.log (wavelength band for the atmosphere case). The sha256 values are those of the files in inputs/ (mostly regenerated on 2026-12-08; per-file date in \"generated\", from the file modification time). CORSIKA writes the run date into the run header, so a regenerated file is not byte-identical to an earlier one and its sha256 differs even for the same showers (compare the .corsika.log instead). The earlier recorded hashes are kept as \"previous_sha256\". The curved and flat 65 deg and the curved 75 deg files (curved and flat CORSIKA binaries, see obdeect_validation.adapters.curved_showers) are generated with: python -m obdeect_validation.adapters.curved_showers run --geometry curved|flat --zenith ZENITH --energy-min LO --energy-max HI --root WORKDIR, then copy WORKDIR/<name>.iact and WORKDIR/<name>.corsika.log to inputs/ and set the sha256 (null until generated).",
   "files": {
     "gamma-20deg-100-3000GeV.iact": {
-      "sha256": "bead8101ece814f11b7a882d177ed72d5b8dc3a3354888f84523c69b91dea1fe",
-      "previous_sha256": "c6ade29bc6e7d0741e976a242cea3083aa253a659c2642ccf9941fc6e310883c",
-      "generated": "2026-11-23",
+      "sha256": "be2c1528860e2a4eed25868c2f00eb580687e00c05a3d61a3047c16853acb2cc",
+      "previous_sha256": "bead8101ece814f11b7a882d177ed72d5b8dc3a3354888f84523c69b91dea1fe",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-20deg-100-3000GeV.card"
     },
     "gamma-20deg-20-100GeV.iact": {
-      "sha256": "f6a079ddd43866184cf3bf8448d893a04560f53f2f40480fc14fdc46b657a915",
-      "previous_sha256": "a95cbc538d5af51ce2d04afea4d258e3db3d08f6d6f85f32a0ab6dbbe2426acd",
-      "generated": "2026-11-23",
+      "sha256": "9ffeaa890a05e01f1955e53980d8b81e1ff423dd49936f6e222f6ac53aecb893",
+      "previous_sha256": "f6a079ddd43866184cf3bf8448d893a04560f53f2f40480fc14fdc46b657a915",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-20deg-20-100GeV.card"
     },
     "gamma-65deg-300-5000GeV-curved.iact": {
-      "sha256": "51af9cba10ebee97113eb9eb1907fc0ec2689f1f9eb13c3a7934a16f709b9d8e",
-      "previous_sha256": "0699dd674062c2f48463767f889326fb7024db1dc75ea2cd58f32eeb1c555ac4",
-      "generated": "2026-11-24",
+      "sha256": "a809816068c83ee0749d82a91699a0cbfd99cc03d09d157adcc68b8878ac0d7c",
+      "previous_sha256": "51af9cba10ebee97113eb9eb1907fc0ec2689f1f9eb13c3a7934a16f709b9d8e",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-65deg-300-5000GeV-curved.card"
     },
     "gamma-65deg-300-5000GeV-flat.iact": {
-      "sha256": "fe8bddf52fb8aef3420e252072ed5ae61d5943142b0766516654f69fa4a89c99",
-      "previous_sha256": "d78cfb6cabfd0070a624a0860a501580691680e89e78ac7e80c4ba700d294e9c",
-      "generated": "2026-11-23",
+      "sha256": "fb88f8123a0942c4a09c3729dae094d9b15c7f1e90424255e2f4c595c42c78ad",
+      "previous_sha256": "fe8bddf52fb8aef3420e252072ed5ae61d5943142b0766516654f69fa4a89c99",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-65deg-300-5000GeV-flat.card"
     },
     "gamma-75deg-1000-10000GeV-curved.iact": {
-      "sha256": "5835da521095f267870c178c51ed87a90402b95bd4fd0adc64f7d587d0f58194",
-      "previous_sha256": "fedf998b6937d7a8af2f2e62e3b915b8d707a6ef226d306ea6448c57c8c3cafa",
-      "generated": "2026-11-24",
+      "sha256": "8fa69d2bd8bd2bdd508e2f3826e95213c980b8331f94252e5c310a7799d03467",
+      "previous_sha256": "5835da521095f267870c178c51ed87a90402b95bd4fd0adc64f7d587d0f58194",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-75deg-1000-10000GeV-curved.card"
     },
     "gamma-40deg-100-3000GeV.iact": {
-      "sha256": "bc3012bd81f5bba258070f1c34830d3cc95b1739500a1f7fcbdf665649fcfb37",
-      "previous_sha256": "d48774102c854154394b0928afed55c10797729aba3b207825c649922a3218ba",
-      "generated": "2026-11-23",
+      "sha256": "8656beb61393ae45a079950a039be01886057d498de32903619045209de87435",
+      "previous_sha256": "bc3012bd81f5bba258070f1c34830d3cc95b1739500a1f7fcbdf665649fcfb37",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-40deg-100-3000GeV.card"
     },
     "gamma-60deg-300-5000GeV.iact": {
-      "sha256": "93963c9b13dd89b3bd9d02f012ae59959fc769377416f24ae4f0e50b1d8af88f",
-      "previous_sha256": "9364592394ddc11b1545d0c9a2d6803047ec5188cc89db6294946d17f71011d8",
-      "generated": "2026-11-23",
+      "sha256": "0716b40e278b6a6b8f0842e8b84c67593bf5fd6a42ddabb9b7d7101ae04ca439",
+      "previous_sha256": "93963c9b13dd89b3bd9d02f012ae59959fc769377416f24ae4f0e50b1d8af88f",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-60deg-300-5000GeV.card"
     },
     "gamma-20deg-az180-100-3000GeV.iact": {
-      "sha256": "d3f8d48cb4d8e24f80d442a57425d8b2e902c281ec51e8a953886afadb5e19f6",
-      "previous_sha256": "d60bd6f951b3f30180a343de0a3a0e6ebb2091e8a8916f3a0e351f6104bf131b",
-      "generated": "2026-11-23",
+      "sha256": "eae45b5856e5e12d3ad1164d50e6d81575b788be4026e2b58850a2edf0393b55",
+      "previous_sha256": "d3f8d48cb4d8e24f80d442a57425d8b2e902c281ec51e8a953886afadb5e19f6",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-20deg-az180-100-3000GeV.card"
     },
     "gamma-20deg-South-100-3000GeV.iact": {
-      "sha256": "463173b25b3a5f846ed8f1f0e4df4b9bda2cc6640eb9f483cb3389b2764e0f69",
-      "previous_sha256": "de37d938b25eb875b821be6762dc046223a557d0443a35de08d68a3a1ec67114",
-      "generated": "2026-11-23",
+      "sha256": "ea7f39ebed7f5acd3c2d2743a6e7860fbbaa38135240115f898320aceb47dd88",
+      "previous_sha256": "463173b25b3a5f846ed8f1f0e4df4b9bda2cc6640eb9f483cb3389b2764e0f69",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-20deg-South-100-3000GeV.card"
     },
     "proton-20deg-300-10000GeV.iact": {
-      "sha256": "e82a912b6931e2c534136c855242cd94e09a741dda87a8491f885cfa5dfc7bca",
-      "previous_sha256": "473914c930e8ab128b6881a4f2ba01662eac5acb8c11e40a31399b590fdd3c80",
-      "generated": "2026-11-23",
+      "sha256": "1c7647b529728aded4df168190f0c9bf0355b6900891f718e29e0582d16d882b",
+      "previous_sha256": "e82a912b6931e2c534136c855242cd94e09a741dda87a8491f885cfa5dfc7bca",
+      "generated": "2026-12-08",
       "card": "corsika/proton-20deg-300-10000GeV.card"
     },
     "gamma-20deg-100-3000GeV-r1300.iact": {
-      "sha256": "fdcd5a2bda8477f648e98a3c8d2ed488a4afd189da5fa49db29e6dd50cd3cde4",
-      "previous_sha256": "e9a230cd290501402738134bacb319fb503a9bf60c82afe2a39a216bee6caaca",
-      "generated": "2026-11-23",
+      "sha256": "31ecc860801457aba0444b54591e72a69946fd685880c11db146fbd24070ca70",
+      "previous_sha256": "fdcd5a2bda8477f648e98a3c8d2ed488a4afd189da5fa49db29e6dd50cd3cde4",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-20deg-100-3000GeV-r1300.card"
     },
     "gamma-20deg-100-3000GeV-array-north.iact": {
-      "sha256": "9471635596f5684443fc8474a0088e42eb3c3a78f266382a1f3b99c238c127a5",
-      "previous_sha256": "06ee912fd3afb5ddc6ee0ec6def37aa297a5176f6a366cb3b1a3534c79ef46dd",
-      "generated": "2026-11-23",
+      "sha256": "1312e2d354a642fbeeeba35e7df38241f8386e3ea81d52f95840848e9c121047",
+      "previous_sha256": "9471635596f5684443fc8474a0088e42eb3c3a78f266382a1f3b99c238c127a5",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-20deg-100-3000GeV-array-north.card"
     },
     "gamma-20deg-100-3000GeV-100showers.iact": {
-      "sha256": "fb706d13af8116592e948c7c41516eabd69735ff1bda6e714111dc4de03ff99b",
-      "previous_sha256": "2e4f7b6d856495eceffe66bd68746267271309456bf04be9cf57378226a02a77",
-      "generated": "2026-11-23",
+      "sha256": "6dd69a0f43fc2e4a54d9d2383f69e8143457728b7c78e0a8d22362fa85f47e09",
+      "previous_sha256": "fb706d13af8116592e948c7c41516eabd69735ff1bda6e714111dc4de03ff99b",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-20deg-100-3000GeV-100showers.card"
     },
     "gamma-20deg-100-3000GeV-array-north-100showers.iact": {
-      "sha256": "749dcbac419724ce602b84d25d2cea1b78ce10bd076f71e410e2a4d6607b9309",
-      "previous_sha256": "6f50151a1fcfa6f71e0901166d0e34d5152fa213104c5aefaa29c15b86cdb785",
-      "generated": "2026-11-23",
+      "sha256": "504bcdda1c35293ca3d50e4831ecae0cb1efea16d92b0afe0f79f4c001622103",
+      "previous_sha256": "749dcbac419724ce602b84d25d2cea1b78ce10bd076f71e410e2a4d6607b9309",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-20deg-100-3000GeV-array-north-100showers.card"
     },
     "gamma_run000007_za40deg_azm180deg_South_subsystem_lsts_7.0.0_test.corsika.zst": {
@@ -94,54 +94,59 @@
       "source": "export_array_trigger.py subsystem_lsts 7.0.0 (simulation-models 7.0.0, simtools-dev image); multiplicity 1, window 120 ns"
     },
     "subsystem_lsts/CTAO-South-subsystem_lsts.cfg": {
-      "sha256": "8732347e88f22113b987ad092bd32ef703bd50c26db85c49fd0598c2c091b4a5",
-      "source": "simtools generate-array-config (simtools 0.39.1, subsystem_lsts, South, 7.0.0); with its included files in inputs/subsystem_lsts/ (copied from scratchpad compare-shower/cfg-lsts)"
+      "sha256": "1139de25f07825f8072e5af9ad132a67a8b3e0a5fd3ba6c8ef5b80583379b150",
+      "source": "simtools-generate-array-config (subsystem_lsts, South, 7.0.0), copied from a camera.shower-lsts-release run; included files in inputs/subsystem_lsts/"
     },
     "gamma-20deg-1TeV-calibration.iact": {
-      "sha256": "f93cc7c4a2245c6fe08b3082b1546f45b9cb4b1b36144a69a5d3977bb8a21eb0",
-      "previous_sha256": null,
-      "generated": "2026-12-03",
+      "sha256": "ad55e57e5e48ac134a15bdcdf6584adb0ae4f291187b558cef343400d12f70cc",
+      "previous_sha256": "f93cc7c4a2245c6fe08b3082b1546f45b9cb4b1b36144a69a5d3977bb8a21eb0",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-20deg-1TeV-calibration.card"
     },
     "gamma-20deg-South-100-3000GeV-n3000.iact": {
-      "sha256": "28910efddbdb032c83d98ee7dee3ff9a8b19c6a0f6eb2920584a2063b318a9b6",
-      "generated": "2026-12-07",
+      "sha256": "ace55ca106912f065a520f68fb43e23362fda90fafca6342a555bff6def5f22f",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-20deg-South-100-3000GeV-n3000.card",
       "showers": 600,
       "iact_events": 3000,
-      "note": "NSHOW 600 primaries, CSCAT 5 (5 IACT events per shower), 3000 IACT events; South ATMOSPHERE 99 (atmprof99.dat = cfg/CTA/atmprof_ecmwf_south_winter_fixed.dat); log next to file as <name>.corsika.log. Reduced from 3000 primaries (about 55 GB) to fit the disk."
+      "note": "NSHOW 600 primaries, CSCAT 5 (5 IACT events per shower), 3000 IACT events; South ATMOSPHERE 99 (atmprof99.dat = cfg/CTA/atmprof_ecmwf_south_winter_fixed.dat); log next to file as <name>.corsika.log. Reduced from 3000 primaries (about 55 GB) to fit the disk.",
+      "previous_sha256": "28910efddbdb032c83d98ee7dee3ff9a8b19c6a0f6eb2920584a2063b318a9b6"
     },
     "gamma-40deg-South-100-3000GeV.iact": {
-      "sha256": "e145ead7aa4da38ef3914275a690ee1a32163ed12afef21cf8b2f489a2f65021",
-      "generated": "2026-12-07",
+      "sha256": "6d8d49ef8fe3727d46f63f8f76c9808931fb9512512afb1d33e2a16cd83e819e",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-40deg-South-100-3000GeV.card",
       "showers": 400,
       "iact_events": 2000,
-      "note": "South ATMOSPHERE 99, THETAP 40, CSCAT 5; NSHOW 400 (2000 IACT events). Size 2.5 GB, below the 6-7 GB target because the per-event size at 40 deg is smaller."
+      "note": "South ATMOSPHERE 99, THETAP 40, CSCAT 5; NSHOW 400 (2000 IACT events). Size 2.5 GB, below the 6-7 GB target because the per-event size at 40 deg is smaller.",
+      "previous_sha256": "e145ead7aa4da38ef3914275a690ee1a32163ed12afef21cf8b2f489a2f65021"
     },
     "gamma-diffuse-20deg-North-100-3000GeV.iact": {
-      "sha256": "dd9ecdd2635e9d0a6c2681c5a7498a76eb91079b84dc1896e9ffa215728a0cf4",
-      "generated": "2026-12-07",
+      "sha256": "960bdfdfbcbbdfffd3eb5fd77de68746bc3a7efaddc0881480645aadf6ce2d22",
+      "generated": "2026-12-08",
       "card": "corsika/gamma-diffuse-20deg-North-100-3000GeV.card",
       "showers": 2000,
       "iact_events": 2000,
-      "note": "North ATMOSPHERE 1, THETAP 20 with VIEWCONE 0 6, CSCAT 1 (one event per shower): 2000 showers = 2000 IACT events."
+      "note": "North ATMOSPHERE 1, THETAP 20 with VIEWCONE 0 6, CSCAT 1 (one event per shower): 2000 showers = 2000 IACT events.",
+      "previous_sha256": "dd9ecdd2635e9d0a6c2681c5a7498a76eb91079b84dc1896e9ffa215728a0cf4"
     },
     "muon-20deg-North.iact": {
-      "sha256": "3b2d1310b59faf524c3a0c50b77d29058bef525da68eaa7b63d4537bcf40aa84",
-      "generated": "2026-12-07",
+      "sha256": "690501860a2e455884dc41ec5ff92823e5e10bb64ed8163bf1701822d30a9ff1",
+      "generated": "2026-12-08",
       "card": "corsika/muon-20deg-North.card",
       "showers": 400,
       "iact_events": 2000,
-      "note": "PRMPAR 5 (mu+), ERANGE 10-100 GeV, THETAP 20, CSCAT 5 within 1200 cm (LST mirror reach 1229 cm), single LST at origin, sphere 1300 cm: 400 primaries x 5 = 2000 IACT events."
+      "note": "PRMPAR 5 (mu+), ERANGE 10-100 GeV, THETAP 20, CSCAT 5 within 1200 cm (LST mirror reach 1229 cm), single LST at origin, sphere 1300 cm: 400 primaries x 5 = 2000 IACT events.",
+      "previous_sha256": "3b2d1310b59faf524c3a0c50b77d29058bef525da68eaa7b63d4537bcf40aa84"
     },
     "proton-20deg-South-300-10000GeV.iact": {
-      "sha256": "916ce76758745ec77a5258b3887686d6d1f62d3c14025512823ce2aae1fa53f9",
-      "generated": "2026-12-07",
+      "sha256": "a51e4e23294b52c756167a7fcf41a296faaaf6b22730db61dfee3efd8b558b8e",
+      "generated": "2026-12-08",
       "card": "corsika/proton-20deg-South-300-10000GeV.card",
       "showers": 300,
       "iact_events": 1500,
-      "note": "South ATMOSPHERE 99, PRMPAR 14, THETAP 19-21 (as the North proton card), CSCAT 5; NSHOW 300 (1500 IACT events). Size 6.4 GB."
+      "note": "South ATMOSPHERE 99, PRMPAR 14, THETAP 19-21 (as the North proton card), CSCAT 5; NSHOW 300 (1500 IACT events). Size 6.4 GB.",
+      "previous_sha256": "916ce76758745ec77a5258b3887686d6d1f62d3c14025512823ce2aae1fa53f9"
     }
   }
 }

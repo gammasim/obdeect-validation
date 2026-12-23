@@ -8,8 +8,10 @@ Usage: python3 containers/htcondor/run_all.py run --suite suites/X.json --sif S.
 
 run: make_case_jobs.py writes DIR/cases.sub (cases without a verdict only; chunk jobs of chunked cases)
 and, for chunked cases, DIR/merge.sub. Phase 1: condor_submit submits cases.sub and the chunk jobs are
-waited for. Phase 2 (only if merge.sub exists): a merge job is submitted only if all its chunk jobs have
-a verdict; otherwise its case gets ERROR ("chunk jobs missing: ..."). The submitted merge jobs are waited for.
+waited for. Phase 2 (only if merge.sub exists): a merge job is submitted only if all its chunk jobs left a usable
+result (a verdict, not ERROR or BLOCKED; the per-event data of camera chunks); otherwise its case gets
+ERROR ("chunk jobs not usable, merge not submitted: ..." with the reason of each chunk). The submitted
+merge jobs are waited for.
 Merge jobs not submitted (chunks missing or deadline passed) are considered again by every wait.
 DIR/submitted.json records the phase, the chunk and merge cluster ids and every job. The deadline
 (--deadline-minutes) is measured from the start of run and covers both phases.
@@ -377,10 +379,42 @@ def required_chunks(out: Path, case_id: str) -> list[str]:
     return []
 
 
-def chunk_done(out: Path, variant_dir: str, chunk_id: str) -> bool:
-    """True if the chunk job left a result with a verdict (not ERROR/BLOCKED)."""
-    entry = timing_table.load_case_entry(out / variant_dir / _safe_id(chunk_id))
-    return entry is not None and str(entry.get("status", "")) in OK_STATUSES
+#: Merge module whose chunk jobs must have written their per-event data (CHUNK_DATA).
+DATA_MERGE_MODULE = "obdeect_validation.adapters.camera_chunks"
+CHUNK_DATA = "chunk_data.npz"
+
+
+def requires_chunk_data(out: Path, case_id: str) -> bool:
+    """True if the merge of a chunked case reads the per-event data of its chunks."""
+    path = out / "cases" / f"{case_id}.json"
+    spec = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    return any(
+        DATA_MERGE_MODULE in command.get("argv", [])
+        for command in spec.get("commands", [])
+        if command.get("name") == "chunk-merge"
+    )
+
+
+def chunk_problem(
+    out: Path, variant_dir: str, chunk_id: str, needs_data: bool
+) -> str | None:
+    """Why the chunk job cannot be merged, or None if it left a usable result.
+
+    Usable: a verdict (not ERROR/BLOCKED) and, for the merges that read it, the per-event data
+    (chunk_data.npz) in the chunk's run directory. A blocked chunk (candidate_pipeline_complete 0)
+    has no verdict and is not merged.
+    """
+    run_dir = out / variant_dir / _safe_id(chunk_id)
+    entry = timing_table.load_case_entry(run_dir)
+    if entry is None:
+        return "no result"
+    status = str(entry.get("status", ""))
+    if status not in OK_STATUSES:
+        reason = entry.get("reason") or entry.get("metric_error") or entry.get("error")
+        return f"{status}" + (f" ({reason})" if reason else "")
+    if needs_data and not (run_dir / CHUNK_DATA).is_file():
+        return f"{CHUNK_DATA} missing"
+    return None
 
 
 def submit_merges(
@@ -412,9 +446,15 @@ def submit_merges(
             chunk_ids = required_chunks(out, case)
             if not chunk_ids:
                 raise RuntimeError(f"{case}: no chunk-merge command in its case file")
-            missing = [c for c in chunk_ids if not chunk_done(out, variant_dir, c)]
-            if missing:
-                note = "chunk jobs missing: " + ", ".join(missing)
+            needs_data = requires_chunk_data(out, case)
+            problems = {
+                c: chunk_problem(out, variant_dir, c, needs_data) for c in chunk_ids
+            }
+            problems = {c: p for c, p in problems.items() if p is not None}
+            if problems:
+                note = "chunk jobs not usable, merge not submitted: " + "; ".join(
+                    f"{c}: {p}" for c, p in problems.items()
+                )
             elif clock() >= deadline_at:
                 note = "deadline reached before the merge job was submitted"
             else:

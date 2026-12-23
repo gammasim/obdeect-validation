@@ -143,11 +143,15 @@ def test_chunk_failure_skips_merge_and_reports_error(
     assert calls == []  # no merge job submitted
     (row,) = rows
     assert (row.case, row.verdict, row.missing) == ("orig", "ERROR", True)
-    assert row.note == "chunk jobs missing: orig-c1"
+    assert row.note == "chunk jobs not usable, merge not submitted: orig-c1: ERROR"
     state = json.loads((out / "submitted.json").read_text())
     assert state["merge_clusters"] == []
     assert state["skipped"] == [
-        {"case": "orig", "variant": "", "note": "chunk jobs missing: orig-c1"}
+        {
+            "case": "orig",
+            "variant": "",
+            "note": "chunk jobs not usable, merge not submitted: orig-c1: ERROR",
+        }
     ]
 
 
@@ -162,7 +166,9 @@ def test_chunk_still_queued_at_deadline_skips_merge(
     rows, _ = collect(out, query=lambda clusters: running, deadline_minutes=2)
     assert calls == []
     assert rows[0].verdict == "ERROR"
-    assert rows[0].note == "chunk jobs missing: orig-c1"
+    assert (
+        rows[0].note == "chunk jobs not usable, merge not submitted: orig-c1: no result"
+    )
 
 
 def test_no_merge_sub_is_single_phase(tmp_path: Path, monkeypatch) -> None:
@@ -227,3 +233,39 @@ def test_truncated_summary_gives_error_row_and_report(tmp_path: Path) -> None:
     rows, report_ok = collect(out, query=lambda clusters: {})
     assert report_ok and rows[0].verdict == "ERROR"
     assert (out / "verdicts.csv").is_file()
+
+
+def test_blocked_chunk_is_not_merged(tmp_path: Path, monkeypatch) -> None:
+    # A chunk that exits 0 but wrote candidate_pipeline_complete 0 is BLOCKED: no merge job.
+    out = make_two_phase(tmp_path)
+    write_result(out, "gate", "orig-c0", [10.0], status="BLOCKED")
+    write_result(out, "gate", "orig-c1", [30.0])
+    calls: list[list[str]] = []
+    fake_condor(monkeypatch, out, calls)
+    rows, _ = collect(out, query=lambda clusters: {})
+    assert calls == []
+    assert rows[0].verdict == "ERROR" and rows[0].missing
+    assert rows[0].note == (
+        "chunk jobs not usable, merge not submitted: orig-c0: BLOCKED"
+    )
+
+
+def test_camera_chunk_without_data_is_not_merged(tmp_path: Path, monkeypatch) -> None:
+    out = make_two_phase(tmp_path)
+    merge_case = json.loads((out / "cases" / "orig.json").read_text())
+    merge_case["commands"][0]["argv"][3] = "obdeect_validation.adapters.camera_chunks"
+    (out / "cases" / "orig.json").write_text(json.dumps(merge_case))
+    write_result(out, "gate", "orig-c0", [10.0])
+    write_result(out, "gate", "orig-c1", [30.0])
+    calls: list[list[str]] = []
+    fake_condor(monkeypatch, out, calls)
+    rows, _ = collect(out, query=lambda clusters: {})
+    assert calls == []
+    assert rows[0].note == (
+        "chunk jobs not usable, merge not submitted: "
+        "orig-c0: chunk_data.npz missing; orig-c1: chunk_data.npz missing"
+    )
+    (out / "gate" / "orig-c0" / "chunk_data.npz").write_bytes(b"")
+    (out / "gate" / "orig-c1" / "chunk_data.npz").write_bytes(b"")
+    collect(out, query=lambda clusters: {})
+    assert len(calls) == 1

@@ -1,37 +1,61 @@
 {
-  "id": "cal.flasher.photons-lsfn",
-  "name": "CAL-FL-07 / CAL-FL-10: CaliBox event-to-event photon-number RMS (10^4 events, model var_photons 0)",
-  "requires": ["obdeect"],
-  "timeout": 3600,
-  "commands": [
-    {
-      "name": "photons",
-      "argv": [
-        "{python}", "-m", "obdeect_validation.adapters.cal_flasher", "photons", "LSFN-design",
-        "--events", "10000", "--photons-per-event", "500"
-      ]
-    }
-  ],
-  "metrics": [
-    {
-      "metric": "event_rms_over_mean",
-      "expected": 0.0,
-      "atol": 0.03,
-      "basis": "validation plan calibration-devices.md CAL-FL-07: G-EQ 3 % on the event RMS, applied to obdeect's relative spread against the model's zero spread"
-    }
-  ],
-  "variants": {
-    "injection": {
-      "append_argv": {"photons": ["--inject-var-rel", "0.1"]},
-      "expect": "FAIL",
-      "description": "event photon number with 10 % relative spread must fail the 3 % RMS gate",
-      "detect": ["event_rms_over_mean"]
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "requires": ["obdeect"],
+    "timeout": 3600,
+    "commands": [
+      {
+        "name": "photons",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.cal_flasher", "photons", "{{element}}",
+          "--events", "10000", "--photons-per-event", "500"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "event_rms_over_mean",
+        "expected": 0.0,
+        "atol": 0.03,
+        "basis": "validation plan calibration-devices.md CAL-FL-07: G-EQ 3 % on the event RMS, applied to obdeect's relative spread against the model's zero spread"
+      }
+    ],
+    "variants": {
+      "injection": {
+        "append_argv": {"photons": ["--inject-var-rel", "0.1"]},
+        "expect": "FAIL",
+        "description": "event photon number with 10 % relative spread must fail the 3 % RMS gate",
+        "detect": ["event_rms_over_mean"]
+      },
+      "null": {
+        "append_argv": {"photons": ["--inject-var-rel", "0.0"]},
+        "description": "no injected spread: the gates must PASS"
+      }
     },
-    "null": {
-      "append_argv": {"photons": ["--inject-var-rel", "0.0"]},
-      "description": "no injected spread: the gates must PASS"
-    }
+    "tier": "acceptance",
+    "reference": "analytic"
   },
-  "tier": "acceptance",
-  "reference": "analytic"
+  "matrix": [
+    {
+      "id": "cal.flasher.photons-lsfn",
+      "name": "CAL-FL-07 / CAL-FL-10: CaliBox event-to-event photon-number RMS (10^4 events, model var_photons 0)",
+      "element": "LSFN-design"
+    },
+    {
+      "id": "cal.flasher.photons-lsfs",
+      "name": "CAL-FL-07: LSFS-design event-to-event photon-number RMS (10^4 events, model var_photons 0)",
+      "element": "LSFS-design"
+    },
+    {
+      "id": "cal.flasher.photons-nectarcam",
+      "name": "CAL-FL-07: MSFx-NectarCam event-to-event photon-number RMS (10^4 events, model var_photons 0)",
+      "element": "MSFx-NectarCam"
+    },
+    {
+      "id": "cal.flasher.photons-flashcam",
+      "name": "CAL-FL-07: MSFx-FlashCam event-to-event photon-number RMS (10^4 events, model var_photons 0)",
+      "element": "MSFx-FlashCam"
+    }
+  ]
 }

@@ -101,7 +101,7 @@
       "model": "8.0.0",
       "telescope": "MSTS-02",
       "site": "South",
-      "name": "FC-CAM-02: model 8.0.0 MSTS-02 (South) MSTS-02 photon-frame trigger time, 200 events",
+      "name": "FC-CAM-02: model 8.0.0 MSTS-02 (South) MSTS-02 photon-frame trigger time, 4040 events (10 chunks of 404)",
       "focal_length": "16",
       "pedestal_samples": "0:4",
       "window": "0:24"
@@ -112,7 +112,7 @@
       "model": "8.0.0",
       "telescope": "SSTS-01",
       "site": "South",
-      "name": "SST-CAM-02: model 8.0.0 SSTS-01 (South, dual mirror, f = 2.15 m) SSTS-01 photon-frame trigger time, 200 events",
+      "name": "SST-CAM-02: model 8.0.0 SSTS-01 (South, dual mirror, f = 2.15 m) SSTS-01 photon-frame trigger time, 4040 events (10 chunks of 404)",
       "focal_length": "2.15",
       "pedestal_samples": "0:7",
       "window": "24:152"

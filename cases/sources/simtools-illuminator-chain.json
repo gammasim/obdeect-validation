@@ -24,7 +24,7 @@
           "40", "--instrument_seed", "1", "--simulation_models_path", "/models", "--log_level",
           "INFO", "--output_path", "/results/candidate", "--simulation_software",
           "obdeect_illuminator", "obdeect_atmosphere", "obdeect_optics", "stream_to_simtel",
-          "sim_telarray:bypass_optics=1"
+          "sim_telarray:bypass_optics=camera_entrance"
         ],
         "timeout": 1800
       },
@@ -112,6 +112,38 @@
       "telescope": "LSTN-01",
       "site": "North",
       "simtel": "illuminator_North_ILLN-02_7.0.0_simulate_illuminator_LSTN-01_300nm.simtel.zst"
+    },
+    {
+      "id": "sources.simtools-illuminator-chain-illn-01",
+      "name": "simtools illuminator: obdeect chain vs default LightEmission chain, ILLN-01 MSTN-02 North 7.0.0, 40 events, instrument seed 1",
+      "light_source": "ILLN-01",
+      "telescope": "MSTN-02",
+      "site": "North",
+      "simtel": "illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst"
+    },
+    {
+      "id": "sources.simtools-illuminator-chain-ills-02",
+      "name": "simtools illuminator: obdeect chain vs default LightEmission chain, ILLS-02 LSTS-02 South 7.0.0, 40 events, instrument seed 1",
+      "light_source": "ILLS-02",
+      "telescope": "LSTS-02",
+      "site": "South",
+      "simtel": "illuminator_South_ILLS-02_7.0.0_simulate_illuminator_LSTS-02_300nm.simtel.zst"
+    },
+    {
+      "id": "sources.simtools-illuminator-chain-ills-03",
+      "name": "simtools illuminator: obdeect chain vs default LightEmission chain, ILLS-03 LSTS-04 South 7.0.0, 40 events, instrument seed 1",
+      "light_source": "ILLS-03",
+      "telescope": "LSTS-04",
+      "site": "South",
+      "simtel": "illuminator_South_ILLS-03_7.0.0_simulate_illuminator_LSTS-04_300nm.simtel.zst"
+    },
+    {
+      "id": "sources.simtools-illuminator-chain-ills-04",
+      "name": "simtools illuminator: obdeect chain vs default LightEmission chain, ILLS-04 LSTS-01 South 7.0.0, 40 events, instrument seed 1",
+      "light_source": "ILLS-04",
+      "telescope": "LSTS-01",
+      "site": "South",
+      "simtel": "illuminator_South_ILLS-04_7.0.0_simulate_illuminator_LSTS-01_300nm.simtel.zst"
     }
   ]
 }

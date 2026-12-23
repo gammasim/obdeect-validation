@@ -417,3 +417,20 @@ def test_reference_seed_follows_the_chunk_seed():
         cc.simtel_seed(SimpleNamespace(seed=1 + chunks.SEED_STEP * k)) for k in range(3)
     ]
     assert seeds == [cc.SIMTEL_RANDOM_SEED + chunks.SEED_STEP * k for k in range(3)]
+
+
+def test_chunk_jobs_have_no_metrics_and_merge_keeps_detect():
+    case = _timing_case(chunks_spec={"count": 3, "events": 404})
+    case["variants"]["injection"]["detect"] = ["trigger_time_diff_ns"]
+    chunk_cases, merge = make_case_jobs.expand_chunks(case)
+    for chunk in chunk_cases:
+        assert chunk["metrics"] == []  # the merge job evaluates the case metrics
+        assert chunk["variants"]["injection"] == {
+            "append_argv": {"camera-timing": ["--inject-time-shift-ns", "0.3"]},
+            "expect": "FAIL",
+        }  # no detect: a chunk job has no checks to detect with
+        runner.validate_case(chunk)
+    assert merge["metrics"] == case["metrics"]
+    assert merge["variants"]["injection"]["detect"] == ["trigger_time_diff_ns"]
+    assert merge["variants"]["injection"]["append_argv"] == {"chunk-merge": []}
+    runner.validate_case(merge)

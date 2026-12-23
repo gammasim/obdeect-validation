@@ -1,6 +1,7 @@
 """--photons of the CAL-FL map mode: honoured when given, case photon count unchanged when absent."""
 
 import argparse
+import math
 
 import pytest
 
@@ -119,3 +120,15 @@ def test_photons_default_absent_is_none_for_map_and_case_default_otherwise(
     )
     cf.analyse(None, _parse(["emission"]))
     assert seen["photons"] == cf.EVENT_PHOTONS
+
+
+def test_lambertian_is_a_cosine_table_up_to_the_model_width(tmp_path):
+    params = {"angular": "Lambertian", "angular_width_deg": 5.5}
+    option, info = cf.angular_spec(params, directory=tmp_path)
+    table = tmp_path / "lambertian-5.5deg.dat"
+    assert option == f"table:{table}"
+    assert info == ("lambertian", 5.5)
+    rows = [tuple(map(float, line.split())) for line in table.read_text().splitlines()]
+    assert rows[0] == (0.0, 1.0)
+    assert rows[-1][0] == 5.5
+    assert rows[-1][1] == pytest.approx(math.cos(math.radians(5.5)))

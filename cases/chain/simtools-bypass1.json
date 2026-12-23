@@ -1,9 +1,10 @@
 {
   "id": "chain.simtools-bypass1",
   "name": "simtools simulation chain: obdeect atmosphere + optics + sim_telarray Bypass_Optics=1 (zero-depth table) vs simtools direct chain, LSTN-01 7.0.0, 50 gamma showers 100-3000 GeV",
-  "requires": [
-    "obdeect", "simtools-simulate-prod", "corsika-interaction-tables",
-    "sim_telarray-bypass-optics-1"
+  "requires": ["obdeect", "simtools-simulate-prod", "sim_telarray"],
+  "inputs": [
+    "{validation}/inputs/corsika-interaction-tables/QGSDAT01",
+    "{validation}/inputs/corsika-interaction-tables/EGSDAT6_.05"
   ],
   "commands": [
     {
@@ -31,7 +32,7 @@
         "{validation}/inputs/corsika-interaction-tables", "--simulation_models_path", "/models",
         "--log_level", "DEBUG", "--output_path", "/results/chainB", "--label", "chainB",
         "--simulation_software", "corsika", "corsika_to_stream", "obdeect_atmosphere",
-        "obdeect_optics", "stream_to_simtel", "sim_telarray:bypass_optics=1"
+        "obdeect_optics", "stream_to_simtel", "sim_telarray:bypass_optics=camera_entrance"
       ],
       "timeout": 2400
     },

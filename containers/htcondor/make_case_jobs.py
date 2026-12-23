@@ -78,17 +78,9 @@ def _expand_optics_chunks(
             if item["name"] == command["name"]:
                 _set_argv(item["argv"], "--chunk", str(k))
                 _set_argv(item["argv"], "--chunk-count", str(count))
-        chunk["variants"] = {
-            name: {
-                **{
-                    k: v
-                    for k, v in spec_variant.items()
-                    if k in ("expect", "description")
-                },
-                "append_argv": spec_variant.get("append_argv", {}),
-            }
-            for name, spec_variant in (case.get("variants") or {}).items()
-        }
+        chunk["variants"] = _variants_for(
+            case, CHUNK_VARIANT_KEYS, lambda _, spec: spec.get("append_argv", {})
+        )
         if not chunk["variants"]:
             del chunk["variants"]
         chunks.append(chunk)
@@ -118,17 +110,14 @@ def _expand_optics_chunks(
         ],
         "metrics": case.get("metrics", []),
     }
-    variants = {}
-    for name, spec_variant in (case.get("variants") or {}).items():
-        variants[name] = {
-            k: v for k, v in spec_variant.items() if k in ("expect", "description")
-        }
-        # The merge applies the analysis-level flags (injection) of the adapter command.
-        variants[name]["append_argv"] = {
-            "chunk-merge": list(
-                spec_variant.get("append_argv", {}).get(command["name"], [])
-            )
-        }
+    # The merge applies the analysis-level flags (injection) of the adapter command.
+    variants = _variants_for(
+        case,
+        MERGE_VARIANT_KEYS,
+        lambda _, spec: {
+            "chunk-merge": list(spec.get("append_argv", {}).get(command["name"], []))
+        },
+    )
     if variants:
         merge["variants"] = variants
     return chunks, merge
@@ -180,17 +169,9 @@ def _expand_shower_chunks(
                     },
                 )
                 break
-        chunk["variants"] = {
-            name: {
-                **{
-                    k: v
-                    for k, v in spec_variant.items()
-                    if k in ("expect", "description")
-                },
-                "append_argv": spec_variant.get("append_argv", {}),
-            }
-            for name, spec_variant in (case.get("variants") or {}).items()
-        }
+        chunk["variants"] = _variants_for(
+            case, CHUNK_VARIANT_KEYS, lambda _, spec: spec.get("append_argv", {})
+        )
         if not chunk["variants"]:
             del chunk["variants"]
         chunks.append(chunk)
@@ -217,13 +198,10 @@ def _expand_shower_chunks(
         ],
         "metrics": case.get("metrics", []),
     }
-    variants = {}
-    for name, spec_variant in (case.get("variants") or {}).items():
-        variants[name] = {
-            k: v for k, v in spec_variant.items() if k in ("expect", "description")
-        }
-        # The chunk jobs carry the analysis-level flags (null, injection); the merge takes none.
-        variants[name]["append_argv"] = {"chunk-merge": []}
+    # The chunk jobs carry the analysis-level flags (null, injection); the merge takes none.
+    variants = _variants_for(
+        case, MERGE_VARIANT_KEYS, lambda _, spec: {"chunk-merge": []}
+    )
     if variants:
         merge["variants"] = variants
     return chunks, merge
@@ -257,6 +235,24 @@ def _set_argv(argv: list[str], flag: str, value: str) -> None:
         argv[argv.index(flag) + 1] = value
     else:
         argv += [flag, value]
+
+
+#: Variant keys kept in a chunk job: no detect, since a chunk job has no checks to detect with.
+CHUNK_VARIANT_KEYS = ("expect", "description")
+#: Variant keys kept in a merge job, which judges the injected error with its checks.
+MERGE_VARIANT_KEYS = ("expect", "description", "detect")
+
+
+def _variants_for(case: dict, keys: tuple[str, ...], append_argv) -> dict:
+    """Variant specs of a chunk or merge job: the given keys and the append_argv of its commands.
+
+    append_argv(name, spec) gives the append_argv of the job for the variant name.
+    """
+    variants = {}
+    for name, spec in (case.get("variants") or {}).items():
+        variants[name] = {k: spec[k] for k in keys if k in spec}
+        variants[name]["append_argv"] = append_argv(name, spec)
+    return variants
 
 
 def expand_chunks(case: dict) -> tuple[list[dict], dict | None]:
@@ -305,6 +301,13 @@ def expand_chunks(case: dict) -> tuple[list[dict], dict | None]:
         chunk["name"] = (
             f"{case.get('name', case['id'])} (chunk {k + 1} of {count}, {events} events)"
         )
+        # Chunk jobs have no checks: the merge job evaluates the metrics of the case.
+        chunk["metrics"] = []
+        chunk["variants"] = _variants_for(
+            case, CHUNK_VARIANT_KEYS, lambda _, spec: spec.get("append_argv", {})
+        )
+        if not chunk["variants"]:
+            del chunk["variants"]
         for command in chunk["commands"]:
             if command["name"] == adapter_commands[0]["name"]:
                 _set_argv(command["argv"], "--events", str(events))
@@ -322,12 +325,9 @@ def expand_chunks(case: dict) -> tuple[list[dict], dict | None]:
     else:
         merge_argv = ["{python}", "-m", CHUNK_MERGE_MODULE, "--kind", kinds[0]]
         merge_argv += ["--chunks", *chunk_dirs]
-    variants = {}
-    for name, spec_variant in (case.get("variants") or {}).items():
-        variants[name] = {
-            k: v for k, v in spec_variant.items() if k in ("expect", "description")
-        }
-        variants[name]["append_argv"] = {"chunk-merge": []}
+    variants = _variants_for(
+        case, MERGE_VARIANT_KEYS, lambda _, spec: {"chunk-merge": []}
+    )
     merge = {
         "id": case["id"],
         "name": f"{case.get('name', case['id'])} (merged {count} chunks of {events} events)",
@@ -465,7 +465,7 @@ def main() -> int:
     script.chmod(0o755)
     env = (
         f"SIF={args.sif.resolve()} VALIDATION={ROOT} REFERENCE={args.reference.resolve()} "
-        f"MODELS={args.models.resolve()} OUT={out} CASEDIR={out}/cases"
+        f"MODELS={args.models.resolve()} OUT={out} CASEDIR={out}/cases THREADS={args.cpus}"
         + (f" CORSIKA_DATA={args.corsika_data.resolve()}" if args.corsika_data else "")
     )
     seconds = int(args.max_hours * 3600)
