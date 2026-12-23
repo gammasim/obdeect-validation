@@ -96,6 +96,7 @@
       "window": "0:60"
     },
     {
+      "chunks": {"count": 10, "events": 404},
       "tag": "msts02",
       "model": "8.0.0",
       "telescope": "MSTS-02",
@@ -106,6 +107,7 @@
       "window": "0:24"
     },
     {
+      "chunks": {"count": 10, "events": 404},
       "tag": "ssts01",
       "model": "8.0.0",
       "telescope": "SSTS-01",

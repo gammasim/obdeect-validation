@@ -202,14 +202,14 @@ def switch_fraction(hg_samples, fadc_max: float) -> np.ndarray:
 
     hg_samples: (events, pixels, samples). Returns one value per event.
     """
-    peak = np.asarray(hg_samples, dtype=float).max(axis=-1)
+    peak = np.asarray(hg_samples).max(axis=-1)  # exact: comparison of the ADC maxima
     return (peak >= fadc_max).mean(axis=1)
 
 
 def clipping_mismatch(samples_native, samples_sim, fadc_max: float) -> dict:
     """Clipping checks (G-EXACT): samples above fadc_max, and clipped samples on one side only."""
-    n = np.asarray(samples_native, dtype=float)
-    s = np.asarray(samples_sim, dtype=float)
+    n = np.asarray(samples_native)
+    s = np.asarray(samples_sim)
     if n.shape != s.shape:
         raise ValueError("samples must have equal shapes")
     above = int(np.sum(n > fadc_max) + np.sum(s > fadc_max))

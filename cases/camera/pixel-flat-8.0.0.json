@@ -76,6 +76,7 @@
       "window": "0:40"
     },
     {
+      "chunks": {"count": 2, "events": 500},
       "tag": "lsts01",
       "telescope": "LSTS-01",
       "site": "South",

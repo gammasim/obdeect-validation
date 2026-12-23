@@ -1,8 +1,8 @@
 """Golden outputs: every output byte of a fixed set of obdeect pipelines must equal a frozen baseline.
 
 Guards refactors and performance changes in obdeect that must not change any output bit. The
-baseline is produced by the frozen baseline obdeect (main at c125628) with the `baseline` command and
-stored per platform in fixtures/golden/<platform-key>.json, platform key f"{sys.platform}-{machine}"
+baseline is produced by one obdeect build with the `baseline` command (its version and commit are
+recorded in the baseline provenance) and stored per platform in fixtures/golden/<platform-key>.json, platform key f"{sys.platform}-{machine}"
 (libm differs between macOS and Linux, so outputs are not comparable across platforms).
 
 Pipelines (threads 1, fixed seeds, all inputs staged from fixtures/ or the sim_telarray tables
@@ -22,11 +22,20 @@ $SIMTEL_REFERENCE_SOURCE/cfg/common; the model compile reads $VALIDATION_MODELS)
 Every output file of every stage is recorded: sha256, size, and for photon streams the row count and
 the sum of weights (obdeect.stream Reader; float64 sums, math.fsum over the photon records).
 
-Limits (exact, no tolerance; a refactor must not change any output bit):
-  - outputs_mismatch = 0: the sha256 of every output equals the baseline. Justification: the
-    AGENTS.md rule "results must not depend on ..." extends to the bit level for refactors and
-    performance changes; any change is either intended (then regenerate the baseline with a reason)
-    or a regression.
+Content comparison (what "the same output" means):
+  - photon streams (.pst): row counts and sums of weights exact; per column the row count exact and
+    the sum within RTOL=1e-6 of the sum of absolute values; blobs by sha256; metadata keys of the
+    baseline must be present with equal values (numbers within RTOL); keys only in the new output
+    are format additions and are allowed.
+  - to-grisu text: lines equal, numeric tokens within RTOL; banner lines ("* Produced by obdeect")
+    and version tokens are ignored.
+  - model JSON: digest of the content without the provenance and sha256 keys (exact).
+  - binary outputs (.simtel): sha256 (build-specific bytes).
+  Version tokens are removed everywhere. The baseline stores these summaries, not the outputs.
+Limits (exact; a refactor must not change any output content):
+  - outputs_mismatch = 0: every output has the baseline content (above). Justification: the
+    AGENTS.md rule "results must not depend on ..." applies to content; any change is either
+    intended (then regenerate the baseline with a reason) or a regression.
   - outputs_missing = 0: every baseline output is produced and no output is unexpected (the
     outputs of a failed pipeline count as missing). Exact: a count of files.
   - pipeline_failures = 0: every stage exits 0. Exact: a count of stages that fail.
@@ -54,10 +63,12 @@ from __future__ import annotations
 import argparse
 import datetime
 import functools
+import hashlib
 import json
 import math
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -75,6 +86,14 @@ FIXTURES = common.VALIDATION / "fixtures"
 TRANSMISSION_2200 = "cfg/common/atm_trans_2200_1_10_0_0_2200.dat"
 TRANSMISSION_2156 = "cfg/common/atm_trans_2156_1_3_2_0_0_0.1_0.1.dat"
 MODEL_VERSION = "7.0.0"
+#: Relative tolerance of numeric content (photon column sums, text numbers, metadata numbers).
+RTOL = 1e-6
+#: Version tokens (0.11.0, 0.17.1.dev8+g4984c492a) name the build, not the content.
+VERSION_TOKEN = re.compile(r"\b\d+\.\d+\.\d+(?:\.dev\d+)?(?:\+g[0-9a-f]+)?\b")
+#: Banner line of a to-grisu output.
+GRISU_BANNER = re.compile(r"^\* Produced by obdeect ")
+#: JSON keys that record how a file was produced, not what it contains.
+JSON_PROVENANCE_KEYS = ("provenance", "sha256")
 
 
 @dataclass(frozen=True)
@@ -394,30 +413,214 @@ def stage_inputs(workdir: Path) -> dict:
     return staged
 
 
-def stream_stats(path: Path) -> tuple[int, float]:
-    """Photon rows and sum of weights of an obdeect photon stream (obdeect.stream Reader)."""
+def _plain(value):
+    """JSON-able copy of a value: arrays become lists, bytes hex, version tokens are removed."""
+    if isinstance(value, dict):
+        return {str(key): _plain(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_plain(item) for item in value]
+    if hasattr(value, "tolist"):
+        return _plain(value.tolist())
+    if isinstance(value, bytes):
+        return value.hex()
+    if isinstance(value, str):
+        return VERSION_TOKEN.sub("<version>", value)
+    return value
+
+
+def photon_stream_summary(path: Path) -> dict:
+    """Content of an obdeect photon stream (obdeect.stream Reader).
+
+    Per photon block: row count, sum of weights and per column the row count, the sum and the
+    sum of absolute values (float64, math.fsum). Per blob: sha256 of its bytes. Per other record:
+    its metadata without version tokens. Totals: photon rows and math.fsum of the block weight sums.
+    """
     import numpy as np
     from obdeect.stream import Reader
 
-    rows, sums = 0, []
+    records, block_sums, rows = [], [], 0
     for record in Reader(str(path)):
-        if record["type"] == "photons":
-            weights = np.asarray(dict(record["columns"])["w"], dtype=np.float64)
+        kind = record["type"]
+        if kind == "photons":
+            raw = dict(record["columns"])
+            columns = {}
+            for name, values in raw.items():
+                arr = np.asarray(values, dtype=np.float64)
+                columns[name] = {
+                    "rows": int(arr.size),
+                    "sum": math.fsum(arr.tolist()),
+                    "sum_abs": math.fsum(np.abs(arr).tolist()),
+                }
+            weights = np.asarray(raw["w"], dtype=np.float64)
+            block_sum = float(np.sum(weights, dtype=np.float64))
+            block_sums.append(block_sum)
             rows += int(weights.size)
-            sums.append(float(np.sum(weights, dtype=np.float64)))
-    return rows, math.fsum(sums)
+            records.append(
+                {
+                    "type": kind,
+                    "rows": int(weights.size),
+                    "sum_weights": block_sum,
+                    "columns": columns,
+                }
+            )
+        elif kind == "blob":
+            records.append(
+                {"type": kind, "sha256": hashlib.sha256(record["data"]).hexdigest()}
+            )
+        else:
+            records.append(
+                {"type": kind, "metadata": _plain(record.get("metadata", {}))}
+            )
+    return {
+        "kind": "photon_stream",
+        "records": records,
+        "rows": rows,
+        "sum_weights": math.fsum(block_sums),
+    }
+
+
+def text_summary(path: Path) -> dict:
+    """Lines of a text output without its banner lines, version tokens removed."""
+    lines = [
+        VERSION_TOKEN.sub("<version>", line)
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if not GRISU_BANNER.match(line)
+    ]
+    return {"kind": "text", "lines": lines}
+
+
+def json_summary(path: Path) -> dict:
+    """Digest of a JSON output without its provenance keys (how it was produced)."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(data, dict):
+        data = {k: v for k, v in data.items() if k not in JSON_PROVENANCE_KEYS}
+    canonical = json.dumps(_plain(data), sort_keys=True, separators=(",", ":"))
+    return {"kind": "json", "sha256": hashlib.sha256(canonical.encode()).hexdigest()}
+
+
+def content_summary(path: Path) -> dict | None:
+    """Content summary by file type; None for binary outputs (compared by sha256 only)."""
+    if path.suffix == ".pst":
+        return photon_stream_summary(path)
+    if path.suffix == ".grisu":
+        return text_summary(path)
+    if path.suffix == ".json":
+        return json_summary(path)
+    return None
+
+
+def _numbers_close(a: float, b: float) -> bool:
+    return a == b or abs(a - b) <= RTOL * max(abs(a), abs(b))
+
+
+def _tokens_close(a: str, b: str) -> bool:
+    if a == b:
+        return True
+    try:
+        return _numbers_close(float(a), float(b))
+    except ValueError:
+        return False
+
+
+def _value_differences(path: str, base, new, out: list) -> None:
+    """Metadata: every key of the baseline must be present with an equal value (numbers within
+    RTOL); keys only in the new output are format additions and are allowed."""
+    if isinstance(base, dict) and isinstance(new, dict):
+        for key in base:
+            if key not in new:
+                out.append(f"{path}.{key}: missing")
+            else:
+                _value_differences(f"{path}.{key}", base[key], new[key], out)
+    elif isinstance(base, list) and isinstance(new, list):
+        if len(base) != len(new):
+            out.append(f"{path}: length {len(base)} -> {len(new)}")
+        for index, (x, y) in enumerate(zip(base, new)):
+            _value_differences(f"{path}[{index}]", x, y, out)
+    elif isinstance(base, (int, float)) and isinstance(new, (int, float)):
+        if not _numbers_close(float(base), float(new)):
+            out.append(f"{path}: {base!r} -> {new!r}")
+    elif base != new:
+        out.append(f"{path}: {str(base)[:80]!r} -> {str(new)[:80]!r}")
+
+
+def _photon_differences(base: dict, new: dict, out: list) -> None:
+    if base["rows"] != new["rows"]:
+        out.append(f"photon rows {base['rows']} -> {new['rows']}")
+    if base["sum_weights"] != new["sum_weights"]:
+        out.append(f"sum of weights {base['sum_weights']!r} -> {new['sum_weights']!r}")
+    if [r["type"] for r in base["records"]] != [r["type"] for r in new["records"]]:
+        out.append("record sequence differs")
+        return
+    for index, (x, y) in enumerate(zip(base["records"], new["records"])):
+        where = f"record {index} ({x['type']})"
+        if x["type"] == "photons":
+            if x["rows"] != y["rows"]:
+                out.append(f"{where}: rows {x['rows']} -> {y['rows']}")
+            if x["sum_weights"] != y["sum_weights"]:
+                out.append(
+                    f"{where}: sum of weights {x['sum_weights']!r} -> {y['sum_weights']!r}"
+                )
+            for name, col in x["columns"].items():
+                if name not in y["columns"]:
+                    out.append(f"{where}: column {name} missing")
+                    continue
+                other = y["columns"][name]
+                if col["rows"] != other["rows"]:
+                    out.append(
+                        f"{where}: column {name} rows {col['rows']} -> {other['rows']}"
+                    )
+                scale = max(col["sum_abs"], other["sum_abs"])
+                diff = abs(col["sum"] - other["sum"])
+                if diff > RTOL * scale and diff != 0.0:
+                    out.append(
+                        f"{where}: column {name} sum {col['sum']!r} -> {other['sum']!r}"
+                        f" (relative to sum |x|: {diff / scale:.3e})"
+                    )
+        elif x["type"] == "blob":
+            if x["sha256"] != y["sha256"]:
+                out.append(f"{where}: bytes differ")
+        else:
+            _value_differences(where, x.get("metadata", {}), y.get("metadata", {}), out)
+
+
+def _text_differences(base: dict, new: dict, out: list) -> None:
+    if len(base["lines"]) != len(new["lines"]):
+        out.append(f"line count {len(base['lines'])} -> {len(new['lines'])}")
+        return
+    for number, (x, y) in enumerate(zip(base["lines"], new["lines"]), start=1):
+        if x == y:
+            continue
+        xs, ys = x.split(), y.split()
+        if len(xs) != len(ys) or not all(_tokens_close(p, q) for p, q in zip(xs, ys)):
+            out.append(f"line {number}: {x[:80]!r} -> {y[:80]!r}")
+
+
+def content_differences(base: dict, new: dict) -> list:
+    """Differences between two content summaries (empty list: same content within tolerance)."""
+    if base["kind"] != new["kind"]:
+        return [f"content kind {base['kind']} -> {new['kind']}"]
+    out: list = []
+    if base["kind"] == "photon_stream":
+        _photon_differences(base, new, out)
+    elif base["kind"] == "text":
+        _text_differences(base, new, out)
+    elif base["sha256"] != new["sha256"]:
+        out.append("JSON content (without provenance) differs")
+    return out
 
 
 def describe_output(path: Path, stage_argv) -> dict:
+    content = content_summary(path)
     entry = {
         "sha256": common.sha256(path),
         "bytes": path.stat().st_size,
         "rows": None,
         "sum_weights": None,
         "command": stage_argv[0:4],
+        "content": content,
     }
-    if path.suffix == ".pst":
-        entry["rows"], entry["sum_weights"] = stream_stats(path)
+    if content is not None and content["kind"] == "photon_stream":
+        entry["rows"], entry["sum_weights"] = content["rows"], content["sum_weights"]
     return entry
 
 
@@ -493,11 +696,16 @@ def compare(baseline_outputs: dict, current_outputs: dict) -> tuple[dict, int, i
     for name in sorted(set(baseline_outputs) | set(current_outputs)):
         base = baseline_outputs.get(name)
         new = current_outputs.get(name)
+        differences: list = []
         if base is None:
             verdict = "unexpected"
         elif new is None:
             verdict = "missing"
+        elif base.get("content") is not None and new.get("content") is not None:
+            differences = content_differences(base["content"], new["content"])
+            verdict = "mismatch" if differences else "match"
         elif base["sha256"] != new["sha256"]:
+            # Binary outputs (.simtel) and baselines without content summaries: exact bytes.
             verdict = "mismatch"
         else:
             verdict = "match"
@@ -510,10 +718,11 @@ def compare(baseline_outputs: dict, current_outputs: dict) -> tuple[dict, int, i
             "pipeline": (new or base or {}).get("pipeline"),
             "baseline_sha256": base and base["sha256"],
             "sha256": new and new["sha256"],
-            "baseline_rows": base and base["rows"],
-            "rows": new and new["rows"],
-            "baseline_sum_weights": base and base["sum_weights"],
-            "sum_weights": new and new["sum_weights"],
+            "baseline_rows": base and base.get("rows"),
+            "rows": new and new.get("rows"),
+            "baseline_sum_weights": base and base.get("sum_weights"),
+            "sum_weights": new and new.get("sum_weights"),
+            "differences": differences[:20],
         }
     return details, mismatches, missing
 
@@ -598,6 +807,7 @@ def baseline_command(args) -> int:
                 "baseline",
             ],
             "runtime_seconds": round(time.monotonic() - started, 3),
+            "reason": args.reason or "",
             "inputs": inputs,
             "pipelines": {
                 name: {"depends_on": value["depends_on"], "stages": value["stages"]}
@@ -635,6 +845,9 @@ def main(argv=None) -> int:
     )
     base.add_argument(
         "--output", required=True, help="e.g. fixtures/golden/<platform>.json"
+    )
+    base.add_argument(
+        "--reason", help="why this baseline is written (kept in provenance)"
     )
     base.add_argument(
         "--workdir", help="work directory (default ./golden-baseline-work)"

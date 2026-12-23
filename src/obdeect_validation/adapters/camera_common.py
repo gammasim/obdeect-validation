@@ -715,10 +715,44 @@ def read_eventio(path: Path) -> dict:
     return eventio.read(str(path), skip_unsupported=True)
 
 
+def compact_samples(samples) -> np.ndarray:
+    """Samples in the smallest integer dtype that holds them exactly (ADC counts: uint16).
+
+    Integer arrays and integer-valued float arrays are narrowed to int16/uint16 or int32/uint32 when
+    the values fit; anything else is returned unchanged. The values are never altered.
+    """
+    arr = np.asarray(samples)
+    if arr.size == 0 or arr.dtype.kind not in "iuf":
+        return arr
+    if arr.dtype.kind == "f" and not np.array_equal(arr, np.floor(arr)):
+        return arr
+    lo, hi = arr.min(), arr.max()
+    for dtype in (np.uint16, np.int16, np.uint32, np.int32):
+        info = np.iinfo(dtype)
+        if info.min <= lo and hi <= info.max:
+            if np.dtype(dtype).itemsize < arr.dtype.itemsize:
+                return arr.astype(dtype)
+            return arr
+    return arr
+
+
+#: Size (bytes) of the float64 copy made at once by the metric functions (block over events / pixels).
+FLOAT_BLOCK_BYTES = 64 * 2**20
+
+
+def event_blocks(samples, block_bytes: int = FLOAT_BLOCK_BYTES):
+    """(start, stop) of blocks of events whose float64 copy is at most block_bytes."""
+    n = len(samples)
+    per_event = max(1, int(np.prod(np.shape(samples)[1:], dtype=np.int64)) * 8)
+    step = max(1, block_bytes // per_event)
+    for start in range(0, n, step):
+        yield start, min(n, start + step)
+
+
 def telescope_events(
     data: dict, telescope_id: int
 ) -> dict[int, tuple[dict, np.ndarray]]:
-    """{event_id: (header, samples)} of one telescope; samples (gains, pixels, samples) as float."""
+    """{event_id: (header, samples)} of one telescope; samples (gains, pixels, samples), exact integers."""
     out = {}
     for event in data["events"]:
         tel = event["telescopes"].get(telescope_id)
@@ -726,7 +760,7 @@ def telescope_events(
             continue
         out[int(event["event_id"])] = (
             tel["header"],
-            np.asarray(tel["adc_samples"]["samples"], dtype=float),
+            compact_samples(tel["adc_samples"]["samples"]),
         )
     return out
 
@@ -749,6 +783,12 @@ def telescope_index(telescope_ids, telescope_id: int) -> int:
             f"telescope id {telescope_id} not in the file's telescopes {ids}"
         )
     return ids.index(telescope_id)
+
+
+def read_native_columns(path: Path) -> dict:
+    """The native npz without its (large) samples array: the event table only."""
+    with np.load(path) as data:
+        return {key: data[key] for key in data.files if key != "samples"}
 
 
 def sim_photoelectrons(path: Path, telescope_id: int) -> dict[int, np.ndarray]:
@@ -881,7 +921,7 @@ def simtel_as_native(
             continue
         triggered[row] = True
         readout[row] = len(samples)
-        samples.append(np.asarray(samples_map[event_id][1], dtype=float))
+        samples.append(samples_map[event_id][1])
         pe[row] = pe_map[event_id]
         trigger_time[row] = time
     if times and not samples:
@@ -891,12 +931,15 @@ def simtel_as_native(
             "sim_telarray trigger times, but no triggered event matches the candidate events"
         )
     trace_shape = np.shape(template.get("samples", []))[1:]
+    trace_dtype = template["samples"].dtype if "samples" in template else float
     np.savez(
         out,
         event=numbers,
         triggered=triggered,
         readout_index=readout,
-        samples=np.array(samples) if samples else np.zeros((0, *trace_shape)),
+        samples=np.array(samples)
+        if samples
+        else np.zeros((0, *trace_shape), trace_dtype),
         pe_pixel=pe,
         trigger_time=trigger_time,
         time_origin=np.zeros(n),
@@ -960,24 +1003,49 @@ def aligned_events(chain: dict, telescope_id: int) -> dict:
     sim_telarray writes the events it triggers (EventIO); the native run covers every event of the
     stream. Returns the aligned arrays and the counts of events on one side only.
     """
-    native = read_camera_npz(chain["native"])
+    # Memory: the samples are kept in their exact integer dtype (uint16 ADC counts) and copied once
+    # into arrays allocated for the matched events. Each sim_telarray event is released from the
+    # reader's dict as soon as it is copied; the native samples are read only when a row is matched.
+    native = read_native_columns(chain["native"])
     sim_samples = telescope_events(read_eventio(chain["simtel"]), telescope_id)
     sim_pe = sim_photoelectrons(chain["simtel"], telescope_id)
     native_row = {int(number): i for i, number in enumerate(native["event"])}
-    numbers, s_samp, n_samp, s_pe, n_pe, s_trig, n_trig = [], [], [], [], [], [], []
     sim_numbers = {sim_event_number(event_id) for event_id in sim_samples}
+    matched = []  # (event_id, number, native row) in the order of the sim_telarray event ids
     for event_id in sorted(sim_samples):
         number = sim_event_number(event_id)
         row = native_row.get(number)
         if row is None or native["readout_index"][row] < 0 or event_id not in sim_pe:
             continue
+        matched.append((event_id, number, row))
+    n_match = len(matched)
+    n_sim = len(sim_samples)
+    if n_match:
+        first = sim_samples[matched[0][0]][1]
+        s_samp = np.empty((n_match, *first.shape), dtype=first.dtype)
+        s_pe = np.empty((n_match, *np.shape(sim_pe[matched[0][0]])), dtype=float)
+        n_pe = np.empty((n_match, *np.shape(native["pe_pixel"][0])), dtype=float)
+    else:
+        s_samp = s_pe = n_pe = np.empty((0,), dtype=float)
+    numbers, s_trig, n_trig, read_rows = [], [], [], []
+    for i, (event_id, number, row) in enumerate(matched):
+        s_samp[i] = sim_samples.pop(event_id)[1]
+        s_pe[i] = sim_pe[event_id]
+        n_pe[i] = native["pe_pixel"][row]
         numbers.append(number)
-        s_samp.append(sim_samples[event_id][1])
-        n_samp.append(native["samples"][native["readout_index"][row]].astype(float))
-        s_pe.append(sim_pe[event_id].astype(float))
-        n_pe.append(native["pe_pixel"][row].astype(float))
         s_trig.append(True)
         n_trig.append(bool(native["triggered"][row]))
+        read_rows.append(int(native["readout_index"][row]))
+    del sim_samples
+    if n_match:
+        with np.load(chain["native"]) as data:
+            native_samples = data["samples"]
+        rows = np.asarray(read_rows, dtype=np.intp)
+        if len(rows) != len(native_samples) or np.any(rows != np.arange(len(rows))):
+            # Not every read-out row is matched in order: copy the matched rows only.
+            native_samples = native_samples[rows]
+    else:
+        native_samples = np.empty((0,), dtype=float)
     # Native events that sim_telarray did not write (not triggered in sim).
     native_only = [
         int(number)
@@ -987,14 +1055,14 @@ def aligned_events(chain: dict, telescope_id: int) -> dict:
     sim_only = sorted(sim_numbers - {int(n) for n in native["event"]})
     return {
         "numbers": np.array(numbers, dtype=int),
-        "sim_samples": np.array(s_samp),
-        "native_samples": np.array(n_samp),
-        "sim_pe": np.array(s_pe),
-        "native_pe": np.array(n_pe),
+        "sim_samples": s_samp,
+        "native_samples": native_samples,
+        "sim_pe": s_pe,
+        "native_pe": n_pe,
         "sim_triggered": np.array(s_trig, dtype=bool),
         "native_triggered": np.array(n_trig, dtype=bool),
         "native_events": len(native["event"]),
-        "sim_events": len(sim_samples),
+        "sim_events": n_sim,
         "native_only_triggered": native_only,
         "sim_only": sim_only,
     }
@@ -1056,19 +1124,58 @@ def binomial_z(k_ref: int, n_ref: int, k_cand: int, n_cand: int) -> float:
     return (fc - fr) / sigma
 
 
-def pedestal_summary(samples, pedestal: slice) -> dict:
+def gain_charge_array(samples, gain: int, pedestal, window) -> np.ndarray:
+    """Charge above the pedestal per event and pixel for one gain: (events, pixels).
+
+    The samples stay in their integer dtype; a float64 copy is made per block of events only.
+    """
+    samples = np.asarray(samples)
+    if samples.ndim != 4:
+        raise ValueError(
+            f"no read-out events: samples of shape {samples.shape}, expected "
+            "(events, gains, pixels, samples)"
+        )
+    out = np.empty((samples.shape[0], samples.shape[2]))
+    width = len(range(*window.indices(samples.shape[-1])))
+    for start, stop in event_blocks(samples):
+        trace = np.asarray(samples[start:stop, gain], dtype=float)
+        ped = trace[..., pedestal].mean(axis=-1)
+        out[start:stop] = trace[..., window].sum(axis=-1) - width * ped
+    return out
+
+
+def pedestal_summary(samples, pedestal: slice, label: str = "pedestal") -> dict:
     """Pedestal of one simulator from (events, gains, pixels, samples), high gain (gain 0).
 
     mean_adc: mean over events and pixels of the pedestal-sample mean.
     rms_adc_median: median over pixels of the standard deviation over events and pedestal samples.
+    Raises ValueError when there are no events (label names the level in the message).
     """
-    high = np.asarray(samples, dtype=float)[:, 0][
-        ..., pedestal
-    ]  # (events, pixels, ped samples)
-    per_event = high.mean(axis=(1, 2))
-    rms = np.array([high[:, p, :].std(ddof=1) for p in range(high.shape[1])])
+    arr = np.asarray(samples)
+    if arr.ndim != 4 or arr.shape[0] == 0:
+        n_events = arr.shape[0] if arr.ndim > 0 else 0
+        raise ValueError(
+            f"{label}: no events to summarise (events {n_events}); "
+            "check the trigger / forced-trigger setting of this level"
+        )
+    high = arr[:, 0][..., pedestal]  # (events, pixels, ped samples), native dtype
+    # Float copies per block of events (sums of ADC counts are exact in float64).
+    total = 0.0
+    per_event = np.empty(high.shape[0])
+    for start, stop in event_blocks(high):
+        block = np.asarray(high[start:stop], dtype=float)
+        per_event[start:stop] = block.mean(axis=(1, 2))
+        total += float(block.sum())
+    # Pixel RMS per block of pixels (each pixel's sample standard deviation over events and samples).
+    n_pixels = high.shape[1]
+    rms = np.empty(n_pixels)
+    pixel_step = max(1, FLOAT_BLOCK_BYTES // max(1, high.shape[0] * high.shape[2] * 8))
+    for p0 in range(0, n_pixels, pixel_step):
+        block = np.asarray(high[:, p0 : p0 + pixel_step], dtype=float)
+        for j in range(block.shape[1]):
+            rms[p0 + j] = block[:, j, :].std(ddof=1)
     return {
-        "mean_adc": float(high.mean()),
+        "mean_adc": float(total / high.size),
         "rms_adc_median": float(np.median(rms)),
         "per_event_mean_adc": per_event,
     }
@@ -1092,11 +1199,38 @@ def jackknife_se(n_events: int, statistic) -> float:
     return float(math.sqrt((n_events - 1) / n_events * np.sum(centred**2)))
 
 
+NO_ENABLED_PIXELS = "No pixels enabled for trigger"
+
+
+class NoEnabledPixels(RuntimeError):
+    """The reference or the candidate reports that no pixel is enabled for the trigger."""
+
+
+def check_enabled_pixels(log: Path, side: str) -> None:
+    """Raise NoEnabledPixels when a run log says no pixel is enabled (the case is blocked, not failed)."""
+    if not log.is_file():
+        return
+    for line in log.read_text(errors="replace").splitlines():
+        if NO_ENABLED_PIXELS in line:
+            raise NoEnabledPixels(
+                f"{side} reports no enabled pixels: {line.strip()} ({log})"
+            )
+
+
 def write_blocked(
-    root: Path, metrics: dict, details: dict, error: BaseException
+    root: Path,
+    metrics: dict,
+    details: dict,
+    error: BaseException,
+    verdict: str | None = None,
 ) -> None:
-    """Record a blocked or failed case: metrics so far, and the reason (never a silent pass)."""
+    """Record a blocked or failed case: metrics so far, and the reason (never a silent pass).
+
+    verdict "BLOCKED" asks the runner to report the case as BLOCKED instead of ERROR.
+    """
     details["blocked"] = str(error)[:800]
+    if verdict is not None:
+        details["verdict"] = verdict
     common.write_results(metrics, details, root)
 
 
@@ -1147,6 +1281,7 @@ def collect_details(setup: Setup, extra: dict | None = None) -> dict:
 
 
 __all__ = [
+    "NoEnabledPixels",
     "Setup",
     "add_variant_arguments",
     "aligned_events",
@@ -1154,6 +1289,7 @@ __all__ = [
     "base_parser",
     "binomial_z",
     "camera_config_path",
+    "check_enabled_pixels",
     "clustered_ratio_bias",
     "collect_details",
     "export_model",

@@ -109,6 +109,7 @@
   },
   "matrix": [
     {
+      "chunks": {"count": 4, "events": 250},
       "tag": "lstn01",
       "model": "8.0.0",
       "telescope": "LSTN-01",
@@ -120,6 +121,7 @@
       "levels": "1,3,10"
     },
     {
+      "chunks": {"count": 4, "events": 250},
       "tag": "lstn02",
       "model": "8.0.0",
       "telescope": "LSTN-02",
@@ -153,6 +155,7 @@
       "levels": "1,3,10"
     },
     {
+      "chunks": {"count": 2, "events": 500},
       "tag": "msts02",
       "model": "8.0.0",
       "telescope": "MSTS-02",

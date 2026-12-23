@@ -22,8 +22,8 @@
         "argv": [
           "{python}", "-m", "obdeect_validation.adapters.shower_chain_params", "--config",
           "cfg/model/8.0.0/CTAO.cfg", "--telescope", "{{telescope}}", "--site", "{{site}}",
-          "--model-version", "8.0.0", "--camera", "LST", "--input", "{{input}}", "--azimuth", "180",
-          "--zenith", "{{zenith}}"
+          "--model-version", "8.0.0", "--camera", "LST", "--input", "{{input}}", "--azimuth",
+          "{{azimuth}}", "--zenith", "{{zenith}}"
         ]
       }
     ],
@@ -44,9 +44,9 @@
         "basis": "validation plan README §2 (2026-12-06): Hillas length mean 1 %"
       },
       {
-        "metric": "hillas_time_gradient_rel",
-        "equivalence": {"margin": 0.01, "se_metric": "hillas_time_gradient_rel_se"},
-        "basis": "validation plan README §2 (2026-12-06): Hillas time gradient mean 1 %"
+        "metric": "hillas_time_gradient_diff",
+        "equivalence": {"margin": 0.17, "se_metric": "hillas_time_gradient_diff_se"},
+        "basis": "provisional (confirmed 2026-12-11): 10 % of the std of the reference time gradient, ns per deg; absolute paired difference because the gradient is centred on zero"
       },
       {
         "metric": "hillas_dist_holm_min_p",
@@ -79,6 +79,7 @@
   },
   "matrix": [
     {
+      "azimuth": "0",
       "id": "lst.shw.hillas-lstn01-az180-8.0.0",
       "name": "LST-SHW-02: Hillas parameters, azimuth 180 input: LSTN-01 obdeect chain vs direct sim_telarray (North gamma 20 deg, az 180)",
       "telescope": "LSTN-01",
@@ -87,6 +88,8 @@
       "zenith": "20"
     },
     {
+      "chunks": {"count": 3},
+      "azimuth": "180",
       "id": "lst.shw.hillas-lstn01-gamma20-8.0.0",
       "name": "LST-SHW-02, LST-SHW-01: Hillas parameters, North gamma 20 deg: LSTN-01 obdeect chain vs direct sim_telarray",
       "telescope": "LSTN-01",
@@ -95,6 +98,7 @@
       "zenith": "20"
     },
     {
+      "azimuth": "180",
       "id": "lst.shw.hillas-lstn01-gamma40-8.0.0",
       "name": "LST-SHW-02: Hillas parameters, North gamma 40 deg: LSTN-01 obdeect chain vs direct sim_telarray",
       "telescope": "LSTN-01",
@@ -103,6 +107,7 @@
       "zenith": "40"
     },
     {
+      "azimuth": "180",
       "id": "lst.shw.hillas-lstn01-gamma60-8.0.0",
       "name": "LST-SHW-02: Hillas parameters, North gamma 60 deg: LSTN-01 obdeect chain vs direct sim_telarray",
       "telescope": "LSTN-01",
@@ -111,6 +116,8 @@
       "zenith": "60"
     },
     {
+      "chunks": {"count": 6},
+      "azimuth": "180",
       "id": "lst.shw.hillas-lstn01-proton20-8.0.0",
       "name": "LST-SHW-02: Hillas parameters, North proton 20 deg: LSTN-01 obdeect chain vs direct sim_telarray",
       "telescope": "LSTN-01",
@@ -119,6 +126,8 @@
       "zenith": "20"
     },
     {
+      "chunks": {"count": 30},
+      "azimuth": "180",
       "id": "lst.shw.offaxis-lstn01-diffuse-8.0.0",
       "name": "LST-SHW-05, LST-SHW-02: off-axis images and Hillas parameters, diffuse gammas North 20 deg, view cone 6 deg: LSTN-01 obdeect chain vs direct sim_telarray",
       "telescope": "LSTN-01",
@@ -127,6 +136,8 @@
       "zenith": "20"
     },
     {
+      "chunks": {"count": 4},
+      "azimuth": "180",
       "id": "lst.shw.hillas-lstn02-gamma20-8.0.0",
       "name": "LST-SHW-02: Hillas parameters (LSTN-02 mirror list): LSTN-02 obdeect chain vs direct sim_telarray, North gamma 20 deg",
       "telescope": "LSTN-02",
@@ -135,6 +146,8 @@
       "zenith": "20"
     },
     {
+      "chunks": {"count": 24},
+      "azimuth": "180",
       "id": "lst.shw.hillas-lsts01-gamma20-8.0.0",
       "name": "LST-SHW-02: Hillas parameters (South): LSTS-01 obdeect chain vs direct sim_telarray, South gamma 20 deg",
       "telescope": "LSTS-01",
@@ -143,6 +156,8 @@
       "zenith": "20"
     },
     {
+      "chunks": {"count": 4},
+      "azimuth": "180",
       "id": "lst.shw.hillas-lsts01-gamma40-8.0.0",
       "name": "LST-SHW-02: Hillas parameters (South): LSTS-01 obdeect chain vs direct sim_telarray, South gamma 40 deg",
       "telescope": "LSTS-01",
@@ -151,6 +166,8 @@
       "zenith": "40"
     },
     {
+      "chunks": {"count": 40},
+      "azimuth": "180",
       "id": "lst.shw.hillas-lsts01-proton20-8.0.0",
       "name": "LST-SHW-02: Hillas parameters (South): LSTS-01 obdeect chain vs direct sim_telarray, South proton 20 deg",
       "telescope": "LSTS-01",

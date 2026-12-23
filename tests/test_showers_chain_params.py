@@ -1,7 +1,12 @@
 """Synthetic tests of the S5 chain adapter helpers (no sim_telarray): showers package."""
 
-import numpy as np
+import json
+from pathlib import Path
 
+import numpy as np
+import pytest
+
+from obdeect_validation import gates
 from obdeect_validation.adapters import shower_chain_params as scp
 from obdeect_validation.adapters import shower_images as si
 
@@ -104,3 +109,80 @@ def test_image_pairs_on_synthetic_camera_events():
     assert len(offsets) == 12
     ratio = np.mean([c / r for r, c in pairs])
     assert np.isclose(ratio, 1.01, rtol=5e-3)
+
+
+def _zero_centred_gradient_rows(n, seed, offset=0.0):
+    """Hillas rows whose time gradient is zero-centred noise with values close to zero."""
+    rng = np.random.default_rng(seed)
+    ref = _synthetic_rows(n, 1.0, seed)
+    gradients = rng.normal(0.0, 1.2, n)
+    gradients[: n // 10] = rng.normal(0.0, 1e-4, n // 10)  # near-zero reference values
+    cand_gradients = gradients + offset + rng.normal(0.0, 0.02, n)
+    rows_ref = [{**row, "time_gradient": float(g)} for row, g in zip(ref, gradients)]
+    rows_cand = [
+        {**row, "time_gradient": float(g)} for row, g in zip(ref, cand_gradients)
+    ]
+    return rows_ref, rows_cand
+
+
+def test_time_gradient_is_absolute_without_heavy_tail_blow_up():
+    ref, cand = _zero_centred_gradient_rows(400, seed=7, offset=0.05)
+    metrics, _ = scp.hillas_metrics(ref, cand)
+    assert "hillas_time_gradient_rel" not in metrics
+    assert "hillas_time_gradient_rel_se" not in metrics
+    assert metrics["hillas_time_gradient_n"] == 400
+    assert np.isfinite(metrics["hillas_time_gradient_diff"])
+    assert metrics["hillas_time_gradient_diff"] == pytest.approx(0.05, abs=0.01)
+    assert 0.0 < metrics["hillas_time_gradient_diff_se"] < 0.02
+
+
+def test_time_gradient_verdict_follows_absolute_difference():
+    margin = _case_margin("cases/mst/hillas-8.0.0.json", "hillas_time_gradient_diff")
+    ref, cand_small = _zero_centred_gradient_rows(400, seed=8, offset=0.02)
+    metrics, _ = scp.hillas_metrics(ref, cand_small)
+    verdict = gates.equivalence(
+        metrics["hillas_time_gradient_diff"],
+        metrics["hillas_time_gradient_diff_se"],
+        margin,
+    )
+    assert verdict["verdict"] == "PASS"
+
+    _, cand_large = _zero_centred_gradient_rows(400, seed=8, offset=0.5)
+    metrics, _ = scp.hillas_metrics(ref, cand_large)
+    verdict = gates.equivalence(
+        metrics["hillas_time_gradient_diff"],
+        metrics["hillas_time_gradient_diff_se"],
+        margin,
+    )
+    assert verdict["verdict"] == "FAIL"
+
+
+def _case_margin(path, metric):
+    """Equivalence margin of one metric in a case JSON (repository-relative path)."""
+    root = Path(__file__).resolve().parents[1]
+    case = json.loads((root / path).read_text())
+    for check in case.get("template", case)["metrics"]:
+        if check.get("metric") == metric:
+            return check["equivalence"]["margin"]
+    raise AssertionError(f"{metric} not in {path}")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "cases/lst/hillas-8.0.0.json",
+        "cases/mst/hillas-8.0.0.json",
+        "cases/sst/hillas-8.0.0.json",
+    ],
+)
+def test_hillas_cases_gate_time_gradient_absolutely(path):
+    root = Path(__file__).resolve().parents[1]
+    case = json.loads((root / path).read_text())
+    metrics = {
+        check.get("metric"): check for check in case.get("template", case)["metrics"]
+    }
+    assert "hillas_time_gradient_rel" not in metrics
+    check = metrics["hillas_time_gradient_diff"]
+    assert check["equivalence"]["se_metric"] == "hillas_time_gradient_diff_se"
+    assert check["equivalence"]["margin"] > 0
+    assert "provisional" in check["basis"].lower()

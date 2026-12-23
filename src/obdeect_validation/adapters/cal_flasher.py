@@ -770,6 +770,16 @@ def map_comparison(
     return metrics, details
 
 
+def _with_photons(argv, photons):
+    """argv with the value after --photons replaced (appended when the command has no --photons)."""
+    argv = list(argv)
+    if "--photons" in argv:
+        argv[argv.index("--photons") + 1] = str(photons)
+    else:
+        argv += ["--photons", str(photons)]
+    return argv
+
+
 def _mode_map(root, args):
     """CAL-FL-02 / CAL-FL-03: photon density and arrival-time maps at the camera plane vs LightEmission ff-1m.
 
@@ -785,6 +795,13 @@ def _mode_map(root, args):
     spec = sc.CASES[
         "flasher-secondary" if args.element in SECONDARY_ELEMENTS else "flasher-dish"
     ]
+    if args.photons is not None:
+        # --photons overrides the case photon count of both the native and the reference run.
+        spec = {
+            **spec,
+            "native": _with_photons(spec["native"], args.photons),
+            "reference": _with_photons(spec["reference"], args.photons),
+        }
     native_out = root / "native.gst"
     reference_out = root / "reference.dat.gz"
     common.command([*spec["native"], "-o", native_out], root / "native.log")
@@ -867,13 +884,22 @@ MODES = {
 
 
 def analyse(root: Path, args):
+    # --photons has no default in the parser: map mode uses the case count when it is absent, the other
+    # modes use EVENT_PHOTONS.
+    if args.photons is None and args.mode != "map":
+        args.photons = EVENT_PHOTONS
     return MODES[args.mode](root, args)
 
 
 def _add_arguments(parser):
     parser.add_argument("mode", choices=sorted(MODES))
     parser.add_argument("element", nargs="?", default="LSFN-design", choices=ELEMENTS)
-    parser.add_argument("--photons", type=int, default=EVENT_PHOTONS)
+    parser.add_argument(
+        "--photons",
+        type=lambda text: int(text) if text else None,
+        default=None,
+        help=f"photons per run (default {EVENT_PHOTONS}; map: the case count)",
+    )
     parser.add_argument("--photons-per-event", type=int, default=2000)
     parser.add_argument("--events", type=int, default=1000)
     parser.add_argument("--inject-cone-scale", type=float, default=1.0)

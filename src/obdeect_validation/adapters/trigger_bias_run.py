@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -77,6 +78,31 @@ def count_sim_triggers(path: Path, telescope_id: int) -> int:
     return len(cc.telescope_events(cc.read_eventio(path), telescope_id))
 
 
+#: Flag of ``obdeect camera run`` that this adapter needs (obdeect >= commit ff09bed).
+TRIGGER_ONLY_FLAG = "--trigger-only"
+
+
+def preflight_obdeect(executable: str = "obdeect") -> None:
+    """Raise if the obdeect on PATH has no ``camera run --trigger-only`` (too old for this adapter)."""
+    try:
+        process = subprocess.run(
+            [executable, "camera", "run", "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:
+        raise RuntimeError(
+            f"cannot run {executable!r} for the preflight: {exc}"
+        ) from exc
+    help_text = process.stdout + process.stderr
+    if TRIGGER_ONLY_FLAG not in help_text:
+        raise RuntimeError(
+            "obdeect too old: camera run has no --trigger-only (needs obdeect >= ff09bed); "
+            "rebuild the image"
+        )
+
+
 def native_run(setup, model_path: Path, pst: Path, out: Path, workers: int) -> Path:
     """obdeect camera run with NSB; --workers runs telescope simulations concurrently (same output)."""
     out.unlink(missing_ok=True)
@@ -95,7 +121,7 @@ def native_run(setup, model_path: Path, pst: Path, out: Path, workers: int) -> P
         "--zenith-deg",
         f"{setup.zenith_deg:g}",
         "--nsb",
-        "--trigger-only",  # only the trigger decisions are counted: no waveforms in memory
+        TRIGGER_ONLY_FLAG,  # only the trigger decisions are counted: no waveforms in memory
         "--workers",
         workers,
     ]
@@ -249,6 +275,7 @@ def add_arguments(parser) -> None:
 
 
 def analyse(root: Path, args) -> tuple[dict, dict]:
+    preflight_obdeect()
     setup = cc.setup_from_args(args)
     thresholds = [float(v) for v in args.thresholds.split(",") if v.strip()]
     levels = [float(v) for v in args.nsb_levels.split(",") if v.strip()]

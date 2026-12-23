@@ -313,6 +313,24 @@ def test_blocked_candidate_pipeline_reports_the_recorded_reason(tmp_path: Path) 
     )
 
 
+def test_blocked_verdict_reports_the_case_as_blocked(tmp_path: Path) -> None:
+    # A setup that cannot run (no enabled pixels) is BLOCKED, not ERROR; the reason is kept.
+    code = (
+        "import json; json.dump({'candidate_pipeline_complete': 0}, open('metrics.json','w'));"
+        " json.dump({'blocked': 'reference (sim_telarray) reports no enabled pixels',"
+        " 'verdict': 'BLOCKED'}, open('details.json','w'))"
+    )
+    metrics = [
+        {"metric": "candidate_pipeline_complete", "expected": 1, "atol": 0},
+        EQUIV,
+    ]
+    command = {"name": "produce", "argv": [PYTHON, "-c", code]}
+    result = _case_result(_run(tmp_path, _case(metrics, command)))
+    assert result["status"] == "BLOCKED"
+    assert result["reason"] == "reference (sim_telarray) reports no enabled pixels"
+    assert "metric_error" not in result
+
+
 @pytest.mark.parametrize(
     ("statuses", "expected"),
     [

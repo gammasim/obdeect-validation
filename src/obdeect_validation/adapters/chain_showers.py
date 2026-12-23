@@ -272,18 +272,18 @@ PROD6_LSTS = {
 }
 
 
-def compare_camera(left, right, output, names=PROD6_LSTS):
-    """Paired per-telescope comparison of two sim_telarray runs; writes the CSV and the figure.
+def camera_terms(left, right) -> dict:
+    """Per-pair terms of two sim_telarray camera outputs (pooled by camera_metrics; no metrics here).
 
-    names maps the sim_telarray telescope index to its legend label (telescope type).
+    pairs: rows (event, telescope, reference p.e., candidate p.e.) of the telescopes of matched events;
+    images, shape_chi2, times, adc: one value per matched telescope image (see camera_metrics);
+    trigger_changes__sum: events whose trigger pattern differs.
     """
-    if not left or not right:
-        raise ValueError("camera comparison requires nonempty triggered event samples")
     keys = sorted(set(left) & set(right), key=int)
     pairs, images, adc, shape_chi2 = [], [], [], []
-    # Per-event lists: the telescopes of one shower are correlated, so the standard errors below
-    # use events (showers) as clusters.
-    times_by_event, chi2_by_event = {}, {}
+    # time_events: event of each times entry; the telescopes of one shower are correlated, so the
+    # standard errors of camera_metrics use events (showers) as clusters.
+    times, time_events = [], []
     trigger_changes = 0
     for key in keys:
         a, b = left[key], right[key]
@@ -301,24 +301,44 @@ def compare_camera(left, right, output, names=PROD6_LSTS):
             images.append(float(np.abs(av - bv).sum() / max(av.sum(), 1)))
             mask = (av + bv) > 0
             if mask.any():
-                chi2 = float(
-                    np.mean((av[mask] - bv[mask]) ** 2 / (av[mask] + bv[mask]))
+                shape_chi2.append(
+                    float(np.mean((av[mask] - bv[mask]) ** 2 / (av[mask] + bv[mask])))
                 )
-                shape_chi2.append(chi2)
-                chi2_by_event.setdefault(int(key), []).append(chi2)
             if len(ap["time"]) and len(bp["time"]):
-                times_by_event.setdefault(int(key), []).append(
-                    float(np.mean(bp["time"]) - np.mean(ap["time"]))
-                )
+                times.append(float(np.mean(bp["time"]) - np.mean(ap["time"])))
+                time_events.append(int(key))
         for tel in set(a["telescope_events"]) & set(b["telescope_events"]):
             av = a["telescope_events"][tel]["adc_samples"].astype(float)
             bv = b["telescope_events"][tel]["adc_samples"].astype(float)
             adc.append(float(np.mean(bv - av)))
-    if not pairs:
+    return {
+        "pairs": np.asarray(pairs, dtype=float).reshape(-1, 4),
+        "images": np.asarray(images, dtype=float),
+        "shape_chi2": np.asarray(shape_chi2, dtype=float),
+        "times": np.asarray(times, dtype=float),
+        "time_events": np.asarray(time_events, dtype=np.int64),
+        "adc": np.asarray(adc, dtype=float),
+        "trigger_changes__sum": np.array(int(trigger_changes)),
+    }
+
+
+def _group_times(terms) -> dict:
+    """times of camera_terms per event (clusters), in event order."""
+    grouped = {}
+    for event, value in zip(terms["time_events"], terms["times"], strict=True):
+        grouped.setdefault(int(event), []).append(float(value))
+    return grouped
+
+
+def camera_metrics(terms: dict, output: Path, names=PROD6_LSTS) -> dict:
+    """Paired camera comparison from (pooled) camera_terms; writes the CSV and the figure to output."""
+    array = terms["pairs"]
+    if len(array) == 0:
         raise ValueError("no matched photoelectron samples")
-    if not shape_chi2 or not times_by_event:
+    shape_chi2, times_by_event = terms["shape_chi2"], _group_times(terms)
+    if len(shape_chi2) == 0 or not times_by_event:
         raise ValueError("no matched images or pixel times to compare")
-    array = np.asarray(pairs)
+    images, adc = terms["images"], terms["adc"]
     difference = array[:, 3] - array[:, 2]
     # Photo-electron bias: ratio of sums over events (clusters), with a cluster-robust se.
     events = np.unique(array[:, 0])
@@ -338,20 +358,28 @@ def compare_camera(left, right, output, names=PROD6_LSTS):
         [float(np.mean(ts)) for ts in times_by_event.values()]
     )
     return {
-        "matched_event_telescope_samples": len(pairs),
+        "matched_event_telescope_samples": len(array),
         "photoelectron_relative_bias": bias,
         "photoelectron_relative_bias_se": se,
         "mean_image_reduced_chi2": float(np.mean(shape_chi2)),
         "mean_arrival_time_difference_ns": mean_time,
         "mean_arrival_time_difference_se_ns": time_se,
-        "max_image_relative_l1_difference": max(images),
+        "max_image_relative_l1_difference": float(images.max()),
         "mean_image_relative_l1_difference": float(np.mean(images)),
-        "max_mean_arrival_time_difference_ns": max(
-            abs(t) for ts in times_by_event.values() for t in ts
-        ),
+        "max_mean_arrival_time_difference_ns": float(np.abs(terms["times"]).max()),
         "mean_adc_sample_difference": float(np.mean(adc)),
-        "trigger_pattern_mismatches": int(trigger_changes),
+        "trigger_pattern_mismatches": int(terms["trigger_changes__sum"]),
     }
+
+
+def compare_camera(left, right, output, names=PROD6_LSTS):
+    """Paired per-telescope comparison of two sim_telarray runs; writes the CSV and the figure.
+
+    names maps the sim_telarray telescope index to its legend label (telescope type).
+    """
+    if not left or not right:
+        raise ValueError("camera comparison requires nonempty triggered event samples")
+    return camera_metrics(camera_terms(left, right), output, names)
 
 
 def plot_camera(array, difference, path, names):
