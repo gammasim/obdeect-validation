@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -60,13 +61,12 @@ def sim_argv(
 
     seed_offset: added to the random seed (the null variant runs a second sim_telarray seed).
     """
-    # random_seed follows --seed (default 1 keeps SIMTEL_RANDOM_SEED), so chunks of one run differ.
     argv = cc.simtel_argv(
         setup,
         iact,
         out_dir,
         nsb_level,
-        seed=cc.SIMTEL_RANDOM_SEED + setup.seed - 1 + seed_offset,
+        seed=cc.simtel_seed(setup) + seed_offset,
     )
     # sim_telarray takes options before the input file (the last element of simtel_argv).
     return argv[:-1] + ["-C", f"{key}={threshold:g}", argv[-1]]
@@ -75,6 +75,31 @@ def sim_argv(
 def count_sim_triggers(path: Path, telescope_id: int) -> int:
     """Telescope events written by sim_telarray (only triggered events carry ADC samples)."""
     return len(cc.telescope_events(cc.read_eventio(path), telescope_id))
+
+
+#: Flag of ``obdeect camera run`` that this adapter needs (obdeect >= commit ff09bed).
+TRIGGER_ONLY_FLAG = "--trigger-only"
+
+
+def preflight_obdeect(executable: str = "obdeect") -> None:
+    """Raise if the obdeect on PATH has no ``camera run --trigger-only`` (too old for this adapter)."""
+    try:
+        process = subprocess.run(
+            [executable, "camera", "run", "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:
+        raise RuntimeError(
+            f"cannot run {executable!r} for the preflight: {exc}"
+        ) from exc
+    help_text = process.stdout + process.stderr
+    if TRIGGER_ONLY_FLAG not in help_text:
+        raise RuntimeError(
+            "obdeect too old: camera run has no --trigger-only (needs obdeect >= ff09bed); "
+            "rebuild the image"
+        )
 
 
 def native_run(setup, model_path: Path, pst: Path, out: Path, workers: int) -> Path:
@@ -95,7 +120,7 @@ def native_run(setup, model_path: Path, pst: Path, out: Path, workers: int) -> P
         "--zenith-deg",
         f"{setup.zenith_deg:g}",
         "--nsb",
-        "--trigger-only",  # only the trigger decisions are counted: no waveforms in memory
+        TRIGGER_ONLY_FLAG,  # only the trigger decisions are counted: no waveforms in memory
         "--workers",
         workers,
     ]
@@ -249,6 +274,7 @@ def add_arguments(parser) -> None:
 
 
 def analyse(root: Path, args) -> tuple[dict, dict]:
+    preflight_obdeect()
     setup = cc.setup_from_args(args)
     thresholds = [float(v) for v in args.thresholds.split(",") if v.strip()]
     levels = [float(v) for v in args.nsb_levels.split(",") if v.strip()]

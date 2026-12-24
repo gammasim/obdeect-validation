@@ -32,5 +32,9 @@ RUN chmod 755 /opt/mode3/sim_telarray /opt/mode3/sim_telarray.bin /opt/mode3/pfp
       program=$(basename "$path"); \
       if [ -e "$le/$program" ]; then mv "$le/$program" "$le/$program.base"; fi; \
       cp "$path" "$le/$program" && chmod 755 "$le/$program"; \
-    done
+    done && \
+    commit=$(cat /opt/mode3/REFERENCE_COMMIT) && \
+    sed -i -e "s/v2025-11-30-rc/mode3-$(printf '%s' "$commit" | cut -c1-12)/g" \
+      -e "s/^simtel_revision: .*/simtel_revision: \"$commit\"/" \
+      /workdir/simulation_software/sim_telarray/build_opts.yml
 USER 1000:1000

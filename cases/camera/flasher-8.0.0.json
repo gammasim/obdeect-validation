@@ -67,6 +67,7 @@
   },
   "matrix": [
     {
+      "chunks": {"count": 2, "events": 100},
       "tag": "lstn01",
       "model": "8.0.0",
       "telescope": "LSTN-01",

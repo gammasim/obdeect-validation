@@ -20,39 +20,58 @@ import math
 from pathlib import Path
 
 from obdeect_validation import gates
+from obdeect_validation.adapters import camera_chunks, common
 from obdeect_validation.adapters import camera_common as cc
-from obdeect_validation.adapters import common
 
 
-def turnon_point(chain: dict, setup) -> dict:
-    """Triggered counts of both sides for one intensity (events of the native stream)."""
+def turnon_flags(chain: dict, setup) -> tuple[list[int], list[bool], list[int]]:
+    """Input event numbers, candidate trigger flags and reference trigger numbers of one intensity."""
     native = cc.read_camera_npz(chain["native"])
-    native_numbers = [int(n) for n in native["event"]]
-    triggered_native = {n for n, t in zip(native_numbers, native["triggered"]) if t}
-    sim_numbers = {
+    sim_numbers = [
         cc.sim_event_number(i)
         for i in cc.telescope_events(
             cc.read_eventio(chain["simtel"]), setup.telescope_id
         )
-    }
-    input_numbers = set(native_numbers)
-    triggered_sim = sim_numbers & input_numbers
-    n = len(native_numbers)
-    reference_flags = [number in sim_numbers for number in native_numbers]
-    candidate_flags = [number in triggered_native for number in native_numbers]
-    fraction_diff, fraction_se = gates.paired_flag_difference(
-        reference_flags, candidate_flags
+    ]
+    return (
+        [int(n) for n in native["event"]],
+        [bool(t) for t in native["triggered"]],
+        sim_numbers,
     )
+
+
+def point_from_flags(reference, candidate, unexpected: int) -> dict:
+    """One turn-on point from the per-event trigger flags (single run or pooled chunks)."""
+    n = len(reference)
+    fraction_diff, fraction_se = gates.paired_flag_difference(reference, candidate)
+    triggered_sim = int(sum(bool(f) for f in reference))
+    triggered_native = int(sum(bool(f) for f in candidate))
     return {
         "events": n,
         "fraction_diff": fraction_diff,
         "fraction_diff_se": fraction_se,
-        "triggered_sim": len(triggered_sim),
-        "triggered_native": len(triggered_native),
-        "fraction_sim": len(triggered_sim) / n,
-        "fraction_native": len(triggered_native) / n,
-        "unexpected_reference_events": len(sim_numbers - input_numbers),
+        "triggered_sim": triggered_sim,
+        "triggered_native": triggered_native,
+        "fraction_sim": triggered_sim / n,
+        "fraction_native": triggered_native / n,
+        "unexpected_reference_events": int(unexpected),
     }
+
+
+def turnon_point(chain: dict, setup) -> dict:
+    """Triggered counts of both sides for one intensity (events of the native stream)."""
+    from obdeect_validation.adapters import camera_event_data as ced
+
+    return point_from_flags(*ced.trigger_flags(*turnon_flags(chain, setup)))
+
+
+def require_expected_events(metrics: dict) -> None:
+    """A sim_telarray trigger without an input event is an event-number mismatch of the run."""
+    if metrics["turnon_unexpected_reference_events"]:
+        raise RuntimeError(
+            f"{metrics['turnon_unexpected_reference_events']} sim_telarray triggers have no "
+            "input event (event numbering broken)"
+        )
 
 
 def turnon_metrics(points: list[dict], margin: float) -> dict:
@@ -108,7 +127,10 @@ def main(argv=None) -> int:
     details = cc.collect_details(
         setup, {"case": "trigger turn-on", "intensities": intensities}
     )
+    from obdeect_validation.adapters import camera_event_data as ced
+
     points = []
+    chunk_data: dict = {}
     for photons in intensities:
         # Injection (--inject-scale) changes the candidate photon count, not the photoelectrons:
         # the trigger decision is made by obdeect, so it must see the scaled photon stream.
@@ -122,15 +144,19 @@ def main(argv=None) -> int:
             nsb=False,
             photon_injection=True,
         )
-        points.append({"photons_per_led": photons, **turnon_point(chain, setup)})
+        data = ced.trigger_arrays(*turnon_flags(chain, setup), photons)
+        chunk_data.update(data)
+        points.append({"photons_per_led": photons, **ced.trigger_point(data, photons)})
     metrics = turnon_metrics(points, args.fraction_margin)
-    if metrics["turnon_unexpected_reference_events"]:
-        # A sim_telarray trigger without an input event is an event-number mismatch of the run.
-        raise RuntimeError(
-            f"{metrics['turnon_unexpected_reference_events']} sim_telarray triggers have no "
-            "input event (event numbering broken)"
-        )
+    require_expected_events(metrics)
     details["points"] = points
+    camera_chunks.save_chunk_data(
+        root,
+        ced.with_params(
+            chunk_data,
+            {"intensities": intensities, "margin": args.fraction_margin},
+        ),
+    )
     common.write_results(metrics, details, root)
     return 0
 

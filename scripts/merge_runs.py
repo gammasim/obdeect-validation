@@ -24,13 +24,20 @@ from obdeect_validation.runner import _overall, _safe_id, _write_reports, load_s
 
 
 def collect(results: Path) -> dict[str, tuple[dict, Path]]:
-    """{case id: (case entry of its summary, run directory)} for every one-case run in results."""
+    """{case id: (case entry of its summary, run directory)} for every one-case run in results.
+
+    A run with an unreadable or truncated summary.json counts as having no result.
+    """
     found: dict[str, tuple[dict, Path]] = {}
     for run in sorted(p for p in results.iterdir() if p.is_dir()):
         summary = run / "summary.json"
         if not summary.is_file():
             continue
-        data = json.loads(summary.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(summary.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            print(f"unusable {summary}: {error}", file=sys.stderr)
+            continue
         for case in data.get("cases", []):
             found[case["id"]] = ({**case, "_provenance": data.get("provenance")}, run)
     return found

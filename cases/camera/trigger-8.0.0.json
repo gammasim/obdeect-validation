@@ -89,6 +89,7 @@
       "timeout_2": 144000
     },
     {
+      "chunks": {"count": 4, "events": 500},
       "telescope": "LSTS-01",
       "site": "South",
       "name": "LSTS-01 trigger turn-on, native vs sim_telarray, 2000 events per intensity (model 8.0.0)",
@@ -103,6 +104,7 @@
       "timeout_2": 144000
     },
     {
+      "chunks": {"count": 4, "events": 500},
       "telescope": "MSTN-02",
       "site": "North",
       "name": "MSTN-02 trigger turn-on, native vs sim_telarray, 2000 events per intensity (model 8.0.0)",
@@ -117,6 +119,7 @@
       "timeout_2": 144000
     },
     {
+      "chunks": {"count": 4, "events": 500},
       "telescope": "MSTS-02",
       "site": "South",
       "name": "MSTS-02 trigger turn-on, native vs sim_telarray, 2000 events per intensity (model 8.0.0)",
@@ -131,6 +134,7 @@
       "timeout_2": 144000
     },
     {
+      "chunks": {"count": 4, "events": 500},
       "telescope": "SSTS-01",
       "site": "South",
       "name": "SSTS-01 (dual mirror) trigger turn-on, native vs sim_telarray, 2000 events per intensity (model 8.0.0)",

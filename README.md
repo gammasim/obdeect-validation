@@ -87,9 +87,10 @@ python3 scripts/collect_report.py --elements results/acceptance reports/<obdeect
 
 ## Acceptance suites and cadence
 
-`suites/acceptance.json` holds the acceptance cases (simulation models 8.0.0), split into
-`suites/fast.json` (cases that need only obdeect and the model files),
-`suites/acceptance-container.json` and `suites/acceptance-optics-scan.json` (container). The suites are generated from the case files with
+`suites/full.json` holds every case of every tier; `suites/acceptance-container.json`, the suite of a
+container (HTCondor) run, has the same cases. `suites/acceptance.json` holds the gated acceptance cases;
+`suites/fast.json` (cases that need only obdeect and the model files) and
+`suites/acceptance-optics-scan.json` are subsets of it. The suites are generated from the case files with
 `python3 scripts/make_suites.py`; do not edit them by hand. Only `smoke.json` and the host-only
 `regression.json` are written by hand.
 
@@ -256,9 +257,32 @@ day, although every case takes minutes (the slowest about 1 h). Cases share no s
 injection --max-hours 5 --output DIR` writes one job per case and variant (`DIR/cases.sub`; a job
 over `--max-hours` is removed by HTCondor). Step timeouts of at least 1200 s are raised to 4.5 h in the
 per-case copies (`--long-step-timeout`). Results: `DIR/<gate|null|injection>/<case id>/`.
+Shower and chain cases with a `chunks` count of showers (`{"count": N}`) are split by `iact_split` into N whole-shower chunk jobs (balanced by bytes) and merged by `shower_chunks` (`--kind shower|chain`); the merge reads the chunk `chunk_data.npz` files.
 `condor_submit DIR/cases.sub`; re-running the generator with the same output directory queues only the
 cases without a verdict (resubmit after fixes). Merge the results into one run directory for the
 reports: `python3 scripts/merge_runs.py DIR/gate RUN --suite suites/X.json --container DIR/container.json`
 (missing cases show as BLOCKED), then `scripts/collect_report.py --elements RUN REPORT
 [--null-run ...] [--injection-run ...]`. The optics scans (5 seeds in one process, 12 h timeout)
 are not sharded yet; check their wall time first.
+
+A case with a `chunks` definition (matrix row `"chunks": {"count": N, "events": E}`; camera stimulus, flasher, timing and trigger cases, and the trigger bias-curve run) is split the same way into N chunk jobs of E events (seed = case seed + 100 k) and one merge job per variant: `make_case_jobs.py` writes the merge jobs to `DIR/merge.sub`, to be submitted after all chunk jobs have finished (no DAG). The bias-curve merge (`obdeect_validation.adapters.trigger_bias_merge`) adds the counts and exposures of the chunks and analyses the sum, so the gated statistic is that of one run on the same events. The camera merge (`obdeect_validation.adapters.camera_chunks`) pools the per-event data of the chunks (`chunk_data.npz`), so means, standard errors and the RMS jackknife equal those of one run on the same events; verdicts are not averaged. Optics cases (`simtools_validate_optics`, `"chunks": {"count": 18}`) run one simtools run (sim_telarray or candidate, one offset) per chunk job; the merge job pools the per-offset tables (`chunk_tables.json`) and evaluates the case metrics, equal to one run of all offsets. Chunk jobs have no checks (`metrics` empty, `detect` not allowed; an injection variant is judged by the merge job). `run_all.py` submits `merge.sub` in a second phase: a merge job is submitted only when all its chunk jobs left a usable result (a verdict other than ERROR or BLOCKED, and `chunk_data.npz` for camera merges); otherwise its case is ERROR (`chunk jobs not usable, merge not submitted: <chunk>: <status>`).
+
+### Run a suite on HTCondor in one command
+
+`containers/htcondor/run_all.py run --suite suites/X.json --sif S.sif --models M --output DIR
+[--variants null injection] [--deadline-minutes 60]` generates the one-job-per-case submission, submits
+it, waits, merges the one-case results and writes the element report (`DIR/report`). Every case gets a
+row with its wall time and verdict (chunked cases: slowest chunk plus merge, as the chunks run in
+parallel); a case without a result, a held or a removed job is ERROR with the
+reason. Rows are also in `DIR/verdicts.csv`. Jobs still queued at the deadline are not removed; collect
+them later with `run_all.py wait DIR`, which resumes from `DIR/submitted.json` in either phase and
+submits the merge jobs not submitted so far whose chunks now have a verdict. Chunked cases
+run in two phases: the chunk jobs (`cases.sub`) are waited for, then the merge jobs (`merge.sub`) are submitted
+and waited for; the one `--deadline-minutes` covers both. `submitted.json` records the chunk and merge cluster ids.
+Do not run into the same `DIR` while its jobs are queued.
+
+Wall time, peak memory and the jobs over a budget (default 1800 s) from finished runs, one row per job
+(each chunk job has its own row; the row with the case id of a chunked case is the merge job only):
+`python3 scripts/timing_table.py DIR [--logs DIR/logs] [--budget-seconds 1800] [--csv F] [--markdown F]`.
+Wall time is the sum of the step durations; peak memory is the `Memory (MB)` usage in the HTCondor job
+log `DIR/logs/<case>-<variant>.log` (empty if the log has no such line).

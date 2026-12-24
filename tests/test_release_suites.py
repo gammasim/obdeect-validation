@@ -41,13 +41,18 @@ def test_every_case_is_in_exactly_one_tier_suite():
     assert set(seen) == all_ids
 
 
-def test_acceptance_parts_partition_acceptance():
-    parts = [
-        _ids(name)
-        for name in ("fast", "acceptance-container", "acceptance-optics-scan")
-    ]
-    assert sum(len(part) for part in parts) == len(_ids("acceptance"))
-    assert set().union(*parts) == _ids("acceptance")
+def test_container_and_full_suites_have_every_case():
+    all_ids = {
+        case["id"]
+        for path in (ROOT / "cases").rglob("*.json")
+        for case in load_case_file(path)
+    }
+    assert _ids("full") == _ids("acceptance-container") == all_ids
+
+
+def test_acceptance_subsets():
+    assert _ids("fast") | _ids("acceptance-optics-scan") <= _ids("acceptance")
+    assert not _ids("fast") & _ids("acceptance-optics-scan")
 
 
 def test_acceptance_covers_the_telescope_types_in_camera_and_optics():

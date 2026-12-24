@@ -171,3 +171,29 @@ def test_paired_comparison_records_ad_pvalue_and_floor():
     assert out["width"]["ad_p"] == pytest.approx(0.001)
     assert out["width"]["ad_p_floored"] is True
     assert "ks_p" not in out["width"]
+
+
+def test_time_gradient_is_compared_as_absolute_difference():
+    assert "time_gradient" in si.ABSOLUTE_PARAMETERS
+    assert "time_gradient" not in si.RELATIVE_PARAMETERS
+    rng = np.random.default_rng(3)
+    base = rng.normal(0.0, 1.2, 300)  # zero-centred, some values near zero
+    base[:30] = rng.normal(0.0, 1e-4, 30)
+    rows_ref = [
+        {
+            "size": 100.0,
+            "width": 0.05,
+            "length": 0.1,
+            "distance": 1.0,
+            "skewness": 0.0,
+            "time_gradient": float(g),
+        }
+        for g in base
+    ]
+    rows_cand = [
+        {**row, "time_gradient": row["time_gradient"] + 0.05} for row in rows_ref
+    ]
+    result = si.paired_comparison(rows_ref, rows_cand)
+    assert result["time_gradient"]["value"] == pytest.approx(0.05, abs=1e-9)
+    assert result["time_gradient"]["se"] < 1e-9
+    assert np.isfinite(result["time_gradient"]["value"])

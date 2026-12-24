@@ -313,6 +313,24 @@ def test_blocked_candidate_pipeline_reports_the_recorded_reason(tmp_path: Path) 
     )
 
 
+def test_blocked_verdict_reports_the_case_as_blocked(tmp_path: Path) -> None:
+    # A setup that cannot run (no enabled pixels) is BLOCKED, not ERROR; the reason is kept.
+    code = (
+        "import json; json.dump({'candidate_pipeline_complete': 0}, open('metrics.json','w'));"
+        " json.dump({'blocked': 'reference (sim_telarray) reports no enabled pixels',"
+        " 'verdict': 'BLOCKED'}, open('details.json','w'))"
+    )
+    metrics = [
+        {"metric": "candidate_pipeline_complete", "expected": 1, "atol": 0},
+        EQUIV,
+    ]
+    command = {"name": "produce", "argv": [PYTHON, "-c", code]}
+    result = _case_result(_run(tmp_path, _case(metrics, command)))
+    assert result["status"] == "BLOCKED"
+    assert result["reason"] == "reference (sim_telarray) reports no enabled pixels"
+    assert "metric_error" not in result
+
+
 @pytest.mark.parametrize(
     ("statuses", "expected"),
     [
@@ -638,3 +656,50 @@ def test_matrix_row_drops_and_adds_gates(tmp_path: Path) -> None:
     )
     with pytest.raises(ConfigError, match="drop_metrics"):
         runner.load_case_file(path)
+
+
+def test_equivalence_check_accepts_a_reason(tmp_path: Path) -> None:
+    check = {**EQUIV, "reason": "context for the equivalence margin"}
+    case = _case([check], _metrics_command({"delta": 0.0, "se": 0.1}))
+    assert runner.validate_case(case)["metrics"][0]["reason"] == check["reason"]
+    assert _case_result(_run(tmp_path, case))["status"] == "PASS"
+
+
+def test_blocked_chunk_without_checks_is_not_recorded(tmp_path: Path) -> None:
+    # A chunk job has no checks; a blocked candidate run must still not be RECORDED (it would be merged).
+    code = (
+        "import json; json.dump({'candidate_pipeline_complete': 0}, open('metrics.json','w'));"
+        " json.dump({'blocked': 'no enabled pixels', 'verdict': 'BLOCKED'}, open('details.json','w'))"
+    )
+    command = {"name": "produce", "argv": [PYTHON, "-c", code]}
+    result = _case_result(_run(tmp_path, _case([], command)))
+    assert result["status"] == "BLOCKED"
+    assert result["reason"] == "no enabled pixels"
+
+
+def test_incomplete_chunk_without_checks_is_an_error(tmp_path: Path) -> None:
+    code = "import json; json.dump({'candidate_pipeline_complete': 0}, open('metrics.json','w'))"
+    command = {"name": "produce", "argv": [PYTHON, "-c", code]}
+    result = _case_result(_run(tmp_path, _case([], command)))
+    assert result["status"] == "ERROR"
+    assert (
+        result["metric_error"]
+        == "candidate pipeline incomplete: no reason recorded in details.json"
+    )
+
+
+def test_chunk_without_checks_is_recorded_when_complete(tmp_path: Path) -> None:
+    code = "import json; json.dump({'candidate_pipeline_complete': 1}, open('metrics.json','w'))"
+    command = {"name": "produce", "argv": [PYTHON, "-c", code]}
+    assert _case_result(_run(tmp_path, _case([], command)))["status"] == "RECORDED"
+
+
+def test_injection_chunk_without_checks_is_not_judged(tmp_path: Path) -> None:
+    # The chunk has no checks, so it is not judged as a missed injection; its merge judges it.
+    command = _metrics_command({"candidate_pipeline_complete": 1})
+    variants = {"injection": {"append_argv": {}, "expect": "FAIL"}}
+    result = _case_result(
+        _run(tmp_path, _case([], command, variants), variant="injection")
+    )
+    assert result["status"] == "RECORDED"
+    assert "sensitivity" not in result

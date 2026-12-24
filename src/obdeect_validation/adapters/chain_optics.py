@@ -39,7 +39,7 @@ from eventio.iact import IACTFile
 
 from obdeect_validation import gates
 from obdeect_validation.adapters import chain_showers as cs
-from obdeect_validation.adapters import common
+from obdeect_validation.adapters import common, iact_split, shower_chunks
 from obdeect_validation.adapters import obdeect_cli as cli
 
 UNIT_ATMOSPHERE = common.VALIDATION / "fixtures/unit-transmission.dat"
@@ -224,6 +224,17 @@ def camera_keys(source):
     return keys
 
 
+def trigger_counts(reference, candidate, keys) -> np.ndarray:
+    """Per telescope of TELESCOPES: [both, reference only, candidate only] event counts over keys."""
+    counts = np.zeros((len(TELESCOPES), 3), dtype=int)
+    for row, tel in enumerate(TELESCOPES):
+        for key in keys:
+            ref = triggered(reference, key, tel)
+            cand = triggered(candidate, key, tel)
+            counts[row] += (ref and cand, ref and not cand, cand and not ref)
+    return counts
+
+
 def trigger_difference(reference, candidate, keys):
     """Paired trigger-probability comparison per telescope over the camera events of keys.
 
@@ -231,16 +242,14 @@ def trigger_difference(reference, candidate, keys):
     difference (discordant pairs); mcnemar_p: exact two-sided McNemar p on the discordant events.
     Counts: both, reference_only, candidate_only; n: number of showers.
     """
+    return trigger_rows(trigger_counts(reference, candidate, keys), len(keys))
+
+
+def trigger_rows(counts, n) -> dict:
+    """Trigger rows (see trigger_difference) from counts per telescope and the number n of keys."""
     rows = {}
-    for tel in TELESCOPES:
-        both = reference_only = candidate_only = 0
-        for key in keys:
-            ref = triggered(reference, key, tel)
-            cand = triggered(candidate, key, tel)
-            both += ref and cand
-            reference_only += ref and not cand
-            candidate_only += cand and not ref
-        n = len(keys)
+    for row, tel in enumerate(TELESCOPES):
+        both, reference_only, candidate_only = (int(v) for v in counts[row])
         difference = (candidate_only - reference_only) / n if n else 0.0
         discordant = candidate_only + reference_only
         variance = (
@@ -277,18 +286,28 @@ def centroids(events):
     return result
 
 
-def centroid_offsets(reference, candidate):
-    """Mean and max |centroid difference| in pixel-index units over matched (event, telescope) pairs."""
+def centroid_offset_values(reference, candidate) -> list:
+    """Centroid index offsets (candidate - reference) over matched (event, telescope) pairs."""
     left, right = centroids(reference), centroids(candidate)
     keys = sorted(set(left) & set(right))
-    offsets = [right[k][0] - left[k][0] for k in keys]
+    return [right[k][0] - left[k][0] for k in keys]
+
+
+def centroid_metrics(offsets) -> dict:
+    """Mean and max |centroid difference| in pixel-index units from offset values."""
+    offsets = np.asarray(offsets, dtype=float)
     return {
         "centroid_matched_samples": len(offsets),
-        "centroid_mean_index_offset": float(np.mean(offsets)) if offsets else 0.0,
+        "centroid_mean_index_offset": float(np.mean(offsets)) if len(offsets) else 0.0,
         "centroid_max_abs_index_offset": float(np.max(np.abs(offsets)))
-        if offsets
+        if len(offsets)
         else 0.0,
     }
+
+
+def centroid_offsets(reference, candidate):
+    """Mean and max |centroid difference| in pixel-index units over matched (event, telescope) pairs."""
+    return centroid_metrics(centroid_offset_values(reference, candidate))
 
 
 def camera_map(root, rotation, mirror_class=1):
@@ -449,6 +468,7 @@ def candidate_stream(
     azimuth=str(AZIMUTH_DEG),
     mirror_class=1,
     site_altitude_m,
+    seed=SEED,
 ):
     """showers.iact -> candidate.iact (camera frame, sim_telarray input).
 
@@ -479,14 +499,14 @@ def candidate_stream(
             transmission=propagation_table(root),
             pathlen="0",
             site_altitude=f"{site_altitude_m:g}",
-            seed=SEED,
+            seed=seed,
             mode="weighted",
         ),
         root / "propagate.log",
     )
     common.command(
         cli.compile_model(
-            model, telescope, model_version, seed=SEED, zenith_deg=zenith
+            model, telescope, model_version, seed=seed, zenith_deg=zenith
         ),
         root / "compile.log",
     )
@@ -495,7 +515,7 @@ def candidate_stream(
             model,
             propagated,
             traced,
-            seed=SEED,
+            seed=seed,
             threads=2,
             telescopes=",".join(map(str, TELESCOPES)),
             pointing_zenith_deg=zenith,
@@ -573,14 +593,20 @@ def per_event_pairs(a, b):
 
 
 def gate_quantities(a, b, comparison, triggers, trigger_margin=TRIGGER_PROB_MARGIN):
-    """Gate quantities with event-cluster standard errors (clusters = matched events).
+    """Gate quantities with event-cluster standard errors (clusters = matched events)."""
+    return gate_from_rows(
+        per_event_pairs(a, b), comparison, triggers, trigger_margin=trigger_margin
+    )
+
+
+def gate_from_rows(rows, comparison, triggers, trigger_margin=TRIGGER_PROB_MARGIN):
+    """Gate quantities from per-event rows (per_event_pairs, pooled over chunks) and the trigger rows.
 
     chain_pe_bias: candidate/reference photoelectron ratio - 1 (existing photoelectron_relative_bias
     and its se). chain_time_bias_ns: mean photon-frame arrival-time difference (candidate - reference).
     chain_image_chi2: mean reduced chi2 of the images (0 for identical images). The worst trigger
     entry is the telescope with the worst verdict at trigger_margin (gates.worst_by_verdict).
     """
-    rows = per_event_pairs(a, b)
     chi2_mean, chi2_se = gates.cluster_mean_se(rows["chi2"])[0:2]
     time_mean, time_se = gates.cluster_mean_se(rows["times"])[0:2]
     out = {
@@ -669,10 +695,30 @@ def _add_arguments(parser):
         default=None,
         help="telescope azimuth [deg]; default 180",
     )
+    parser.add_argument(
+        "--chunk-index",
+        type=int,
+        default=None,
+        help="chunk of a chunked case: seeds offset by iact_split.SEED_STEP * index (default: single run)",
+    )
 
 
-def analyse(root, args):
-    """Camera of the telescope against the obdeect candidate (sim_telarray with Bypass_Optics): (metrics, details)."""
+def chunk_seed_offset(chunk_index) -> int:
+    """Seed offset of a chunk (0 for a single run): seeds + iact_split.SEED_STEP * index."""
+    return 0 if chunk_index is None else iact_split.SEED_STEP * int(chunk_index)
+
+
+def seed_arguments(seed: int) -> list:
+    """sim_telarray -C option of the random seed (none for the default seed)."""
+    return ["-C", f"random_seed={seed}"] if seed else []
+
+
+def analyse_partial(root, args):
+    """Camera of the telescope against the obdeect candidate: per-event partial data of one run.
+
+    The returned arrays (shower_chunks) hold everything finish needs; blocked runs hold only
+    blocked__max = 1 and the details.
+    """
     root = Path(root).resolve()
     source = args.input.resolve()
     config = args.config.resolve()
@@ -686,6 +732,7 @@ def analyse(root, args):
         config_dir / f"CTAO-{args.telescope}.cfg"
     ).read_text()  # telescope parameters; CTAO.cfg is the array header
     zenith, azimuth, header = pointing(source, args.zenith, args.azimuth)
+    seed = chunk_seed_offset(getattr(args, "chunk_index", None))
     unit = atmosphere_table(root, getattr(args, "atmosphere_table", None))
     extra = [
         "-I" + str(config_dir),
@@ -697,6 +744,7 @@ def analyse(root, args):
         # One telescope: the default array trigger needs two.
         "-C",
         "trigger_telescopes=1",
+        *seed_arguments(seed),
     ]
     keys = camera_keys(source)
     mirror_class = camera_class(cfg_text)
@@ -709,6 +757,8 @@ def analyse(root, args):
         "site": site,
         "model_version": args.model_version,
         "input": str(source),
+        "chunk_seed_offset": seed,
+        "trigger_margin": float(getattr(args, "trigger_margin", TRIGGER_PROB_MARGIN)),
         "pointing": {
             "zenith_deg": float(zenith),
             "azimuth_deg": float(azimuth),
@@ -720,7 +770,6 @@ def analyse(root, args):
             "trigger_probability": "gated in the case (equivalence of the worst telescope)",
         },
     }
-    camera_names = {0: camera_label(args.telescope, args.model_version)}
     reference = cs.simulate(
         root,
         source,
@@ -733,7 +782,6 @@ def analyse(root, args):
         altitude=f"{altitude:g}",
     )
     a = cs.camera_events(reference)
-    metrics = {"candidate_pipeline_complete": 0}
     try:
         iact, bypass = candidate_stream(
             root,
@@ -745,16 +793,14 @@ def analyse(root, args):
             azimuth=azimuth,
             mirror_class=mirror_class,
             site_altitude_m=altitude,
+            seed=SEED + seed,
         )
-        metrics["candidate_pipeline_complete"] = 1
     except RuntimeError as error:
         details["candidate_blocked"] = str(error)
-        from obdeect_validation.adapters import plotting
-
-        plotting.message(
-            root / "camera-comparison.png", "candidate pipeline blocked:\n" + str(error)
-        )
-        return metrics, details
+        return {
+            "blocked__max": np.array(1),
+            "details_json": shower_chunks.encode_details(details),
+        }
     details["bypass_optics_candidate"] = bypass
     if getattr(args, "stage_timing", False):
         details["candidate_stage_timing"] = stage_timing(
@@ -772,7 +818,7 @@ def analyse(root, args):
             "direct-null",
             bypass=0,
             config=str(config),
-            extra=[*extra, "-C", f"random_seed={NULL_SEED}"],
+            extra=[*extra, "-C", f"random_seed={NULL_SEED + seed}"],
             zenith=zenith,
             azimuth=azimuth,
             altitude=f"{altitude:g}",
@@ -780,7 +826,7 @@ def analyse(root, args):
         b = cs.camera_events(second)
         details["null_reference"] = {
             "candidate": "sim_telarray direct run, second seed (null test)",
-            "second_seed": NULL_SEED,
+            "second_seed": NULL_SEED + seed,
         }
     else:
         output = cs.simulate(
@@ -809,16 +855,47 @@ def analyse(root, args):
         raise ValueError(
             f"camera event ids {sorted(unmapped)[:5]} not in the shower mapping"
         )
-    metrics.update(
+    return chain_partial(a, b, keys, details)
+
+
+def chain_partial(a, b, keys, details):
+    """Per-event partial data of one run from the camera outputs a (reference) and b (candidate)."""
+    arrays = {
+        "blocked__max": np.array(0),
+        "reference_camera_events__sum": np.array(len(a)),
+        "candidate_camera_events__sum": np.array(len(b)),
+        "camera_event_id_delta__sum": np.array(len(set(a) ^ set(b))),
+        "n_keys__sum": np.array(len(keys)),
+        "trigger_counts__sum": trigger_counts(a, b, keys),
+        "centroid_offsets": np.asarray(centroid_offset_values(a, b), dtype=float),
+    }
+    arrays.update(cs.camera_terms(a, b))
+    rows = per_event_pairs(a, b)
+    arrays.update(
         {
-            "reference_camera_events": len(a),
-            "candidate_camera_events": len(b),
-            "camera_event_id_delta": len(set(a) ^ set(b)),
+            f"event_{name}": np.asarray(values, dtype=float)
+            for name, values in rows.items()
         }
     )
-    comparison = cs.compare_camera(a, b, root, camera_names)
+    arrays["details_json"] = shower_chunks.encode_details(details)
+    return arrays
+
+
+def finish(arrays, root=None):
+    """Metrics and details of pooled partial data (one run or several chunks): (metrics, details)."""
+    details = shower_chunks.decode_details(arrays["details_json"])
+    root = Path(root) if root is not None else Path.cwd()
+    camera_names = {0: camera_label(details["telescope"], details["model_version"])}
+    camera_terms_pooled = {key: arrays[key] for key in CAMERA_TERM_KEYS}
+    comparison = cs.camera_metrics(camera_terms_pooled, root, camera_names)
+    metrics = {
+        "candidate_pipeline_complete": 1,
+        "reference_camera_events": int(arrays["reference_camera_events__sum"]),
+        "candidate_camera_events": int(arrays["candidate_camera_events__sum"]),
+        "camera_event_id_delta": int(arrays["camera_event_id_delta__sum"]),
+    }
     metrics.update(comparison)
-    triggers = trigger_difference(a, b, keys)
+    triggers = trigger_rows(arrays["trigger_counts__sum"], int(arrays["n_keys__sum"]))
     details["trigger_probability_per_telescope"] = triggers
     metrics["trigger_discordant_events"] = sum(
         row["candidate_only"] + row["reference_only"] for row in triggers.values()
@@ -826,17 +903,53 @@ def analyse(root, args):
     metrics["trigger_mcnemar_p_min"] = min(
         row["mcnemar_p"] for row in triggers.values()
     )
-    metrics.update(centroid_offsets(a, b))
+    metrics.update(centroid_metrics(arrays["centroid_offsets"]))
+    rows = {
+        name: arrays[f"event_{name}"] for name in ("chi2", "times", "pe_ref", "pe_cand")
+    }
     metrics.update(
-        gate_quantities(
-            a,
-            b,
+        gate_from_rows(
+            rows,
             comparison,
             triggers,
-            trigger_margin=float(getattr(args, "trigger_margin", TRIGGER_PROB_MARGIN)),
+            trigger_margin=float(details.get("trigger_margin", TRIGGER_PROB_MARGIN)),
         )
     )
     return metrics, details
+
+
+def blocked_result(root, details):
+    """Metrics and details of a run whose candidate pipeline is blocked (message plot written)."""
+    from obdeect_validation.adapters import plotting
+
+    plotting.message(
+        Path(root) / "camera-comparison.png",
+        "candidate pipeline blocked:\n" + str(details["candidate_blocked"]),
+    )
+    return {"candidate_pipeline_complete": 0}, details
+
+
+CAMERA_TERM_KEYS = (
+    "pairs",
+    "images",
+    "shape_chi2",
+    "times",
+    "time_events",
+    "adc",
+    "trigger_changes__sum",
+)
+
+
+def analyse(root, args):
+    """Camera of the telescope against the obdeect candidate (sim_telarray with Bypass_Optics): (metrics, details)."""
+    root = Path(root).resolve()
+    arrays = analyse_partial(root, args)
+    shower_chunks.save(root, arrays)
+    if int(arrays["blocked__max"]):
+        return blocked_result(
+            root, shower_chunks.decode_details(arrays["details_json"])
+        )
+    return finish(arrays, root)
 
 
 def main():

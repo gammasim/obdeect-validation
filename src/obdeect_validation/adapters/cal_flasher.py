@@ -4,7 +4,7 @@ Usage (in an empty case directory):
     python -m obdeect_validation.adapters.cal_flasher MODE ELEMENT [options]
 
 MODE:
-  emission     CAL-FL-01: angular distribution (KS vs filled cone or Gauss), wavelength, pulse
+  emission     CAL-FL-01: angular distribution (KS vs filled cone, Lambertian or Gauss), wavelength, pulse
                shape (KS vs Gauss-Exponential or TopHat) and moments; per element.
   lightfront   CAL-FL-12 / NC-REQ-07: 2-D Gaussian fit to the angle map of the flat-field
                light (sigma with error), record-only comparison with the measured sigma; and
@@ -52,6 +52,8 @@ CAMERA_RADIUS_EMISSION_M = 20.0  # target sphere large enough for the full emiss
 MEASURED_SIGMA_RAD = 0.1928  # NectarCAM light front (ICRC2025 759), +- 0.0003
 MEASURED_SIGMA_ERR_RAD = 0.0003
 
+
+LAMBERTIAN_NODES = 64
 
 # ---------------------------------------------------------------- model parameters
 
@@ -118,12 +120,21 @@ def camera_frame_position(element, params):
     return np.array([x, y, -(FOCAL_LENGTH_M[element] - z)])
 
 
-def angular_spec(params, scale=1.0):
+def angular_spec(params, scale=1.0, directory=Path(".")):
+    """obdeect angular option and (kind, width in deg). A Lambertian cut off at the model width is
+    a tabulated profile (cos theta), written to directory."""
     width = params["angular_width_deg"] * scale
     if params["angular"].lower() == "filledcone":
         return f"filled_cone:angle_deg={width:.10g}", ("filled_cone", width)
     if params["angular"].lower() == "gauss":
         return f"gauss:sigma_deg={width:.10g}", ("gauss", width)
+    if params["angular"].lower() == "lambertian":
+        angles = np.linspace(0.0, width, LAMBERTIAN_NODES)
+        table = Path(directory).resolve() / f"lambertian-{width:.10g}deg.dat"
+        np.savetxt(
+            table, np.column_stack([angles, np.cos(np.radians(angles))]), fmt="%.12g"
+        )
+        return f"table:{table}", ("lambertian", width)
     raise ValueError(f"angular distribution {params['angular']} not supported")
 
 
@@ -283,6 +294,13 @@ def emission_metrics(element, params, data, angular, pulse_info, n_photons):
     if kind == "filled_cone":
         u0 = 1.0 - math.cos(math.radians(width))
         ks_angle = stats.kstest(u / u0, lambda x: np.clip(x, 0, 1))
+    elif kind == "lambertian":
+        u0 = 1.0 - math.cos(math.radians(width))
+        # Intensity cos theta = 1 - u per solid angle, up to u0.
+        norm = u0 - u0**2 / 2.0
+        ks_angle = stats.kstest(
+            u, lambda x: (np.clip(x, 0, u0) * (1 - np.clip(x, 0, u0) / 2)) / norm
+        )
     else:
         sigma = math.radians(width)
         ks_angle = stats.kstest(u, lambda x: cm.gauss_u_cdf(x, sigma))
@@ -322,6 +340,10 @@ def emission_metrics(element, params, data, angular, pulse_info, n_photons):
     wl_std = float(wl.std(ddof=1)) if wl.size > 1 else 0.0
     if kind == "filled_cone":
         mean_u_an = u0 / 2.0
+        mean_u_dev = (float(u.mean()) - mean_u_an) / u0
+        mean_u_se = float(u.std(ddof=1) / math.sqrt(u.size) / u0)
+    elif kind == "lambertian":
+        mean_u_an = (u0**2 / 2.0 - u0**3 / 3.0) / (u0 - u0**2 / 2.0)
         mean_u_dev = (float(u.mean()) - mean_u_an) / u0
         mean_u_se = float(u.std(ddof=1) / math.sqrt(u.size) / u0)
     else:
@@ -417,9 +439,9 @@ def _mode_emission(root, args):
     element = args.element
     params = element_parameters(element)
     # The injection changes what obdeect samples only; the analytic reference stays at the model values.
-    _, ang_info = angular_spec(params)
+    _, ang_info = angular_spec(params, directory=root)
     _, pulse_info = pulse_spec(params)
-    angular, _ = angular_spec(params, args.inject_cone_scale)
+    angular, _ = angular_spec(params, args.inject_cone_scale, root)
     pulse, _ = pulse_spec(params, args.inject_decay_scale)
     out = root / "emission.pst"
     log = root / "obdeect-emission.log"
@@ -466,7 +488,7 @@ def _mode_emission(root, args):
 def _mode_lightfront(root, args):
     element = args.element
     params = element_parameters(element)
-    angular, _ = angular_spec(params)
+    angular, _ = angular_spec(params, directory=root)
     pulse, _ = pulse_spec(params)
     out = root / "lightfront.pst"
     log = root / "obdeect-lightfront.log"
@@ -505,7 +527,7 @@ def _mode_lightfront(root, args):
 def _mode_photons(root, args):
     element = args.element
     params = element_parameters(element)
-    angular, _ = angular_spec(params)
+    angular, _ = angular_spec(params, directory=root)
     pulse, _ = pulse_spec(params)
     out = root / "photons.pst"
     log = root / "obdeect-photons.log"
@@ -550,7 +572,7 @@ def _mode_uniformity(root, args):
     <= 2 % are recorded (plan LST-CAL-01)."""
     element = args.element
     params = element_parameters(element)
-    angular, _ = angular_spec(params)
+    angular, _ = angular_spec(params, directory=root)
     pulse, _ = pulse_spec(params)
     out = root / "uniformity.pst"
     run_flasher(
@@ -770,6 +792,16 @@ def map_comparison(
     return metrics, details
 
 
+def _with_photons(argv, photons):
+    """argv with the value after --photons replaced (appended when the command has no --photons)."""
+    argv = list(argv)
+    if "--photons" in argv:
+        argv[argv.index("--photons") + 1] = str(photons)
+    else:
+        argv += ["--photons", str(photons)]
+    return argv
+
+
 def _mode_map(root, args):
     """CAL-FL-02 / CAL-FL-03: photon density and arrival-time maps at the camera plane vs LightEmission ff-1m.
 
@@ -785,6 +817,13 @@ def _mode_map(root, args):
     spec = sc.CASES[
         "flasher-secondary" if args.element in SECONDARY_ELEMENTS else "flasher-dish"
     ]
+    if args.photons is not None:
+        # --photons overrides the case photon count of both the native and the reference run.
+        spec = {
+            **spec,
+            "native": _with_photons(spec["native"], args.photons),
+            "reference": _with_photons(spec["reference"], args.photons),
+        }
     native_out = root / "native.gst"
     reference_out = root / "reference.dat.gz"
     common.command([*spec["native"], "-o", native_out], root / "native.log")
@@ -831,7 +870,7 @@ def _mode_beamfit(root, args):
     the sim_telarray/RIX beam (container), not gated here."""
     element = "SSFS-design"
     params = element_parameters(element)
-    angular, _ = angular_spec(params)
+    angular, _ = angular_spec(params, directory=root)
     pulse, _ = pulse_spec(params)
     out = root / "beam.pst"
     run_flasher(
@@ -867,13 +906,22 @@ MODES = {
 
 
 def analyse(root: Path, args):
+    # --photons has no default in the parser: map mode uses the case count when it is absent, the other
+    # modes use EVENT_PHOTONS.
+    if args.photons is None and args.mode != "map":
+        args.photons = EVENT_PHOTONS
     return MODES[args.mode](root, args)
 
 
 def _add_arguments(parser):
     parser.add_argument("mode", choices=sorted(MODES))
     parser.add_argument("element", nargs="?", default="LSFN-design", choices=ELEMENTS)
-    parser.add_argument("--photons", type=int, default=EVENT_PHOTONS)
+    parser.add_argument(
+        "--photons",
+        type=lambda text: int(text) if text else None,
+        default=None,
+        help=f"photons per run (default {EVENT_PHOTONS}; map: the case count)",
+    )
     parser.add_argument("--photons-per-event", type=int, default=2000)
     parser.add_argument("--events", type=int, default=1000)
     parser.add_argument("--inject-cone-scale", type=float, default=1.0)

@@ -20,14 +20,15 @@ from pathlib import Path
 
 import numpy as np
 
+from obdeect_validation.adapters import camera_chunks, common
 from obdeect_validation.adapters import camera_common as cc
-from obdeect_validation.adapters import common
 
 #: Photon-frame trigger times of a sim_telarray log (defined in camera_common, re-exported here).
 sim_photon_frame_times = cc.sim_photon_frame_times
 
 
-def timing_metrics(chain: dict, setup) -> dict:
+def timing_pairs(chain: dict, setup) -> tuple[np.ndarray, np.ndarray, int]:
+    """Matched photon-frame trigger times (sim, native) and the count of events on one side only."""
     native = cc.read_camera_npz(chain["native"])
     native_row = {
         int(number): i
@@ -61,22 +62,19 @@ def timing_metrics(chain: dict, setup) -> dict:
         raise RuntimeError(
             "trigger timing needs at least two events triggered on both sides"
         )
-    sim = np.array([p[0] for p in pairs])
-    nat = np.array([p[1] for p in pairs])
-    mean, _, se = cc.paired_difference(sim, nat)
-    return {
-        # Gate quantities: signed native - sim trigger time difference [ns] and its event-cluster se.
-        "trigger_time_diff_ns": mean,
-        "trigger_time_diff_ns_se": se,
-        "trigger_time_diff_ns_n": len(pairs),
-        "trigger_time_sd_sim_ns": float(sim.std(ddof=1)),
-        "trigger_time_sd_native_ns": float(nat.std(ddof=1)),
-        "trigger_time_corr": float(np.corrcoef(sim, nat)[0, 1]),
-        "trigger_time_matched_events": len(pairs),
-        "trigger_time_count_delta": len(
-            set(native_row).symmetric_difference(sim_numbers)
-        ),
-    }
+    count_delta = len(set(native_row).symmetric_difference(sim_numbers))
+    return (
+        np.array([p[0] for p in pairs]),
+        np.array([p[1] for p in pairs]),
+        count_delta,
+    )
+
+
+def timing_metrics(chain: dict, setup) -> dict:
+    sim, nat, count_delta = timing_pairs(chain, setup)
+    return camera_chunks.timing_metrics_from_data(
+        camera_chunks.timing_event_data(sim, nat, count_delta)
+    )
 
 
 def main(argv=None) -> int:
@@ -92,7 +90,9 @@ def main(argv=None) -> int:
         chain = cc.run_chain(
             setup, root, "timing", setup.photons, setup.events, nsb=False
         )
-        metrics.update(timing_metrics(chain, setup))
+        sim, nat, count_delta = timing_pairs(chain, setup)
+        data = camera_chunks.timing_event_data(sim, nat, count_delta)
+        metrics.update(camera_chunks.timing_metrics_from_data(data))
         metrics["candidate_pipeline_complete"] = 1
     except (
         RuntimeError,
@@ -101,6 +101,7 @@ def main(argv=None) -> int:
     ) as error:  # reported in details, never a pass
         cc.write_blocked(root, metrics, details, error)
         return 0
+    camera_chunks.save_chunk_data(root, data)
     common.write_results(metrics, details, root)
     return 0
 

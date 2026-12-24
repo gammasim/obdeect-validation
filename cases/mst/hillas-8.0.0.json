@@ -44,9 +44,9 @@
         "basis": "validation plan README §2 (2026-12-06): Hillas length mean 1 %"
       },
       {
-        "metric": "hillas_time_gradient_rel",
-        "equivalence": {"margin": 0.01, "se_metric": "hillas_time_gradient_rel_se"},
-        "basis": "validation plan README §2 (2026-12-06): Hillas time gradient mean 1 %"
+        "metric": "hillas_time_gradient_diff",
+        "equivalence": {"margin": 0.13, "se_metric": "hillas_time_gradient_diff_se"},
+        "basis": "provisional (confirmed 2026-12-11): 10 % of the std of the reference time gradient, ns per deg; absolute paired difference because the gradient is centred on zero"
       },
       {
         "metric": "hillas_dist_holm_min_p",
@@ -87,6 +87,7 @@
       "zenith": "20"
     },
     {
+      "chunks": {"count": 30},
       "telescope": "MSTS-02",
       "site": "South",
       "id": "mst.shw.hillas-msts02-gamma20-8.0.0",
@@ -95,6 +96,7 @@
       "zenith": "20"
     },
     {
+      "chunks": {"count": 3},
       "telescope": "MSTS-02",
       "site": "South",
       "id": "mst.shw.hillas-msts02-gamma40-8.0.0",
@@ -103,6 +105,7 @@
       "zenith": "40"
     },
     {
+      "chunks": {"count": 12},
       "telescope": "MSTS-02",
       "site": "South",
       "id": "mst.shw.hillas-msts02-proton20-8.0.0",

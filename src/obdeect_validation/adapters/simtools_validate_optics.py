@@ -9,10 +9,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from obdeect_validation import gates
 from obdeect_validation.adapters import common
 
 METRICS = ("psf_cm", "eff_area", "eff_flen")
+#: Per-chunk result of the chunked comparison (run by run, offset by offset; see run_chunk).
+CHUNK_TABLES = "chunk_tables.json"
 #: Gate-quantity names of the worst offset (psf_cm is the D80 of the simtools optics table).
 GATE_NAMES = {
     "psf_cm": "psf_d80_rel",
@@ -403,23 +407,7 @@ def execute(
     output.mkdir(parents=True, exist_ok=True)
     result_tables = {}
     backends: dict[str, Any] = {}
-    configuration = config["simtools_config"]["configuration"]
-    if null_reference:
-        # Reference (default seed) and candidate = sim_telarray with a second simulation seed.
-        runs = [
-            ("sim_telarray", "sim_telarray", configuration),
-            (
-                "sim_telarray-null",
-                "sim_telarray",
-                {**configuration, "simulation_seed": NULL_SIMULATION_SEED},
-            ),
-        ]
-    else:
-        runs = [
-            ("sim_telarray", "sim_telarray", configuration),
-            ("obdeect", "obdeect", configuration),
-        ]
-    for name, backend, options in runs:
+    for name, backend, options in _runs(config, null_reference):
         backend_dir = output / name
         returncode = run_simtools(
             "simtools-validate-optics",
@@ -429,34 +417,51 @@ def execute(
         )
         backends[name] = {"dir": str(backend_dir), "returncode": returncode}
         result_tables[name] = _table(backend_dir)
+    return _finish(
+        config,
+        result_tables,
+        output,
+        backends,
+        margins,
+        null_reference,
+        inject_scale,
+        inject_psf_scale,
+    )
 
-    sim = _sorted(result_tables["sim_telarray"])
-    cand_key = "sim_telarray-null" if null_reference else "obdeect"
-    obd = _sorted(result_tables[cand_key])
-    if inject_scale != 1.0:
-        obd["eff_area"] = [
-            None if v is None else v * inject_scale for v in obd["eff_area"]
+
+def _runs(config: dict[str, Any], null_reference: bool) -> list[tuple[str, str, dict]]:
+    """(run name, ray-tracing backend, simtools options) of the two sides of the comparison."""
+    configuration = config["simtools_config"]["configuration"]
+    if null_reference:
+        # Reference (default seed) and candidate = sim_telarray with a second simulation seed.
+        return [
+            ("sim_telarray", "sim_telarray", configuration),
+            (
+                "sim_telarray-null",
+                "sim_telarray",
+                {**configuration, "simulation_seed": NULL_SIMULATION_SEED},
+            ),
         ]
-    if inject_psf_scale != 1.0:
-        obd["psf_cm"] = [
-            None if v is None else v * inject_psf_scale for v in obd["psf_cm"]
-        ]
-    if len(sim["off_x"]) != len(obd["off_x"]):
-        raise AdapterError("backend offset rows do not align in length")
-    for key in ("off_x", "off_y"):
-        if any(
-            not math.isclose(a, b, rel_tol=0, abs_tol=1e-10)
-            for a, b in zip(sim[key], obd[key], strict=True)
-        ):
-            raise AdapterError("backend offset rows do not align")
+    return [
+        ("sim_telarray", "sim_telarray", configuration),
+        ("obdeect", "obdeect", configuration),
+    ]
 
-    rows = _rows(sim, obd)
-    metrics: dict[str, float | int | None] = {"n_offsets": len(rows)}
-    # Gate quantities: worst offset by verdict of each relative difference obdeect/sim_telarray - 1.
-    # <name>_worst_se exists only for eff_flen; psf_cm and eff_area have no uncertainty in the
-    # simtools output (see details["statistical_uncertainty"]).
-    metrics.update(gate_quantities(rows, margins))
 
+def _finish(
+    config: dict[str, Any],
+    tables: dict[str, dict[str, list[float | None]]],
+    output: Path,
+    backends: dict[str, Any],
+    margins: dict[str, float],
+    null_reference: bool,
+    inject_scale: float,
+    inject_psf_scale: float,
+) -> dict[str, float | int | None]:
+    """Compare the backend tables and write details, plots and metrics (single run and merge)."""
+    metrics, rows = evaluate(
+        config, tables, margins, null_reference, inject_scale, inject_psf_scale
+    )
     details = {
         "margins": margins,
         "statistical_uncertainty": STAT_BASIS,
@@ -489,6 +494,236 @@ def execute(
     return metrics
 
 
+def evaluate(
+    config: dict[str, Any],
+    tables: dict[str, dict[str, list[float | None]]],
+    margins: dict[str, float],
+    null_reference: bool,
+    inject_scale: float,
+    inject_psf_scale: float,
+) -> tuple[dict[str, float | int | None], list[dict[str, Any]]]:
+    """Metrics and rows of the comparison of the backend tables (no I/O).
+
+    tables maps run names (sim_telarray and the candidate, see _runs) to column dicts; the
+    tables may come from one run or be pooled from offset chunks (merge_chunks).
+    """
+    sim = _sorted(tables["sim_telarray"])
+    cand_key = "sim_telarray-null" if null_reference else "obdeect"
+    obd = _sorted(tables[cand_key])
+    if inject_scale != 1.0:
+        obd["eff_area"] = [
+            None if v is None else v * inject_scale for v in obd["eff_area"]
+        ]
+    if inject_psf_scale != 1.0:
+        obd["psf_cm"] = [
+            None if v is None else v * inject_psf_scale for v in obd["psf_cm"]
+        ]
+    if len(sim["off_x"]) != len(obd["off_x"]):
+        raise AdapterError("backend offset rows do not align in length")
+    for key in ("off_x", "off_y"):
+        if any(
+            not math.isclose(a, b, rel_tol=0, abs_tol=1e-10)
+            for a, b in zip(sim[key], obd[key], strict=True)
+        ):
+            raise AdapterError("backend offset rows do not align")
+
+    rows = _rows(sim, obd)
+    metrics: dict[str, float | int | None] = {"n_offsets": len(rows)}
+    # Gate quantities: worst offset by verdict of each relative difference obdeect/sim_telarray - 1.
+    # <name>_worst_se exists only for eff_flen; psf_cm and eff_area have no uncertainty in the
+    # simtools output (see details["statistical_uncertainty"]).
+    metrics.update(gate_quantities(rows, margins))
+    return metrics, rows
+
+
+# Field directions of simtools-validate-optics (ray_tracing._CARDINAL_OFFSETS).
+_CARDINAL = {"N": (0.0, 1.0), "S": (0.0, -1.0), "E": (1.0, 0.0), "W": (-1.0, 0.0)}
+
+
+def offsets_of(configuration: dict[str, Any]) -> list[tuple[float, float]]:
+    """Field offsets (x, y) in deg in the order simtools traces them without an offset file."""
+    max_offset = float(configuration["max_offset"])
+    steps = int(max_offset / float(configuration.get("offset_step", 1))) + 1
+    angles = np.atleast_1d(np.around(np.linspace(0, max_offset, steps), 5))
+    directions = [
+        d.strip().upper()
+        for d in str(configuration.get("offset_directions") or "N,S,E,W").split(",")
+    ]
+    offsets: list[tuple[float, float]] = []
+    for angle in angles:
+        if math.isclose(float(angle), 0.0, rel_tol=0.0, abs_tol=1e-12):
+            offsets.append((0.0, 0.0))
+            continue
+        for direction in directions:
+            if direction in _CARDINAL:
+                dx, dy = _CARDINAL[direction]
+                offsets.append((dx * float(angle), dy * float(angle)))
+    return offsets
+
+
+def _items(
+    config: dict[str, Any], null_reference: bool
+) -> list[tuple[str, str, dict, int]]:
+    """One simtools run per (run name, offset): (name, backend, options, offset index)."""
+    configuration = config["simtools_config"]["configuration"]
+    count = len(offsets_of(configuration))
+    return [
+        (name, backend, options, index)
+        for name, backend, options in _runs(config, null_reference)
+        for index in range(count)
+    ]
+
+
+def _write_offset_file(path: Path, offsets: list[tuple[float, float]]) -> None:
+    """ECSV offset file with columns x and y (deg), read by simtools (offset_file)."""
+    lines = [
+        "# %ECSV 1.0",
+        "# ---",
+        "# datatype:",
+        "# - {name: x, unit: deg, datatype: float64}",
+        "# - {name: y, unit: deg, datatype: float64}",
+        "x y",
+    ]
+    lines += [f"{x!r} {y!r}" for x, y in offsets]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def run_chunk(
+    config_path: Path,
+    output: Path,
+    chunk: int,
+    chunk_count: int,
+    *,
+    null_reference: bool = False,
+) -> int:
+    """Run the simtools items of one chunk: items i with i % chunk_count == chunk (one offset each).
+
+    Each item is one simtools run of one offset (its own offset file). The per-offset tables are
+    written to output/CHUNK_TABLES for merge_chunks. Simulation seeds do not depend on the offset
+    list, so an offset gives the same table in any chunk. Returns the number of items run.
+    """
+    config = _config(config_path)
+    if chunk_count < 1 or not 0 <= chunk < chunk_count:
+        raise AdapterError(f"chunk {chunk} is not in 0..{chunk_count - 1}")
+    output = output.resolve()
+    offsets = offsets_of(config["simtools_config"]["configuration"])
+    output.mkdir(parents=True, exist_ok=True)
+    records = []
+    for position, (name, backend, options, index) in enumerate(
+        _items(config, null_reference)
+    ):
+        if position % chunk_count != chunk:
+            continue
+        offset_file = output / f"offset-{name}-{index:02d}.ecsv"
+        _write_offset_file(offset_file, [offsets[index]])
+        run_dir = output / "runs" / f"{name}-{index:02d}"
+        run_simtools(
+            "simtools-validate-optics",
+            {**options, "offset_file": str(offset_file)},
+            backend,
+            run_dir,
+        )
+        records.append({"name": name, "offset_index": index, "table": _table(run_dir)})
+    (output / CHUNK_TABLES).write_text(
+        json.dumps(
+            {
+                "chunk": chunk,
+                "chunk_count": chunk_count,
+                "null_reference": null_reference,
+                "items": records,
+            },
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    return len(records)
+
+
+def pool_items(
+    config: dict[str, Any], records: list[dict[str, Any]], null_reference: bool
+) -> dict[str, dict[str, list[float | None]]]:
+    """Per run name, the offset tables of all items concatenated (offset order).
+
+    Raises AdapterError unless every (run, offset) item of the comparison occurs exactly once and
+    its offsets equal the configured ones.
+    """
+    offsets = offsets_of(config["simtools_config"]["configuration"])
+    expected = {(name, index) for name, _, _, index in _items(config, null_reference)}
+    seen: dict[tuple[str, int], dict[str, list[float | None]]] = {}
+    for record in records:
+        key = (record["name"], record["offset_index"])
+        if key not in expected:
+            raise AdapterError(f"unexpected chunk item {key}")
+        if key in seen:
+            raise AdapterError(f"chunk item {key} occurs in more than one chunk")
+        table = record["table"]
+        ex, ey = offsets[key[1]]
+        if len(table["off_x"]) != 1 or any(
+            not math.isclose(a, ex, rel_tol=0, abs_tol=1e-10)
+            or not math.isclose(b, ey, rel_tol=0, abs_tol=1e-10)
+            for a, b in zip(table["off_x"], table["off_y"], strict=True)
+        ):
+            raise AdapterError(
+                f"chunk item {key} does not hold the offset ({ex}, {ey})"
+            )
+        seen[key] = table
+    missing = expected - set(seen)
+    if missing:
+        raise AdapterError(f"chunk items missing: {sorted(missing)}")
+    pooled: dict[str, dict[str, list[float | None]]] = {}
+    for name in sorted({name for name, _ in expected}):
+        keys = sorted((k for k in seen if k[0] == name), key=lambda k: k[1])
+        columns = seen[keys[0]].keys()
+        pooled[name] = {
+            column: [value for key in keys for value in seen[key][column]]
+            for column in columns
+        }
+    return pooled
+
+
+def merge_chunks(
+    config_path: Path,
+    chunk_dirs: list[Path],
+    output: Path,
+    *,
+    margins: dict[str, float],
+    null_reference: bool = False,
+    inject_scale: float = 1.0,
+    inject_psf_scale: float = 1.0,
+) -> dict[str, float | int | None]:
+    """Pool the chunk tables and compare them: the metrics equal those of one run of all items."""
+    config = _config(config_path)
+    records: list[dict[str, Any]] = []
+    counts: set[int] = set()
+    indices: set[int] = set()
+    for directory in chunk_dirs:
+        path = Path(directory) / CHUNK_TABLES
+        if not path.is_file():
+            raise AdapterError(f"missing chunk result: {path}")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if bool(data.get("null_reference")) != null_reference:
+            raise AdapterError(f"{path}: null_reference differs from the merge step")
+        counts.add(int(data["chunk_count"]))
+        indices.add(int(data["chunk"]))
+        records.extend(data["items"])
+    if counts != {len(chunk_dirs)} or indices != set(range(len(chunk_dirs))):
+        raise AdapterError(
+            f"chunks incomplete: {len(chunk_dirs)} directories, chunk counts {sorted(counts)}"
+        )
+    tables = pool_items(config, records, null_reference)
+    return _finish(
+        config,
+        tables,
+        output.resolve(),
+        {"chunks": [str(d) for d in chunk_dirs]},
+        margins,
+        null_reference,
+        inject_scale,
+        inject_psf_scale,
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
@@ -515,22 +750,55 @@ def main(argv: list[str] | None = None) -> int:
         default=1.0,
         help="injected error: obdeect PSF D80 x scale",
     )
+    parser.add_argument(
+        "--chunk",
+        type=int,
+        default=None,
+        help="run only the items of this chunk (0-based; needs --chunk-count)",
+    )
+    parser.add_argument("--chunk-count", type=int, default=None)
+    parser.add_argument(
+        "--merge-chunks",
+        nargs="+",
+        type=Path,
+        default=None,
+        help="merge step: chunk result directories (each holds chunk_tables.json)",
+    )
     args = parser.parse_args(argv)
     try:
-        print(
-            json.dumps(
-                execute(
+        if args.merge_chunks:
+            result = merge_chunks(
+                args.config,
+                args.merge_chunks,
+                args.output,
+                margins=parse_margins(args.margins),
+                null_reference=args.null_reference,
+                inject_scale=args.inject_scale,
+                inject_psf_scale=args.inject_psf_scale,
+            )
+        elif args.chunk is not None:
+            if args.chunk_count is None:
+                parser.error("--chunk needs --chunk-count")
+            result = {
+                "chunk": args.chunk,
+                "items": run_chunk(
                     args.config,
                     args.output,
-                    margins=parse_margins(args.margins),
+                    args.chunk,
+                    args.chunk_count,
                     null_reference=args.null_reference,
-                    inject_scale=args.inject_scale,
-                    inject_psf_scale=args.inject_psf_scale,
                 ),
-                indent=2,
-                sort_keys=True,
+            }
+        else:
+            result = execute(
+                args.config,
+                args.output,
+                margins=parse_margins(args.margins),
+                null_reference=args.null_reference,
+                inject_scale=args.inject_scale,
+                inject_psf_scale=args.inject_psf_scale,
             )
-        )
+        print(json.dumps(result, indent=2, sort_keys=True))
         return 0
     except (AdapterError, OSError, ValueError) as exc:
         print(f"simtools optics adapter: {exc}", file=sys.stderr)

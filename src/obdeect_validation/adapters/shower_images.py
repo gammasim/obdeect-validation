@@ -35,9 +35,11 @@ NEIGHBOUR_FACTOR = 1.5
 MIN_PIXELS = 3
 #: Holm-corrected significance level of the distribution test (G-DIST, plan README).
 DIST_ALPHA = 0.001
-#: Parameters compared with a relative (G-EQ) difference; skewness is compared as an absolute one.
-RELATIVE_PARAMETERS = ("size", "width", "length", "distance", "time_gradient")
-ABSOLUTE_PARAMETERS = ("skewness",)
+#: Parameters compared with a relative (G-EQ) difference. The time gradient is not one of them: it
+#: is zero-centred (mean-free slope in ns per position unit), so per-event ratios are heavy-tailed.
+RELATIVE_PARAMETERS = ("size", "width", "length", "distance")
+#: Parameters compared as absolute differences (candidate - reference, per event).
+ABSOLUTE_PARAMETERS = ("skewness", "time_gradient")
 HILLAS_PARAMETERS = RELATIVE_PARAMETERS + ABSOLUTE_PARAMETERS
 
 

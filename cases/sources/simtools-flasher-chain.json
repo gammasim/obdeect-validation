@@ -1,82 +1,118 @@
 {
-  "id": "sources.simtools-flasher-chain",
-  "name": "simtools flasher: obdeect photon stream (obdeect_flasher stream_to_simtel sim_telarray Bypass_Optics=1) vs default LightEmission chain, LSFS-design, LSTS-01 South 7.0.0, 40 events, 1e6 photons per event, instrument seed 1",
-  "requires": ["obdeect", "simtools-simulate-flasher", "sim_telarray"],
-  "commands": [
-    {
-      "name": "simtools-flasher-reference",
-      "argv": [
-        "simtools-simulate-flasher", "--run_mode", "full_simulation", "--light_source",
-        "LSFS-design", "--telescopes", "LSTS-01", "--site", "South", "--model_version", "7.0.0",
-        "--number_of_events", "40", "--instrument_seed", "1", "--flasher_photons", "1000000",
-        "--simulation_models_path", "/models", "--log_level", "INFO", "--output_path",
-        "/results/reference"
-      ],
-      "timeout": 1800
-    },
-    {
-      "name": "simtools-flasher-candidate",
-      "argv": [
-        "simtools-simulate-flasher", "--run_mode", "full_simulation", "--light_source",
-        "LSFS-design", "--telescopes", "LSTS-01", "--site", "South", "--model_version", "7.0.0",
-        "--number_of_events", "40", "--instrument_seed", "1", "--flasher_photons", "1000000",
-        "--simulation_models_path", "/models", "--log_level", "INFO", "--output_path",
-        "/results/candidate", "--simulation_software", "obdeect_flasher", "stream_to_simtel",
-        "sim_telarray:bypass_optics=1"
-      ],
-      "timeout": 1800
-    },
-    {
-      "name": "compare-flasher-chain",
-      "argv": [
-        "{python}", "-m", "obdeect_validation.adapters.simtools_flasher_chain", "--reference",
-        "/results/reference/sim_telarray/full_simulation_run000001_South_7.0.0_simulate_flasher_LSTS-01.simtel.zst",
-        "--candidate",
-        "/results/candidate/sim_telarray/full_simulation_run000001_South_7.0.0_simulate_flasher_LSTS-01.simtel.zst"
-      ],
-      "timeout": 1200
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "requires": ["obdeect", "simtools-simulate-flasher", "sim_telarray"],
+    "commands": [
+      {
+        "name": "simtools-flasher-reference",
+        "argv": [
+          "simtools-simulate-flasher", "--run_mode", "full_simulation", "--light_source",
+          "{{light_source}}", "--telescopes", "{{telescope}}", "--site", "{{site}}",
+          "--model_version", "{{version}}", "--number_of_events", "40", "--instrument_seed", "1",
+          "--flasher_photons", "1000000", "--simulation_models_path", "/models", "--log_level",
+          "INFO", "--output_path", "/results/reference"
+        ],
+        "timeout": 1800
+      },
+      {
+        "name": "simtools-flasher-candidate",
+        "argv": [
+          "simtools-simulate-flasher", "--run_mode", "full_simulation", "--light_source",
+          "{{light_source}}", "--telescopes", "{{telescope}}", "--site", "{{site}}",
+          "--model_version", "{{version}}", "--number_of_events", "40", "--instrument_seed", "1",
+          "--flasher_photons", "1000000", "--simulation_models_path", "/models", "--log_level",
+          "INFO", "--output_path", "/results/candidate", "--simulation_software", "obdeect_flasher",
+          "stream_to_simtel", "sim_telarray:bypass_optics=camera_entrance"
+        ],
+        "timeout": 1800
+      },
+      {
+        "name": "compare-flasher-chain",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.simtools_flasher_chain", "--reference",
+          "/results/reference/sim_telarray/full_simulation_run000001_{{site}}_{{version}}_simulate_flasher_{{telescope}}.simtel.zst",
+          "--candidate",
+          "/results/candidate/sim_telarray/full_simulation_run000001_{{site}}_{{version}}_simulate_flasher_{{telescope}}.simtel.zst"
+        ],
+        "timeout": 1200
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "pe_ratio",
+        "equivalence": {"margin": 0.01, "reference": 1, "se_metric": "pe_ratio_se"},
+        "basis": "validation plan §2 (2026-12-06): photoelectrons per telescope event 1 %"
+      },
+      {
+        "metric": "image_reduced_chi2",
+        "record": true,
+        "reason": "chi2/ndf kept as a record (null expectation 1); gated through the chi2 p-value"
+      },
+      {
+        "metric": "image_chi2_p_value",
+        "min": 0.001,
+        "basis": "chi2 p-value of the per-pixel share differences (ndf = tested pixels - 1, simtools_flasher_chain.pixel_comparison), G-DIST rule p >= 0.001 (validation plan §2); one chi2 test per case"
+      },
+      {
+        "metric": "pixel_max_significance",
+        "max": 5.0,
+        "basis": "5 sigma per pixel share (former SIGMA constant; false alarm 6e-7 per pixel)"
+      },
+      {
+        "metric": "event_count_delta",
+        "expected": 0,
+        "atol": 0,
+        "basis": "both chains run the same number of events; a mismatch is an incomplete run"
+      }
+    ],
+    "tier": "acceptance",
+    "reference": "lightemission",
+    "variants": {
+      "null": {
+        "append_argv": {"compare-flasher-chain": ["--inject-metric", "pe_ratio*=1"]},
+        "description": "pe_ratio scaled by 1: the gates must PASS (checks the metric hook)"
+      },
+      "injection": {
+        "append_argv": {"compare-flasher-chain": ["--inject-metric", "pe_ratio+=1"]},
+        "expect": "FAIL",
+        "detect": ["pe_ratio"],
+        "description": "pe_ratio set to +=1: must be detected (metric-level injection, checks the gate)"
+      }
     }
-  ],
-  "metrics": [
+  },
+  "matrix": [
     {
-      "metric": "pe_ratio",
-      "equivalence": {"margin": 0.01, "reference": 1, "se_metric": "pe_ratio_se"},
-      "basis": "validation plan §2 (2026-12-06): photoelectrons per telescope event 1 %"
+      "id": "sources.simtools-flasher-chain",
+      "name": "simtools flasher: obdeect photon stream (obdeect_flasher stream_to_simtel sim_telarray Bypass_Optics=1) vs default LightEmission chain, LSFS-design, LSTS-01 South 7.0.0, 40 events, 1e6 photons per event, instrument seed 1",
+      "light_source": "LSFS-design",
+      "telescope": "LSTS-01",
+      "site": "South",
+      "version": "7.0.0"
     },
     {
-      "metric": "image_reduced_chi2",
-      "record": true,
-      "reason": "chi2/ndf kept as a record (null expectation 1); gated through the chi2 p-value"
+      "id": "sources.simtools-flasher-chain-lsfn",
+      "name": "simtools flasher: obdeect chain vs default LightEmission chain, LSFN-design, LSTN-01 North 8.0.0, 40 events, 1e6 photons per event, instrument seed 1",
+      "light_source": "LSFN-design",
+      "telescope": "LSTN-01",
+      "site": "North",
+      "version": "8.0.0"
     },
     {
-      "metric": "image_chi2_p_value",
-      "min": 0.001,
-      "basis": "chi2 p-value of the per-pixel share differences (ndf = tested pixels - 1, simtools_flasher_chain.pixel_comparison), G-DIST rule p >= 0.001 (validation plan §2); one chi2 test per case"
+      "id": "sources.simtools-flasher-chain-nectarcam",
+      "name": "simtools flasher: obdeect chain vs default LightEmission chain, MSFx-NectarCam, MSTN-02 North 8.0.0, 40 events, 1e6 photons per event, instrument seed 1",
+      "light_source": "MSFx-NectarCam",
+      "telescope": "MSTN-02",
+      "site": "North",
+      "version": "8.0.0"
     },
     {
-      "metric": "pixel_max_significance",
-      "max": 5.0,
-      "basis": "5 sigma per pixel share (former SIGMA constant; false alarm 6e-7 per pixel)"
-    },
-    {
-      "metric": "event_count_delta",
-      "expected": 0,
-      "atol": 0,
-      "basis": "both chains run the same number of events; a mismatch is an incomplete run"
+      "id": "sources.simtools-flasher-chain-flashcam",
+      "name": "simtools flasher: obdeect chain vs default LightEmission chain, MSFx-FlashCam, MSTS-02 South 8.0.0, 40 events, 1e6 photons per event, instrument seed 1",
+      "light_source": "MSFx-FlashCam",
+      "telescope": "MSTS-02",
+      "site": "South",
+      "version": "8.0.0"
     }
-  ],
-  "tier": "acceptance",
-  "reference": "lightemission",
-  "variants": {
-    "null": {
-      "append_argv": {"compare-flasher-chain": ["--inject-metric", "pe_ratio*=1"]},
-      "description": "pe_ratio scaled by 1: the gates must PASS (checks the metric hook)"
-    },
-    "injection": {
-      "append_argv": {"compare-flasher-chain": ["--inject-metric", "pe_ratio+=1"]},
-      "expect": "FAIL",
-      "detect": ["pe_ratio"],
-      "description": "pe_ratio set to +=1: must be detected (metric-level injection, checks the gate)"
-    }
-  }
+  ]
 }

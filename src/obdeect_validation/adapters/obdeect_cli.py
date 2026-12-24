@@ -70,8 +70,14 @@ def compile_model(
     seed=1,
     zenith_deg=None,
     simulation_models=None,
+    camera_window="flat",
 ) -> list:
-    """obdeect ray-tracing compile of model/version into output (zenith_deg omitted when None)."""
+    """obdeect ray-tracing compile of model/version into output (zenith_deg omitted when None).
+
+    camera_window "flat" (default here): a camera window is not traced and camera_filter applies,
+    as in sim_telarray, against which the results are compared. None keeps obdeect's default,
+    which traces the window.
+    """
     return obdeect(
         "ray-tracing",
         "compile",
@@ -82,6 +88,7 @@ def compile_model(
         version=version,
         seed=seed,
         zenith_deg=zenith_deg,
+        camera_window=camera_window,
         output=output,
     )
 

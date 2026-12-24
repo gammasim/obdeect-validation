@@ -77,6 +77,26 @@ def _string(value: Any, where: str) -> str:
     return value
 
 
+def _chunks(value: Any, where: str) -> None:
+    """Chunk definition of a case: ``count`` independent runs of ``events`` events each.
+
+    Optics cases (simtools_validate_optics) have no events: their chunks are the offset items of
+    the comparison (count only; see make_case_jobs._expand_optics_chunks).
+    """
+    if not isinstance(value, dict):
+        raise ConfigError(f"{where}: expected an object")
+    _keys(value, {"count"}, {"count", "events"}, where)
+    for key in ("count", "events"):
+        if key in value and (
+            isinstance(value[key], bool)
+            or not isinstance(value[key], int)
+            or value[key] < 1
+        ):
+            raise ConfigError(f"{where}.{key}: expected a positive integer")
+    if value["count"] < 2:
+        raise ConfigError(f"{where}.count: a chunked case needs at least two chunks")
+
+
 def validate_case(case: dict[str, Any], where: str = "case") -> dict[str, Any]:
     _keys(
         case,
@@ -92,6 +112,7 @@ def validate_case(case: dict[str, Any], where: str = "case") -> dict[str, Any]:
             "commands",
             "metrics",
             "variants",
+            "chunks",
         },
         where,
     )
@@ -100,6 +121,8 @@ def validate_case(case: dict[str, Any], where: str = "case") -> dict[str, Any]:
         raise ConfigError(f"{where}.tier: expected one of {', '.join(TIERS)}")
     if "reference" in case and case["reference"] not in REFERENCES:
         raise ConfigError(f"{where}.reference: expected one of {', '.join(REFERENCES)}")
+    if "chunks" in case:
+        _chunks(case["chunks"], f"{where}.chunks")
     if not isinstance(case["commands"], list) or not case["commands"]:
         raise ConfigError(f"{where}.commands: expected a non-empty list")
     if "name" in case:
@@ -162,9 +185,14 @@ def _validate_check(check: Any, label: str) -> None:
         _string(check["basis"], f"{label}.basis")
     if "equivalence" in check:
         _keys(
-            check, {"metric", "equivalence"}, {"metric", "equivalence", "basis"}, label
+            check,
+            {"metric", "equivalence"},
+            {"metric", "equivalence", "basis", "reason"},
+            label,
         )
         _string(check["metric"], f"{label}.metric")
+        if "reason" in check:
+            _string(check["reason"], f"{label}.reason")
         eq = check["equivalence"]
         where = f"{label}.equivalence"
         if not isinstance(eq, dict):
@@ -355,6 +383,8 @@ def expand_cases(value: dict[str, Any], where: str) -> list[dict[str, Any]]:
     for i, row in enumerate(rows):
         spot = f"{where}.matrix[{i}]"
         case = _substitute(value["template"], row, spot)
+        if "chunks" in row:  # a chunk definition belongs to the matrix row (one case)
+            case["chunks"] = row["chunks"]
         # Optional per-row gate differences, explicit in the row: ``drop_metrics`` (metric names
         # removed from the template) and ``extra_metrics`` (checks appended).
         dropped = row.get("drop_metrics", [])
@@ -787,6 +817,8 @@ INTERMEDIATE_SUFFIXES = (
     ".eventio",
 )
 INTERMEDIATE_MIN_BYTES = 5 * 1024 * 1024
+# Per-event data of chunk runs: the merge step of a chunked case reads it (camera_chunks).
+KEPT_FILE_NAMES = ("chunk_data.npz",)
 
 
 def remove_intermediate(case_dir: Path) -> dict[str, Any]:
@@ -798,6 +830,7 @@ def remove_intermediate(case_dir: Path) -> dict[str, Any]:
         if (
             path.is_file()
             and not path.is_symlink()
+            and path.name not in KEPT_FILE_NAMES
             and path.name.endswith(INTERMEDIATE_SUFFIXES)
             and path.stat().st_size >= INTERMEDIATE_MIN_BYTES
         ):
@@ -908,10 +941,9 @@ def _run_case(
         if step["status"] != "PASS":
             result["status"] = "ERROR"
             break
-    if result["status"] == "PASS" and not case.get("metrics"):
-        # No checks: the commands ran, but nothing was compared, so this is not a pass.
-        result["status"] = "RECORDED"
-    if result["status"] == "PASS" and case.get("metrics"):
+    if result["status"] == "PASS":
+        # Also without checks (chunk jobs of a chunked case): a blocked candidate run must not be
+        # recorded as a result, since its chunk would be merged.
         metric_files = list(
             dict.fromkeys(
                 case_dir / command.get("cwd", ".") / "metrics.json"
@@ -937,12 +969,19 @@ def _run_case(
             and values.get("candidate_pipeline_complete") == 0
         ):
             # The adapter wrote only the blocked marker (no other metric): report why it
-            # was blocked, not the first metric it did not write.
-            result["status"] = "ERROR"
-            result["metric_error"] = (
-                "candidate pipeline incomplete: " + _blocked_reason(metric_files)
-            )
-        if result["status"] == "PASS":
+            # was blocked, not the first metric it did not write. A details.json verdict of
+            # BLOCKED (the setup cannot run, e.g. no enabled pixels) gives BLOCKED, not ERROR.
+            blocked = _blocked_details(metric_files)
+            reason = str(blocked.get("blocked")) if blocked else None
+            if blocked and blocked.get("verdict") == "BLOCKED":
+                result["status"] = "BLOCKED"
+                result["reason"] = reason
+            else:
+                result["status"] = "ERROR"
+                result["metric_error"] = "candidate pipeline incomplete: " + (
+                    reason or "no reason recorded in details.json"
+                )
+        if result["status"] == "PASS" and case.get("metrics"):
             for check in case["metrics"]:
                 try:
                     result["metrics"].append(_check_metric(check, values))
@@ -952,11 +991,14 @@ def _run_case(
                     break
             if result["status"] == "PASS":
                 result["status"] = _checks_status(result["metrics"])
+        elif result["status"] == "PASS":
+            # No checks: the commands ran, but nothing was compared, so this is not a pass.
+            result["status"] = "RECORDED"
     return result
 
 
-def _blocked_reason(metric_files: list[Path]) -> str:
-    """The 'blocked' reason the adapter recorded in details.json next to its metrics.json."""
+def _blocked_details(metric_files: list[Path]) -> dict[str, Any] | None:
+    """The details.json (next to a metrics.json) that records a 'blocked' reason, if any."""
     for metric_file in metric_files:
         details = metric_file.parent / "details.json"
         if not details.is_file():
@@ -966,8 +1008,8 @@ def _blocked_reason(metric_files: list[Path]) -> str:
         except OSError, json.JSONDecodeError:
             continue
         if isinstance(loaded, dict) and loaded.get("blocked"):
-            return str(loaded["blocked"])
-    return "no reason recorded in details.json"
+            return loaded
+    return None
 
 
 class _MetricError(ValueError):
@@ -1259,7 +1301,8 @@ def run(
                         "steps": [],
                         "metrics": [],
                     }
-                if variant == "injection":
+                if variant == "injection" and case.get("metrics"):
+                    # A chunk job (no checks) is not judged: its merge job judges the injection.
                     spec = case["variants"]["injection"]
                     _judge_injection(case_result, spec["expect"], spec.get("detect"))
                 removed = remove_intermediate(output / _safe_id(case["id"]))
