@@ -90,6 +90,8 @@ def compile_document(name: str, out_root: Path, seed: int = 1) -> dict:
         propagation_group_index=1.0,
         zenith_deg=ZENITH_DEG,
         provenance={"telescope": name, "model_version": MODEL_VERSION},
+        # As in sim_telarray, the reference: camera_filter applies, a window is not traced.
+        camera_window="flat",
     )
     return model.document
 
