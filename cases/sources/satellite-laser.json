@@ -1,6 +1,6 @@
 {
   "id": "sources.satellite-laser",
-  "name": "Satellite laser: synthetic radial beam, scattering-point geometry against the sphere and WGS84, time, polarized Rayleigh weight",
+  "name": "CAL-SAT-01: Satellite laser: synthetic radial beam, scattering-point geometry against the sphere and WGS84, time, polarized Rayleigh weight",
   "requires": ["obdeect"],
   "commands": [
     {

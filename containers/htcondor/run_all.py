@@ -401,7 +401,7 @@ def chunk_problem(
     """Why the chunk job cannot be merged, or None if it left a usable result.
 
     Usable: a verdict (not ERROR/BLOCKED) and, for the merges that read it, the per-event data
-    (chunk_data.npz) in the chunk's run directory. A blocked chunk (candidate_pipeline_complete 0)
+    (chunk_data.npz) in the chunk's case directory. A blocked chunk (candidate_pipeline_complete 0)
     has no verdict and is not merged.
     """
     run_dir = out / variant_dir / _safe_id(chunk_id)
@@ -412,7 +412,7 @@ def chunk_problem(
     if status not in OK_STATUSES:
         reason = entry.get("reason") or entry.get("metric_error") or entry.get("error")
         return f"{status}" + (f" ({reason})" if reason else "")
-    if needs_data and not (run_dir / CHUNK_DATA).is_file():
+    if needs_data and not (run_dir / _safe_id(chunk_id) / CHUNK_DATA).is_file():
         return f"{CHUNK_DATA} missing"
     return None
 

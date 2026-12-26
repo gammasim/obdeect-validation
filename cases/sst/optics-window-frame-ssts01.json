@@ -1,0 +1,48 @@
+{
+  "id": "sst.optics.window-frame-ssts01",
+  "name": "SST-OPT-10: area loss by the 430 mm octagonal window frame as obdeect obscurer, FoV centre to edge, SSTS-01 8.0.0 (record; ROBAST map not available)",
+  "tier": "study",
+  "reference": "analytic",
+  "requires": [
+    "obdeect",
+    "simtools-generate-array-config"
+  ],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "optics",
+      "timeout": 3600,
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.sst_optics",
+        "--check",
+        "window-frame",
+        "--photons",
+        "1000000"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "area_loss_fov_edge_h2cm",
+      "record": true,
+      "reason": "G-MEAS record until the ROBAST map is available as data; frame height assumed"
+    },
+    {
+      "metric": "area_loss_fov_edge_h5cm",
+      "record": true,
+      "reason": "G-MEAS record until the ROBAST map is available as data; frame height assumed"
+    },
+    {
+      "metric": "area_loss_fov_edge_h8cm",
+      "record": true,
+      "reason": "G-MEAS record until the ROBAST map is available as data; frame height assumed"
+    },
+    {
+      "metric": "area_loss_axis_max",
+      "record": true,
+      "reason": "on axis"
+    }
+  ]
+}

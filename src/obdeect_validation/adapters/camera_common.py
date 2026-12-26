@@ -377,7 +377,7 @@ def export_model(setup: Setup, out: Path) -> dict:
 
 
 def uniform_led_file(
-    camera_file: Path, out: Path, fraction: float
+    camera_file: Path, out: Path, fraction: float, positions_cm=None
 ) -> tuple[int, float]:
     """Write one LED per pixel at uniform random positions in a disk of fraction x max pixel radius.
 
@@ -396,6 +396,10 @@ def uniform_led_file(
     r = radius * np.sqrt(rng.uniform(0, 1, n))
     phi = rng.uniform(0, 2 * np.pi, n)
     x, y = r * np.cos(phi), r * np.sin(phi)
+    if positions_cm is not None:  # one LED on each pixel (flat field)
+        if len(positions_cm) != n:
+            raise ValueError(f"{len(positions_cm)} pixel positions for {n} pixels")
+        x, y = np.asarray(positions_cm, dtype=float).T
     rows = [
         f"# uniform random LED positions (camera frame, cm), {n} points in r < {radius:.3f} cm"
     ]
@@ -430,13 +434,13 @@ def led_bunch_size(photons: int, n_pixels: int, events: int) -> int:
 
 
 def make_photons(
-    setup: Setup, work: Path, tag: str, photons: int, events: int
+    setup: Setup, work: Path, tag: str, photons: int, events: int, positions_cm=None
 ) -> tuple[Path, Path, int]:
     """LED stream (.pst) and its sim_telarray EventIO form (.iact); returns (pst, iact, n_pixels)."""
     work.mkdir(parents=True, exist_ok=True)
     leds = work / f"{tag}-leds.dat"
     n_pixels, camera_radius_m = uniform_led_file(
-        setup.camera_file, leds, setup.leds_fraction
+        setup.camera_file, leds, setup.leds_fraction, positions_cm
     )
     parameters, _missing = resolve_parameters(
         setup.models_dir, setup.telescope, setup.model_version
@@ -983,12 +987,14 @@ def injection_pixel_split_native(native_path: Path, scale: float, out: Path) -> 
 #: Photon-frame trigger time lines of a sim_telarray log (local trigger and time offset).
 LOCAL_TRIGGER = re.compile(r"trigger \(local\) time=\s*([-\d.]+)")
 TIME_OFFSET = re.compile(r"time_offset=\s*([-\d.]+)")
+STDERR_WARNING = re.compile(r"Requested raw data of \d+ bins .*?available \d+ bins\.\n")
 
 
 def sim_photon_frame_times(log_text: str) -> list[float]:
     """Local trigger + time_offset of every triggered event, in the order of the log."""
     local, offset = [], []
-    for line in log_text.splitlines():
+    # sim_telarray warnings go to stderr and can split a stdout line of the combined log
+    for line in STDERR_WARNING.sub("", log_text).splitlines():
         match = LOCAL_TRIGGER.search(line)
         if match:
             local.append(float(match.group(1)))

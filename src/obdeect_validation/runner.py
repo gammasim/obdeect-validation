@@ -875,6 +875,8 @@ def _run_case(
     case_dir.mkdir(parents=True, exist_ok=True)
     base_env = os.environ.copy()
     base_env.update(environment["env"])
+    values: dict[str, Any] = {}
+    metric_error = None
     for command in case["commands"]:
         step_dir = case_dir / command.get("cwd", ".")
         step_dir.mkdir(parents=True, exist_ok=True)
@@ -938,6 +940,19 @@ def _run_case(
             step.update({"returncode": None, "status": "ERROR", "error": str(exc)})
         step["duration_seconds"] = round(time.monotonic() - started, 6)
         result["steps"].append(step)
+        # Read now: a later command with the same cwd replaces the file.
+        if step["status"] == "PASS" and metrics_file.exists():
+            try:
+                loaded = json.loads(metrics_file.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                metric_error = metric_error or f"invalid {metrics_file}: {exc}"
+            else:
+                if isinstance(loaded, dict):
+                    values.update(loaded)
+                else:
+                    metric_error = (
+                        metric_error or f"{metrics_file} must contain an object"
+                    )
         if step["status"] != "PASS":
             result["status"] = "ERROR"
             break
@@ -950,20 +965,9 @@ def _run_case(
                 for command in case["commands"]
             )
         )
-        values: dict[str, Any] = {}
-        for metric_file in metric_files:
-            if metric_file.exists():
-                try:
-                    loaded = json.loads(metric_file.read_text(encoding="utf-8"))
-                except (OSError, json.JSONDecodeError) as exc:
-                    result["status"] = "ERROR"
-                    result["metric_error"] = f"invalid {metric_file}: {exc}"
-                    break
-                if not isinstance(loaded, dict):
-                    result["status"] = "ERROR"
-                    result["metric_error"] = f"{metric_file} must contain an object"
-                    break
-                values.update(loaded)
+        if metric_error:
+            result["status"] = "ERROR"
+            result["metric_error"] = metric_error
         if (
             result["status"] == "PASS"
             and values.get("candidate_pipeline_complete") == 0

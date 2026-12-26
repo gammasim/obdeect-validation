@@ -265,6 +265,7 @@ CASES = {
             "position, so the flat-field intensity cannot be matched between the two"
         },
         "frame": {"native": "sky (beam at z = 6.15 cm)", "reference": "plane z = 0"},
+        "fixed_counts": True,  # both emit 100 photons per position: no counting error
         "time_correction": "geometric",
         "native_frame": "sky",
     },
@@ -505,8 +506,25 @@ def emission_times(native, ref, time_correction):
     return t_native, native_ok, ref_ok, toward
 
 
+def _relative_rms(rn, rr, se_rms):
+    """Arrival-time RMS difference relative to the reference RMS; 0 if both samples have one time
+    (a vertical beam), where only the float round-off of the RMS is left."""
+    if max(rn, rr) < 1e-12:
+        return {"t_rms_relative_delta": 0.0, "t_rms_relative_delta_se": 0.0}
+    return {
+        "t_rms_relative_delta": (rn - rr) / rr,
+        "t_rms_relative_delta_se": se_rms / rr,
+    }
+
+
 def emission_metrics(
-    native_counts, native, ref_counts, ref, time_correction, acceptance_radius_cm=None
+    native_counts,
+    native,
+    ref_counts,
+    ref,
+    time_correction,
+    acceptance_radius_cm=None,
+    fixed_counts=False,
 ):
     """Stage 1 values with their standard errors and KS p-values. time_correction is 'geometric'
     (vacuum path), 'geometric_air' (vacuum path plus air delay of the atmprof table) or 'none'.
@@ -527,6 +545,8 @@ def emission_metrics(
         se_reference = rc.std(ddof=1) / np.sqrt(rc.size) / rc.mean()
     else:
         se_native, se_reference = 1 / np.sqrt(nc.sum()), 1 / np.sqrt(rc.sum())
+    if fixed_counts:
+        se_native = se_reference = 0.0
     se_ratio = float(ratio * np.hypot(se_native, se_reference))
     metrics.update(
         {
@@ -604,8 +624,7 @@ def emission_metrics(
             # validation plan §2: arrival-time RMS 3 % (relative to the reference RMS)
             metrics.update(
                 {
-                    "t_rms_relative_delta": (rn - rr) / rr,
-                    "t_rms_relative_delta_se": se_rms / rr,
+                    **_relative_rms(rn, rr, se_rms),
                 }
             )
     return metrics
@@ -847,6 +866,7 @@ def analyse(root: Path, args) -> tuple[dict, dict]:
         ref,
         spec["time_correction"],
         spec.get("acceptance_radius_cm"),
+        spec.get("fixed_counts", False),
     )
     if "time_model" in spec:
         metrics.update(ff_gct_time_metrics(native, ref))

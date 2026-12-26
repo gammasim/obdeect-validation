@@ -57,7 +57,7 @@ def test_hillas_metrics_gate_quantities_and_distribution_verdict():
     ref = _synthetic_rows(300, 1.0, 1)
     cand = [{**row, "size": row["size"] * 1.02} for row in ref]
     metrics, details = scp.hillas_metrics(ref, cand)
-    assert np.isclose(metrics["hillas_size_rel"], 0.02, atol=1e-9)
+    assert np.isclose(metrics["hillas_size_rel"], 2 * 0.02 / 2.02, atol=1e-9)
     assert metrics["hillas_size_rel_se"] < 1e-9
     assert metrics["hillas_size_n"] == 300
     # Holm minimum p above alpha (0.001): no parameter is rejected by the distribution test.
@@ -186,3 +186,10 @@ def test_hillas_cases_gate_time_gradient_absolutely(path):
     assert check["equivalence"]["se_metric"] == "hillas_time_gradient_diff_se"
     assert check["equivalence"]["margin"] > 0
     assert "provisional" in check["basis"].lower()
+
+
+def test_hillas_metrics_of_a_single_shower_write_null_errors():
+    row = dict.fromkeys(si.HILLAS_PARAMETERS, 1.0) | {"shower": 7}
+    metrics, _ = scp.hillas_metrics([row, row], [row, row])
+    assert metrics["hillas_size_rel_se"] is None
+    json.dumps(metrics, allow_nan=False)

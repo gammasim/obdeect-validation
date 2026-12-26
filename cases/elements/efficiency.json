@@ -29,6 +29,8 @@
   },
   "matrix": [
     {"family": "lst", "tag": "lstn01", "telescope": "LSTN-01"},
-    {"family": "mst", "tag": "msts02", "telescope": "MSTS-02"}
+    {"family": "mst", "tag": "msts02", "telescope": "MSTS-02"},
+    {"family": "lst", "tag": "lstn02", "telescope": "LSTN-02"},
+    {"family": "lst", "tag": "lsts01", "telescope": "LSTS-01"}
   ]
 }

@@ -1,0 +1,87 @@
+{
+  "id": "sst.import.obscurers-ssts01",
+  "name": "SST-IMP-03: secondary baffle, secondary shadow and camera body of the compiled model vs the model parameters, SSTS-01 8.0.0",
+  "tier": "contract",
+  "requires": [
+    "obdeect"
+  ],
+  "timeout": 1800,
+  "commands": [
+    {
+      "name": "design",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.sst_design",
+        "--check",
+        "obscurers"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "obscurers_missing",
+      "expected": 0,
+      "atol": 0,
+      "basis": "validation plan sst.md SST-IMP-03: G-EXACT"
+    },
+    {
+      "metric": "obscurers_unexpected",
+      "expected": 0,
+      "atol": 0,
+      "basis": "validation plan sst.md SST-IMP-03: G-EXACT"
+    },
+    {
+      "metric": "camera_body_shape_mismatch",
+      "expected": 0,
+      "atol": 0,
+      "basis": "validation plan sst.md SST-IMP-03: G-EXACT"
+    },
+    {
+      "metric": "max_length_error_cm",
+      "expected": 0,
+      "atol": 1e-09,
+      "basis": "validation plan sst.md SST-IMP-03: G-EXACT (1e-9 cm rounding)"
+    },
+    {
+      "metric": "camera_body_cm",
+      "record": true,
+      "reason": "model value; the plan text differs"
+    },
+    {
+      "metric": "camera_depth_cm",
+      "record": true,
+      "reason": "model value; the plan text differs"
+    },
+    {
+      "metric": "baffle_z1_cm",
+      "record": true,
+      "reason": "model value; the plan text differs"
+    },
+    {
+      "metric": "baffle_z2_cm",
+      "record": true,
+      "reason": "model value; the plan text differs"
+    },
+    {
+      "metric": "shadow_offset_cm",
+      "record": true,
+      "reason": "model value; the plan text differs"
+    }
+  ],
+  "variants": {
+    "injection": {
+      "append_argv": {
+        "design": [
+          "--inject-scale",
+          "1.001"
+        ]
+      },
+      "expect": "FAIL",
+      "detect": [
+        "max_length_error_cm"
+      ],
+      "description": "compiled lengths x 1.001"
+    }
+  }
+}

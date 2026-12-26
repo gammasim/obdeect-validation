@@ -77,12 +77,18 @@ def load_telescope(name: str, out_root: Path) -> dict:
     return _CACHE[name]
 
 
-def compile_document(name: str, out_root: Path, seed: int = 1) -> dict:
-    """Compiled optical-model document of a telescope for one instrument seed."""
+def compile_document(
+    name: str, out_root: Path, seed: int = 1, without: tuple[str, ...] = ()
+) -> dict:
+    """Compiled optical-model document of a telescope for one instrument seed.
+
+    without: model parameters left out, to compile nominal values without their random errors.
+    """
     from obdeect.ray_tracing.compile import optical_model_from_records
 
     loaded = load_telescope(name, out_root)
     records, files = loaded["records"], loaded["files"]
+    records = {key: value for key, value in records.items() if key not in without}
     model = optical_model_from_records(
         records,
         lambda key: files[key].read_text(encoding="utf-8"),
@@ -150,7 +156,10 @@ def check_mirrors(name: str, out_root: Path) -> tuple[dict, dict]:
     """LST-IMP-01, MST-IMP-01: compiled facets against the mirror_list file."""
     loaded = load_telescope(name, out_root)
     table = read_ecsv(loaded["files"]["mirror_list"])
-    facets = compile_document(name, out_root)["optics"]["primary"]["facets"]
+    # nominal focal lengths: the drawn spread (random_focal_length) is gated by check_random_focal
+    facets = compile_document(name, out_root, without=("random_focal_length",))[
+        "optics"
+    ]["primary"]["facets"]
     file_xy = np.column_stack([table["mirror_x"], table["mirror_y"]]) / 100.0
     model_xy = np.array([f["centre_m"][:2] for f in facets])
     index, distance = match_nearest(file_xy, model_xy)
@@ -302,6 +311,10 @@ DOCUMENTED_FOV = {
 }
 
 
+#: NC-REQ-01: documented edge-pixel radius of NectarCam [cm].
+DOCUMENTED_NC_EDGE_CM = 110.719
+
+
 def _number(value) -> float:
     """Plain float of a simtools value (astropy quantities keep their value in their unit)."""
     return float(getattr(value, "value", value))
@@ -433,7 +446,15 @@ def check_fov(name: str, out_root: Path) -> tuple[dict, dict]:
         "fov_simtools_at_documented_f_deg": float(simtools_at_doc_f),
         "fov_simtools_minus_documented_deg": float(simtools_at_doc_f - doc_fov),
         "edge_radius_documented_implied_cm": float(doc_edge),
+        # requirement cases: the obdeect pixel table at the documented focal length
+        "fov_obdeect_minus_documented_deg": float(
+            2.0 * math.degrees(math.atan(obdeect_edge / doc_f)) - doc_fov
+        ),
     }
+    if _documented_key(name) == "NC":
+        metrics["edge_radius_obdeect_minus_documented_cm"] = float(
+            obdeect_edge - DOCUMENTED_NC_EDGE_CM
+        )
     details = {
         "telescope": name,
         "reference_class": "measurement",
@@ -598,11 +619,11 @@ def _rotate_deg(x, y, angle_deg):
 
 
 def _module_tilt_reference(coefficients, x_cm, y_cm, modules):
-    """Module normal slopes (cm/cm) and mean module heights (cm, centre removed), sim_telarray rule.
+    """Module normal slopes (cm/cm) and pixel heights (cm, centre removed), sim_telarray rule.
 
-    Pixels of one module share the normal at the module centre; their height is the mean surface
-    height of the module relative to the surface centre. Independent implementation of the rule
-    documented in simtools.camera.backends.obdeect.model_geometry.module_tilt.
+    sim_imaging.c camera_setup_inclined_pixels (module_parallel, pixels not parallel): the pixels of
+    a module share the normal at the module centre and lie in the common plane with that normal
+    through (module centre, mean surface height of the module).
     """
     coefficients = np.asarray(coefficients, dtype=float)
     powers = 2 * np.arange(coefficients.size) - 1
@@ -635,8 +656,11 @@ def _module_tilt_reference(coefficients, x_cm, y_cm, modules):
             s = float(slope(r))
             nx[members] = -s * xm / r
             ny[members] = -s * ym / r
-        z[members] = np.mean(sag(np.hypot(x_cm[members], y_cm[members]))) - float(
-            sag(0.0)
+        z[members] = (
+            np.mean(sag(np.hypot(x_cm[members], y_cm[members])))
+            - float(sag(0.0))
+            - nx[members] * (x_cm[members] - xm)
+            - ny[members] * (y_cm[members] - ym)
         )
     return nx, ny, z
 
@@ -645,7 +669,8 @@ def check_camera_pixels(name: str, out_root: Path) -> tuple[dict, dict]:
     """LST-IMP-05 (pixel layout, size, rotation, modules, QE/gain groups), SST-IMP-04 (curved pixels).
 
     The expected pixel table is computed from the layout file and parameters with the rules of the
-    export (camera_rotate, mirror class 2 flip, module tilt on a curved focal surface).
+    export (camera_rotate, module tilt on a curved focal surface, and for mirror class 2 the
+    telescope-aligned pixel frame "T": positions as in the camera file, normals towards -z).
     """
     loaded = load_telescope(name, out_root)
     recs = loaded["records"]
@@ -673,9 +698,9 @@ def check_camera_pixels(name: str, out_root: Path) -> tuple[dict, dict]:
     xr, yr = _rotate_deg(x, y, theta)
     nxr, nyr = _rotate_deg(file_nx + tilt_nx, file_ny + tilt_ny, theta)
     zr = z_offset + tilt_z
-    if mirrored:
-        yr, zr, nxr = -yr, -zr, -nxr
     nzr = np.sqrt(1.0 - nxr**2 - nyr**2)
+    if mirrored:
+        nxr, nyr, nzr = -nxr, -nyr, -nzr
 
     camera = _export_camera(name, out_root)
     exported = camera["model"]
@@ -738,7 +763,8 @@ def check_camera_pixels(name: str, out_root: Path) -> tuple[dict, dict]:
         "reference_class": "analytic",
         "reference": "camera_pixel_layout file and parameters (camera_rotate, mirror_class, "
         "focal_surface_parameters with pixels_parallel 2), independent of the export code",
-        "mirror_class_flip": "y -> -y, z -> -z, nx -> -nx for mirror class 2 (obdeect export)",
+        "pixel_frame": exported.get("pixel_frame", "sim_telarray"),
+        "mirror_class_2_frame": "pixel_frame T: camera-file positions, normals negated (towards -z)",
         "pixel_shape": exported["pixel_shape"],
         "camera_model": camera["path"],
         "camera_model_sha256": camera["sha256"],

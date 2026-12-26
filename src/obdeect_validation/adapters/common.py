@@ -344,10 +344,11 @@ def results_main(analyse, description: str, add_arguments=None, argv=None) -> No
     if add_arguments is not None:
         add_arguments(parser)
     add_injection_argument(parser)
-    args = parser.parse_args(argv)
+    # taken out first: the harness appends it after the arguments, where a subparser rejects it
+    args = parser.parse_args(consume_injection(argv))
     root = Path.cwd()
     metrics, details = analyse(root) if add_arguments is None else analyse(root, args)
-    write_results(metrics, details, root, inject=args.inject_metric)
+    write_results(metrics, details, root)
 
 
 _INJECTION = re.compile(r"^([^=+*]+)(=|\+=|\*=)(.+)$")

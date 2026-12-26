@@ -1,6 +1,6 @@
 {
   "id": "propagation.loss-accounting",
-  "name": "Loss accounting of the propagation: photons in = out + dropped by reason (plane, sphere, thinned, weighted, geometry, mixed directions), weights, and the scattered photons of single scattering (generated = written + dropped)",
+  "name": "SITE-ATM-09: Loss accounting of the propagation: photons in = out + dropped by reason (plane, sphere, thinned, weighted, geometry, mixed directions), weights, and the scattered photons of single scattering (generated = written + dropped)",
   "requires": ["obdeect"],
   "commands": [
     {

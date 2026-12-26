@@ -9,7 +9,8 @@ the multiset of members (pixel id, required flag, sorted presum sources). The me
 
 Syntax of the camera file (sim_telarray doc_src/sim_hessarray.tex, "Trigger" keywords): a line
 `<Kind> <multiplicity> of <items>` with Kind in MajorityTrigger, AnalogSumTrigger, DigitalSumTrigger
-(or the default keyword Trigger = MajorityTrigger); items are `[+]pixel[ [slave,...] ]`: a leading `+`
+(or the default keyword Trigger = MajorityTrigger), multiplicity `*` = the telescope's trigger_pixels;
+items are `[+]pixel[ [slave,...] ]`: a leading `+`
 marks a required member, the bracketed list is the presum (slave) pixels of a super pixel.
 
 Metrics: topology_unmatched_groups (groups with no identical obdeect group, plus the reverse; kind,
@@ -33,7 +34,16 @@ TRIGGER_LINE = re.compile(r"^(" + "|".join(KEYWORDS) + r")\s+(\S+)\s+of\s+(.*)$"
 ITEM = re.compile(r"\s*(\+?)(\d+)(?:\[([\d,\s]*)\])?")
 
 
-def parse_camera_triggers(text: str) -> dict:
+def default_multiplicity(telescope_config: Path) -> str | None:
+    """trigger_pixels of the telescope configuration: the multiplicity written `*` in the camera file."""
+    values = re.findall(
+        r"(?im)^\s*trigger_pixels\s*=\s*(\d+)",
+        telescope_config.read_text(encoding="utf-8"),
+    )
+    return values[-1] if values else None
+
+
+def parse_camera_triggers(text: str, default: str | None = None) -> dict:
     """Trigger groups of a sim_telarray camera file, independent of obdeect.
 
     Returns {"groups": [{"kind", "multiplicity", "members": [{"pixel", "required", "presum"}]}],
@@ -48,6 +58,12 @@ def parse_camera_triggers(text: str) -> dict:
         if not match:
             continue
         kind, multiplicity, rest = match.groups()
+        if multiplicity == "*":
+            if default is None:
+                raise ValueError(
+                    f"line {number}: multiplicity * without trigger_pixels"
+                )
+            multiplicity = default
         members, pos = [], 0
         while pos < len(rest):
             item = ITEM.match(rest, pos)
@@ -244,7 +260,10 @@ def main(argv=None) -> int:
         models_root,
     )
     camera_file = camera_file_of(args.telescope_config)
-    config = parse_camera_triggers(camera_file.read_text(encoding="utf-8"))
+    config = parse_camera_triggers(
+        camera_file.read_text(encoding="utf-8"),
+        default_multiplicity(args.telescope_config),
+    )
     export = cc.export_model(setup, root / f"{args.telescope}-model.json")
     import json
 

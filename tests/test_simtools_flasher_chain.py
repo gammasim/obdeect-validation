@@ -151,3 +151,20 @@ def test_effective_focal_length_prefers_the_effective_value_and_converts_to_degr
         sfc.effective_focal_length_mm({"focal_length": 0.0})
     # 0.73 mm at 29.237 m: the reference-vs-reference centroid shift in the module docstring
     assert sfc.mm_to_deg(0.73, 29237.0) == pytest.approx(0.00143, abs=1e-5)
+
+
+def test_seed_average_takes_the_error_from_the_scatter_between_seeds():
+    seeds = []
+    for shift in (-0.001, 0.0, 0.001, 0.002):
+        metrics = dict.fromkeys(sfc.SEED_GATED, shift)
+        metrics |= {
+            "reference_event_count": 5,
+            "candidate_event_count": 5,
+            "event_count_delta": 0,
+        }
+        seeds.append(metrics)
+    out = sfc.seed_average(seeds)
+    assert out["centroid_y_difference_deg"] == pytest.approx(0.0005)
+    assert out["centroid_y_difference_deg_se"] == pytest.approx(0.0012910 / 2, rel=1e-4)
+    assert out["seed_dof"] == 3
+    assert out["reference_event_count"] == 20

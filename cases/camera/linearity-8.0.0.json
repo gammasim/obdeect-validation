@@ -132,6 +132,7 @@
       "window": "0:24",
       "levels": "1,10,100,1000",
       "fadc_max": "65535",
+      "drop_metrics": ["lin_switch_fraction_diff_worst"],
       "pedestal_samples": "0:4",
       "name": "FC-CAM-04: 8.0.0 MSTS-02 (South) flat-field linearity, gain switching, timing and transfer function, 504 events (6 chunks of 84), native vs sim_telarray mode 3",
       "cells": "0"

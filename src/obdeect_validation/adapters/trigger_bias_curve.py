@@ -226,13 +226,11 @@ def analyse_table(
     if proton_file is not None and Path(proton_file).is_file():
         proton_table = json.loads(Path(proton_file).read_text())
         proton = {float(k): float(v) for k, v in proton_table["rates_hz"].items()}
-    nsb_dark = {
-        float(t): float(r)
-        for t, r in zip(
-            thresholds, rate_with_error(table["nsb"]["1"]["reference"], exposure)[0]
-        )
-    }
-    safe = safe_threshold(nsb_dark, proton, thresholds)
+    safe = None  # defined with the dark-sky level (x1) only
+    if "1" in table["nsb"]:
+        rates = rate_with_error(table["nsb"]["1"]["reference"], exposure)[0]
+        nsb_dark = {float(t): float(r) for t, r in zip(thresholds, rates)}
+        safe = safe_threshold(nsb_dark, proton, thresholds)
     metrics["safe_threshold"] = safe
     details["safe_threshold_rule"] = (
         "2 x NSB (x1, reference) rate equals 1.5 x proton rate; log interpolation; "

@@ -228,6 +228,7 @@ ESLOPE -2.0
 THETAP {_number(shower.zenith[0])} {_number(shower.zenith[1])}
 PHIP {_number(shower.azimuth[0])} {_number(shower.azimuth[1])}
 {seeds}OBSLEV {site.obslev_cm:g}
+CWAVLG 240. 1000.
 ATMOSPHERE {site.atmosphere} Y
 MAGNET 20.0 40.0
 ARRANG 0.0

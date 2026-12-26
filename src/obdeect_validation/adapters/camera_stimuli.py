@@ -27,14 +27,13 @@ The pure functions are in camera_methods.py.
 from __future__ import annotations
 
 import json
-import math
 import os
 import re
 from pathlib import Path
 
 import numpy as np
 
-from obdeect_validation.adapters import camera_chunks, common, site_nsb
+from obdeect_validation.adapters import camera_chunks, common
 from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import camera_event_data as ced
 from obdeect_validation.adapters import camera_methods as cm
@@ -51,17 +50,6 @@ AFTERPULSE_PE = cm.AFTERPULSE_PE
 # --------------------------------------------------------------------------------------------
 
 
-def nsb_autoscale(model: Path, zenith_deg: float) -> float:
-    """Zenith NSB auto-scale of the camera model (obdeect definition, site_nsb.autoscale_formula)."""
-    electronics = json.loads(Path(model).read_text(encoding="utf-8")).get(
-        "electronics", {}
-    )
-    airglow, extinction = electronics.get("nsb_autoscale_airmass", [0.0, 0.0])
-    return float(
-        site_nsb.autoscale_formula(math.radians(zenith_deg), airglow, extinction)
-    )
-
-
 def native_argv(
     setup,
     model: Path,
@@ -72,8 +60,8 @@ def native_argv(
     forced_time_ns: float | None = None,
 ) -> list:
     """obdeect camera run command line (see native_run)."""
-    # obdeect takes --nsb-scale or --zenith-deg, not both, and an explicit scale replaces the
-    # zenith auto-scale: give the auto-scale at this zenith times the level.
+    # obdeect takes --nsb-scale or --zenith-deg, not both. As sim_telarray (sim_config.c), the zenith
+    # auto-scale applies at level 1 only; any other level replaces it.
     scaled = nsb_scale > 0 and nsb_scale != 1.0
     return cli.camera_run(
         model,
@@ -82,11 +70,7 @@ def native_argv(
         telescope=setup.telescope_id,
         output=out,
         nsb=nsb_scale > 0,
-        nsb_scale=(
-            f"{nsb_autoscale(model, setup.zenith_deg) * nsb_scale:g}"
-            if scaled
-            else None
-        ),
+        nsb_scale=f"{nsb_scale:g}" if scaled else None,
         zenith_deg=None if scaled else f"{setup.zenith_deg:g}",
         readout_all=forced_trigger,
         forced_readout_time=(
@@ -188,6 +172,7 @@ def run_level(
     nsb_scale: float,
     forced_trigger: bool = False,
     pixel_split: bool = False,
+    forced_time_ns: float | None = None,
 ) -> dict:
     """One photon set through both simulators at one NSB scale; variants as in camera_common.run_chain.
 
@@ -200,7 +185,13 @@ def run_level(
     model = work / "model.json"
     if not model.is_file():
         cc.export_model(setup, model)
-    pst, iact, n_pixels = cc.make_photons(setup, work, tag, photons, events)
+    positions = None
+    if pixel_split:
+        # pixel-flat: light on every pixel; with random LED positions the pixel-to-pixel spread is
+        # that of the number of LEDs per pixel (about 100 %) and hides the camera's own spread
+        pixels = json.loads(model.read_text(encoding="utf-8"))["pixels"]
+        positions = 100.0 * np.column_stack([pixels["x"], pixels["y"]])
+    pst, iact, n_pixels = cc.make_photons(setup, work, tag, photons, events, positions)
     cc.require_same_stimulus(
         setup,
         native_argv(
@@ -224,7 +215,9 @@ def run_level(
         forced_trigger,
     )
     forced_time = (
-        fake_trigger_time(simtel.parent / "sim_telarray.log")
+        forced_time_ns
+        if forced_time_ns is not None
+        else fake_trigger_time(simtel.parent / "sim_telarray.log")
         if forced_trigger
         else None
     )

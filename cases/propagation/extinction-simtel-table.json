@@ -1,6 +1,6 @@
 {
   "id": "propagation.extinction-simtel-table",
-  "name": "Real sim_telarray transmission table, telescope path and thinning",
+  "name": "SITE-ATM-02: Real sim_telarray transmission table, telescope path and thinning",
   "commands": [
     {
       "name": "table-interpolation-weighting-and-thinning",

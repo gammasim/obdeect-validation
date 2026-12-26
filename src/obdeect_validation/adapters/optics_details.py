@@ -33,7 +33,7 @@ from obdeect_validation.adapters import import_checks as ic
 MODEL_VERSION = "8.0.0"
 #: Full field of view diameters [deg] of the 8.0.0 cameras (lst.md, mst-nectarcam/flashcam, sst.md).
 FOV_DIAMETER_DEG = {
-    "LSTN-01": 4.327,
+    **dict.fromkeys(("LSTN-01", "LSTN-02", "LSTS-01"), 4.327),
     "MSTN-02": 7.703,
     "MSTS-02": 7.501,
     "SSTS-01": 8.842,
@@ -52,7 +52,10 @@ MEASURED_REFLECTIVITY = {"MLT": 0.886, "KPS1": 0.914}
 LST_INCIDENCE_REF_DEG = 16.0
 SST_FILTER_INCIDENCE_REF_DEG = 44.0
 #: Recorded requirement and reference values (record only).
-TOTAL_EFFICIENCY_REF = {"LSTN-01": 0.513, "MSTS-02": 0.510}
+TOTAL_EFFICIENCY_REF = {
+    **dict.fromkeys(("LSTN-01", "LSTN-02", "LSTS-01"), 0.513),
+    "MSTS-02": 0.510,
+}
 DETECTED_FRACTION_REF = 0.40
 N_PHOTONS = 100_000
 N_PHOTONS_FAST = 20_000
@@ -60,7 +63,7 @@ GOLDEN_ANGLE = math.pi * (3.0 - math.sqrt(5.0))
 
 NOT_IMPLEMENTED = {
     "MST-OPT-07": "84/86/88/90 facet lists are not in 8.0.0 (one MST mirror list per design); no trend can be traced",
-    "SST-OPT-09": "the 8.0.0 SST primary is one asphere without segment poses; no native misalignment to perturb",
+    "SST-OPT-09": "the 8.0.0 SST primary is one asphere without separately placed segments; no native misalignment to perturb",
     "MST-OPT-04 explicit mode": "lost-photon map of the telescope_structure not implemented; its shadowing is gated by optics.structure-shadowing-*",
     "sim_telarray side": "all sim_telarray comparisons (G-EQ, G-DIST) are not run in this package",
 }

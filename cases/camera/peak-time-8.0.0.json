@@ -1,0 +1,127 @@
+{
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": [
+      "obdeect",
+      "simtools-generate-array-config",
+      "/opt/mode3/sim_telarray"
+    ],
+    "timeout": 43200,
+    "commands": [
+      {
+        "name": "generate-sim_telarray-config",
+        "timeout": 900,
+        "argv": [
+          "simtools-generate-array-config",
+          "--site",
+          "{{site}}",
+          "--array_element_list",
+          "{{telescope}}",
+          "--model_version",
+          "8.0.0",
+          "--simulation_models_path",
+          "/models",
+          "--output_path",
+          "cfg"
+        ]
+      },
+      {
+        "name": "pixel-test",
+        "timeout": 20000,
+        "argv": [
+          "{python}",
+          "-m",
+          "obdeect_validation.adapters.camera_pixel_tests",
+          "--mode",
+          "peak-time",
+          "--telescope",
+          "{{telescope}}",
+          "--site",
+          "{{site}}",
+          "--config",
+          "cfg/model/8.0.0/CTAO.cfg",
+          "--focal-length",
+          "{{focal_length}}",
+          "--candidate-binary",
+          "/opt/mode3/sim_telarray",
+          "--model-version",
+          "8.0.0",
+          "--events",
+          "5000",
+          "--block",
+          "500",
+          "--levels",
+          "5,10,20,50,200"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "peak_time_mean_diff_ns",
+        "equivalence": {
+          "margin": 0.1,
+          "se_metric": "peak_time_mean_diff_ns_se"
+        },
+        "basis": "validation plan mst-flashcam.md FC-CAM-05: peak time mean G-EQ 0.1 ns; sample of the maximum, worst of five intensities"
+      },
+      {
+        "metric": "peak_time_rms_rel",
+        "equivalence": {
+          "margin": 0.03,
+          "se_metric": "peak_time_rms_rel_se"
+        },
+        "basis": "validation plan mst-flashcam.md FC-CAM-05: peak time RMS G-EQ 3 %"
+      },
+      {
+        "metric": "fit_time_mean_diff_ns",
+        "equivalence": {
+          "margin": 0.1,
+          "se_metric": "fit_time_mean_diff_ns_se"
+        },
+        "basis": "validation plan mst-flashcam.md FC-CAM-05: time reconstructed with a pulse fit, mean G-EQ 0.1 ns"
+      },
+      {
+        "metric": "fit_time_rms_rel",
+        "equivalence": {
+          "margin": 0.03,
+          "se_metric": "fit_time_rms_rel_se"
+        },
+        "basis": "validation plan mst-flashcam.md FC-CAM-05: time reconstructed with a pulse fit, RMS G-EQ 3 %"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {
+          "pixel-test": [
+            "--null-reference"
+          ]
+        },
+        "description": "sim_telarray second seed replaces the candidate"
+      },
+      "injection": {
+        "append_argv": {
+          "pixel-test": [
+            "--inject"
+          ]
+        },
+        "expect": "FAIL",
+        "detect": [
+          "fit_time_mean_diff_ns"
+        ],
+        "description": "candidate peak times + 0.3 ns (analysis level: a delay common to all pixels moves trigger and window together)"
+      }
+    }
+  },
+  "matrix": [
+    {
+      "id": "flashcam.cam.peak-time-msts02-8.0.0",
+      "name": "FC-CAM-05: MSTS-02 pixel peak time (sample maximum and pulse fit) for flashes of 5-200 pe",
+      "telescope": "MSTS-02",
+      "site": "South",
+      "focal_length": "16"
+    }
+  ]
+}

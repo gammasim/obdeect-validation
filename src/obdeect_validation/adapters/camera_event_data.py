@@ -202,6 +202,34 @@ def pixel_flat_metrics_from_data(data: dict, n_boot: int) -> dict:
 # --------------------------------------------------------------------------------------------
 
 
+def pulse_fwhm(samples, pedestal) -> np.ndarray:
+    """FWHM of the high-gain pixel pulse [samples] per event: median over pixels (CAL-FL-06 / FL-11).
+
+    samples: (events, gains, pixels, samples) or (events, pixels, samples). Half-maximum crossings are
+    interpolated linearly; a pixel without both crossings inside the trace is left out.
+    """
+    samples = np.asarray(samples)
+    traces = samples[:, 0] if samples.ndim == 4 else samples
+    out = np.full(len(traces), np.nan)
+    for i, event in enumerate(traces):
+        x = event.astype(float)
+        x -= x[:, pedestal].mean(axis=1, keepdims=True)
+        peak = x.argmax(axis=1)
+        half = x[np.arange(len(x)), peak] / 2.0
+        below = x < half[:, None]
+        t = np.arange(x.shape[1])
+        left = np.where(below & (t < peak[:, None]), t, -1).max(axis=1)
+        right = np.where(below & (t > peak[:, None]), t, x.shape[1]).min(axis=1)
+        ok = (half > 0) & (left >= 0) & (right < x.shape[1])
+        if not ok.any():
+            continue
+        rows, lo, hi, h = np.flatnonzero(ok), left[ok], right[ok], half[ok]
+        t_lo = lo + (h - x[rows, lo]) / (x[rows, lo + 1] - x[rows, lo])
+        t_hi = hi - (h - x[rows, hi]) / (x[rows, hi - 1] - x[rows, hi])
+        out[i] = np.median(t_hi - t_lo)
+    return out
+
+
 def flasher_arrays(aligned: dict, pedestal, window) -> dict:
     return {
         "pe_native": np.asarray(aligned["native_pe"], dtype=float),
@@ -210,6 +238,8 @@ def flasher_arrays(aligned: dict, pedestal, window) -> dict:
             aligned["native_samples"], 0, pedestal, window
         ),
         "q_sim": cc.gain_charge_array(aligned["sim_samples"], 0, pedestal, window),
+        "fwhm_native": pulse_fwhm(aligned["native_samples"], pedestal),
+        "fwhm_sim": pulse_fwhm(aligned["sim_samples"], pedestal),
         "event_count_delta": np.array(
             len(aligned["native_only_triggered"]) + len(aligned["sim_only"])
         ),
@@ -230,6 +260,10 @@ def flasher_metrics_from_data(data: dict) -> dict:
     pixels = cc.pixel_ratio_stats(
         data["pe_sim"].mean(axis=0), data["pe_native"].mean(axis=0)
     )
+    both = np.isfinite(data["fwhm_native"]) & np.isfinite(data["fwhm_sim"])
+    fwhm_bias, fwhm_se = cc.clustered_ratio_bias(
+        data["fwhm_native"][both], data["fwhm_sim"][both]
+    )
     return {
         "events_native": int(data["events_native"]),
         "events_reference": int(data["events_reference"]),
@@ -247,6 +281,11 @@ def flasher_metrics_from_data(data: dict) -> dict:
         "charge_bias": charge_bias,
         "charge_bias_se": charge_se,
         "charge_bias_n": len(native_charge),
+        "pulse_fwhm_native_samples": float(data["fwhm_native"][both].mean()),
+        "pulse_fwhm_reference_samples": float(data["fwhm_sim"][both].mean()),
+        "pulse_fwhm_bias": fwhm_bias,
+        "pulse_fwhm_bias_se": fwhm_se,
+        "pulse_fwhm_bias_n": int(both.sum()),
     }
 
 
@@ -414,7 +453,50 @@ def linearity_arrays(
         out[f"{tag}{SEP}clip_mismatch"] = np.array(clip["clip_mismatch"])
         out[f"{tag}{SEP}lg_native"] = cc.gain_charge_array(native, 1, pedestal, window)
         out[f"{tag}{SEP}hg_clipped_native"] = native[:, 0].max(axis=-1) >= fadc_max
+        out[f"{tag}{SEP}lg_sim"] = cc.gain_charge_array(sim, 1, pedestal, window)
+        out[f"{tag}{SEP}hg_clipped_sim"] = sim[:, 0].max(axis=-1) >= fadc_max
     return out
+
+
+def hg_lg_ratio_metrics(data: dict, levels) -> dict:
+    """HG/LG charge ratio of both tools and its relative difference (NC-REQ-02).
+
+    Pixel-events with truth pe in cm.HG_LG_OVERLAP_PE and an unclipped high gain, pooled over the
+    levels; the standard error is clustered by event (paired events of the two tools).
+    """
+    lo, hi = cm.HG_LG_OVERLAP_PE
+    sums: dict[str, list] = {
+        f"{gain}_{tool}": [] for tool in ("native", "sim") for gain in ("hg", "lg")
+    }
+    for level in levels:
+        tag = f"lin{level:g}{SEP}"
+        if f"{tag}lg_sim" not in data:
+            return {}
+        for tool in ("native", "sim"):
+            pe = data[f"{tag}pe_{tool}"]
+            keep = (
+                (pe >= lo) & (pe <= hi) & ~data[f"{tag}hg_clipped_{tool}"].astype(bool)
+            )
+            sums[f"hg_{tool}"].append(
+                np.where(keep, data[f"{tag}q_{tool}"], 0).sum(axis=1)
+            )
+            sums[f"lg_{tool}"].append(
+                np.where(keep, data[f"{tag}lg_{tool}"], 0).sum(axis=1)
+            )
+    total = {key: np.concatenate(value) for key, value in sums.items()}
+    if not (total["lg_native"].sum() > 0 and total["lg_sim"].sum() > 0):
+        return {}
+    value, se = gates.paired_ratio_difference(
+        total["hg_native"], total["lg_native"], total["hg_sim"], total["lg_sim"]
+    )
+    return {
+        "hg_lg_ratio_native": float(
+            total["hg_native"].sum() / total["lg_native"].sum()
+        ),
+        "hg_lg_ratio_sim": float(total["hg_sim"].sum() / total["lg_sim"].sum()),
+        "hg_lg_ratio_rel_diff": value,
+        "hg_lg_ratio_rel_diff_se": se,
+    }
 
 
 def linearity_metrics_from_data(data: dict, params: dict) -> dict:
@@ -512,6 +594,7 @@ def linearity_metrics_from_data(data: dict, params: dict) -> dict:
                 )
             except ValueError:
                 pass  # no pixel-events in the overlap window at this level
+    metrics.update(hg_lg_ratio_metrics(data, levels))
     for name, key in (
         ("lin_charge_bias_worst", "charge"),
         ("lin_resolution_rel_worst", "resolution"),

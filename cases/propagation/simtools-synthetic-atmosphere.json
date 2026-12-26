@@ -1,6 +1,6 @@
 {
   "id": "propagation.simtools-synthetic-atmosphere",
-  "name": "Synthetic simtools ECSV atmosphere tables and telescope path depth",
+  "name": "SITE-ATM-10: Synthetic simtools ECSV atmosphere tables and telescope path depth",
   "requires": ["obdeect", "simtools-derive-atmosphere-optical-tables"],
   "commands": [
     {

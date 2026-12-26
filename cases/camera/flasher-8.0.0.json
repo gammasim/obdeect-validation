@@ -40,6 +40,11 @@
         "basis": "validation plan lst.md LST-CAM-04 (2026-12-06): charge G-EQ 1 %; paired event se"
       },
       {
+        "metric": "pulse_fwhm_bias",
+        "equivalence": {"margin": 0.03, "se_metric": "pulse_fwhm_bias_se"},
+        "basis": "validation plan calibration-devices.md CAL-FL-11: pixel pulse width G-EQ 3 % between tools (CAL-FL-06 FWHM; median over pixels per event)"
+      },
+      {
         "metric": "pixel_zero_mismatch",
         "expected": 0,
         "atol": 0,
@@ -72,7 +77,7 @@
       "model": "8.0.0",
       "telescope": "LSTN-01",
       "site": "North",
-      "name": "LST-CAM-04: model 8.0.0 LSTN-01 (North) LSTN-01 flasher, 200 events, native vs sim_telarray mode 3",
+      "name": "LST-CAM-04, CAL-FL-06, CAL-FL-11: model 8.0.0 LSTN-01 (North) LSTN-01 flasher, 200 events, native vs sim_telarray mode 3",
       "focal_length": "28",
       "pedestal_samples": "0:7",
       "window": "0:40"
@@ -82,7 +87,7 @@
       "model": "8.0.0",
       "telescope": "LSTN-02",
       "site": "North",
-      "name": "LST-CAM-04: model 8.0.0 LSTN-02 (North) LSTN-02 flasher, 200 events, native vs sim_telarray mode 3",
+      "name": "LST-CAM-04, CAL-FL-06, CAL-FL-11: model 8.0.0 LSTN-02 (North) LSTN-02 flasher, 200 events, native vs sim_telarray mode 3",
       "focal_length": "28",
       "pedestal_samples": "0:7",
       "window": "0:40"
@@ -92,7 +97,7 @@
       "model": "8.0.0",
       "telescope": "LSTS-01",
       "site": "South",
-      "name": "LST-CAM-04: model 8.0.0 LSTS-01 (South) LSTS-01 flasher, 200 events, native vs sim_telarray mode 3",
+      "name": "LST-CAM-04, CAL-FL-06, CAL-FL-11: model 8.0.0 LSTS-01 (South) LSTS-01 flasher, 200 events, native vs sim_telarray mode 3",
       "focal_length": "28",
       "pedestal_samples": "0:7",
       "window": "0:40"
@@ -102,7 +107,7 @@
       "model": "8.0.0",
       "telescope": "MSTN-02",
       "site": "North",
-      "name": "NC-CAM-02: model 8.0.0 MSTN-02 (North) MSTN-02 flasher, 200 events, native vs sim_telarray mode 3",
+      "name": "NC-CAM-02, CAL-FL-06, CAL-FL-11: model 8.0.0 MSTN-02 (North) MSTN-02 flasher, 200 events, native vs sim_telarray mode 3",
       "focal_length": "16",
       "pedestal_samples": "0:7",
       "window": "0:60"
@@ -112,7 +117,7 @@
       "model": "8.0.0",
       "telescope": "MSTS-02",
       "site": "South",
-      "name": "FC-CAM-02: model 8.0.0 MSTS-02 (South) MSTS-02 flasher, 200 events, native vs sim_telarray mode 3",
+      "name": "FC-CAM-02, CAL-FL-06, CAL-FL-11: model 8.0.0 MSTS-02 (South) MSTS-02 flasher, 200 events, native vs sim_telarray mode 3",
       "focal_length": "16",
       "pedestal_samples": "0:4",
       "window": "0:24"
@@ -122,7 +127,7 @@
       "model": "8.0.0",
       "telescope": "SSTS-01",
       "site": "South",
-      "name": "SST-CAM-02: model 8.0.0 SSTS-01 (South, dual mirror, f = 2.15 m) SSTS-01 flasher, 200 events, native vs sim_telarray mode 3",
+      "name": "SST-CAM-02, CAL-FL-06, CAL-FL-11: model 8.0.0 SSTS-01 (South, dual mirror, f = 2.15 m) SSTS-01 flasher, 200 events, native vs sim_telarray mode 3",
       "focal_length": "2.15",
       "pedestal_samples": "0:7",
       "window": "24:152"

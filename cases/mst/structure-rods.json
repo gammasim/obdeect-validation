@@ -1,0 +1,63 @@
+{
+  "template": {
+    "id": "mst.optics.structure-rods-{{tag}}",
+    "name": "MST-OPT-11: explicit structure (cylinders) of {{telescope}}: obdeect vs sim_telarray built with RAYTRACING_INTERSECT_RODS, effective area and D80, K=5 seeds (simulation-models-dev)",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": ["obdeect", "simtools-validate-optics", "make"],
+    "timeout": 7200,
+    "commands": [
+      {
+        "name": "check",
+        "timeout": 7200,
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.structure_checks", "rods", "--telescope",
+          "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "area_rel_worst",
+        "equivalence": {
+          "margin": 0.005,
+          "se_metric": "area_rel_worst_se",
+          "dof_metric": "area_rel_dof"
+        },
+        "basis": "validation plan mst-structure.md MST-OPT-11: G-EQ 0.5 % on area"
+      },
+      {
+        "metric": "d80_rel_worst",
+        "equivalence": {
+          "margin": 0.02,
+          "se_metric": "d80_rel_worst_se",
+          "dof_metric": "d80_rel_dof"
+        },
+        "basis": "validation plan mst-structure.md MST-OPT-11: G-EQ 2 % on D80"
+      },
+      {
+        "metric": "rods_missing",
+        "expected": 0,
+        "atol": 0,
+        "basis": "sim_telarray must have read every cylinder"
+      },
+      {
+        "metric": "rods_in_table",
+        "record": true,
+        "reason": "cylinders used; the polyhedra cannot be given to sim_telarray and are removed from both sides"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"check": ["--null-reference"]},
+        "description": "second sim_telarray simulation seed replaces obdeect"
+      },
+      "injection": {
+        "append_argv": {"check": ["--inject-scale", "1.1"]},
+        "expect": "FAIL",
+        "description": "candidate D80 and time rms x 1.1, area / 1.1"
+      }
+    }
+  },
+  "matrix": [{"tag": "mstn02", "telescope": "MSTN-02"}, {"tag": "msts02", "telescope": "MSTS-02"}]
+}

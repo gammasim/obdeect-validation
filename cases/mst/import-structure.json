@@ -1,0 +1,54 @@
+{
+  "template": {
+    "id": "mst.import.structure-{{tag}}",
+    "name": "MST-IMP-04: structure obstacles of the compiled obdeect model vs the telescope_structure table, each cylinder and polyhedron ({{telescope}}; simulation-models-dev)",
+    "tier": "acceptance",
+    "reference": "analytic",
+    "requires": ["obdeect"],
+    "timeout": 1800,
+    "commands": [
+      {
+        "name": "check",
+        "timeout": 1800,
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.structure_checks", "import", "--telescope",
+          "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "count_difference",
+        "expected": 0,
+        "atol": 0,
+        "basis": "validation plan mst-structure.md MST-IMP-04: G-EXACT"
+      },
+      {
+        "metric": "unmatched",
+        "expected": 0,
+        "atol": 0,
+        "basis": "validation plan mst-structure.md MST-IMP-04: G-EXACT, every row found with its shape and number of points"
+      },
+      {
+        "metric": "max_geometry_error_um",
+        "expected": 0,
+        "atol": 1e-06,
+        "basis": "validation plan mst-structure.md MST-IMP-04: G-EXACT (float64 rounding of the mirror_offset shift)"
+      },
+      {"metric": "rows_table", "min": 1, "basis": "a checkout without the structure must not pass"}
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"check": ["--inject-metric", "max_geometry_error_um*=1"]},
+        "description": "metric hook with factor 1: the unmodified result is judged"
+      },
+      "injection": {
+        "append_argv": {"check": ["--inject-metric", "max_geometry_error_um+=1"]},
+        "expect": "FAIL",
+        "detect": ["max_geometry_error_um"],
+        "description": "max_geometry_error_um+=1: metric-level injection, checks the gate"
+      }
+    }
+  },
+  "matrix": [{"tag": "mstn02", "telescope": "MSTN-02"}, {"tag": "msts02", "telescope": "MSTS-02"}]
+}

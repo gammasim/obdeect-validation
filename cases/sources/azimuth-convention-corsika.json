@@ -1,6 +1,6 @@
 {
   "id": "sources.azimuth-convention-corsika",
-  "name": "Azimuth convention of the CORSIKA stream: from-corsika azimuth_rad and mean photon direction against the CORSIKA log (PHIP, THETAP) and the EventIO reader",
+  "name": "SITE-GEO-02: Azimuth convention of the CORSIKA stream: from-corsika azimuth_rad and mean photon direction against the CORSIKA log (PHIP, THETAP) and the EventIO reader",
   "requires": ["obdeect", "python3"],
   "inputs": [
     "{validation}/inputs/gamma-20deg-az180-100-3000GeV.iact",

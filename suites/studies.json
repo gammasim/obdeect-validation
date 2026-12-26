@@ -2,7 +2,9 @@
   "id": "studies",
   "cases": [
     "../cases/cal/flasher-beamfit-ssfs.json",
+    "../cases/cal/flasher-blocked-flashcam.json",
     "../cases/cal/flasher-blocked-lst.json",
+    "../cases/cal/flasher-blocked-nectarcam.json",
     "../cases/elements/arrival-time.json",
     "../cases/elements/efficiency.json",
     "../cases/elements/single-facet-2f.json",

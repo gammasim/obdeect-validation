@@ -81,10 +81,16 @@ def turnon_metrics(points: list[dict], margin: float) -> dict:
         for p in points
         if "fraction_diff" in p
     ]
-    extra = {}
+    # points where the reference triggers some but not all events; without one, equal fractions
+    # of 0 or 1 say nothing about the turn-on
+    extra = {
+        "turnon_transition_points": sum(
+            0.02 < p["fraction_sim"] < 0.98 for p in points if "fraction_sim" in p
+        )
+    }
     if rows:
         worst = gates.worst_by_verdict(rows, margin)
-        extra = {
+        extra |= {
             "trigger_fraction_diff_worst": worst["value"],
             "trigger_fraction_diff_worst_se": worst["se"],
         }

@@ -1,0 +1,103 @@
+{
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": [
+      "obdeect",
+      "simtools-generate-array-config",
+      "/opt/mode3/sim_telarray"
+    ],
+    "timeout": 3600,
+    "commands": [
+      {
+        "name": "generate-sim_telarray-config",
+        "timeout": 900,
+        "argv": [
+          "simtools-generate-array-config",
+          "--site",
+          "{{site}}",
+          "--array_element_list",
+          "{{telescope}}",
+          "--model_version",
+          "8.0.0",
+          "--simulation_models_path",
+          "/models",
+          "--output_path",
+          "cfg"
+        ]
+      },
+      {
+        "name": "time-offsets",
+        "timeout": 3600,
+        "argv": [
+          "{python}",
+          "-m",
+          "obdeect_validation.adapters.camera_time_offsets",
+          "--mode",
+          "sampling",
+          "--telescope",
+          "{{telescope}}",
+          "--site",
+          "{{site}}",
+          "--config",
+          "cfg/model/8.0.0/CTAO.cfg",
+          "--focal-length",
+          "{{focal_length}}",
+          "--candidate-binary",
+          "/opt/mode3/sim_telarray",
+          "--model-version",
+          "8.0.0"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "sample_residual_rel_max",
+        "max": 1e-06,
+        "basis": "validation plan mst-flashcam.md FC-CAM-03: sample values G-ANA 1e-6 relative to the pulse table, beyond the half count of the integer ADC value"
+      },
+      {
+        "metric": "sample_phases_covered",
+        "expected": 40,
+        "atol": 0,
+        "basis": "all 40 phases of the 1/40 quantisation are exercised"
+      },
+      {
+        "metric": "samples_compared",
+        "record": true,
+        "reason": "number of ADC samples compared"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {
+          "time-offsets": []
+        },
+        "description": "analytic comparison is deterministic: the unmodified run is its own null"
+      },
+      "injection": {
+        "append_argv": {
+          "time-offsets": [
+            "--inject"
+          ]
+        },
+        "expect": "FAIL",
+        "detect": [
+          "sample_residual_rel_max"
+        ],
+        "description": "analytic photo-electron times shifted by 0.11 ns"
+      }
+    }
+  },
+  "matrix": [
+    {
+      "id": "flashcam.cam.pulse-sampling-msts02-8.0.0",
+      "name": "FC-CAM-03: MSTS-02 250 MHz sampling with 1/40 phase quantisation against the model pulse table",
+      "telescope": "MSTS-02",
+      "site": "South",
+      "focal_length": "16"
+    }
+  ]
+}

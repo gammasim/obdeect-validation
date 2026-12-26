@@ -632,32 +632,43 @@ def _mode_uniformity(root, args):
     return metrics, details
 
 
+#: Telescope and site that carry each dish flasher (CAL-FL-14).
+BLOCKED_TELESCOPES = {
+    "LSFN-design": ("LSTN-01", "North"),
+    "MSFx-NectarCam": ("MSTN-02", "North"),
+    "MSFx-FlashCam": ("MSTS-02", "South"),
+}
+
+
 def _mode_blocked(root, args):
-    """CAL-FL-14: fraction of the dish-centre flasher light removed by the telescope obscurers.
+    """CAL-FL-14: fraction of the flasher light removed by the telescope obscurers.
 
     Runs the simtools flasher stage (flasher_stream: light traced through the telescope obscurers, mirrors
-    bypassed) for the LST-1 CaliBox at the dish centre (telescope frame origin), 8.0.0 model, and compares the
-    photons written at the camera plane with the photons emitted into the 2.5 deg cone. The projected-area
-    reference (G-ANA) needs the obscurer geometry of the model, which the stage does not export: the value
-    is recorded, not gated."""
+    bypassed) for the dish flasher args.element at its model position, 8.0.0 model, and compares the photons
+    written at the camera plane with the photons emitted. The projected-area reference (G-ANA) needs the
+    obscurer geometry of the model, which the stage does not export: the value is recorded, not gated."""
     import subprocess
     import sys
 
     from obdeect_validation.adapters import readers
 
-    telescope = "LSTN-01"
+    telescope, site = BLOCKED_TELESCOPES[args.element]
+    params = element_parameters(args.element)
     photons = args.photons
     request = {
-        "position_m": [0.0, 0.0, 0.0],
+        "position_m": [v / 100.0 for v in params["position_primary_cm"]],
         "camera_radius_m": 1.2,
         "events": [1],
         "photons": [photons],
-        "wavelength_nm": 355.0,
-        "angular": {"shape": "FilledCone", "width_deg": 2.5},
+        "wavelength_nm": params["wavelength_nm"],
+        "angular": {
+            "shape": params["angular"],
+            "width_deg": params["angular_width_deg"],
+        },
         "pulse": {"shape": "Gauss-Exponential", "width_ns": 0.4, "decay_ns": 1.59},
         "observation_level_m": 2150.0,
         "telescope": telescope,
-        "site": "North",
+        "site": site,
         "model_version": "8.0.0",
         "run_number": 1,
         "seed": SEED,
@@ -802,6 +813,55 @@ def _with_photons(argv, photons):
     return argv
 
 
+def element_map_spec(element, photons, directory, events=20):
+    """Native and ff-1m commands of the flasher-dish comparison with the element's own geometry:
+    position, wavelength and angular distribution of model 8.0.0 (CAL-FL-02 / CAL-FL-03)."""
+    params = element_parameters(element)
+    x, y, z = camera_frame_position(element, params)
+    distance = -z
+    angular, (kind, width) = angular_spec(params, directory=directory)
+    if kind == "lambertian":
+        # both programs read the same cos(theta) table
+        distribution = angular.split(":", 1)[1]
+    else:
+        token = {"filled_cone": "filledcone", "gauss": "gauss"}[kind]
+        distribution = f"{token}:{width:g}"
+    return {
+        "native": cli.obdeect(
+            "sources",
+            "run",
+            "flasher",
+            type="dish",
+            observation_level="2150",
+            emission_altitude=f"{2150 + distance:.4f}",
+            seed="1",
+            atmosphere_id="1",
+            position=f"{x:.6f},{y:.6f},{z:.6f}",
+            camera_radius="1.2",
+            spectrum=f"fixed:wavelength_nm={params['wavelength_nm']:g}",
+            angular=angular,
+            photons=str(photons),
+            events=str(events),
+        ),
+        "reference": [
+            "ff-1m",
+            "--events",
+            str(events),
+            "--photons",
+            str(photons),
+            "--distance",
+            f"{100 * distance:.4f}",
+            "--xy",
+            f"{100 * x:.4f},{100 * y:.4f}",
+            "--spectrum",
+            f"{params['wavelength_nm']:g}",
+            "--angular-distribution",
+            distribution,
+        ],
+        "time_correction": "none",
+    }
+
+
 def _mode_map(root, args):
     """CAL-FL-02 / CAL-FL-03: photon density and arrival-time maps at the camera plane vs LightEmission ff-1m.
 
@@ -817,7 +877,9 @@ def _mode_map(root, args):
     spec = sc.CASES[
         "flasher-secondary" if args.element in SECONDARY_ELEMENTS else "flasher-dish"
     ]
-    if args.photons is not None:
+    if args.element_geometry:
+        spec = element_map_spec(args.element, args.photons, root)
+    elif args.photons is not None:
         # --photons overrides the case photon count of both the native and the reference run.
         spec = {
             **spec,
@@ -927,6 +989,11 @@ def _add_arguments(parser):
     parser.add_argument("--inject-cone-scale", type=float, default=1.0)
     parser.add_argument("--inject-decay-scale", type=float, default=1.0)
     parser.add_argument("--inject-var-rel", type=float, default=0.0)
+    parser.add_argument(
+        "--element-geometry",
+        action="store_true",
+        help="map: flasher position, wavelength and angular distribution of the element",
+    )
     parser.add_argument("--map-radius-m", type=float, default=1.0)
     parser.add_argument("--bins", type=int, default=10)
     parser.add_argument("--radial-margin", type=float, default=0.005)

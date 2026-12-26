@@ -1,0 +1,89 @@
+{
+  "id": "site.atmosphere.season-profiles",
+  "name": "SITE-ATM-12: the five ECMWF seasonal profiles (3 North, 2 South, applied to North showers; Rayleigh only): extinction and differential shower response, obdeect vs sim_telarray",
+  "requires": [
+    "obdeect",
+    "/workdir/simulation_software/sim_telarray/bin/sim_telarray"
+  ],
+  "commands": [
+    {
+      "name": "seasons",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.site_season",
+        "--profiles",
+        "all"
+      ],
+      "timeout": 14400
+    }
+  ],
+  "inputs": [
+    "{validation}/inputs/gamma-20deg-100-3000GeV-100showers.iact"
+  ],
+  "timeout": 18000,
+  "metrics": [
+    {
+      "metric": "extinction_node_max_error",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "validation plan SITE-ATM-12: G-ANA 1e-6 on extinction (table nodes vs the Rayleigh formula)"
+    },
+    {
+      "metric": "extinction_between_nodes_max_error",
+      "expected": 0,
+      "atol": 1e-06,
+      "basis": "validation plan SITE-ATM-12: G-ANA 1e-6 (between nodes vs independent interpolation)"
+    },
+    {
+      "metric": "season_north_summer_over_winter",
+      "equivalence": {
+        "margin": 0.002,
+        "se_metric": "season_north_summer_over_winter_se"
+      },
+      "basis": "validation plan SITE-ATM-12: seasonal shower p.e. change, obdeect vs sim_telarray, G-EQ 0.2 %"
+    },
+    {
+      "metric": "season_north_intermediate_over_winter",
+      "equivalence": {
+        "margin": 0.002,
+        "se_metric": "season_north_intermediate_over_winter_se"
+      },
+      "basis": "validation plan SITE-ATM-12: seasonal shower p.e. change, obdeect vs sim_telarray, G-EQ 0.2 %"
+    },
+    {
+      "metric": "season_south_summer_over_winter",
+      "equivalence": {
+        "margin": 0.002,
+        "se_metric": "season_south_summer_over_winter_se"
+      },
+      "basis": "validation plan SITE-ATM-12: seasonal shower p.e. change, obdeect vs sim_telarray, G-EQ 0.2 %"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "sim_telarray",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "seasons": [
+          "--inject-metric",
+          "season_north_summer_over_winter*=1"
+        ]
+      },
+      "description": "metric hook with factor 1: the unmodified result must pass"
+    },
+    "injection": {
+      "append_argv": {
+        "seasons": [
+          "--inject-metric",
+          "season_north_summer_over_winter+=0.05"
+        ]
+      },
+      "expect": "FAIL",
+      "detect": [
+        "season_north_summer_over_winter"
+      ],
+      "description": "seasonal response shifted by 0.05: must be detected (metric-level injection)"
+    }
+  }
+}

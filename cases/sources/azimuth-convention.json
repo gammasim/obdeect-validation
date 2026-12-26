@@ -1,6 +1,6 @@
 {
   "id": "sources.azimuth-convention",
-  "name": "Azimuth convention of the sources presets (muon, shower, laser-beam, lidar, beam-scan, night-sky) at zenith 30 deg: travel direction against the CORSIKA convention, and agreement between presets at 90 deg",
+  "name": "SITE-GEO-02: Azimuth convention of the sources presets (muon, shower, laser-beam, lidar, beam-scan, night-sky) at zenith 30 deg: travel direction against the CORSIKA convention, and agreement between presets at 90 deg",
   "requires": ["obdeect", "python3"],
   "commands": [
     {

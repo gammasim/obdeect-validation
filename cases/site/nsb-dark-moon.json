@@ -1,0 +1,106 @@
+{
+  "template": {
+    "id": "site.nsb.dark-moon-{{tag}}",
+    "name": "SITE-NSB-08 ({{type}}, {{telescope}} 8.0.0): moonlit/dark pixel-rate ratio of the site NSB spectra, simtools calculator vs testeff",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": [
+      "simtools-generate-array-config",
+      "/workdir/simulation_software/sim_telarray/bin/testeff"
+    ],
+    "timeout": 3600,
+    "commands": [
+      {
+        "name": "generate-sim_telarray-config",
+        "argv": [
+          "simtools-generate-array-config",
+          "--site",
+          "{{site}}",
+          "--array_element_list",
+          "{{telescope}}",
+          "--model_version",
+          "8.0.0",
+          "--simulation_models_path",
+          "/models",
+          "--output_path",
+          "cfg"
+        ],
+        "timeout": 900
+      },
+      {
+        "name": "folding",
+        "argv": [
+          "{python}",
+          "-m",
+          "obdeect_validation.adapters.site_nsb_spectrum",
+          "--check",
+          "moon",
+          "--telescope",
+          "{{telescope}}",
+          "--site",
+          "{{site}}",
+          "--config-dir",
+          "cfg/model/8.0.0"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "moon_over_dark_relative_difference",
+        "expected": 0,
+        "atol": 0.01,
+        "basis": "validation plan SITE-NSB-08: pixel-rate ratio G-EQ 1 % between tools (deterministic)"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {
+          "folding": [
+            "--inject-metric",
+            "moon_over_dark_relative_difference*=1"
+          ]
+        },
+        "description": "metric hook with factor 1: the unmodified result must pass"
+      },
+      "injection": {
+        "append_argv": {
+          "folding": [
+            "--inject-metric",
+            "moon_over_dark_relative_difference+=0.05"
+          ]
+        },
+        "expect": "FAIL",
+        "detect": [
+          "moon_over_dark_relative_difference"
+        ],
+        "description": "difference shifted by 5 %: must be detected (metric-level injection)"
+      }
+    }
+  },
+  "matrix": [
+    {
+      "tag": "lstn01",
+      "telescope": "LSTN-01",
+      "site": "North",
+      "type": "LST, PMT"
+    },
+    {
+      "tag": "mstn02",
+      "telescope": "MSTN-02",
+      "site": "North",
+      "type": "MST-NectarCam, PMT"
+    },
+    {
+      "tag": "msts02",
+      "telescope": "MSTS-02",
+      "site": "South",
+      "type": "MST-FlashCam, PMT"
+    },
+    {
+      "tag": "ssts01",
+      "telescope": "SSTS-01",
+      "site": "South",
+      "type": "SST, SiPM"
+    }
+  ]
+}

@@ -29,6 +29,7 @@ from pathlib import Path
 
 import numpy as np
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import common
 
@@ -173,6 +174,8 @@ def timing_metrics_from_data(data: dict[str, np.ndarray]) -> dict:
         "trigger_time_diff_ns": mean,
         "trigger_time_diff_ns_se": se,
         "trigger_time_diff_ns_n": len(sim),
+        # G-DIST of the two time distributions (FC-TRG-05: times on the 4 ns grid)
+        "trigger_time_ad_p": gates.distribution_pvalue(sim, nat)["pvalue"],
         "trigger_time_sd_sim_ns": float(sim.std(ddof=1)),
         "trigger_time_sd_native_ns": float(nat.std(ddof=1)),
         "trigger_time_corr": float(np.corrcoef(sim, nat)[0, 1]),

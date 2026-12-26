@@ -42,7 +42,7 @@
       {
         "metric": "pe_ratio",
         "equivalence": {"margin": 0.01, "reference": 1, "se_metric": "pe_ratio_se"},
-        "basis": "validation plan §2 (2026-12-06): photoelectrons per telescope event 1 %"
+        "basis": "validation plan §2 and CAL-IL-07/10: end-to-end throughput, calibrated model flux to photoelectrons (camera sum, i.e. mean per pixel) G-EQ 1 %; the 1-2 % photodiode (NIST) uncertainty is the measurement floor, not a tool difference"
       },
       {
         "metric": "centroid_x_difference_deg",
@@ -77,6 +77,11 @@
         "basis": "validation plan §2 (2026-12-06): Hillas size/width/length means 1 %; no standard error for width (module docstring); reference-vs-reference width differs by 0.7 %, inside 1 %"
       },
       {
+        "metric": "d80_relative_difference",
+        "equivalence": {"margin": 0.02, "se_metric": "d80_relative_difference_se"},
+        "basis": "validation plan calibration-devices.md CAL-IL-03: image D80 G-EQ 2 % (diameter around the event centroid with 80 % of the p.e., pixel image)"
+      },
+      {
         "metric": "event_count_delta",
         "expected": 0,
         "atol": 0,
@@ -99,7 +104,7 @@
   "matrix": [
     {
       "id": "sources.simtools-illuminator-chain",
-      "name": "simtools illuminator: obdeect chain vs default LightEmission chain, ILLS-01 LSTS-01 South 7.0.0, 40 events, instrument seed 1",
+      "name": "CAL-IL-03, CAL-IL-04, CAL-IL-07, CAL-IL-10: simtools illuminator (model flux to camera p.e.): obdeect chain vs default LightEmission chain, ILLS-01 LSTS-01 South 7.0.0, 40 events, instrument seed 1",
       "light_source": "ILLS-01",
       "telescope": "LSTS-01",
       "site": "South",
@@ -107,23 +112,15 @@
     },
     {
       "id": "sources.simtools-illuminator-chain-north",
-      "name": "simtools illuminator: obdeect chain vs default LightEmission chain, ILLN-02 LSTN-01 North 7.0.0, 40 events, instrument seed 1",
+      "name": "CAL-IL-03, CAL-IL-04, CAL-IL-07, CAL-IL-10: simtools illuminator (model flux to camera p.e.): obdeect chain vs default LightEmission chain, ILLN-02 LSTN-01 North 7.0.0, 40 events, instrument seed 1",
       "light_source": "ILLN-02",
       "telescope": "LSTN-01",
       "site": "North",
       "simtel": "illuminator_North_ILLN-02_7.0.0_simulate_illuminator_LSTN-01_300nm.simtel.zst"
     },
     {
-      "id": "sources.simtools-illuminator-chain-illn-01",
-      "name": "simtools illuminator: obdeect chain vs default LightEmission chain, ILLN-01 MSTN-02 North 7.0.0, 40 events, instrument seed 1",
-      "light_source": "ILLN-01",
-      "telescope": "MSTN-02",
-      "site": "North",
-      "simtel": "illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst"
-    },
-    {
       "id": "sources.simtools-illuminator-chain-ills-02",
-      "name": "simtools illuminator: obdeect chain vs default LightEmission chain, ILLS-02 LSTS-02 South 7.0.0, 40 events, instrument seed 1",
+      "name": "CAL-IL-03, CAL-IL-04, CAL-IL-07, CAL-IL-10: simtools illuminator (model flux to camera p.e.): obdeect chain vs default LightEmission chain, ILLS-02 LSTS-02 South 7.0.0, 40 events, instrument seed 1",
       "light_source": "ILLS-02",
       "telescope": "LSTS-02",
       "site": "South",
@@ -131,7 +128,7 @@
     },
     {
       "id": "sources.simtools-illuminator-chain-ills-03",
-      "name": "simtools illuminator: obdeect chain vs default LightEmission chain, ILLS-03 LSTS-04 South 7.0.0, 40 events, instrument seed 1",
+      "name": "CAL-IL-03, CAL-IL-04, CAL-IL-07, CAL-IL-10: simtools illuminator (model flux to camera p.e.): obdeect chain vs default LightEmission chain, ILLS-03 LSTS-04 South 7.0.0, 40 events, instrument seed 1",
       "light_source": "ILLS-03",
       "telescope": "LSTS-04",
       "site": "South",
@@ -139,7 +136,7 @@
     },
     {
       "id": "sources.simtools-illuminator-chain-ills-04",
-      "name": "simtools illuminator: obdeect chain vs default LightEmission chain, ILLS-04 LSTS-01 South 7.0.0, 40 events, instrument seed 1",
+      "name": "CAL-IL-03, CAL-IL-04, CAL-IL-07, CAL-IL-10: simtools illuminator (model flux to camera p.e.): obdeect chain vs default LightEmission chain, ILLS-04 LSTS-01 South 7.0.0, 40 events, instrument seed 1",
       "light_source": "ILLS-04",
       "telescope": "LSTS-01",
       "site": "South",

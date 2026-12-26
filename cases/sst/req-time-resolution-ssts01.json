@@ -1,0 +1,135 @@
+{
+  "id": "sst.req.time-resolution-ssts01",
+  "name": "SST-REQ-05: time resolution at 5 pe and 0.125 pe/ns (B-TEL-1030) and pixel timing at 20, 200, 2000 photons (B-TEL-1380), native vs sim_telarray mode 3, SSTS-01 8.0.0",
+  "tier": "acceptance",
+  "reference": "sim_telarray",
+  "requires": [
+    "obdeect",
+    "simtools-generate-array-config",
+    "/opt/mode3/sim_telarray"
+  ],
+  "timeout": 15300,
+  "commands": [
+    {
+      "name": "generate-sim_telarray-config",
+      "timeout": 900,
+      "argv": [
+        "simtools-generate-array-config",
+        "--site",
+        "South",
+        "--array_element_list",
+        "SSTS-01",
+        "--model_version",
+        "8.0.0",
+        "--simulation_models_path",
+        "/models",
+        "--output_path",
+        "cfg"
+      ]
+    },
+    {
+      "name": "camera",
+      "timeout": 14400,
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.sst_camera",
+        "--telescope",
+        "SSTS-01",
+        "--site",
+        "South",
+        "--model-version",
+        "8.0.0",
+        "--config",
+        "cfg/model/8.0.0/CTAO.cfg",
+        "--focal-length",
+        "2.15",
+        "--pedestal-samples",
+        "0:7",
+        "--window",
+        "24:152",
+        "--candidate-binary",
+        "/opt/mode3/sim_telarray",
+        "--check",
+        "timing",
+        "--events",
+        "50",
+        "--conditions",
+        "pe5:20:125MHz,ph20:20:1,ph200:200:1,ph2000:2000:1"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "time_spread_rel_worst",
+      "equivalence": {
+        "margin": 0.03,
+        "se_metric": "time_spread_rel_worst_se"
+      },
+      "basis": "validation plan sst.md SST-REQ-05: G-EQ 3 %"
+    },
+    {
+      "metric": "time_spread_sim_pe5_ns",
+      "record": true,
+      "reason": "requirement status: < 2 ns (pe5), < 1 ns (pixel timing)"
+    },
+    {
+      "metric": "time_spread_cand_pe5_ns",
+      "record": true,
+      "reason": "requirement status: < 2 ns (pe5), < 1 ns (pixel timing)"
+    },
+    {
+      "metric": "time_spread_sim_ph20_ns",
+      "record": true,
+      "reason": "requirement status: < 2 ns (pe5), < 1 ns (pixel timing)"
+    },
+    {
+      "metric": "time_spread_cand_ph20_ns",
+      "record": true,
+      "reason": "requirement status: < 2 ns (pe5), < 1 ns (pixel timing)"
+    },
+    {
+      "metric": "time_spread_sim_ph200_ns",
+      "record": true,
+      "reason": "requirement status: < 2 ns (pe5), < 1 ns (pixel timing)"
+    },
+    {
+      "metric": "time_spread_cand_ph200_ns",
+      "record": true,
+      "reason": "requirement status: < 2 ns (pe5), < 1 ns (pixel timing)"
+    },
+    {
+      "metric": "time_spread_sim_ph2000_ns",
+      "record": true,
+      "reason": "requirement status: < 2 ns (pe5), < 1 ns (pixel timing)"
+    },
+    {
+      "metric": "time_spread_cand_ph2000_ns",
+      "record": true,
+      "reason": "requirement status: < 2 ns (pe5), < 1 ns (pixel timing)"
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {
+        "camera": [
+          "--null-reference"
+        ]
+      },
+      "description": "second sim_telarray seed replaces the native camera"
+    },
+    "injection": {
+      "append_argv": {
+        "camera": [
+          "--inject-jitter-ns",
+          "1.0"
+        ]
+      },
+      "expect": "FAIL",
+      "detect": [
+        "time_spread_rel_worst"
+      ],
+      "description": "1 ns jitter added to the candidate times"
+    }
+  }
+}

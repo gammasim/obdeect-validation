@@ -1,0 +1,53 @@
+{
+  "template": {
+    "id": "mst.req.time-spread-{{tag}}",
+    "name": "MST-REQ-03: rms optical time spread over 80 % of the FoV ({{telescope}}): obdeect vs sim_telarray",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": ["obdeect", "simtools-validate-optics", "make"],
+    "timeout": 7200,
+    "commands": [
+      {
+        "name": "check",
+        "timeout": 7200,
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.structure_checks", "timespread",
+          "--telescope", "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "time_rms_rel_worst",
+        "equivalence": {
+          "margin": 0.03,
+          "se_metric": "time_rms_rel_worst_se",
+          "dof_metric": "time_rms_rel_dof"
+        },
+        "basis": "validation plan mst-structure.md MST-REQ-03: G-EQ 3 %"
+      },
+      {
+        "metric": "time_rms_max_sim_ns",
+        "record": true,
+        "reason": "requirement status B-MST-0140 (< 0.8 ns), sim_telarray"
+      },
+      {
+        "metric": "time_rms_max_obd_ns",
+        "record": true,
+        "reason": "requirement status B-MST-0140 (< 0.8 ns), obdeect"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"check": ["--null-reference"]},
+        "description": "second sim_telarray simulation seed replaces obdeect"
+      },
+      "injection": {
+        "append_argv": {"check": ["--inject-scale", "1.1"]},
+        "expect": "FAIL",
+        "description": "candidate D80 and time rms x 1.1, area / 1.1"
+      }
+    }
+  },
+  "matrix": [{"tag": "mstn02", "telescope": "MSTN-02"}, {"tag": "msts02", "telescope": "MSTS-02"}]
+}

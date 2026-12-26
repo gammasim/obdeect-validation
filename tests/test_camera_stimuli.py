@@ -312,14 +312,12 @@ def _native_argv(monkeypatch, tmp_path, level):
     return calls[0], model
 
 
-def test_native_run_nsb_level_passes_autoscale_times_level(monkeypatch, tmp_path):
-    # obdeect rejects --nsb-scale with --zenith-deg; an explicit scale replaces the auto-scale.
-    argv, model = _native_argv(monkeypatch, tmp_path, 5.0)
+def test_native_run_nsb_level_replaces_the_autoscale(monkeypatch, tmp_path):
+    # obdeect rejects --nsb-scale with --zenith-deg; as sim_telarray, a level replaces the auto-scale.
+    argv, _ = _native_argv(monkeypatch, tmp_path, 5.0)
     assert "--zenith-deg" not in argv
     assert "--nsb" in argv
-    scale = float(argv[argv.index("--nsb-scale") + 1])
-    assert scale == pytest.approx(5.0 * cs.nsb_autoscale(model, 20.0), rel=1e-5)
-    assert scale != pytest.approx(5.0)
+    assert float(argv[argv.index("--nsb-scale") + 1]) == 5.0
 
 
 @pytest.mark.parametrize(("level", "nsb"), [(0.0, False), (1.0, True)])

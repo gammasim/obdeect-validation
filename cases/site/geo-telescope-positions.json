@@ -1,0 +1,112 @@
+{
+  "id": "site.geometry.telescope-positions",
+  "name": "SITE-GEO-01: telescope positions and altitude, 8.0.0 layouts: model -> simtools CORSIKA TELESCOPE list -> IACT -> obdeect stream run header; UTM -> array frame",
+  "requires": [
+    "obdeect"
+  ],
+  "commands": [
+    {
+      "name": "positions",
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.site_layout"
+      ],
+      "timeout": 1800
+    }
+  ],
+  "inputs": [
+    "{validation}/inputs/gamma-20deg-100-3000GeV-array-north-100showers.iact"
+  ],
+  "metrics": [
+    {
+      "metric": "north_missing_telescopes",
+      "expected": 0,
+      "atol": 0,
+      "basis": "validation plan SITE-GEO-01: every telescope of the 8.0.0 array layouts is written"
+    },
+    {
+      "metric": "north_simtools_vs_model_max_cm",
+      "expected": 0,
+      "atol": 1e-09,
+      "basis": "validation plan SITE-GEO-01: G-EXACT, simtools TELESCOPE list (cm) vs model array_element_position_ground"
+    },
+    {
+      "metric": "north_altitude_offset_spread_m",
+      "expected": 0,
+      "atol": 0.0101,
+      "basis": "ground z minus UTM altitude is one constant per telescope type; 1 cm rounding of the model values"
+    },
+    {
+      "metric": "north_utm_horizontal_residual_max_m",
+      "record": true,
+      "reason": "UTM positions rotated by grid convergence and scale vs ground positions (two independently rounded model parameters); layout tolerance is 10 m (SITE-GEO-05)"
+    },
+    {
+      "metric": "south_missing_telescopes",
+      "expected": 0,
+      "atol": 0,
+      "basis": "validation plan SITE-GEO-01: every telescope of the 8.0.0 array layouts is written"
+    },
+    {
+      "metric": "south_simtools_vs_model_max_cm",
+      "expected": 0,
+      "atol": 1e-09,
+      "basis": "validation plan SITE-GEO-01: G-EXACT, simtools TELESCOPE list (cm) vs model array_element_position_ground"
+    },
+    {
+      "metric": "south_altitude_offset_spread_m",
+      "expected": 0,
+      "atol": 0.0101,
+      "basis": "ground z minus UTM altitude is one constant per telescope type; 1 cm rounding of the model values"
+    },
+    {
+      "metric": "south_utm_horizontal_residual_max_m",
+      "record": true,
+      "reason": "UTM positions rotated by grid convergence and scale vs ground positions (two independently rounded model parameters); layout tolerance is 10 m (SITE-GEO-05)"
+    },
+    {
+      "metric": "card_vs_simtools_max_cm",
+      "expected": 0,
+      "atol": 0,
+      "basis": "validation plan SITE-GEO-01: G-EXACT, TELESCOPE lines of the North array card vs the simtools list"
+    },
+    {
+      "metric": "stream_telescope_count_delta",
+      "expected": 0,
+      "atol": 0,
+      "basis": "validation plan SITE-GEO-01: G-EXACT telescope count"
+    },
+    {
+      "metric": "stream_vs_card_max_m",
+      "expected": 0,
+      "atol": 0,
+      "basis": "validation plan SITE-GEO-01: G-EXACT (float32), stream run header vs card"
+    }
+  ],
+  "tier": "contract",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "positions": [
+          "--inject-metric",
+          "card_vs_simtools_max_cm*=1"
+        ]
+      },
+      "description": "metric hook with factor 1: the unmodified result must pass"
+    },
+    "injection": {
+      "append_argv": {
+        "positions": [
+          "--inject-metric",
+          "card_vs_simtools_max_cm+=100"
+        ]
+      },
+      "expect": "FAIL",
+      "detect": [
+        "card_vs_simtools_max_cm"
+      ],
+      "description": "card position off by 1 m: must be detected (metric-level injection)"
+    }
+  }
+}

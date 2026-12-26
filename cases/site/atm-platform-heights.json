@@ -1,6 +1,6 @@
 {
   "id": "site.atmosphere.platform-heights",
-  "name": "SITE-ATM-05/16: transmission to telescope and illuminator heights vs numpy interpolation (8.0.0 layouts)",
+  "name": "SITE-ATM-05, SITE-ATM-16: transmission from emission (table levels, mid points and illuminator heights) to telescope and illuminator heights vs numpy interpolation (8.0.0 layouts)",
   "requires": ["obdeect"],
   "commands": [
     {

@@ -266,7 +266,7 @@ def _shower_argv(zenith, azimuth, executable):
         step="100",
         nmax="100",
         xmax="600",
-        x0="-50",
+        x0="50",
         gh_lambda="70",
         atmosphere_depth0="800",
         scale_height="8000",

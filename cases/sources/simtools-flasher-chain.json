@@ -23,7 +23,8 @@
           "--model_version", "{{version}}", "--number_of_events", "40", "--instrument_seed", "1",
           "--flasher_photons", "1000000", "--simulation_models_path", "/models", "--log_level",
           "INFO", "--output_path", "/results/candidate", "--simulation_software", "obdeect_flasher",
-          "stream_to_simtel", "sim_telarray:bypass_optics=camera_entrance"
+          "stream_to_simtel", "sim_telarray:bypass_optics=camera_entrance", "--camera_window",
+          "flat"
         ],
         "timeout": 1800
       },

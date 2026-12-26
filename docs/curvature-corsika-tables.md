@@ -113,7 +113,7 @@ atmosphere. They do not establish the convention needed to compare with obdeect.
 The patch is `fixtures/corsika-patches/curvature-tables-debug.patch` in obdeect-validation. It
 changes output only: a new function `CVTBUN` (the trace unit), a new subroutine `CVTBHD` called at
 the end of `INRTAB`, and a trace block in `CERENK` after the IACT `TELOUT` call. It adds no card
-keyword, no common block and no physics change. Its SHA-256 starts `2ba42d8149bbd1d1`.
+keyword, no common block and no physics change. Its SHA-256 starts `48a7fa8659af0c4b`.
 
 The patch is a unified diff whose target is `corsika.F`, so it is applied with `-p0` from the
 directory that holds `corsika.F` (`src/` of the corsika7 checkout):
@@ -123,7 +123,7 @@ cd <corsika7>/src                                   # the source of the CURVED b
 shasum -a 256 corsika.F                             # expect 62b0859db3cadc60e137... (4363a29c)
 patch -p0 --dry-run < <validation>/fixtures/corsika-patches/curvature-tables-debug.patch
 patch -p0 < <validation>/fixtures/corsika-patches/curvature-tables-debug.patch
-shasum -a 256 corsika.F                             # expect 6c0568edb8266c2e00f6... after the patch
+shasum -a 256 corsika.F                             # expect 147faed4dcc964e049cb... after the patch
 ```
 
 `git apply --check` also accepts the patch, and a reverse dry run succeeds. The checkout's
@@ -215,8 +215,8 @@ grep -c "^ROW" curvature-tables.dat            # 32
 grep -c "^BUNCH" curvature-tables.dat          # > 0
 ```
 
-The trace file lists at most 200 bunches per shower (`NCVTMX`), those that hit a telescope
-(`ITHIT .NE. 0`), in the order CORSIKA produces them. Each `BUNCH` line holds the shower number,
+The trace file lists every 100000th bunch (`NCVSMP`), at most 200 per shower (`NCVTMX`), in the
+order CORSIKA produces them. Each `BUNCH` line holds the shower number,
 the bunch number, `N2`, `M2` and 22 reals in the order of the patch format (WEMIS, ZAPP, ZEM, STHE,
 RDIST, TOFIP, TEMIS*1e9, CARTIM, UMEAN, VMEAN, WMEAN, UEMIS2, VEMIS2, CTHETA, four DISTEF and four
 TOF corners of the cell). `ROW` lines are `N = 4 theta(deg)`, `M = 4 h(km)`, `DISTEF` and `TOF`

@@ -265,7 +265,9 @@ def test_camera_chunk_without_data_is_not_merged(tmp_path: Path, monkeypatch) ->
         "chunk jobs not usable, merge not submitted: "
         "orig-c0: chunk_data.npz missing; orig-c1: chunk_data.npz missing"
     )
-    (out / "gate" / "orig-c0" / "chunk_data.npz").write_bytes(b"")
-    (out / "gate" / "orig-c1" / "chunk_data.npz").write_bytes(b"")
+    for chunk in ("orig-c0", "orig-c1"):
+        # the runner writes it in the case directory, below the job's output directory
+        (out / "gate" / chunk / chunk).mkdir()
+        (out / "gate" / chunk / chunk / "chunk_data.npz").write_bytes(b"")
     collect(out, query=lambda clusters: {})
     assert len(calls) == 1

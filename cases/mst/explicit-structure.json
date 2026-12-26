@@ -1,0 +1,91 @@
+{
+  "template": {
+    "id": "mst.optics.explicit-structure-{{tag}}",
+    "name": "MST-OPT-03, MST-REQ-01, MST-REQ-05: explicit telescope structure of {{telescope}} (obdeect only): effective area, shadow fraction and D80 with and without obstacles vs the CSS study values",
+    "tier": "acceptance",
+    "reference": "measurement",
+    "requires": ["obdeect"],
+    "timeout": 3600,
+    "commands": [
+      {
+        "name": "check",
+        "timeout": 3600,
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.structure_checks", "explicit",
+          "--telescope", "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "area_0_m2",
+        "expected": 90.68,
+        "atol": 1.0,
+        "basis": "validation plan mst-structure.md MST-REQ-01 / MST-OPT-03: G-MEAS vs CSS study 90.68 m2 (0 deg), sigma 1 m2 (cables)"
+      },
+      {
+        "metric": "area_2p8_m2",
+        "expected": 89.98,
+        "atol": 1.0,
+        "basis": "validation plan mst-structure.md MST-REQ-01 / MST-OPT-03: G-MEAS vs CSS study 89.98 m2 (2.8 deg), sigma 1 m2"
+      },
+      {
+        "metric": "area_min_fov_m2",
+        "min": 88.0,
+        "basis": "validation plan mst-structure.md MST-REQ-01 (B-MST-0110): effective mirror area > 88 m2 over the FoV"
+      },
+      {
+        "metric": "d80_free_0_deg",
+        "expected": 0.0569,
+        "atol": 0.001707,
+        "basis": "validation plan mst-structure.md MST-REQ-05: obdeect explicit-structure mode G-MEAS 3 % (86 facets, 60 deg elevation)"
+      },
+      {
+        "metric": "d80_free_2p8_deg",
+        "expected": 0.1683,
+        "atol": 0.005049,
+        "basis": "validation plan mst-structure.md MST-REQ-05: obdeect explicit-structure mode G-MEAS 3 % (86 facets, 60 deg elevation)"
+      },
+      {
+        "metric": "d80_shadowed_0_deg",
+        "expected": 0.0599,
+        "atol": 0.001797,
+        "basis": "validation plan mst-structure.md MST-REQ-05: obdeect explicit-structure mode G-MEAS 3 % (86 facets, 60 deg elevation)"
+      },
+      {
+        "metric": "d80_shadowed_2p8_deg",
+        "expected": 0.1743,
+        "atol": 0.005229,
+        "basis": "validation plan mst-structure.md MST-REQ-05: obdeect explicit-structure mode G-MEAS 3 % (86 facets, 60 deg elevation)"
+      },
+      {
+        "metric": "shadow_fraction_0",
+        "record": true,
+        "reason": "MST-OPT-03 shadow table: 16.4 % (shadow table), 15.37 % (CSS breakdown); the two tables differ by 1 % at 0 deg, the CSS areas (with stated sigma) are gated"
+      },
+      {
+        "metric": "shadow_fraction_2p8",
+        "record": true,
+        "reason": "MST-OPT-03 shadow table: 16.02 % (CSS breakdown); the two tables differ by 1 % at 0 deg, the CSS areas (with stated sigma) are gated"
+      },
+      {
+        "metric": "shadow_fraction_4",
+        "record": true,
+        "reason": "MST-OPT-03 shadow table: 18.6 % (shadow table); the two tables differ by 1 % at 0 deg, the CSS areas (with stated sigma) are gated"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"check": ["--inject-metric", "area_0_m2*=1"]},
+        "description": "metric hook with factor 1: the unmodified result is judged"
+      },
+      "injection": {
+        "append_argv": {"check": ["--inject-metric", "area_0_m2+=3"]},
+        "expect": "FAIL",
+        "detect": ["area_0_m2"],
+        "description": "area_0_m2+=3: metric-level injection, checks the gate"
+      }
+    }
+  },
+  "matrix": [{"tag": "mstn02", "telescope": "MSTN-02"}, {"tag": "msts02", "telescope": "MSTS-02"}]
+}

@@ -1,0 +1,89 @@
+{
+  "template": {
+    "id": "mst.optics.facet-number-{{tag}}",
+    "name": "MST-OPT-07: D80 vs off-axis for 84, 86, 88 and 90 facets ({{telescope}}): obdeect vs sim_telarray with the same mirror lists",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": ["obdeect", "simtools-validate-optics", "make"],
+    "timeout": 7200,
+    "commands": [
+      {
+        "name": "check",
+        "timeout": 7200,
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.structure_checks", "facets", "--telescope",
+          "{{telescope}}"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "d80_rel_worst",
+        "equivalence": {
+          "margin": 0.02,
+          "se_metric": "d80_rel_worst_se",
+          "dof_metric": "d80_rel_dof"
+        },
+        "basis": "validation plan mst-structure.md MST-OPT-07: D80 vs off-axis, G-EQ 2 % (worst of 84/86/88/90 facets and offsets)"
+      },
+      {
+        "metric": "facet_configurations",
+        "expected": 4,
+        "atol": 0,
+        "basis": "validation plan mst-structure.md MST-OPT-07: 84, 86, 88 and 90 facets"
+      },
+      {
+        "metric": "d80_outer_over_axis_sim_84",
+        "record": true,
+        "reason": "trend of D80 with off-axis angle (Appendix figure not digitised)"
+      },
+      {
+        "metric": "area_axis_sim_84_m2",
+        "record": true,
+        "reason": "on-axis area of the configuration"
+      },
+      {
+        "metric": "d80_outer_over_axis_sim_86",
+        "record": true,
+        "reason": "trend of D80 with off-axis angle (Appendix figure not digitised)"
+      },
+      {
+        "metric": "area_axis_sim_86_m2",
+        "record": true,
+        "reason": "on-axis area of the configuration"
+      },
+      {
+        "metric": "d80_outer_over_axis_sim_88",
+        "record": true,
+        "reason": "trend of D80 with off-axis angle (Appendix figure not digitised)"
+      },
+      {
+        "metric": "area_axis_sim_88_m2",
+        "record": true,
+        "reason": "on-axis area of the configuration"
+      },
+      {
+        "metric": "d80_outer_over_axis_sim_90",
+        "record": true,
+        "reason": "trend of D80 with off-axis angle (Appendix figure not digitised)"
+      },
+      {
+        "metric": "area_axis_sim_90_m2",
+        "record": true,
+        "reason": "on-axis area of the configuration"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"check": ["--null-reference"]},
+        "description": "second sim_telarray simulation seed replaces obdeect"
+      },
+      "injection": {
+        "append_argv": {"check": ["--inject-scale", "1.1"]},
+        "expect": "FAIL",
+        "description": "candidate D80 and time rms x 1.1, area / 1.1"
+      }
+    }
+  },
+  "matrix": [{"tag": "mstn02", "telescope": "MSTN-02"}, {"tag": "msts02", "telescope": "MSTS-02"}]
+}

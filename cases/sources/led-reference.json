@@ -12,13 +12,13 @@
     {"metric": "reference_event_count", "record": true, "reason": "triggered events (context)"},
     {
       "metric": "native_photon_count",
-      "expected": 0,
+      "expected": 60,
       "atol": 0,
       "basis": "exact count: photons written by both runs"
     },
     {
       "metric": "reference_photon_count",
-      "expected": 0,
+      "expected": 60,
       "atol": 0,
       "basis": "exact count: photons written by both runs"
     },

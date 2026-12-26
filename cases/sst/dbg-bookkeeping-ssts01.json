@@ -1,0 +1,142 @@
+{
+  "id": "sst.dbg.bookkeeping-ssts01",
+  "name": "SST-DBG-03: factor book-keeping under Bypass_Optics=2 (telescope_transmission, 2-D camera filter, mirror_degraded_reflection, camera_transmission, curved surface), SSTS-01 8.0.0, response of the p.e. to each factor",
+  "tier": "acceptance",
+  "reference": "sim_telarray",
+  "requires": [
+    "obdeect",
+    "simtools-generate-array-config"
+  ],
+  "inputs": [
+    "{validation}/inputs/gamma-20deg-South-100-3000GeV.iact"
+  ],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "generate-sim_telarray-config",
+      "timeout": 900,
+      "argv": [
+        "simtools-generate-array-config",
+        "--site",
+        "South",
+        "--array_element_list",
+        "SSTS-01",
+        "--model_version",
+        "8.0.0",
+        "--simulation_models_path",
+        "/models",
+        "--output_path",
+        "cfg"
+      ]
+    },
+    {
+      "name": "bookkeeping",
+      "timeout": 3600,
+      "argv": [
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.sst_bookkeeping",
+        "--config",
+        "cfg/model/8.0.0/CTAO.cfg",
+        "--input",
+        "{validation}/inputs/gamma-20deg-South-100-3000GeV.iact"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "bypass_optics",
+      "expected": 2,
+      "atol": 0,
+      "basis": "validation plan sst.md SST-DBG-03: each factor applied once"
+    },
+    {
+      "metric": "direct_response_telescope_transmission",
+      "basis": "validation plan sst.md SST-DBG-03: each factor applied once: sanity, the direct run responds (1 % of p.e., framework \u00a72)",
+      "equivalence": {
+        "margin": 0.01,
+        "reference": 0.5,
+        "se_metric": "direct_response_telescope_transmission_se"
+      }
+    },
+    {
+      "metric": "direct_response_mirror_degraded",
+      "basis": "validation plan sst.md SST-DBG-03: each factor applied once: sanity, the direct run responds",
+      "equivalence": {
+        "margin": 0.01,
+        "reference": 0.5,
+        "se_metric": "direct_response_mirror_degraded_se"
+      }
+    },
+    {
+      "metric": "candidate_response_telescope_transmission",
+      "basis": "validation plan sst.md SST-DBG-03: each factor applied once: already in the obdeect weights, not applied again (1 %, framework \u00a72 p.e.)",
+      "equivalence": {
+        "margin": 0.01,
+        "reference": 1.0,
+        "se_metric": "candidate_response_telescope_transmission_se"
+      }
+    },
+    {
+      "metric": "candidate_response_mirror_degraded",
+      "basis": "validation plan sst.md SST-DBG-03: each factor applied once: not applied again",
+      "equivalence": {
+        "margin": 0.01,
+        "reference": 1.0,
+        "se_metric": "candidate_response_mirror_degraded_se"
+      }
+    },
+    {
+      "metric": "candidate_response_camera_transmission",
+      "basis": "validation plan sst.md SST-DBG-03: each factor applied once: applied once in the camera stage",
+      "equivalence": {
+        "margin": 0.01,
+        "reference": 0.5,
+        "se_metric": "candidate_response_camera_transmission_se"
+      }
+    },
+    {
+      "metric": "filter_response_ratio_minus_one",
+      "basis": "validation plan sst.md SST-DBG-03: each factor applied once: 2-D filter response of candidate and direct chain agree within 1 % (framework \u00a72 p.e.)",
+      "equivalence": {
+        "margin": 0.01,
+        "se_metric": "filter_response_ratio_minus_one_se"
+      }
+    },
+    {
+      "metric": "obdeect_weight_response",
+      "expected": 0.25,
+      "atol": 0.001,
+      "basis": "validation plan sst.md SST-DBG-03: each factor applied once: obdeect applies t0 and the degraded reflection once each (G-ANA)"
+    },
+    {
+      "metric": "base_pe_ratio",
+      "record": true,
+      "reason": "product of all factors; gated with statistics by chain.optics-bypass1-ssts01"
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {
+        "bookkeeping": [
+          "--null-reference"
+        ]
+      },
+      "description": "second sim_telarray sample replaces the candidate in the filter comparison"
+    },
+    "injection": {
+      "append_argv": {
+        "bookkeeping": [
+          "--inject-scale",
+          "0.96"
+        ]
+      },
+      "expect": "FAIL",
+      "detect": [
+        "candidate_response_telescope_transmission",
+        "filter_response_ratio_minus_one"
+      ],
+      "description": "candidate responses x 0.96 (T applied twice)"
+    }
+  }
+}

@@ -207,6 +207,7 @@ def chain_commands(work, iact, inputs):
                 "stream",
                 "to-simtel",
                 camera_map=camera_map,
+                bypass_optics="1",  # camera-frame photons
                 o=camera_stream,
                 extra=(traced,),
             ),

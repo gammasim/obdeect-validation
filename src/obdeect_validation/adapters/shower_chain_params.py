@@ -97,6 +97,8 @@ def image_pairs(reference, candidate, geometry, picture, boundary):
             )
             if ra is None or rb is None:
                 continue
+            # CORSIKA/sim_telarray event number: 100 x shower + core reuse
+            ra["shower"] = rb["shower"] = int(key) // 100
             rows_ref.append(ra)
             rows_cand.append(rb)
             offsets.append(ra["distance"])
@@ -144,8 +146,18 @@ def hillas_metrics(rows_ref, rows_cand):
         metrics[f"hillas_{name}_diff_se"] = entry["se"]
         metrics[f"hillas_{name}_n"] = entry["n"]
     metrics["hillas_dist_holm_min_p"] = result["_dist"]["holm_min_p"]
+    # the se is inf when all images of a small chunk come from one shower: null in the JSON
+    metrics = {
+        k: None if isinstance(v, float) and not np.isfinite(v) else v
+        for k, v in metrics.items()
+    }
     details["hillas_distribution"] = {
-        name: {k: v for k, v in result[name].items() if k in ("ad_p", "ad_p_floored")}
+        # ad_p is NaN with too few values (a small chunk): null in the JSON
+        name: {
+            k: None if k == "ad_p" and np.isnan(v) else v
+            for k, v in result[name].items()
+            if k in ("ad_p", "ad_p_floored")
+        }
         for name in si.HILLAS_PARAMETERS
     }
     details["hillas_distribution"]["_dist"] = result["_dist"]
@@ -351,7 +363,24 @@ def _add_arguments(parser):
         default=1.0,
         help="injected error: candidate pe x scale (analysis level)",
     )
+    parser.add_argument(
+        "--inject-adc-scale",
+        type=float,
+        default=1.0,
+        help="injected error: candidate low-gain signal above pedestal x scale (LST-SHW-04)",
+    )
     _add_chunk_argument(parser)
+
+
+def scale_low_gain(events, scale) -> None:
+    """Scale the low-gain signal above the pedestal of every camera event, in place."""
+    for event in events.values():
+        for data in event.get("telescope_events", {}).values():
+            adc = np.asarray(data["adc_samples"], dtype=float).copy()
+            if adc.ndim == 3 and adc.shape[0] > 1:
+                pedestal = adc[1, :, :PEDESTAL_SAMPLES].mean(axis=1, keepdims=True)
+                adc[1] = pedestal + (adc[1] - pedestal) * scale
+                data["adc_samples"] = adc
 
 
 def partial_arrays(
@@ -464,6 +493,8 @@ def analyse_partial(root, args):
         b = cs.camera_events(output)
     if args.inject_scale != 1.0:
         co.inject_candidate(b, args.inject_scale, 0.0)
+    if getattr(args, "inject_adc_scale", 1.0) != 1.0:
+        scale_low_gain(b, args.inject_adc_scale)
     picture, boundary = si.thresholds_for(args.camera)
     picture = picture if args.picture is None else args.picture
     boundary = boundary if args.boundary is None else args.boundary

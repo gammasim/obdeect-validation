@@ -6,8 +6,8 @@ nsb_rate, sim_telarray nsb_scaling_factor) and each threshold of the scan, the s
 is simulated by both sides and the triggered events are counted:
 
 - native: obdeect camera run on a copy of the exported model with trigger.threshold = threshold and
-  pixels.nsb_rate multiplied by the NSB level (the zenith auto-scale of the model is kept, so the
-  native and sim_telarray NSB levels are both the nominal level times the multiplier);
+  pixels.nsb_rate multiplied by the NSB level (the zenith auto-scale of the model is kept at level 1
+  only, as sim_telarray applies it for nsb_scaling_factor 1 only);
 - reference: sim_telarray, Bypass_Optics = 3, the trigger threshold set with -C <kind threshold key>
   and nsb_scaling_factor = level.
 
@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import subprocess
 from pathlib import Path
 
@@ -38,13 +39,27 @@ THRESHOLD_KEY = {
 }
 
 
+def injected_threshold(kind: str, threshold: float, scale: float) -> float:
+    """Trigger threshold times the injected scale; whole FADC counts for the digital sum."""
+    scaled = threshold * scale
+    if kind != "digital_sum" or scale == 1.0:
+        return scaled
+    # away from the unscaled value, so that the injected error cannot round away
+    return float(math.ceil(scaled) if scale > 1.0 else math.floor(scaled))
+
+
 def scaled_model(model: dict, threshold: float, nsb_level: float) -> dict:
-    """Copy of the model with the trigger threshold and the per-pixel NSB rate scaled."""
+    """Copy of the model with the trigger threshold and the per-pixel NSB rate scaled.
+
+    As sim_telarray (sim_config.c), the zenith NSB auto-scale applies at level 1 only.
+    """
     out = copy.deepcopy(model)
     out["trigger"]["threshold"] = float(threshold)
     out["pixels"]["nsb_rate"] = [
         float(x) * nsb_level for x in model["pixels"]["nsb_rate"]
     ]
+    if nsb_level != 1.0 and "electronics" in out:
+        out["electronics"].pop("nsb_autoscale_airmass", None)
     return out
 
 
@@ -164,7 +179,9 @@ def run_point(
         )
     else:
         model_path = root / f"{tag}-model.json"
-        native_threshold = threshold * setup.inject_scale
+        native_threshold = injected_threshold(
+            model["trigger"].get("kind"), threshold, setup.inject_scale
+        )
         model_path.write_text(
             json.dumps(scaled_model(model, native_threshold, nsb_level)),
             encoding="utf-8",

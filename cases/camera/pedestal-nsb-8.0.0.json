@@ -133,11 +133,12 @@
       "levels": "1,3,10"
     },
     {
+      "chunks": {"count": 12, "events": 250},
       "tag": "lsts01",
       "model": "8.0.0",
       "telescope": "LSTS-01",
       "site": "South",
-      "name": "LST-CAM-03, LST-CAM-09: 8.0.0 LSTS-01 (South) pedestal with NSB levels 1, 3, 10, 1000 events, native vs sim_telarray mode 3",
+      "name": "LST-CAM-03, LST-CAM-09: 8.0.0 LSTS-01 (South) pedestal with NSB levels 1, 3, 10, 3000 events (chunked), native vs sim_telarray mode 3",
       "focal_length": "28",
       "pedestal_samples": "0:7",
       "window": "0:40",
@@ -214,6 +215,7 @@
       ]
     },
     {
+      "chunks": {"count": 12, "events": 250},
       "tag": "ssts01",
       "model": "8.0.0",
       "telescope": "SSTS-01",
@@ -222,7 +224,7 @@
       "pedestal_samples": "0:7",
       "window": "24:152",
       "levels": "1,5,20",
-      "name": "SST-CAM-02/04/08: 8.0.0 SSTS-01 (South) pedestal with NSB levels 1, 5, 20, 1000 events, native vs sim_telarray mode 3",
+      "name": "SST-CAM-02/04/08: 8.0.0 SSTS-01 (South) pedestal with NSB levels 1, 5, 20, 3000 events (chunked), native vs sim_telarray mode 3",
       "drop_metrics": [
         "pedestal_nsb3_mean_diff_adc", "pedestal_nsb3_rms_ratio_minus_one",
         "ac_residual_native_nsb3_adc", "pedestal_nsb10_mean_diff_adc",
@@ -269,6 +271,7 @@
       ]
     },
     {
+      "chunks": {"count": 12, "events": 250},
       "tag": "lstn01",
       "model": "7.0.0",
       "telescope": "LSTN-01",
@@ -277,7 +280,7 @@
       "pedestal_samples": "0:7",
       "window": "0:40",
       "levels": "1,3,10",
-      "name": "LST-CAM-02, LST-CAM-03 (regression, model 7.0.0): LSTN-01 (North) pedestal with NSB levels 1, 3, 10, 1000 events, native vs sim_telarray mode 3"
+      "name": "LST-CAM-02, LST-CAM-03 (regression, model 7.0.0): LSTN-01 (North) pedestal with NSB levels 1, 3, 10, 3000 events (chunked), native vs sim_telarray mode 3"
     }
   ]
 }

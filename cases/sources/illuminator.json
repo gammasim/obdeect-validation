@@ -1,7 +1,7 @@
 {
   "template": {
     "id": "sources.illuminator-{{name_suffix}}",
-    "name": "Illuminator {{instrument}} versus xyzls at 3 distances (emission and camera; nominal, 2x, 0.5x)",
+    "name": "CAL-IL-04: Illuminator {{instrument}} versus xyzls at 3 distances (emission and camera; nominal, 2x, 0.5x)",
     "tier": "acceptance",
     "reference": "lightemission",
     "requires": ["obdeect", "xyzls", "sim_telarray", "python3"],

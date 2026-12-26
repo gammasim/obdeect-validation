@@ -92,11 +92,16 @@ def header_pointing(source):
     one azimuth; a diffuse run (view cone, varying azimuth) has none: then telescope_azimuth_deg
     is None and the pointing azimuth must be given explicitly (pointing()).
     """
-    zeniths, azimuths = [], []
+    zeniths, azimuths, limits = [], [], []
     with IACTFile(source) as stream:
         for event in stream:
             zeniths.append(float(np.degrees(event.header["zenith"])))
             azimuths.append(float(np.degrees(event.header["azimuth"])))
+            # CORSIKA THETAP limits of the run (header words, already in degrees)
+            limits += [
+                float(event.header["theta_min"]),
+                float(event.header["theta_max"]),
+            ]
     if not zeniths:
         raise ValueError(f"no showers in {source}")
     azimuths = np.asarray(azimuths)
@@ -105,6 +110,7 @@ def header_pointing(source):
         "zenith_min_deg": min(zeniths),
         "zenith_max_deg": max(zeniths),
         "zenith_mean_deg": float(np.mean(zeniths)),
+        "zenith_limits_deg": [min(limits), max(limits)],
         "n_showers": len(zeniths),
         "azimuth_fixed": fixed,
         "azimuth_min_deg": float(azimuths.min()),
@@ -120,7 +126,7 @@ def pointing(source, zenith=None, azimuth=None):
     """Telescope pointing [deg] as command-line text, and the header summary.
 
     zenith None: the mean shower zenith of the run (CORSIKA THETAP range). An explicit zenith must
-    lie within the shower zenith range. azimuth None: the N->E azimuth from the header (fixed
+    lie within the CORSIKA THETAP limits (one chunk may hold only a few showers). azimuth None: the N->E azimuth from the header (fixed
     azimuth runs only; a diffuse run needs an explicit one). An explicit azimuth must equal the
     header one for a fixed-azimuth run; for a diffuse run it is the telescope pointing.
     """
@@ -129,13 +135,13 @@ def pointing(source, zenith=None, azimuth=None):
     if zenith is None:
         zenith = header["zenith_mean_deg"]
     elif not (
-        header["zenith_min_deg"] - tol
+        header["zenith_limits_deg"][0] - tol
         <= float(zenith)
-        <= header["zenith_max_deg"] + tol
+        <= header["zenith_limits_deg"][1] + tol
     ):
         raise ValueError(
-            f"pointing zenith {zenith} deg outside the shower zenith range "
-            f"{header['zenith_min_deg']:.6f}..{header['zenith_max_deg']:.6f} deg of {source}"
+            f"pointing zenith {zenith} deg outside the shower zenith limits "
+            f"{header['zenith_limits_deg'][0]:g}..{header['zenith_limits_deg'][1]:g} deg of {source}"
         )
     if azimuth is None:
         if not header["azimuth_fixed"]:

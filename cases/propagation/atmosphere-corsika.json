@@ -1,6 +1,6 @@
 {
   "id": "propagation.atmosphere-corsika",
-  "name": "Atmosphere refraction against compiled CORSIKA IACT/atmo",
+  "name": "SITE-ATM-03: Atmosphere refraction against compiled CORSIKA IACT/atmo",
   "requires": ["cc"],
   "commands": [
     {
