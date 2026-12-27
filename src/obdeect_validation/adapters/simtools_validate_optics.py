@@ -448,16 +448,8 @@ def execute(
         )
         backends[name] = {"dir": str(backend_dir), "returncode": returncode}
         result_tables[name] = _table(backend_dir)
-    return _finish(
-        config,
-        result_tables,
-        output,
-        backends,
-        margins,
-        null_reference,
-        inject_scale,
-        inject_psf_scale,
-    )
+    comparison = (margins, null_reference, inject_scale, inject_psf_scale)
+    return _finish(config, result_tables, output, backends, comparison)
 
 
 def _runs(config: dict[str, Any], null_reference: bool) -> list[tuple[str, str, dict]]:
@@ -484,15 +476,14 @@ def _finish(
     tables: dict[str, dict[str, list[float | None]]],
     output: Path,
     backends: dict[str, Any],
-    margins: dict[str, float],
-    null_reference: bool,
-    inject_scale: float,
-    inject_psf_scale: float,
+    comparison: tuple[dict[str, float], bool, float, float],
 ) -> dict[str, float | int | None]:
-    """Compare the backend tables and write details, plots and metrics (single run and merge)."""
-    metrics, rows = evaluate(
-        config, tables, margins, null_reference, inject_scale, inject_psf_scale
-    )
+    """Compare the backend tables and write details, plots and metrics (single run and merge).
+
+    comparison: (margins, null_reference, inject_scale, inject_psf_scale), see evaluate.
+    """
+    margins, null_reference, inject_scale, inject_psf_scale = comparison
+    metrics, rows = evaluate(config, tables, *comparison)
     details = {
         "margins": margins,
         "statistical_uncertainty": STAT_BASIS,
@@ -731,16 +722,9 @@ def merge_chunks(
             f"chunks incomplete: {len(chunk_dirs)} directories, chunk counts {sorted(counts)}"
         )
     tables = pool_items(config, records, null_reference)
-    return _finish(
-        config,
-        tables,
-        output.resolve(),
-        {"chunks": [str(d) for d in chunk_dirs]},
-        margins,
-        null_reference,
-        inject_scale,
-        inject_psf_scale,
-    )
+    backends = {"chunks": [str(d) for d in chunk_dirs]}
+    comparison = (margins, null_reference, inject_scale, inject_psf_scale)
+    return _finish(config, tables, output.resolve(), backends, comparison)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -784,39 +768,31 @@ def main(argv: list[str] | None = None) -> int:
         help="merge step: chunk result directories (each holds chunk_tables.json)",
     )
     args = parser.parse_args(argv)
+    if args.chunk is not None and args.chunk_count is None:
+        parser.error("--chunk needs --chunk-count")
     try:
-        if args.merge_chunks:
-            result = merge_chunks(
+        if args.chunk is not None and not args.merge_chunks:
+            items = run_chunk(
                 args.config,
-                args.merge_chunks,
                 args.output,
-                margins=parse_margins(args.margins),
+                args.chunk,
+                args.chunk_count,
                 null_reference=args.null_reference,
-                inject_scale=args.inject_scale,
-                inject_psf_scale=args.inject_psf_scale,
             )
-        elif args.chunk is not None:
-            if args.chunk_count is None:
-                parser.error("--chunk needs --chunk-count")
-            result = {
-                "chunk": args.chunk,
-                "items": run_chunk(
-                    args.config,
-                    args.output,
-                    args.chunk,
-                    args.chunk_count,
-                    null_reference=args.null_reference,
-                ),
-            }
+            result = {"chunk": args.chunk, "items": items}
         else:
-            result = execute(
-                args.config,
-                args.output,
-                margins=parse_margins(args.margins),
-                null_reference=args.null_reference,
-                inject_scale=args.inject_scale,
-                inject_psf_scale=args.inject_psf_scale,
-            )
+            comparison = {
+                "margins": parse_margins(args.margins),
+                "null_reference": args.null_reference,
+                "inject_scale": args.inject_scale,
+                "inject_psf_scale": args.inject_psf_scale,
+            }
+            if args.merge_chunks:
+                result = merge_chunks(
+                    args.config, args.merge_chunks, args.output, **comparison
+                )
+            else:
+                result = execute(args.config, args.output, **comparison)
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0
     except (AdapterError, OSError, ValueError) as exc:

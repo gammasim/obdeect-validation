@@ -99,7 +99,6 @@ def aperture(root, args):
         out.unlink()
         events = len(counts)
         phi = np.arctan2(data["cy"].astype(float), data["cx"].astype(float))
-        phi = (phi + args.inject_rotation + math.pi) % (2 * math.pi) - math.pi
         weight = data["w"].astype(float)
         found, _ = np.histogram(
             phi, bins=ARCS, range=(-math.pi, math.pi), weights=weight
@@ -295,13 +294,11 @@ def _add_arguments(parser):
     parser.add_argument("--margin", type=float, default=None)
     cli.input_argument(parser)
     parser.add_argument("--config", type=Path, help="camera: CTAO.cfg")
-    parser.add_argument("--telescope", default="LSTN-01")
-    parser.add_argument("--model-version", default="8.0.0")
+    parser.set_defaults(telescope="LSTN-01", model_version="8.0.0")
     parser.add_argument("--zenith", type=float, default=None)
     parser.add_argument("--azimuth", type=float, default=None)
     parser.add_argument("--null-reference", action="store_true")
     parser.add_argument("--inject-scale", type=float, default=1.0)
-    parser.add_argument("--inject-rotation", type=float, default=0.0)
 
 
 def main():

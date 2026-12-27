@@ -347,6 +347,8 @@ def _substitute(
     """Replace ``{{name}}`` by ``row[name]``; a string that is only a placeholder keeps the type.
 
     partial: leave placeholders without a value in place (loops inside a template).
+    A list element that is only a placeholder of a list value is spliced into the list
+    (optional arguments of one matrix row).
     """
     if isinstance(value, str):
         whole = _PLACEHOLDER.fullmatch(value)
@@ -366,19 +368,53 @@ def _substitute(
 
         return _PLACEHOLDER.sub(one, value)
     if isinstance(value, list):
-        return [_substitute(item, row, where, partial) for item in value]
+        items: list[Any] = []
+        for item in value:
+            new = _substitute(item, row, where, partial)
+            splice = isinstance(item, str) and isinstance(new, list)
+            items.extend(new if splice else [new])
+        return items
     if isinstance(value, dict):
         return {
-            key: _substitute(item, row, where, partial) for key, item in value.items()
+            _substitute(key, row, where, partial): _substitute(
+                item, row, where, partial
+            )
+            for key, item in value.items()
         }
     return value
 
 
-def _loops(value: Any, where: str) -> Any:
-    """Expand ``{"for": {name: [values]}, "do": [items]}`` entries inside lists.
+def _config_command(item: dict[str, Any], where: str) -> dict[str, Any]:
+    """``{"sim_telarray_config": telescope, "site": site[, "model": version]}``: the command
+    that writes the sim_telarray configuration to ``cfg/model/<version>/CTAO.cfg``."""
+    keys = {"sim_telarray_config", "site"}
+    _keys(item, keys, keys | {"model"}, f"{where} sim_telarray_config")
+    return {
+        "name": "generate-sim_telarray-config",
+        "timeout": 900,
+        "argv": [
+            "simtools-generate-array-config",
+            "--site",
+            item["site"],
+            "--array_element_list",
+            item["sim_telarray_config"],
+            "--model_version",
+            item.get("model", "8.0.0"),
+            "--simulation_models_path",
+            "/models",
+            "--output_path",
+            "cfg",
+        ],
+    }
 
-    The items are repeated, in order, once per value with ``{{name}}`` replaced; several names
-    step together. Used for seeds, NSB levels, distances and the like.
+
+def _loops(value: Any, where: str) -> Any:
+    """Expand the shorthand entries inside lists.
+
+    ``{"for": {name: [values]}, "do": [items]}``: the items are repeated, in order, once per
+    value with ``{{name}}`` replaced; several names step together (seeds, NSB levels, ...).
+    ``{"records": {metric: reason}}``: one record-only check per metric.
+    ``{"sim_telarray_config": ...}``: see _config_command.
     """
     if isinstance(value, dict):
         return {key: _loops(item, where) for key, item in value.items()}
@@ -386,6 +422,16 @@ def _loops(value: Any, where: str) -> Any:
         return value
     items: list[Any] = []
     for item in value:
+        if isinstance(item, dict) and "sim_telarray_config" in item:
+            items.append(_config_command(item, where))
+            continue
+        if isinstance(item, dict) and "records" in item:
+            _keys(item, {"records"}, {"records"}, f"{where} records")
+            items.extend(
+                {"metric": metric, "record": True, "reason": reason}
+                for metric, reason in item["records"].items()
+            )
+            continue
         if not (isinstance(item, dict) and "for" in item):
             items.append(_loops(item, where))
             continue
@@ -446,6 +492,7 @@ def load_case_file(path: Path) -> list[dict[str, Any]]:
 
 
 def load_suite(path: Path) -> dict[str, Any]:
+    """A suite; an entry may name a case or template file, one of its cases or another suite."""
     suite = _read_json(path)
     _keys(suite, {"id", "cases"}, {"id", "cases"}, str(path))
     _string(suite["id"], f"{path}.id")
@@ -457,7 +504,10 @@ def load_suite(path: Path) -> dict[str, Any]:
             # "file.json" (all cases of the file) or "file.json#case-id" (one of a template).
             file_part, _, case_id = entry.partition("#")
             case_path = (path.parent / file_part).resolve()
-            loaded = load_case_file(case_path)
+            if "cases" in _read_json(case_path):
+                loaded = load_suite(case_path)["cases"]
+            else:
+                loaded = load_case_file(case_path)
             if case_id:
                 loaded = [case for case in loaded if case["id"] == case_id]
                 if not loaded:

@@ -214,13 +214,7 @@ def modified_model(model, shapes: tuple[str, ...] | None):
 
 
 def obdeect_star(
-    model,
-    offset: tuple[float, float],
-    seed: int,
-    *,
-    zenith: float,
-    distance_km: float,
-    photons: int,
+    model, offset: tuple[float, float], seed: int, *, zenith: float, photons: int
 ) -> dict:
     """Detected photons of a star at the camera offset, in the imaging-list layout."""
     from obdeect.ray_tracing.model import DETECTED
@@ -230,7 +224,7 @@ def obdeect_star(
         photons,
         seed=seed,
         towards_source=star_direction(zenith, *offset),
-        distance_m=distance_km * 1000.0,
+        distance_m=SOURCE_DISTANCE_KM * 1000.0,
     )
     traced = model.trace(sample, seed=seed, apply_responses=False)
     keep = traced["status"] == DETECTED
@@ -346,9 +340,7 @@ class SimtelStar:
         offset: tuple[float, float],
         seeds: tuple[int, int],
         *,
-        zenith: float = ZENITH_DEG,
-        distance_km: float = SOURCE_DISTANCE_KM,
-        photons: int = PHOTONS,
+        photons: int,
         extra: tuple[str, ...] = (),
         binary: str | None = None,
     ) -> dict:
@@ -360,8 +352,8 @@ class SimtelStar:
         listing = directory / "photons.lis"
         listing.unlink(missing_ok=True)
         stars = directory / "stars.lis"
-        stars.write_text(f"0. {90.0 - zenith} 1.0 {distance_km}\n")
-        theta, phi = telescope_pointing(zenith, *offset)
+        stars.write_text(f"0. {90.0 - ZENITH_DEG} 1.0 {SOURCE_DISTANCE_KM}\n")
+        theta, phi = telescope_pointing(ZENITH_DEG, *offset)
         replaced = {
             "IMAGING_LIST": listing,
             "stars": stars,
@@ -449,7 +441,6 @@ def check_explicit(args) -> tuple[dict, dict]:
                             point,
                             seed,
                             zenith=EXPLICIT_ZENITH_DEG,
-                            distance_km=SOURCE_DISTANCE_KM,
                             photons=args.photons,
                         )
                     )
@@ -516,28 +507,26 @@ def compare_tools(
 ) -> list[dict]:
     """Per offset: the image values of both tools for every seed."""
     models = [model_of(seed) for seed in range(1, args.seeds + 1)]
+
+    def reference(name, offset, seeds):
+        photons = simtel.run(
+            f"{tag}-{name}",
+            offset,
+            seeds,
+            extra=extra,
+            binary=binary,
+            photons=args.photons,
+        )
+        return image_values(photons)
+
     results = []
     for n, offset in enumerate(offsets):
         row = {"offset": offset, "sim": [], "cand": []}
-        for k, model in enumerate(models):
-            seed = k + 1
-            seeds = (1000 + seed, 2000 + seed)
-
-            def run(name, seeds_used, offset=offset):
-                return image_values(
-                    simtel.run(
-                        f"{tag}-{name}",
-                        offset,
-                        seeds_used,
-                        extra=extra,
-                        binary=binary,
-                        photons=args.photons,
-                    )
-                )
-
-            row["sim"].append(run("ref", seeds))
+        for seed, model in enumerate(models, 1):
+            row["sim"].append(reference("ref", offset, (1000 + seed, 2000 + seed)))
             if args.null_reference:
-                value = run("null", (seeds[0], seeds[1] + NULL_SEED_SHIFT))
+                seeds = (1000 + seed, 2000 + seed + NULL_SEED_SHIFT)
+                value = reference("null", offset, seeds)
             else:
                 value = image_values(
                     obdeect_star(
@@ -545,7 +534,6 @@ def compare_tools(
                         offset,
                         2000 + seed + 17 * n,
                         zenith=ZENITH_DEG,
-                        distance_km=SOURCE_DISTANCE_KM,
                         photons=args.photons,
                     )
                 )
@@ -555,6 +543,12 @@ def compare_tools(
             row["cand"].append(value)
         results.append(row)
     return results
+
+
+def reference_log(args, tag: str) -> str:
+    """Log of the last sim_telarray reference run of a comparison."""
+    log = args.work / "simtel" / f"{tag}-ref" / "run.log"
+    return log.read_text(errors="replace")
 
 
 def _rows_for(results: list[dict], quantity: str, seeds: int) -> list[dict]:
@@ -605,7 +599,7 @@ def check_rods(args) -> tuple[dict, dict]:
         extra=(f"MASTS_File={rods.resolve()}",),
         binary=binary,
     )
-    log = (work / "simtel" / "rods-ref" / "run.log").read_text(errors="replace")
+    log = reference_log(args, "rods")
     # sim_telarray reads the default masts first; each MASTS_File read replaces the list
     added = sum(f"Rod added: {line}" in log for line in rod_lines(rows).splitlines())
     metrics: dict = {
@@ -654,10 +648,7 @@ def check_facets(args) -> tuple[dict, dict]:
             tag=f"facets{count}",
             extra=(f"mirror_list={dat.resolve()}",),
         )
-        log = (args.work / "simtel" / f"facets{count}-ref" / "run.log").read_text(
-            errors="replace"
-        )
-        if f"mirrors-{count}.dat" not in log:
+        if f"mirrors-{count}.dat" not in reference_log(args, f"facets{count}"):
             raise ValueError(f"sim_telarray did not read the {count}-facet list")
         d80_rows += _rows_for(results, "d80_cm", args.seeds)
         table[str(count)] = _table(results)
@@ -710,22 +701,27 @@ CHECKS = {
 }
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("check", choices=CHECKS)
-    parser.add_argument("--telescope", required=True)
-    parser.add_argument("--photons", type=int, default=PHOTONS)
-    parser.add_argument("--seeds", type=int, default=SEEDS)
-    parser.add_argument("--null-reference", action="store_true")
-    parser.add_argument("--inject-scale", type=float, default=1.0)
-    parser.add_argument("--work", type=Path, default=Path("structure-work"))
-    common.add_injection_argument(parser)
-    args = parser.parse_args(argv)
+def _arguments(parser: argparse.ArgumentParser) -> None:
+    add = parser.add_argument
+    add("check", choices=CHECKS)
+    add("--telescope", required=True)
+    add("--photons", type=int, default=PHOTONS)
+    add("--seeds", type=int, default=SEEDS)
+    add("--null-reference", action="store_true")
+    add("--inject-scale", type=float, default=1.0)
+    add("--work", type=Path, default=Path("structure-work"))
+
+
+def _analyse(root: Path, args) -> tuple[dict, dict]:
     args.work = args.work.resolve()
-    metrics, details = CHECKS[args.check](args)
-    common.write_results(metrics, details, Path.cwd())
-    return 0
+    return CHECKS[args.check](args)
+
+
+def main(argv: list[str] | None = None) -> None:
+    common.results_main(
+        _analyse, __doc__.splitlines()[0], add_arguments=_arguments, argv=argv
+    )
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()

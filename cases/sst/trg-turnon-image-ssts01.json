@@ -6,14 +6,7 @@
   "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
   "timeout": 15300,
   "commands": [
-    {
-      "name": "generate-sim_telarray-config",
-      "timeout": 900,
-      "argv": [
-        "simtools-generate-array-config", "--site", "South", "--array_element_list", "SSTS-01",
-        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
-      ]
-    },
+    {"sim_telarray_config": "SSTS-01", "site": "South"},
     {
       "name": "camera",
       "timeout": 14400,
@@ -43,14 +36,10 @@
       "basis": "scan points with a reference fraction between 2 % and 98 %"
     },
     {
-      "metric": "half_point_sim_photons",
-      "record": true,
-      "reason": "photons in the image at 50 %; requirement status (< 200)"
-    },
-    {
-      "metric": "half_point_cand_photons",
-      "record": true,
-      "reason": "photons in the image at 50 %; requirement status (< 200)"
+      "records": {
+        "half_point_sim_photons": "photons in the image at 50 %; requirement status (< 200)",
+        "half_point_cand_photons": "photons in the image at 50 %; requirement status (< 200)"
+      }
     }
   ],
   "variants": {

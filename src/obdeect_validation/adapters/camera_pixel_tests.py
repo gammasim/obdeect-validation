@@ -26,7 +26,6 @@ from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import camera_stimuli as cs
 from obdeect_validation.adapters import pixel_pairs as pp
 
-MODES = ("qe-groups", "angle", "peak-time", "flatfield")
 #: Fit grid around the peak sample [ns] and the samples of the fitted segment on each side.
 FIT_STEP_NS = 0.05
 FIT_SEGMENT = 4
@@ -116,6 +115,13 @@ def run_qe_groups(setup, args, work: Path, details: dict) -> dict:
 # ---------------------------------------------------------------- angle
 
 
+def sum_ratio(top: np.ndarray, bottom: np.ndarray) -> tuple:
+    """Ratio of two independent sums over events and its standard error."""
+    ratio = top.sum() / bottom.sum()
+    relative = [x.std(ddof=1) / (x.mean() * np.sqrt(x.size)) for x in (top, bottom)]
+    return ratio, ratio * np.hypot(*relative)
+
+
 def run_angle(setup, args, work: Path, details: dict) -> dict:
     def edit(model):
         if args.inject:
@@ -140,22 +146,16 @@ def run_angle(setup, args, work: Path, details: dict) -> dict:
         cs.remove_inputs(pst)
     rows = []
     for angle in angles[1:]:
-        relative, errors = {}, {}
-        for side in ("native", "sim"):
-            top, bottom = sums[angle][side], sums[0.0][side]
-            ratio = top.sum() / bottom.sum()
-            relative[side] = ratio
-            errors[side] = ratio * np.hypot(
-                top.std(ddof=1) / (top.mean() * np.sqrt(top.size)),
-                bottom.std(ddof=1) / (bottom.mean() * np.sqrt(bottom.size)),
-            )
+        (native, se_native), (sim, se_sim) = (
+            sum_ratio(sums[angle][side], sums[0.0][side]) for side in ("native", "sim")
+        )
         rows.append(
             {
                 "angle_deg": angle,
-                "value": float(relative["native"] - relative["sim"]),
-                "se": float(np.hypot(errors["native"], errors["sim"])),
-                "relative_native": float(relative["native"]),
-                "relative_sim": float(relative["sim"]),
+                "value": float(native - sim),
+                "se": float(np.hypot(se_native, se_sim)),
+                "relative_native": float(native),
+                "relative_sim": float(sim),
             }
         )
     details["angles"] = rows
@@ -337,9 +337,18 @@ def run_flatfield(setup, args, work: Path, details: dict) -> dict:
     return pp.compare_samples(native, sim, "ff_coefficient", 1, other="sim")
 
 
+MODES = {
+    "qe-groups": run_qe_groups,
+    "angle": run_angle,
+    "peak-time": run_peak_time,
+    "flatfield": run_flatfield,
+}
+
+
 def main(argv=None) -> int:
-    parser = cc.base_parser("Pixel-level camera tests, native camera vs sim_telarray")
-    parser.add_argument("--mode", choices=MODES, required=True)
+    parser = pp.mode_parser(
+        "Pixel-level camera tests, native camera vs sim_telarray", MODES
+    )
     parser.add_argument("--expected-ratio", type=float, help="qe-groups: plan value")
     parser.add_argument("--angles", default="5,10,15,20,25,30", help="angle: deg")
     parser.add_argument("--margin", type=float, default=0.005, help="angle: margin")
@@ -350,20 +359,7 @@ def main(argv=None) -> int:
     )
     parser.add_argument("--element", help="flatfield: flasher element")
     parser.add_argument("--realisations", type=int, default=5)
-    parser.add_argument(
-        "--inject", action="store_true", help="injected error on the native model"
-    )
-    args = parser.parse_args(argv)
-    setup, root, work, details = pp.case_setup(args, args.mode, injected=args.inject)
-    run = {
-        "qe-groups": run_qe_groups,
-        "angle": run_angle,
-        "peak-time": run_peak_time,
-        "flatfield": run_flatfield,
-    }[args.mode]
-    metrics = run(setup, args, work, details)
-    pp.write_case(metrics, details, root)
-    return 0
+    return pp.run_mode(parser.parse_args(argv), MODES)
 
 
 if __name__ == "__main__":

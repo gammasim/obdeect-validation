@@ -6,14 +6,7 @@
   "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
   "timeout": 15300,
   "commands": [
-    {
-      "name": "generate-sim_telarray-config",
-      "timeout": 900,
-      "argv": [
-        "simtools-generate-array-config", "--site", "South", "--array_element_list", "SSTS-01",
-        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
-      ]
-    },
+    {"sim_telarray_config": "SSTS-01", "site": "South"},
     {
       "name": "camera",
       "timeout": 14400,
@@ -32,8 +25,12 @@
       "equivalence": {"margin": 0.05, "se_metric": "time_spread_diff_worst_ns_se"},
       "basis": "validation plan sst.md SST-CAM-06: G-EQ 0.05 ns"
     },
-    {"metric": "time_spread_sim_flash_ns", "record": true, "reason": "per pixel time spread"},
-    {"metric": "time_spread_cand_flash_ns", "record": true, "reason": "per pixel time spread"}
+    {
+      "records": {
+        "time_spread_sim_flash_ns": "per pixel time spread",
+        "time_spread_cand_flash_ns": "per pixel time spread"
+      }
+    }
   ],
   "variants": {
     "null": {

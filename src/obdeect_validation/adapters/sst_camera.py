@@ -48,21 +48,13 @@ IMAGE_RADIUS_CM = 1.1
 SEARCH_SAMPLES = 10
 
 
-def nominal_nsb_ghz(setup) -> float:
-    """NSB photoelectron rate per pixel of the model (nightsky_background, pe/ns)."""
-    text = (setup.config_dir / f"CTAO-{setup.telescope}.cfg").read_text(
-        encoding="utf-8"
-    )
-    return float(
-        co.cfg_value(text, "nightsky_background").replace("all:", "").split()[0]
-    )
-
-
 def nsb_scale(setup, text: str) -> float:
     """NSB multiplier: a number, or a pixel rate such as 40MHz."""
-    if text.endswith("MHz"):
-        return float(text[:-3]) * 1e-3 / nominal_nsb_ghz(setup)
-    return float(text)
+    if not text.endswith("MHz"):
+        return float(text)
+    cfg = (setup.config_dir / f"CTAO-{setup.telescope}.cfg").read_text(encoding="utf-8")
+    nominal = co.cfg_value(cfg, "nightsky_background").replace("all:", "").split()[0]
+    return float(text[:-3]) * 1e-3 / float(nominal)  # model: pe/ns per pixel
 
 
 def traces(setup, work, tag, photons, events, scale) -> dict:
@@ -141,12 +133,18 @@ def check_timing(setup, work, args) -> tuple[dict, dict]:
         rows_rel.append(
             {"value": float(cand / sim - 1.0), "se": se / float(sim), "condition": name}
         )
-    for key, rows, margin in (
-        ("time_spread_diff_worst_ns", rows_abs, 0.05),
-        ("time_spread_rel_worst", rows_rel, 0.03),
-    ):
-        common.put_worst(metrics, key, rows, margin)
+    common.put_worst(metrics, "time_spread_diff_worst_ns", rows_abs, 0.05)
+    common.put_worst(metrics, "time_spread_rel_worst", rows_rel, 0.03)
     return metrics, {"differences_ns": rows_abs, "relative": rows_rel}
+
+
+def bias_row(ratios: np.ndarray, **extra) -> dict:
+    """Row of a per-event candidate / reference ratio: mean - 1 and its standard error."""
+    return {
+        "value": float(ratios.mean() - 1.0),
+        "se": gates.cluster_mean_se(ratios)[1],
+        **extra,
+    }
 
 
 def charges(samples: np.ndarray, pedestal_mean: np.ndarray) -> np.ndarray:
@@ -188,13 +186,7 @@ def check_resolution(setup, work, args) -> tuple[dict, dict]:
             rows_res.append(
                 {"value": float(cand / sim - 1.0), "se": se, "condition": name}
             )
-            ratio = q["cand"].sum(axis=1) / q["sim"].sum(axis=1)
-            rows_bias.append(
-                {
-                    "value": float(ratio.mean() - 1.0),
-                    "se": gates.cluster_mean_se(ratio)[1],
-                }
-            )
+            rows_bias.append(bias_row(q["cand"].sum(axis=1) / q["sim"].sum(axis=1)))
             table.append(
                 {
                     "nsb": nsb,
@@ -204,13 +196,12 @@ def check_resolution(setup, work, args) -> tuple[dict, dict]:
                     "pixels": int(use.sum()),
                 }
             )
-    for key, rows, margin in (
-        ("resolution_rel_worst", rows_res, 0.03),
-        ("charge_bias_worst", rows_bias, 0.01),
-    ):
-        common.put_worst(metrics, key, rows, margin)
-    top = [t for t in table if t["photons"] == max(x["photons"] for x in table)]
-    metrics["resolution_cand_top_level_worst"] = max(t["resolution_cand"] for t in top)
+    common.put_worst(metrics, "resolution_rel_worst", rows_res, 0.03)
+    common.put_worst(metrics, "charge_bias_worst", rows_bias, 0.01)
+    top = max(t["photons"] for t in table)
+    metrics["resolution_cand_top_level_worst"] = max(
+        t["resolution_cand"] for t in table if t["photons"] == top
+    )
     return metrics, {"table": table, "relative": rows_res}
 
 
@@ -228,13 +219,7 @@ def check_range(setup, work, args) -> tuple[dict, dict]:
             for k, v in data.items()
         }
         ratio = args.inject_charge * q["cand"].sum(axis=1) / q["sim"].sum(axis=1)
-        rows.append(
-            {
-                "value": float(ratio.mean() - 1.0),
-                "se": gates.cluster_mean_se(ratio)[1],
-                "level": level,
-            }
-        )
+        rows.append(bias_row(ratio, level=level))
         table.append(
             {
                 "level_pe": level,
@@ -330,7 +315,19 @@ CHANNEL_SPREADS = {
 }
 
 
-def ideal_channels(setup, work: Path, model_path: Path):
+def load_model(setup, out: Path) -> tuple[dict, Path]:
+    """obdeect camera model exported to out: (dict, file)."""
+    path = Path(cc.export_model(setup, out)["path"])
+    return json.loads(path.read_text(encoding="utf-8")), path
+
+
+def compact_image(model: dict) -> np.ndarray:
+    """Positions [cm] of the pixels of the compact image."""
+    xy = 100.0 * np.column_stack([model["pixels"]["x"], model["pixels"]["y"]])
+    return xy[np.linalg.norm(xy - IMAGE_CENTRE_CM, axis=1) < IMAGE_RADIUS_CM]
+
+
+def ideal_channels(setup, work: Path, model: dict):
     """Setup and obdeect model (dict and file) of a camera without channel-to-channel spreads."""
     config_dir = work / "ideal-cfg"
     if config_dir.exists():
@@ -341,7 +338,6 @@ def ideal_channels(setup, work: Path, model_path: Path):
     telescope.write_text(
         telescope.read_text(encoding="utf-8") + "\n" + zeros, encoding="utf-8"
     )
-    model = json.loads(model_path.read_text(encoding="utf-8"))
     model["variations"].update(dict.fromkeys(CHANNEL_SPREADS.values(), 0.0))
     out = work / "ideal-model.json"
     out.write_text(json.dumps(model), encoding="utf-8")
@@ -360,10 +356,10 @@ def image_setup(setup, work: Path, pixels: int):
     return led_setup(**setup.__dict__)
 
 
-def image_chain(setup, work, model, tag, photons, positions, events) -> dict:
-    """Self-triggered run of one image amplitude on both tools (NSB off)."""
-    leds, setup = setup
+def image_flags(setup, leds, work, model: Path, photons, positions, events):
+    """Self-triggered run of one image amplitude (NSB off): ced.trigger_flags of both tools."""
     work.mkdir(parents=True, exist_ok=True)
+    tag = work.name
     pst, iact, _ = cc.make_photons(leds, work, tag, photons, events, positions)
     native_pst = pst
     if setup.inject_scale != 1.0:
@@ -371,78 +367,68 @@ def image_chain(setup, work, model, tag, photons, positions, events) -> dict:
         native_pst, _, _ = cc.make_photons(
             leds, work, f"{tag}-inj", scaled, events, positions
         )
-    native = cc.run_native(
-        setup, model, native_pst, work / f"{tag}-native.npz", nsb=False
+    # --trigger-only: same decisions, no waveforms in memory or on disk
+    out = work / f"{tag}-native.npz"
+    out.unlink(missing_ok=True)
+    common.command(
+        [*cc.native_argv(setup, model, native_pst, out), "--trigger-only"],
+        out.with_suffix(".log"),
     )
+    native = cc.read_native_columns(out)
+
+    def sim_numbers(name, seed):
+        output = cc.run_simtel(
+            setup, iact, work / f"{tag}-{name}", nsb=False, seed=seed
+        )
+        ids = bias.sim_trigger_ids(output, setup.telescope_id)
+        return [cc.sim_event_number(i) for i in ids]
+
     seed = cc.simtel_seed(setup)
-    simtel = cc.run_simtel(setup, iact, work / f"{tag}-sim", nsb=False, seed=seed)
+    reference = sim_numbers("sim", seed)
+    numbers, triggered = native["event"], native["triggered"]
     if setup.null_reference:
-        null_dir = work / f"{tag}-sim-null"
-        second = cc.run_simtel(
-            setup, iact, null_dir, nsb=False, seed=seed + cc.NULL_SEED_OFFSET
-        )
-        native = cc.simtel_as_native(
-            native,
-            second,
-            null_dir / "sim_telarray.log",
-            setup.telescope_id,
-            work / f"{tag}-null-as-native.npz",
-        )
+        second = sim_numbers("sim-null", seed + cc.NULL_SEED_OFFSET)
+        triggered = np.isin(numbers, second)
     for path in (pst, iact, native_pst):
         cst.remove_inputs(path)
-    return {
-        "native": native,
-        "simtel": simtel,
-        "simtel_log": work / f"{tag}-sim" / "sim_telarray.log",
-    }
+    return ced.trigger_flags(numbers.tolist(), triggered.tolist(), reference)
 
 
 def check_turnon(setup, work, args) -> tuple[dict, dict]:
     """Trigger fraction of a compact image vs amplitude (photons in the image), paired by event."""
     work.mkdir(parents=True, exist_ok=True)
-    export = cc.export_model(setup, work / "model.json")
-    pixels = json.loads(Path(export["path"]).read_text(encoding="utf-8"))["pixels"]
-    xy = 100.0 * np.column_stack([pixels["x"], pixels["y"]])
-    positions = xy[np.linalg.norm(xy - IMAGE_CENTRE_CM, axis=1) < IMAGE_RADIUS_CM]
+    model, _ = load_model(setup, work / "model.json")
+    positions = compact_image(model)
     levels = [int(x) for x in args.levels.split(",")]
-    setup, _, model_path = ideal_channels(setup, work, Path(export["path"]))
+    setup, _, model_path = ideal_channels(setup, work, model)
     leds = image_setup(setup, work, len(positions))
 
     def point(photons):
         # one directory per point: the runs write files with fixed names
-        chain = image_chain(
-            (leds, setup),
-            work / f"image-{photons}",
-            model_path,
-            f"image-{photons}",
-            photons,
-            positions,
-            args.events,
+        directory = work / f"image-{photons}"
+        return image_flags(
+            setup, leds, directory, model_path, photons, positions, args.events
         )
-        return ced.trigger_flags(*ct.turnon_flags(chain, setup))
 
     with ThreadPoolExecutor(len(levels)) as pool:
         results = list(pool.map(point, levels))
-    flags, points = [], []
-    for photons, (reference, candidate, unexpected) in zip(
-        levels, results, strict=True
-    ):
-        flags.append((np.asarray(reference, float), np.asarray(candidate, float)))
-        points.append(
-            {
-                "photons_per_pixel": photons,
-                **ct.point_from_flags(reference, candidate, unexpected),
-            }
-        )
+    points = [
+        {"photons_per_pixel": photons, **ct.point_from_flags(*result)}
+        for photons, result in zip(levels, results, strict=True)
+    ]
     worst = ct.turnon_metrics(points, 0.02)
     ct.require_expected_events(worst)
     amplitudes = np.array(levels, float) * len(positions)
-    sim, cand = (np.array([f[i] for f in flags]) for i in (0, 1))
+    sim, cand = (np.array([r[i] for r in results], float) for i in (0, 1))
     rel, se = half_point_ratio(amplitudes, sim, cand, np.random.default_rng(setup.seed))
     metrics = {
-        "trigger_fraction_diff_worst": worst["trigger_fraction_diff_worst"],
-        "trigger_fraction_diff_worst_se": worst["trigger_fraction_diff_worst_se"],
-        "turnon_transition_points": worst["turnon_transition_points"],
+        key: worst[key]
+        for key in (
+            "trigger_fraction_diff_worst",
+            "trigger_fraction_diff_worst_se",
+            "turnon_transition_points",
+        )
+    } | {
         "half_point_rel": rel,
         "half_point_rel_se": se,
         "half_point_sim_photons": half_point(amplitudes, sim.mean(axis=1)),
@@ -464,39 +450,39 @@ def rate_ratio(n_cand: int, n_ref: int, events: int) -> tuple[float, float]:
     return ratio, float(ratio * np.hypot(*relative))
 
 
+def pedestal_data(setup, work, levels, events) -> dict:
+    """Forced read-out pedestal data of NSB off and every level, one level in memory at a time."""
+    data: dict = {}
+    for tag, scale in [("off", 0.0), *((f"nsb{k:g}", k) for k in levels)]:
+        chain = cst.run_level(
+            setup, work, f"ped-{tag}", 1, events, scale, forced_trigger=True
+        )
+        aligned = {tag: cc.aligned_events(chain, setup.telescope_id)}
+        data |= ced.pedestal_nsb_arrays(aligned, setup.pedestal_samples)
+    return data
+
+
 def check_moon(setup, work, args) -> tuple[dict, dict]:
     """Per NSB level: pedestal (forced read-out), accidental rate and flash trigger fraction."""
     levels = [float(x) for x in args.nsb.split(",")]
-    thresholds = dict(
-        zip(levels, (float(x) for x in args.thresholds.split(",")), strict=True)
-    )
-    chains = {
-        tag: cst.run_level(
-            setup, work, f"ped-{tag}", 1, args.events, scale, forced_trigger=True
-        )
-        for tag, scale in [("off", 0.0), *((f"nsb{k:g}", k) for k in levels)]
-    }
-    aligned = {
-        tag: cc.aligned_events(c, setup.telescope_id) for tag, c in chains.items()
-    }
+
+    def per_level(text, convert):
+        return dict(zip(levels, map(convert, text.split(",")), strict=True))
+
+    thresholds = per_level(args.thresholds, float)
+    photons = per_level(args.flash_photons, int)
     pedestal = ced.pedestal_nsb_metrics_from_data(
-        ced.pedestal_nsb_arrays(aligned, setup.pedestal_samples)
+        pedestal_data(setup, work, levels, args.events)
     )
     metrics = {k: v for k, v in pedestal.items() if k.startswith("pedestal_nsb")}
-    export = cc.export_model(setup, work / "trigger-model.json")
-    model = json.loads(Path(export["path"]).read_text(encoding="utf-8"))
+    model, _ = load_model(setup, work / "trigger-model.json")
     key = bias.THRESHOLD_KEY[model["trigger"]["kind"]]
     empty = bias.empty_stream(setup, work / "empty", args.rate_events)
     # flash: the compact image of the turn-on check, near half efficiency at every threshold
-    pixels = model["pixels"]
-    xy = 100.0 * np.column_stack([pixels["x"], pixels["y"]])
-    image = xy[np.linalg.norm(xy - IMAGE_CENTRE_CM, axis=1) < IMAGE_RADIUS_CM]
+    image = compact_image(model)
     (work / "signal").mkdir(parents=True, exist_ok=True)
-    ideal, ideal_model, _ = ideal_channels(setup, work, Path(export["path"]))
+    ideal, ideal_model, _ = ideal_channels(setup, work, model)
     leds = image_setup(ideal, work / "signal", len(image))
-    photons = dict(
-        zip(levels, (int(x) for x in args.flash_photons.split(",")), strict=True)
-    )
     flash = {
         k: cc.make_photons(
             leds,
@@ -516,14 +502,12 @@ def check_moon(setup, work, args) -> tuple[dict, dict]:
             if kind == "rate"
             else (args.flash_events, flash[level])
         )
-        run_setup = dataclasses.replace(ideal, events=events)
-        tag = f"{kind}-x{level:g}"
         return bias.run_point(
-            run_setup,
+            dataclasses.replace(ideal, events=events),
             *stream,
             ideal_model,
             work,
-            tag,
+            f"{kind}-x{level:g}",
             thresholds[level],
             level,
             key,
@@ -537,15 +521,18 @@ def check_moon(setup, work, args) -> tuple[dict, dict]:
     for level in levels:
         n_cand, n_sim = results["rate", level]
         ratio, se = rate_ratio(n_cand, n_sim, args.rate_events)
-        metrics[f"rate_ratio_minus_one_x{level:g}"] = ratio - 1.0
-        metrics[f"rate_ratio_minus_one_x{level:g}_se"] = se
         f_cand, f_sim = results["flash", level]
         p_cand, p_sim = f_cand / args.flash_events, f_sim / args.flash_events
-        metrics[f"trigger_fraction_diff_x{level:g}"] = p_cand - p_sim
-        metrics[f"trigger_fraction_diff_x{level:g}_se"] = float(
-            np.sqrt((p_cand * (1 - p_cand) + p_sim * (1 - p_sim)) / args.flash_events)
-        )
-        metrics[f"trigger_fraction_sim_x{level:g}"] = p_sim
+        variance = p_cand * (1 - p_cand) + p_sim * (1 - p_sim)
+        metrics |= {
+            f"rate_ratio_minus_one_x{level:g}": ratio - 1.0,
+            f"rate_ratio_minus_one_x{level:g}_se": se,
+            f"trigger_fraction_diff_x{level:g}": p_cand - p_sim,
+            f"trigger_fraction_diff_x{level:g}_se": float(
+                np.sqrt(variance / args.flash_events)
+            ),
+            f"trigger_fraction_sim_x{level:g}": p_sim,
+        }
         counts.append(
             {
                 "nsb": level,
@@ -568,34 +555,24 @@ CHECKS = {
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--check", required=True, choices=sorted(CHECKS))
-    parser.add_argument(
-        "--conditions", help="timing: name:photons:nsb, comma separated"
-    )
-    parser.add_argument(
-        "--levels", help="range: pe per pixel; resolution: photons per pixel"
-    )
-    parser.add_argument(
-        "--nsb", help="resolution/moon: NSB multipliers or rates (40MHz)"
-    )
-    parser.add_argument(
-        "--nsb-scale", type=float, default=20.0, help="baseline: NSB multiplier"
-    )
-    parser.add_argument("--thresholds", help="moon: trigger threshold per NSB level")
-    parser.add_argument(
-        "--rate-events", type=int, default=20000, help="moon: empty events"
-    )
-    parser.add_argument(
-        "--flash-events", type=int, default=20000, help="moon: flash events"
-    )
-    parser.add_argument(
-        "--flash-photons", help="moon: photons per image pixel and NSB level"
-    )
-    parser.add_argument("--workers", type=int, default=4, help="moon: native workers")
-    parser.add_argument("--inject-jitter-ns", type=float, default=0.0)
-    parser.add_argument("--inject-smear", type=float, default=0.0)
-    parser.add_argument("--inject-offset-adc", type=float, default=0.0)
-    parser.add_argument("--inject-charge", type=float, default=1.0)
+    add = parser.add_argument
+    add("--check", required=True, choices=sorted(CHECKS))
+    add("--conditions", help="timing: name:photons:nsb, comma separated")
+    add("--levels", help="range: pe per pixel; resolution: photons per pixel")
+    add("--nsb", help="resolution/moon: NSB multipliers or rates (40MHz)")
+    add("--nsb-scale", type=float, default=20.0, help="baseline: NSB multiplier")
+    add("--thresholds", help="moon: trigger threshold per NSB level")
+    add("--rate-events", type=int, default=20000, help="moon: empty events")
+    add("--flash-events", type=int, default=20000, help="moon: flash events")
+    add("--flash-photons", help="moon: photons per image pixel and NSB level")
+    add("--workers", type=int, default=4, help="moon: native workers")
+    for name, default in (
+        ("jitter-ns", 0.0),
+        ("smear", 0.0),
+        ("offset-adc", 0.0),
+        ("charge", 1.0),
+    ):
+        add(f"--inject-{name}", type=float, default=default)
 
 
 def main(argv=None) -> int:

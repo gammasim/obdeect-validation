@@ -6,23 +6,18 @@ Usage: python3 containers/htcondor/run_all.py run --suite suites/X.json --sif S.
            [--max-hours 5] [--deadline-minutes 60] [--poll-seconds 30]
        python3 containers/htcondor/run_all.py wait DIR [--deadline-minutes 60] [--poll-seconds 30]
 
-run: make_case_jobs.py writes DIR/cases.sub (cases without a verdict only; chunk jobs of chunked cases)
-and, for chunked cases, DIR/merge.sub. Phase 1: condor_submit submits cases.sub and the chunk jobs are
-waited for. Phase 2 (only if merge.sub exists): a merge job is submitted only if all its chunk jobs left a usable
-result (a verdict, not ERROR or BLOCKED; the per-event data of camera chunks); otherwise its case gets
-ERROR ("chunk jobs not usable, merge not submitted: ..." with the reason of each chunk). The submitted
-merge jobs are waited for.
-Merge jobs not submitted (chunks missing or deadline passed) are considered again by every wait.
-DIR/submitted.json records the phase, the chunk and merge cluster ids and every job. The deadline
-(--deadline-minutes) is measured from the start of run and covers both phases.
-wait: resumes from DIR/submitted.json in either phase and waits for the jobs (jobs are not removed).
-Every case of the suite then gets a row: its one-case verdict and wall time (chunked cases: slowest
-chunk plus merge), or ERROR with the reason
-(missing result, held, removed, still queued at the deadline). The one-case results of each variant
+run: make_case_jobs.py writes DIR/cases.sub (cases without a verdict; chunk jobs of chunked cases)
+and DIR/merge.sub; cases.sub is submitted and waited for. Then each merge job whose chunk jobs all
+left a usable result is submitted and waited for; otherwise its case is ERROR with the reasons, and
+every wait considers it again. DIR/submitted.json records phase, cluster ids and jobs. The deadline
+(--deadline-minutes) is measured from the start of run and covers both phases; jobs are not removed.
+wait: resumes from DIR/submitted.json in either phase.
+Every case gets a row (also in DIR/verdicts.csv): verdict and wall time (chunked: slowest chunk plus
+merge), or ERROR with the reason (missing, held, removed, still queued). The results of each variant
 are merged (scripts/merge_runs.py) into DIR/run, DIR/null-run, DIR/injection-run, and
-scripts/collect_report.py --elements writes DIR/report. Rows are also written to DIR/verdicts.csv.
+collect_report.py --elements writes DIR/report.
 Exit status: 0 if every case has a result and the report was written, 1 otherwise.
-Do not run again into the same DIR while its jobs are still queued: the generator would submit them twice.
+Do not run again into the same DIR while its jobs are queued: they would be submitted twice.
 """
 
 from __future__ import annotations
@@ -68,9 +63,8 @@ MERGE_SUB = "merge.sub"  # written by make_case_jobs.py: merge jobs of chunked c
 MERGE_SUBMIT_SUB = "merge-submitted.sub"  # the subset of merge.sub that was submitted
 OK_STATUSES = ("PASS", "FAIL", "UNDERPOWERED", "RECORDED")  # a chunk job with a verdict
 
-Snapshot = dict[
-    tuple[int, int], tuple[int, str]
-]  # (cluster, proc) -> (JobStatus, reason)
+# (cluster, proc) -> (JobStatus, reason)
+Snapshot = dict[tuple[int, int], tuple[int, str]]
 
 
 @dataclass(frozen=True)
@@ -115,19 +109,10 @@ def _parse_af(text: str) -> Snapshot:
 
 def _condor(tool: str, constraint: str, reason: str) -> Snapshot | None:
     """Jobs matching the constraint with their JobStatus and reason; None if the query fails."""
-    argv = [
-        tool,
-        "-constraint",
-        constraint,
-        "-af:t",
-        "ClusterId",
-        "ProcId",
-        "JobStatus",
-    ]
+    argv = [tool, "-constraint", constraint, "-af:t"]
+    argv += ["ClusterId", "ProcId", "JobStatus", reason]
     try:
-        done = subprocess.run(
-            [*argv, reason], capture_output=True, text=True, check=False
-        )
+        done = subprocess.run(argv, capture_output=True, text=True, check=False)
     except OSError:
         return None
     return _parse_af(done.stdout) if done.returncode == 0 else None
@@ -155,7 +140,7 @@ def wait_for_jobs(
 ) -> Snapshot | None:
     """Poll until no job of the clusters is queued (returns {}), or until the deadline.
 
-    Returns the last successful snapshot (non-empty at the deadline), or None if no query succeeded.
+    Returns the last successful snapshot (non-empty at the deadline), or None if every query failed.
     A failed query is retried: an empty answer is only trusted when condor_q succeeded.
     """
     if not clusters:
@@ -204,8 +189,8 @@ def case_timing(
 ) -> tuple[float | None, str]:
     """Wall time and note of a case with a result.
 
-    A chunked case ran its chunk jobs in parallel, then the merge: the slowest chunk plus the merge
-    (queue time excluded). The time is unknown (None) if a chunk has no step durations.
+    Chunked case: the slowest of its parallel chunk jobs plus the merge (queue time excluded), None
+    if a step duration is missing.
     """
     own = timing_table.wall_seconds(entry)
     chunk_ids = required_chunks(out, case_id)
@@ -313,6 +298,14 @@ def condor_submit(sub: Path) -> list[int]:
     return clusters
 
 
+def job_records(cluster: int, jobs: list[tuple[str, str]]) -> list[dict]:
+    """Records of submitted.json for the (case, variant) jobs of a cluster; job i is proc i."""
+    return [
+        {"cluster": cluster, "proc": i, "case": case, "variant": variant}
+        for i, (case, variant) in enumerate(jobs)
+    ]
+
+
 def split_sub(text: str) -> tuple[list[str], list[tuple[str, str, list[str]]]]:
     """Header lines and the queue statements of a generated .sub file: (case, variant, lines)."""
     header: list[str] = []
@@ -369,8 +362,7 @@ def chunk_problem(
     """Why the chunk job cannot be merged, or None if it left a usable result.
 
     Usable: a verdict (not ERROR/BLOCKED) and, for the merges that read it, the per-event data
-    (chunk_data.npz) in the chunk's case directory. A blocked chunk (candidate_pipeline_complete 0)
-    has no verdict and is not merged.
+    (chunk_data.npz) in the chunk's case directory.
     """
     run_dir = out / variant_dir / _safe_id(chunk_id)
     entry = timing_table.load_case_entry(run_dir)
@@ -392,12 +384,10 @@ def submit_merges(
     clock: Callable[[], float],
     log: Callable[[str], None],
 ) -> None:
-    """Phase 2: submit the merge jobs of DIR/merge.sub whose chunk jobs all have a verdict.
+    """Phase 2: submit the merge jobs of DIR/merge.sub whose chunk jobs all left a usable result.
 
-    A merge job with a missing chunk, or ready only after the deadline, is not submitted: its case
-    gets an ERROR row with the reason, and a later call (run_all.py wait) considers it again. Merge
-    jobs already submitted are left alone. Records the merge clusters and the skipped jobs in state
-    and writes it.
+    Other merge jobs (also those ready only after the deadline) are recorded in state["skipped"]
+    with the reason and considered again by a later call; submitted ones are left alone.
     """
     state["phase"] = "merge"
     state.setdefault("merge_clusters", [])
@@ -410,19 +400,20 @@ def submit_merges(
         for case, variant, lines in blocks:
             if (case, variant) in submitted:
                 continue
-            variant_dir = "gate" if variant == "" else variant
+            variant_dir = variant or "gate"
             chunk_ids = required_chunks(out, case)
             if not chunk_ids:
                 raise RuntimeError(f"{case}: no chunk-merge command in its case file")
             needs_data = DATA_MERGE_MODULE in merge_argv(out, case)
-            problems = {
-                c: chunk_problem(out, variant_dir, c, needs_data) for c in chunk_ids
-            }
-            problems = {c: p for c, p in problems.items() if p is not None}
+            problems = [
+                f"{c}: {problem}"
+                for c in dict.fromkeys(chunk_ids)
+                if (problem := chunk_problem(out, variant_dir, c, needs_data))
+                is not None
+            ]
             if problems:
-                note = "chunk jobs not usable, merge not submitted: " + "; ".join(
-                    f"{c}: {p}" for c, p in problems.items()
-                )
+                note = "chunk jobs not usable, merge not submitted: "
+                note += "; ".join(problems)
             elif clock() >= deadline_at:
                 note = "deadline reached before the merge job was submitted"
             else:
@@ -435,15 +426,9 @@ def submit_merges(
             sub = out / MERGE_SUBMIT_SUB
             sub.write_text(text + "\n", encoding="utf-8")
             cluster = condor_submit(sub)
-            state["merge_clusters"] = [*state["merge_clusters"], *cluster]
-            state["clusters"] = [*state["clusters"], *cluster]
-            state["jobs"] = [
-                *state["jobs"],
-                *(
-                    {"cluster": cluster[0], "proc": i, "case": c, "variant": v}
-                    for i, (c, v, _) in enumerate(ready)
-                ),
-            ]
+            state["merge_clusters"] += cluster
+            state["clusters"] += cluster
+            state["jobs"] += job_records(cluster[0], [(c, v) for c, v, _ in ready])
             log(f"{len(ready)} merge job(s) submitted to cluster {cluster[0]}")
     write_state(out, state)
 
@@ -461,10 +446,10 @@ def wait_and_collect(
     log: Callable[[str], None] = print,
     report_runner: Callable[[list[str]], int] | None = None,
 ) -> tuple[list[Row], bool]:
-    """Wait for the jobs recorded in DIR/submitted.json (until the deadline), then classify and collect.
+    """Wait for the jobs of DIR/submitted.json, then classify and collect.
 
-    The deadline is start + deadline_minutes (start defaults to now). Returns the rows and whether the
-    report was written.
+    The deadline is start + deadline_minutes (start defaults to now). Returns the rows and whether
+    the report was written.
     """
     state = json.loads((out / STATE_FILE).read_text(encoding="utf-8"))
     start = clock() if start is None else start
@@ -486,10 +471,9 @@ def wait_and_collect(
     with (out / ROWS_FILE).open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
         writer.writerow(["variant", "case", "wall_seconds", "verdict", "note"])
-        for row in rows:
-            writer.writerow(
-                [row.variant, row.case, row.wall_seconds, row.verdict, row.note]
-            )
+        writer.writerows(
+            (r.variant, r.case, r.wall_seconds, r.verdict, r.note) for r in rows
+        )
     return rows, report_ok
 
 
@@ -506,13 +490,10 @@ def format_table(rows: list[Row]) -> str:
         for r in rows
     ]
     widths = [max(len(str(c)) for c in col) for col in zip(head, *body, strict=True)]
-
-    def fmt(cells: list[str]) -> str:
-        return "  ".join(str(c).ljust(w) for c, w in zip(cells, widths)).rstrip()
-
-    lines = [fmt(head), fmt(["-" * w for w in widths])]
-    lines += [fmt(b) for b in body]
-    return "\n".join(lines)
+    return "\n".join(
+        "  ".join(str(c).ljust(w) for c, w in zip(cells, widths)).rstrip()
+        for cells in (head, ["-" * w for w in widths], *body)
+    )
 
 
 def write_state(out: Path, state: dict) -> None:
@@ -541,33 +522,22 @@ def cmd_run(args: argparse.Namespace) -> int:
     cmd = [
         sys.executable,
         str(HERE / "make_case_jobs.py"),
-        "--suite",
-        str(suite),
-        "--sif",
-        str(args.sif.resolve()),
-        "--models",
-        str(args.models.resolve()),
-        "--output",
-        str(out),
-        "--variants",
-        *variants,
-        "--max-hours",
-        str(args.max_hours),
+        *("--suite", str(suite), "--sif", str(args.sif.resolve())),
+        *("--models", str(args.models.resolve()), "--output", str(out)),
+        *("--variants", *variants, "--max-hours", str(args.max_hours)),
     ]
-    if args.reference:
-        cmd += ["--reference", str(args.reference.resolve())]
-    if args.corsika_data:
-        cmd += ["--corsika-data", str(args.corsika_data.resolve())]
+    for flag, path in (
+        ("--reference", args.reference),
+        ("--corsika-data", args.corsika_data),
+    ):
+        if path:
+            cmd += [flag, str(path.resolve())]
     subprocess.run(cmd, check=True)
     jobs = read_jobs(out / "cases.sub")
     clusters: list[int] = []
-    records: list[dict] = []
     if jobs:
         clusters = condor_submit(out / "cases.sub")
-        records = [
-            {"cluster": clusters[0], "proc": i, "case": case, "variant": variant}
-            for i, (case, variant) in enumerate(jobs)
-        ]
+    records = job_records(clusters[0], jobs) if jobs else []
     write_state(
         out,
         {
@@ -613,10 +583,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="command", required=True)
     run_p = sub.add_parser("run", help="submit the suite's jobs, then wait and collect")
-    run_p.add_argument("--suite", required=True, type=Path)
-    run_p.add_argument("--sif", required=True, type=Path)
-    run_p.add_argument("--models", required=True, type=Path)
-    run_p.add_argument("--output", required=True, type=Path)
+    for flag in ("--suite", "--sif", "--models", "--output"):
+        run_p.add_argument(flag, required=True, type=Path)
     run_p.add_argument(
         "--variants",
         nargs="*",
@@ -624,8 +592,8 @@ def main(argv: list[str] | None = None) -> int:
         choices=["null", "injection"],
         help="variants besides gate",
     )
-    run_p.add_argument("--reference", type=Path, default=None)
-    run_p.add_argument("--corsika-data", type=Path, default=None)
+    for flag in ("--reference", "--corsika-data"):
+        run_p.add_argument(flag, type=Path, default=None)
     run_p.add_argument("--max-hours", type=float, default=5.0)
     add_wait_options(run_p)
     run_p.set_defaults(func=cmd_run)

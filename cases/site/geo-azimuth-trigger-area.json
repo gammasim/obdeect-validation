@@ -3,14 +3,7 @@
   "name": "SITE-GEO-04: North vs South pointing (20 deg zenith, 20-100 GeV gammas, LSTN-01 8.0.0; plan asks 45 deg, no 45 deg az-pair input): ratio of the trigger-area ratios obdeect/sim_telarray",
   "requires": ["obdeect", "simtools-generate-array-config"],
   "commands": [
-    {
-      "name": "generate-sim_telarray-config",
-      "argv": [
-        "simtools-generate-array-config", "--site", "North", "--array_element_list", "LSTN-01",
-        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
-      ],
-      "timeout": 900
-    },
+    {"sim_telarray_config": "LSTN-01", "site": "North"},
     {
       "name": "azimuth",
       "argv": [
@@ -31,9 +24,9 @@
       "basis": "validation plan SITE-GEO-04: ratio of ratios obdeect/sim_telarray G-EQ 1 %"
     },
     {
-      "metric": "trigger_area_phip180_over_phip0_reference",
-      "record": true,
-      "reason": "North/South trigger-area ratio of sim_telarray (physics of the CORSIKA input, context)"
+      "records": {
+        "trigger_area_phip180_over_phip0_reference": "North/South trigger-area ratio of sim_telarray (physics of the CORSIKA input, context)"
+      }
     }
   ],
   "variants": {

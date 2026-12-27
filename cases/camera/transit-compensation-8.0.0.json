@@ -7,15 +7,7 @@
     "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
     "timeout": 3600,
     "commands": [
-      {
-        "name": "generate-sim_telarray-config",
-        "timeout": 900,
-        "argv": [
-          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
-          "{{telescope}}", "--model_version", "8.0.0", "--simulation_models_path", "/models",
-          "--output_path", "cfg"
-        ]
-      },
+      {"sim_telarray_config": "{{telescope}}", "site": "{{site}}"},
       {
         "name": "time-offsets",
         "timeout": 3600,
@@ -44,12 +36,12 @@
         "equivalence": {"margin": 0.03, "se_metric": "offset_rms_rel_se"},
         "basis": "effect-size bound of G-DIST (README section 2): time RMS 3 %"
       },
-      {"metric": "offset_rms_native_ns", "record": true, "reason": "spread"},
-      {"metric": "offset_rms_reference_ns", "record": true, "reason": "spread"},
       {
-        "metric": "offset_sim_vs_analytic_ad_p",
-        "record": true,
-        "reason": "the same test for sim_telarray's draws"
+        "records": {
+          "offset_rms_native_ns": "spread",
+          "offset_rms_reference_ns": "spread",
+          "offset_sim_vs_analytic_ad_p": "the same test for sim_telarray's draws"
+        }
       }
     ],
     "variants": {

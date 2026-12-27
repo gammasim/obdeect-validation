@@ -109,29 +109,21 @@ def simtel_run(
 ) -> Path:
     """sim_telarray camera-only run with nsb_scaling_factor = nsb_scale and additional
     ``-C`` settings (extra); returns its EventIO output."""
-    out_dir.mkdir(parents=True, exist_ok=True)
-    for stale in (out_dir / "sim.simtel", out_dir / "sim.hdata"):
-        stale.unlink(missing_ok=True)
     argv = cc.simtel_argv(
         setup, iact, out_dir, nsb_scale, seed=seed, forced_trigger=forced_trigger
     )
     for setting in extra or []:
         argv[-1:-1] = ["-C", setting]
-    common.command(argv, out_dir / "sim_telarray.log", cwd=out_dir)
-    cc.check_enabled_pixels(out_dir / "sim_telarray.log", "reference (sim_telarray)")
-    output = out_dir / "sim.simtel"
-    if not output.is_file():
-        raise RuntimeError(f"no sim_telarray output: {out_dir / 'sim_telarray.log'}")
-    log_text = (out_dir / "sim_telarray.log").read_text(errors="replace")
-    if SIMTEL_PHOTOELECTRON_LIMIT in log_text:
+    return cc.simtel_output(argv, out_dir, check=_check_simtel_log)
+
+
+def _check_simtel_log(log: Path) -> None:
+    cc.check_enabled_pixels(log, "reference (sim_telarray)")
+    if SIMTEL_PHOTOELECTRON_LIMIT in log.read_text(errors="replace"):
         raise RuntimeError(
             "sim_telarray dropped every event above its MAX_PHOTOELECTRONS limit "
-            f"(2.5e6 photoelectrons per event): reduce the level ({out_dir / 'sim_telarray.log'})"
+            f"(2.5e6 photoelectrons per event): reduce the level ({log})"
         )
-    dropped = common.simtel_dropped_input(log_text)
-    if dropped:
-        raise RuntimeError(f"sim_telarray dropped input ({dropped[0]})")
-    return output
 
 
 #: sim_telarray message of an event above its compiled photoelectron limit (the event is ignored).
@@ -228,23 +220,15 @@ def run_level(
         forced_time,
     )
     if setup.null_reference:
-        null_dir = work / f"{tag}-sim-null"
-        second = simtel_run(
+        simtel = simtel_run(
             setup,
             iact,
-            null_dir,
+            work / f"{tag}-sim-null",
             nsb_scale,
             cc.simtel_seed(setup) + cc.NULL_SEED_OFFSET,
             forced_trigger,
         )
-        native = cc.simtel_as_native(
-            native,
-            second,
-            null_dir / "sim_telarray.log",
-            setup.telescope_id,
-            work / f"{tag}-null-as-native.npz",
-        )
-        simtel = second
+        native = cc.null_candidate(setup, native, simtel, work, tag)
     if setup.inject_scale != 1.0:
         inject = (
             cc.injection_pixel_split_native
@@ -261,9 +245,8 @@ def run_level(
     }
 
 
-def gain_charge(samples, gain: int, pedestal, window) -> np.ndarray:
-    """Charge above the pedestal per event and pixel for one gain: (events, pixels)."""
-    return cc.gain_charge_array(samples, gain, pedestal, window)
+#: Charge above the pedestal per event and pixel for one gain: (events, pixels).
+gain_charge = cc.gain_charge_array
 
 
 def level_timing_pairs(chain: dict, setup):
@@ -279,16 +262,13 @@ def linearity_event_data(setup, chains: dict, fadc_max) -> dict:
     """Linearity event data of all levels (chains: level -> chain); see camera_event_data."""
     data: dict = {}
     for level in sorted(chains):
-        aligned = cc.aligned_events(chains[level], setup.telescope_id)
-        data.update(
-            ced.linearity_arrays(
-                f"lin{level:g}",
-                aligned,
-                setup.pedestal_samples,
-                setup.window,
-                fadc_max,
-                level_timing_pairs(chains[level], setup),
-            )
+        data |= ced.linearity_arrays(
+            f"lin{level:g}",
+            cc.aligned_events(chains[level], setup.telescope_id),
+            setup.pedestal_samples,
+            setup.window,
+            fadc_max,
+            level_timing_pairs(chains[level], setup),
         )
     return data
 
@@ -296,8 +276,7 @@ def linearity_event_data(setup, chains: dict, fadc_max) -> dict:
 def linearity_params(
     setup, photons_by_level, fadc_max, cells, margins, n_boot, levels
 ) -> dict:
-    """margins: equivalence margins of the worst-point gates ("charge", "resolution", "switch");
-    the worst point of each is the one with the worst verdict (gates.worst_by_verdict)."""
+    """margins: equivalence margins of the worst-point gates ("charge", "resolution", "switch")."""
     return {
         "margins": margins,
         "levels": [float(x) for x in levels],
@@ -312,7 +291,6 @@ def linearity_params(
 def single_pe_metrics(
     aligned: dict, setup, n_boot: int = cm.BOOTSTRAP_REPLICAS
 ) -> dict:
-    """Single-pe metrics (see the module docstring), from the event data of camera_event_data."""
     data = ced.single_pe_arrays(aligned, setup.pedestal_samples, setup.window)
     return ced.single_pe_metrics_from_data(data, n_boot)
 
@@ -320,7 +298,6 @@ def single_pe_metrics(
 def pixel_flat_metrics(
     aligned: dict, setup, n_boot: int = cm.BOOTSTRAP_REPLICAS
 ) -> dict:
-    """Pixel-to-pixel spread of the mean charge per pixel, native and sim, with paired bootstrap."""
     data = ced.pixel_flat_arrays(aligned, setup.pedestal_samples, setup.window)
     return ced.pixel_flat_metrics_from_data(data, n_boot)
 
@@ -334,26 +311,24 @@ def linearity_metrics(
     margins: dict[str, float],
     n_boot: int = cm.BOOTSTRAP_REPLICAS,
 ) -> dict:
-    """Linearity, gain switching, timing, intensity resolution and transfer function (see docstring).
-
-    margins: equivalence margins of the worst-point gates ("charge", "resolution", "switch"); the
-    worst point of each is the one with the worst verdict (gates.worst_by_verdict).
-    """
-    data = linearity_event_data(setup, chains, fadc_max)
     params = linearity_params(
         setup, photons_by_level, fadc_max, cells, margins, n_boot, sorted(chains)
     )
+    data = linearity_event_data(setup, chains, fadc_max)
     return ced.linearity_metrics_from_data(data, params)
+
+
+def _pedestal_nsb_data(setup, chains: dict) -> dict:
+    aligned = {
+        tag: cc.aligned_events(chain, setup.telescope_id)
+        for tag, chain in chains.items()
+    }
+    return ced.pedestal_nsb_arrays(aligned, setup.pedestal_samples)
 
 
 def pedestal_nsb_metrics(setup, chains: dict) -> dict:
     """Pedestal per NSB tag (off, nsb1, nsb3, ...), AC residual, DC rise and afterpulse tail."""
-    aligned_by_tag = {
-        tag: cc.aligned_events(chain, setup.telescope_id)
-        for tag, chain in chains.items()
-    }
-    data = ced.pedestal_nsb_arrays(aligned_by_tag, setup.pedestal_samples)
-    return ced.pedestal_nsb_metrics_from_data(data)
+    return ced.pedestal_nsb_metrics_from_data(_pedestal_nsb_data(setup, chains))
 
 
 def parse_levels(text: str) -> list[float]:
@@ -394,14 +369,9 @@ def mode_linearity(setup, args, work: Path, details: dict):
             0.0,
             forced_trigger=True,
         )
+    margins = json.loads(args.margins)
     params = linearity_params(
-        setup,
-        photons,
-        args.fadc_max,
-        args.cells,
-        json.loads(args.margins),
-        args.bootstrap,
-        levels,
+        setup, photons, args.fadc_max, args.cells, margins, args.bootstrap, levels
     )
     data = linearity_event_data(setup, chains, args.fadc_max)
     details["photons_by_level"] = {f"{k:g}": v for k, v in photons.items()}
@@ -418,12 +388,7 @@ def mode_pedestal_nsb(setup, args, work: Path, details: dict):
         )
         for key, tag, scale in runs
     }
-    aligned_by_tag = {
-        tag: cc.aligned_events(chain, setup.telescope_id)
-        for tag, chain in chains.items()
-    }
-    data = ced.pedestal_nsb_arrays(aligned_by_tag, setup.pedestal_samples)
-    return data, ced.window_params(setup)
+    return _pedestal_nsb_data(setup, chains), ced.window_params(setup)
 
 
 RUN_MODE = {

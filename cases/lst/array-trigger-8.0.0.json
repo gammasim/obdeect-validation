@@ -44,18 +44,14 @@
       "basis": "validation plan lst.md LST-SHW-03: telescope multiplicity; the trigger margin 0.02 on the fraction of showers with two or more telescopes"
     },
     {
-      "metric": "multiplicity_mean_diff",
-      "record": true,
-      "reason": "no plan margin for the mean multiplicity"
-    },
-    {
-      "metric": "trigger_mcnemar_p_min",
-      "record": true,
-      "reason": "McNemar p of the bins; the gate is the equivalence"
-    },
-    {"metric": "camera_events_thrown", "record": true, "reason": "size of the sample"},
-    {"metric": "telescope_triggers_reference", "record": true, "reason": "size of the sample"},
-    {"metric": "telescope_triggers_candidate", "record": true, "reason": "size of the sample"}
+      "records": {
+        "multiplicity_mean_diff": "no plan margin for the mean multiplicity",
+        "trigger_mcnemar_p_min": "McNemar p of the bins; the gate is the equivalence",
+        "camera_events_thrown": "size of the sample",
+        "telescope_triggers_reference": "size of the sample",
+        "telescope_triggers_candidate": "size of the sample"
+      }
+    }
   ],
   "variants": {
     "null": {

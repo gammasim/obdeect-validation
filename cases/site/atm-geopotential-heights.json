@@ -15,14 +15,10 @@
     },
     {"metric": "north_heights", "min": 100, "basis": "reference must cover 0-100 km in 1 km steps"},
     {
-      "metric": "north_geopot_cc_fit_max_abs_difference_m",
-      "record": true,
-      "reason": "closed-form fit inside geopot.cc (plan: fails above ~10 km)"
-    },
-    {
-      "metric": "north_geometric_minus_geopotential_max_m",
-      "record": true,
-      "reason": "size of the correction (context)"
+      "records": {
+        "north_geopot_cc_fit_max_abs_difference_m": "closed-form fit inside geopot.cc (plan: fails above ~10 km)",
+        "north_geometric_minus_geopotential_max_m": "size of the correction (context)"
+      }
     },
     {
       "metric": "south_closed_form_max_abs_difference_m",
@@ -31,14 +27,10 @@
     },
     {"metric": "south_heights", "min": 100, "basis": "reference must cover 0-100 km in 1 km steps"},
     {
-      "metric": "south_geopot_cc_fit_max_abs_difference_m",
-      "record": true,
-      "reason": "closed-form fit inside geopot.cc (plan: fails above ~10 km)"
-    },
-    {
-      "metric": "south_geometric_minus_geopotential_max_m",
-      "record": true,
-      "reason": "size of the correction (context)"
+      "records": {
+        "south_geopot_cc_fit_max_abs_difference_m": "closed-form fit inside geopot.cc (plan: fails above ~10 km)",
+        "south_geometric_minus_geopotential_max_m": "size of the correction (context)"
+      }
     }
   ],
   "tier": "contract",

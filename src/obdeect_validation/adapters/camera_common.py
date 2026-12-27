@@ -688,6 +688,26 @@ def simtel_argv(
     ]
 
 
+def simtel_output(argv: list, out_dir: Path, check=None) -> Path:
+    """Run a sim_telarray command line; return its EventIO output (raises if none, or if input
+    was dropped). check(log path) may raise for adapter-specific log messages."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    # sim_telarray appends to an existing output (a second run header), so it is removed first.
+    for stale in (out_dir / "sim.simtel", out_dir / "sim.hdata"):
+        stale.unlink(missing_ok=True)
+    log = out_dir / "sim_telarray.log"
+    common.command(argv, log, cwd=out_dir)
+    if check is not None:
+        check(log)
+    output = out_dir / "sim.simtel"
+    if not output.is_file():
+        raise RuntimeError(f"no sim_telarray output: {log}")
+    dropped = common.simtel_dropped_input(log.read_text(errors="replace"))
+    if dropped:
+        raise RuntimeError(f"sim_telarray dropped input ({dropped[0]})")
+    return output
+
+
 def run_simtel(
     setup: Setup,
     iact: Path,
@@ -695,22 +715,9 @@ def run_simtel(
     nsb: bool = False,
     seed: int = SIMTEL_RANDOM_SEED,
 ) -> Path:
-    """Run the sim_telarray reference (random_seed = seed); return its EventIO output (raises if none)."""
-    out_dir.mkdir(parents=True, exist_ok=True)
-    # sim_telarray appends to an existing output (a second run header), so it is removed first.
-    for stale in (out_dir / "sim.simtel", out_dir / "sim.hdata"):
-        stale.unlink(missing_ok=True)
+    """Run the sim_telarray reference (random_seed = seed); return its EventIO output."""
     argv = simtel_argv(setup, iact, out_dir, 1.0 if nsb else 0.0, seed=seed)
-    common.command(argv, out_dir / "sim_telarray.log", cwd=out_dir)
-    output = out_dir / "sim.simtel"
-    if not output.is_file():
-        raise RuntimeError(f"no sim_telarray output: {out_dir / 'sim_telarray.log'}")
-    dropped = common.simtel_dropped_input(
-        (out_dir / "sim_telarray.log").read_text(errors="replace")
-    )
-    if dropped:
-        raise RuntimeError(f"sim_telarray dropped input ({dropped[0]})")
-    return output
+    return simtel_output(argv, out_dir)
 
 
 # --------------------------------------------------------------------------------------------
@@ -726,24 +733,11 @@ def read_eventio(path: Path) -> dict:
 
 
 def compact_samples(samples) -> np.ndarray:
-    """Samples in the smallest integer dtype that holds them exactly (ADC counts: uint16).
-
-    Integer arrays and integer-valued float arrays are narrowed to int16/uint16 or int32/uint32 when
-    the values fit; anything else is returned unchanged. The values are never altered.
-    """
+    """ADC samples as uint16 when that holds every value exactly, else unchanged."""
     arr = np.asarray(samples)
-    if arr.size == 0 or arr.dtype.kind not in "iuf":
-        return arr
-    if arr.dtype.kind == "f" and not np.array_equal(arr, np.floor(arr)):
-        return arr
-    lo, hi = arr.min(), arr.max()
-    for dtype in (np.uint16, np.int16, np.uint32, np.int32):
-        info = np.iinfo(dtype)
-        if info.min <= lo and hi <= info.max:
-            if np.dtype(dtype).itemsize < arr.dtype.itemsize:
-                return arr.astype(dtype)
-            return arr
-    return arr
+    with np.errstate(invalid="ignore"):
+        narrow = arr.astype(np.uint16, copy=False)
+    return narrow if np.array_equal(narrow, arr) else arr
 
 
 #: Size (bytes) of the float64 copy made at once by the metric functions (block over events / pixels).
@@ -872,21 +866,14 @@ def run_chain(
     simtel_dir = work / f"{tag}-sim"
     simtel = run_simtel(setup, iact, simtel_dir, nsb=nsb, seed=simtel_seed(setup))
     if setup.null_reference:
-        null_dir = work / f"{tag}-sim-null"
         second = run_simtel(
             setup,
             iact,
-            null_dir,
+            work / f"{tag}-sim-null",
             nsb=nsb,
             seed=simtel_seed(setup) + NULL_SEED_OFFSET,
         )
-        native = simtel_as_native(
-            native,
-            second,
-            null_dir / "sim_telarray.log",
-            setup.telescope_id,
-            work / f"{tag}-null-as-native.npz",
-        )
+        native = null_candidate(setup, native, second, work, tag)
     if not photon_injection and setup.inject_scale != 1.0:
         native = injection_scale_native(
             native, setup.inject_scale, work / f"{tag}-injected-native.npz"
@@ -898,6 +885,17 @@ def run_chain(
         "simtel_log": simtel_dir / "sim_telarray.log",
         "model": model,
     }
+
+
+def null_candidate(setup, native: Path, second: Path, work: Path, tag: str) -> Path:
+    """Null test: the second sim_telarray run of one photon set in the native npz layout."""
+    return simtel_as_native(
+        native,
+        second,
+        second.parent / "sim_telarray.log",
+        setup.telescope_id,
+        work / f"{tag}-null-as-native.npz",
+    )
 
 
 def simtel_as_native(
@@ -1015,48 +1013,35 @@ def aligned_events(chain: dict, telescope_id: int) -> dict:
     sim_telarray writes the events it triggers (EventIO); the native run covers every event of the
     stream. Returns the aligned arrays and the counts of events on one side only.
     """
-    # Memory: the samples are kept in their exact integer dtype (uint16 ADC counts) and copied once
-    # into arrays allocated for the matched events. Each sim_telarray event is released from the
-    # reader's dict as soon as it is copied; the native samples are read only when a row is matched.
+    # Memory: the samples keep their integer dtype (uint16 ADC counts) and are copied once into an
+    # array allocated for the matched events; each sim_telarray event is released as it is copied.
     native = read_native_columns(chain["native"])
     sim_samples = telescope_events(read_eventio(chain["simtel"]), telescope_id)
     sim_pe = sim_photoelectrons(chain["simtel"], telescope_id)
     native_row = {int(number): i for i, number in enumerate(native["event"])}
     sim_numbers = {sim_event_number(event_id) for event_id in sim_samples}
-    matched = []  # (event_id, number, native row) in the order of the sim_telarray event ids
-    for event_id in sorted(sim_samples):
-        number = sim_event_number(event_id)
-        row = native_row.get(number)
-        if row is None or native["readout_index"][row] < 0 or event_id not in sim_pe:
-            continue
-        matched.append((event_id, number, row))
-    n_match = len(matched)
     n_sim = len(sim_samples)
-    rows = np.asarray([row for _, _, row in matched], dtype=np.intp)
-    if n_match:
-        first_id, _, first_row = matched[0]
-        first = sim_samples[first_id][1]
-        s_samp = np.empty((n_match, *first.shape), dtype=first.dtype)
-        s_pe = np.empty((n_match, *np.shape(sim_pe[first_id])), dtype=float)
-        n_pe = np.empty(
-            (n_match, *np.shape(native["pe_pixel"][first_row])), dtype=float
-        )
-    else:
-        s_samp = s_pe = n_pe = np.empty((0,), dtype=float)
-    for i, (event_id, _, row) in enumerate(matched):
-        s_samp[i] = sim_samples.pop(event_id)[1]
-        s_pe[i] = sim_pe[event_id]
-        n_pe[i] = native["pe_pixel"][row]
-    del sim_samples
-    if n_match:
+    matched = []  # (event_id, native row) in the order of the sim_telarray event ids
+    for event_id in sorted(sim_samples):
+        row = native_row.get(sim_event_number(event_id))
+        if row is not None and native["readout_index"][row] >= 0 and event_id in sim_pe:
+            matched.append((event_id, row))
+    rows = np.asarray([row for _, row in matched], dtype=np.intp)
+    s_samp = s_pe = n_pe = native_samples = np.empty(0)
+    if matched:
+        first = sim_samples[matched[0][0]][1]
+        s_samp = np.empty((len(matched), *first.shape), dtype=first.dtype)
+        for i, (event_id, _) in enumerate(matched):
+            s_samp[i] = sim_samples.pop(event_id)[1]
+        del sim_samples, first
+        s_pe = np.array([sim_pe[event_id] for event_id, _ in matched], dtype=float)
+        n_pe = native["pe_pixel"][rows].astype(float)
         with np.load(chain["native"]) as data:
             native_samples = data["samples"]
         read_rows = native["readout_index"][rows].astype(np.intp)
         if not np.array_equal(read_rows, np.arange(len(native_samples))):
             # Not every read-out row is matched in order: copy the matched rows only.
             native_samples = native_samples[read_rows]
-    else:
-        native_samples = np.empty((0,), dtype=float)
     # Native events that sim_telarray did not write (not triggered in sim).
     native_only = [
         int(number)
@@ -1065,12 +1050,12 @@ def aligned_events(chain: dict, telescope_id: int) -> dict:
     ]
     sim_only = sorted(sim_numbers - {int(n) for n in native["event"]})
     return {
-        "numbers": np.array([number for _, number, _ in matched], dtype=int),
+        "numbers": np.asarray(native["event"], dtype=int)[rows],
         "sim_samples": s_samp,
         "native_samples": native_samples,
         "sim_pe": s_pe,
         "native_pe": n_pe,
-        "sim_triggered": np.ones(n_match, dtype=bool),
+        "sim_triggered": np.ones(len(matched), dtype=bool),
         "native_triggered": np.asarray(native["triggered"], dtype=bool)[rows],
         "native_events": len(native["event"]),
         "sim_events": n_sim,

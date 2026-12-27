@@ -278,24 +278,16 @@ CHECKS = {"obscurers": _obscurers, "fov": _fov, "trigger-design": _trigger_desig
 
 
 def _arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--check", required=True, choices=sorted(CHECKS))
-    parser.add_argument(
-        "--config", type=Path, help="CTAO.cfg of SSTS-01 (trigger-design)"
-    )
-    parser.add_argument(
-        "--inject-scale",
-        type=float,
-        default=1.0,
-        help="injected error on obdeect lengths",
-    )
-    parser.add_argument(
+    add = parser.add_argument
+    add("--check", required=True, choices=sorted(CHECKS))
+    add("--config", type=Path, help="CTAO.cfg of SSTS-01 (trigger-design)")
+    add("--inject-scale", type=float, default=1.0, help="on obdeect lengths")
+    add(
         "--null-reference",
         action="store_true",
         help="camera-file groups with themselves",
     )
-    parser.add_argument(
-        "--inject-drop-group", action="store_true", help="first obdeect group removed"
-    )
+    add("--inject-drop-group", action="store_true", help="first obdeect group removed")
 
 
 def _analyse(root: Path, args):

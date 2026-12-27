@@ -27,14 +27,10 @@
         "basis": "validation plan mst-structure.md MST-REQ-03: G-EQ 3 %"
       },
       {
-        "metric": "time_rms_max_sim_ns",
-        "record": true,
-        "reason": "requirement status B-MST-0140 (< 0.8 ns), sim_telarray"
-      },
-      {
-        "metric": "time_rms_max_obd_ns",
-        "record": true,
-        "reason": "requirement status B-MST-0140 (< 0.8 ns), obdeect"
+        "records": {
+          "time_rms_max_sim_ns": "requirement status B-MST-0140 (< 0.8 ns), sim_telarray",
+          "time_rms_max_obd_ns": "requirement status B-MST-0140 (< 0.8 ns), obdeect"
+        }
       }
     ],
     "variants": {

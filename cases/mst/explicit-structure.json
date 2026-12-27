@@ -59,19 +59,11 @@
         "basis": "validation plan mst-structure.md MST-REQ-05: obdeect explicit-structure mode G-MEAS 3 % (86 facets, 60 deg elevation)"
       },
       {
-        "metric": "shadow_fraction_0",
-        "record": true,
-        "reason": "MST-OPT-03 shadow table: 16.4 % (shadow table), 15.37 % (CSS breakdown); the two tables differ by 1 % at 0 deg, the CSS areas (with stated sigma) are gated"
-      },
-      {
-        "metric": "shadow_fraction_2p8",
-        "record": true,
-        "reason": "MST-OPT-03 shadow table: 16.02 % (CSS breakdown); the two tables differ by 1 % at 0 deg, the CSS areas (with stated sigma) are gated"
-      },
-      {
-        "metric": "shadow_fraction_4",
-        "record": true,
-        "reason": "MST-OPT-03 shadow table: 18.6 % (shadow table); the two tables differ by 1 % at 0 deg, the CSS areas (with stated sigma) are gated"
+        "records": {
+          "shadow_fraction_0": "MST-OPT-03 shadow table: 16.4 % (shadow table), 15.37 % (CSS breakdown); the two tables differ by 1 % at 0 deg, the CSS areas (with stated sigma) are gated",
+          "shadow_fraction_2p8": "MST-OPT-03 shadow table: 16.02 % (CSS breakdown); the two tables differ by 1 % at 0 deg, the CSS areas (with stated sigma) are gated",
+          "shadow_fraction_4": "MST-OPT-03 shadow table: 18.6 % (shadow table); the two tables differ by 1 % at 0 deg, the CSS areas (with stated sigma) are gated"
+        }
       }
     ],
     "variants": {

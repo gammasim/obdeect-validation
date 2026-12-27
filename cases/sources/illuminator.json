@@ -53,9 +53,9 @@
             "basis": "validation plan §2 (2026-12-06): mean photon / p.e. arrival time 0.1 ns (timing parameters, trigger coincidence)"
           },
           {
-            "metric": "{{distance}}_t_rms_delta",
-            "record": true,
-            "reason": "absolute RMS difference (context); the gate is the relative RMS (validation plan §2)"
+            "records": {
+              "{{distance}}_t_rms_delta": "absolute RMS difference (context); the gate is the relative RMS (validation plan §2)"
+            }
           },
           {
             "metric": "{{distance}}_t_rms_relative_delta",
@@ -82,14 +82,10 @@
             "basis": "validation plan §2 (2026-12-06): photoelectrons per telescope event 1 %"
           },
           {
-            "metric": "{{distance}}_camera_image_reduced_chi2",
-            "record": true,
-            "reason": "chi2/ndf kept as a record (null expectation 1); gated through the chi2 p-value"
-          },
-          {
-            "metric": "{{distance}}_camera_pixel_map_reduced_chi2",
-            "record": true,
-            "reason": "chi2/ndf kept as a record (null expectation 1); gated through the chi2 p-value"
+            "records": {
+              "{{distance}}_camera_image_reduced_chi2": "chi2/ndf kept as a record (null expectation 1); gated through the chi2 p-value",
+              "{{distance}}_camera_pixel_map_reduced_chi2": "chi2/ndf kept as a record (null expectation 1); gated through the chi2 p-value"
+            }
           },
           {
             "metric": "{{distance}}_chi2_holm_min_p",

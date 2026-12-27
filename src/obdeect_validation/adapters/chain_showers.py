@@ -323,20 +323,14 @@ def camera_terms(left, right) -> dict:
     }
 
 
-def _group_times(terms) -> dict:
-    """times of camera_terms per event (clusters), in event order."""
-    grouped = {}
-    for event, value in zip(terms["time_events"], terms["times"], strict=True):
-        grouped.setdefault(int(event), []).append(float(value))
-    return grouped
-
-
 def camera_metrics(terms: dict, output: Path, names=PROD6_LSTS) -> dict:
     """Paired camera comparison from (pooled) camera_terms; writes the CSV and the figure to output."""
     array = terms["pairs"]
     if len(array) == 0:
         raise ValueError("no matched photoelectron samples")
-    shape_chi2, times_by_event = terms["shape_chi2"], _group_times(terms)
+    shape_chi2, times_by_event = terms["shape_chi2"], {}
+    for event, value in zip(terms["time_events"], terms["times"], strict=True):
+        times_by_event.setdefault(int(event), []).append(float(value))
     if len(shape_chi2) == 0 or not times_by_event:
         raise ValueError("no matched images or pixel times to compare")
     images, adc = terms["images"], terms["adc"]

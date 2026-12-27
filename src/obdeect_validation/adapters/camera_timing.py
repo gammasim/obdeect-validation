@@ -63,17 +63,13 @@ def timing_pairs(chain: dict, setup) -> tuple[np.ndarray, np.ndarray, int]:
             "trigger timing needs at least two events triggered on both sides"
         )
     count_delta = len(set(native_row).symmetric_difference(sim_numbers))
-    return (
-        np.array([p[0] for p in pairs]),
-        np.array([p[1] for p in pairs]),
-        count_delta,
-    )
+    sim, nat = np.array(pairs).T
+    return sim, nat, count_delta
 
 
 def timing_metrics(chain: dict, setup) -> dict:
-    sim, nat, count_delta = timing_pairs(chain, setup)
     return camera_chunks.timing_metrics_from_data(
-        camera_chunks.timing_event_data(sim, nat, count_delta)
+        camera_chunks.timing_event_data(*timing_pairs(chain, setup))
     )
 
 
@@ -90,8 +86,7 @@ def main(argv=None) -> int:
         chain = cc.run_chain(
             setup, root, "timing", setup.photons, setup.events, nsb=False
         )
-        sim, nat, count_delta = timing_pairs(chain, setup)
-        data = camera_chunks.timing_event_data(sim, nat, count_delta)
+        data = camera_chunks.timing_event_data(*timing_pairs(chain, setup))
         metrics.update(camera_chunks.timing_metrics_from_data(data))
         metrics["candidate_pipeline_complete"] = 1
     except (

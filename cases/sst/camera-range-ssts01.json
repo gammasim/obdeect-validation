@@ -6,14 +6,7 @@
   "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
   "timeout": 15300,
   "commands": [
-    {
-      "name": "generate-sim_telarray-config",
-      "timeout": 900,
-      "argv": [
-        "simtools-generate-array-config", "--site", "South", "--array_element_list", "SSTS-01",
-        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
-      ]
-    },
+    {"sim_telarray_config": "SSTS-01", "site": "South"},
     {
       "name": "camera",
       "timeout": 14400,
@@ -32,8 +25,12 @@
       "equivalence": {"margin": 0.01, "se_metric": "range_charge_bias_worst_se"},
       "basis": "validation plan sst.md SST-CAM-05: G-EQ 1 %"
     },
-    {"metric": "max_sample_sim", "record": true, "reason": "largest ADC count at 5000 pe"},
-    {"metric": "max_sample_cand", "record": true, "reason": "largest ADC count at 5000 pe"}
+    {
+      "records": {
+        "max_sample_sim": "largest ADC count at 5000 pe",
+        "max_sample_cand": "largest ADC count at 5000 pe"
+      }
+    }
   ],
   "variants": {
     "null": {

@@ -7,15 +7,7 @@
     "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
     "timeout": 21600,
     "commands": [
-      {
-        "name": "generate-sim_telarray-config",
-        "timeout": 900,
-        "argv": [
-          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
-          "{{telescope}}", "--model_version", "8.0.0", "--simulation_models_path", "/models",
-          "--output_path", "cfg"
-        ]
-      },
+      {"sim_telarray_config": "{{telescope}}", "site": "{{site}}"},
       {
         "name": "pixel-test",
         "timeout": 20000,
@@ -36,16 +28,12 @@
         "basis": "validation plan lst.md LST-CAM-07: low/high QE group p.e. ratio 0.956 (LST1) / 0.949 (LST2-4), G-ANA 0.3 %"
       },
       {
-        "metric": "qe_ratio_sim_minus_plan",
-        "record": true,
-        "reason": "same ratio in sim_telarray; the row is analytic, the reference is recorded"
-      },
-      {"metric": "qe_ratio_native", "record": true, "reason": "measured ratio"},
-      {"metric": "qe_ratio_sim", "record": true, "reason": "measured ratio"},
-      {
-        "metric": "qe_ratio_native_se",
-        "record": true,
-        "reason": "statistical error, must be well below the 0.3 % limit"
+        "records": {
+          "qe_ratio_sim_minus_plan": "same ratio in sim_telarray; the row is analytic, the reference is recorded",
+          "qe_ratio_native": "measured ratio",
+          "qe_ratio_sim": "measured ratio",
+          "qe_ratio_native_se": "statistical error, must be well below the 0.3 % limit"
+        }
       }
     ],
     "variants": {

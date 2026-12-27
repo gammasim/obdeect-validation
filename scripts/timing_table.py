@@ -4,14 +4,13 @@
 Usage: python3 scripts/timing_table.py RESULTS [--logs LOGS] [--budget-seconds 1800]
            [--csv FILE] [--markdown FILE]
 
-RESULTS holds one directory per variant (gate, null, injection), each with one directory per case
-holding a one-case run (summary.json), as written by containers/htcondor/make_case_jobs.py.
-wall_seconds is the sum of the step durations of the case; setup, container start and queue time
-are not included. Rows are per job: for a chunked case the row with the case id is the merge job only
-(run_all.py reports slowest chunk plus merge). peak_memory_mb is the memory usage in the termination event of the HTCondor job
-log LOGS/<case>-<variant>.log (gate: LOGS/<case>-.log). LOGS defaults to RESULTS/logs; the value is
-empty when the log or that line is missing. Cases with wall_seconds above --budget-seconds are
-listed as over budget. Without --csv or --markdown the markdown report goes to stdout.
+RESULTS holds <variant>/<case>/summary.json (variants gate, null, injection), the one-case runs of
+containers/htcondor/make_case_jobs.py. wall_seconds is the sum of the step durations (no setup,
+container start or queue time). One row per job: the row with the id of a chunked case is the merge
+job only (run_all.py reports slowest chunk plus merge). peak_memory_mb is the usage in the
+termination event of the HTCondor job log LOGS/<case>-<variant>.log (gate: <case>-.log; LOGS
+defaults to RESULTS/logs), empty if the log or that line is missing. Cases above --budget-seconds
+are listed as over budget. Without --csv or --markdown the markdown report goes to stdout.
 """
 
 from __future__ import annotations
@@ -39,7 +38,7 @@ MEMORY = re.compile(r"^\s*Memory \(MB\)\s*:\s*(\d+)\s+\d+\s+\d+\s*$", re.MULTILI
 
 
 def load_case_entry(run_dir: Path) -> dict | None:
-    """The case entry of the one-case summary.json in run_dir, or None if there is no usable summary."""
+    """The case entry of the one-case summary.json in run_dir, None if there is no usable one."""
     summary = run_dir / "summary.json"
     if not summary.is_file():
         return None
@@ -54,13 +53,12 @@ def load_case_entry(run_dir: Path) -> dict | None:
 def wall_seconds(entry: dict) -> float | None:
     """Sum of the step durations of a case entry (None if no step has a duration)."""
     values = [
-        float(step["duration_seconds"])
+        step["duration_seconds"]
         for step in entry.get("steps", [])
-        if isinstance(step, dict)
-        and isinstance(step.get("duration_seconds"), (int, float))
-        and not isinstance(step.get("duration_seconds"), bool)
+        # type(), not isinstance(): a bool is not a duration
+        if isinstance(step, dict) and type(step.get("duration_seconds")) in (int, float)
     ]
-    return round(sum(values), 1) if values else None
+    return round(float(sum(values)), 1) if values else None
 
 
 def peak_memory_mb(log: Path) -> float | None:
@@ -125,22 +123,10 @@ def _table(rows: list[dict]) -> list[str]:
         "| variant | case | status | wall s | peak MB | over budget |",
         "| --- | --- | --- | ---: | ---: | --- |",
     ]
-    for row in rows:
-        lines.append(
-            "| "
-            + " | ".join(
-                _cell(row[key])
-                for key in (
-                    "variant",
-                    "case",
-                    "status",
-                    "wall_seconds",
-                    "peak_memory_mb",
-                    "over_budget",
-                )
-            )
-            + " |"
-        )
+    # the columns of the table are those of the CSV without run_dir
+    lines += [
+        "| " + " | ".join(_cell(row[key]) for key in FIELDS[:-1]) + " |" for row in rows
+    ]
     return lines
 
 

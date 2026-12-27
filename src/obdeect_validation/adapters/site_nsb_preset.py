@@ -13,7 +13,6 @@ simulation takes as input. The standard error is the counting error of the photo
 
 from __future__ import annotations
 
-import json
 import math
 from pathlib import Path
 
@@ -167,9 +166,7 @@ def analyse(root: Path, args):
     if "Detected" not in statistics:
         raise RuntimeError(f"no photon statistics of sim_telarray in {output}")
     detected = float(statistics["Detected"])
-    production = json.loads(
-        (models / "productions/8.0.0" / f"{args.telescope}.json").read_text()
-    )
+    design = site_nsb_spectrum.production(models, args.telescope)["design_model"]
     pixels = int(site_nsb_spectrum.parameter(models, args.telescope, "camera_pixels"))
     model_rate = float(
         np.mean(site_nsb_spectrum.parameter(models, args.telescope, "nsb_pixel_rate"))
@@ -190,15 +187,14 @@ def analyse(root: Path, args):
         "spectrum_rate_ph_per_sr_ns_cm2": rate,
         "photons_per_event": photons,
         "pixels": pixels,
-        "design_model": production["design_model"][args.telescope],
+        "design_model": design[args.telescope],
     }
     return metrics, details
 
 
 def _add_arguments(parser):
     parser.add_argument("--config", type=Path, required=True)
-    parser.add_argument("--telescope", default="LSTN-01")
-    parser.add_argument("--site", default="North")
+    parser.set_defaults(telescope="LSTN-01", site="North")
 
 
 if __name__ == "__main__":

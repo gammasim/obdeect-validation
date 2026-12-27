@@ -87,9 +87,24 @@ def sim_argv(
     return argv[:-1] + ["-C", f"{key}={threshold:g}", argv[-1]]
 
 
+def sim_trigger_ids(path: Path, telescope_id: int) -> set[int]:
+    """Ids of the events with ADC samples of one telescope, read one event at a time.
+
+    cc.read_eventio holds the waveforms of all events (several GB per run of this camera).
+    """
+    from eventio import SimTelFile
+
+    with SimTelFile(str(path)) as stream:
+        return {
+            int(event["event_id"])
+            for event in stream
+            if "adc_samples" in event["telescope_events"].get(telescope_id, {})
+        }
+
+
 def count_sim_triggers(path: Path, telescope_id: int) -> int:
     """Telescope events written by sim_telarray (only triggered events carry ADC samples)."""
-    return len(cc.telescope_events(cc.read_eventio(path), telescope_id))
+    return len(sim_trigger_ids(path, telescope_id))
 
 
 #: Flag of ``obdeect camera run`` that this adapter needs (obdeect >= commit ff09bed).

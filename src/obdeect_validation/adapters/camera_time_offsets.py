@@ -12,6 +12,7 @@ Modes (--mode):
 
 from __future__ import annotations
 
+import functools
 from pathlib import Path
 
 import numpy as np
@@ -103,16 +104,20 @@ def run_sampling(setup, args, work: Path, details: dict) -> dict:
     offsets = (np.arange(n_pixels) % (PHASES * 8)) * interval / (PHASES * 4)
     times = (PHOTON_TIME_NS + offsets).astype(np.float32)
     camera = simulate.compile_camera(model, nominal=True, nsb_scale=0.0)
+    run = functools.partial(
+        simulate.simulate_telescope,
+        camera,
+        _photons(model["pixels"], index, times),
+        seed=setup.seed,
+        event=1,
+        telescope=1,
+    )
     # first call: the time origin and grid of the event (they do not depend on the readout time)
-    probe = simulate.simulate_telescope(
-        camera, _photons(model["pixels"], index, times),
-        seed=setup.seed, event=1, telescope=1, readout=False,
-    )  # fmt: skip
-    result = simulate.simulate_telescope(
-        camera, _photons(model["pixels"], index, times),
-        seed=setup.seed, event=1, telescope=1, calibration=True,
+    probe = run(readout=False)
+    result = run(
+        calibration=True,
         forced_readout_time=float(PHOTON_TIME_NS - probe.time_origin + 20.0),
-    )  # fmt: skip
+    )
     if result.photoelectrons_primary != n_pixels or result.samples is None:
         raise RuntimeError(
             f"{result.photoelectrons_primary} photo-electrons for {n_pixels} photons "
@@ -278,18 +283,14 @@ def run_offsets(setup, args, work: Path, details: dict) -> dict:
     return metrics
 
 
+MODES = {"sampling": run_sampling, "offsets": run_offsets}
+
+
 def main(argv=None) -> int:
-    parser = cc.base_parser("FlashCam pulse sampling and per-pixel time offsets")
-    parser.add_argument("--mode", choices=("sampling", "offsets"), required=True)
+    parser = pp.mode_parser("FlashCam pulse sampling and per-pixel time offsets", MODES)
     parser.add_argument("--against", choices=("sim", "analytic"), default="sim")
     parser.add_argument("--realisations", type=int, default=10)
-    parser.add_argument("--inject", action="store_true", help="injected native error")
-    args = parser.parse_args(argv)
-    setup, root, work, details = pp.case_setup(args, args.mode, injected=args.inject)
-    run = run_sampling if args.mode == "sampling" else run_offsets
-    metrics = run(setup, args, work, details)
-    pp.write_case(metrics, details, root)
-    return 0
+    return pp.run_mode(parser.parse_args(argv), MODES)
 
 
 if __name__ == "__main__":

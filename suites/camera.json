@@ -18,8 +18,6 @@
     "../cases/camera/trigger-8.0.0.json",
     "../cases/camera/trigger-kernels.json",
     "../cases/camera/trigger-topology-8.0.0.json",
-    "../cases/camera/turnon-group-flashcam-8.0.0.json",
-    "../cases/camera/turnon-group-lst-8.0.0.json",
-    "../cases/camera/turnon-group-nectarcam-8.0.0.json"
+    "../cases/camera/turnon-group-8.0.0.json"
   ]
 }

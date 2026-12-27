@@ -151,17 +151,17 @@ def _photons(rows, total):
     }
 
 
-def _stream_mismatches(base, new):
-    """Mismatches between two photon streams whose file hashes differ."""
+def _stream_mismatches(new):
+    """Mismatches and details of new against a 10-row stream, with differing file hashes."""
     details, mismatches, _ = golden.compare(
-        {"p.pst": {"sha256": "1", "content": base}},
+        {"p.pst": {"sha256": "1", "content": _photons(10, 5.0)}},
         {"p.pst": {"sha256": "2", "content": new}},
     )
     return mismatches, details["p.pst"]
 
 
 def test_photon_stream_changed_row_count_fails():
-    mismatches, details = _stream_mismatches(_photons(10, 5.0), _photons(11, 5.0))
+    mismatches, details = _stream_mismatches(_photons(11, 5.0))
     assert mismatches == 1
     assert any("rows" in d for d in details["differences"])
 
@@ -170,8 +170,7 @@ def test_photon_stream_changed_row_count_fails():
     ("total", "expected_mismatches"), [(5.0 + 5e-6 * 1e-2, 0), (5.0 + 1e-3, 1)]
 )
 def test_photon_stream_column_sum_tolerance(total, expected_mismatches):
-    mismatches, _ = _stream_mismatches(_photons(10, 5.0), _photons(10, total))
-    assert mismatches == expected_mismatches
+    assert _stream_mismatches(_photons(10, total))[0] == expected_mismatches
 
 
 def test_photon_stream_metadata_addition_allowed_removal_fails():
@@ -179,8 +178,8 @@ def test_photon_stream_metadata_addition_allowed_removal_fails():
     added["records"][0]["metadata"]["new_key"] = 1
     removed = _photons(10, 5.0)
     removed["records"][0]["metadata"] = {}
-    assert _stream_mismatches(_photons(10, 5.0), added)[0] == 0
-    assert _stream_mismatches(_photons(10, 5.0), removed)[0] == 1
+    assert _stream_mismatches(added)[0] == 0
+    assert _stream_mismatches(removed)[0] == 1
 
 
 def test_model_json_provenance_only_change_passes(tmp_path):
@@ -199,15 +198,9 @@ def test_model_json_provenance_only_change_passes(tmp_path):
 @pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
 def test_non_finite_candidate_values_are_differences(bad):
     def stream(value):
-        column = {"rows": 2, "sum": value, "sum_abs": abs(value)}
-        record = {"type": "photons", "rows": 2, "sum_weights": 2.0}
-        record["columns"] = {"x": column}
-        return {
-            "kind": "photon_stream",
-            "records": [record],
-            "rows": 2,
-            "sum_weights": 2.0,
-        }
+        content = _photons(2, value)
+        content["records"] = content["records"][1:]
+        return content
 
     assert golden.content_differences(stream(1.0), stream(bad))
     text = {"kind": "text", "lines": [f"P {bad}"]}
@@ -218,3 +211,11 @@ def test_non_finite_candidate_values_are_differences(bad):
 
 def test_sum_of_non_finite_values_does_not_raise():
     assert not np.isfinite(golden._sum(np.array([np.inf, -np.inf, 1.0])))
+
+
+def test_baseline_layout_is_one_line_per_output():
+    data = {"platform": "p", "outputs": {"b": {"z": 1, "a": "µ"}, "a": {"rows": None}}}
+    assert golden.baseline_text(data) == (
+        '{\n  "outputs": {\n    "a": {"rows": null},\n    "b": {"a": "µ", "z": 1}\n  },\n'
+        '  "platform": "p"\n}\n'
+    )

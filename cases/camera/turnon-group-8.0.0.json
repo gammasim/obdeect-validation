@@ -7,15 +7,7 @@
     "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
     "timeout": 129600,
     "commands": [
-      {
-        "name": "generate-sim_telarray-config",
-        "timeout": 900,
-        "argv": [
-          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
-          "{{telescope}}", "--model_version", "8.0.0", "--simulation_models_path", "/models",
-          "--output_path", "cfg"
-        ]
-      },
+      {"sim_telarray_config": "{{telescope}}", "site": "{{site}}"},
       {
         "name": "group-turnon",
         "timeout": 86400,
@@ -24,7 +16,7 @@
           "{{telescope}}", "--site", "{{site}}", "--config", "cfg/model/8.0.0/CTAO.cfg",
           "--focal-length", "{{focal_length}}", "--candidate-binary", "/opt/mode3/sim_telarray",
           "--model-version", "8.0.0", "--levels", "{{levels}}", "--events", "20000", "--block",
-          "5000", "--photons-per-pe", "1", "--wavelength", "600"
+          "5000", "{{source}}"
         ]
       }
     ],
@@ -45,19 +37,11 @@
         "basis": "levels with a reference fraction between 2 % and 98 %: fewer do not resolve the turn-on"
       },
       {
-        "metric": "turnon_half_point_pe_sim",
-        "record": true,
-        "reason": "50 % point, p.e. per flashed pixel"
-      },
-      {
-        "metric": "turnon_half_point_pe_native",
-        "record": true,
-        "reason": "50 % point, p.e. per flashed pixel"
-      },
-      {
-        "metric": "trigger_fraction_events_required",
-        "record": true,
-        "reason": "events per level for power at the measured discordance"
+        "records": {
+          "turnon_half_point_pe_sim": "50 % point, p.e. per flashed pixel",
+          "turnon_half_point_pe_native": "50 % point, p.e. per flashed pixel",
+          "trigger_fraction_events_required": "events per level for power at the measured discordance"
+        }
       }
     ],
     "variants": {
@@ -66,10 +50,10 @@
         "description": "sim_telarray second seed replaces the candidate"
       },
       "injection": {
-        "append_argv": {"group-turnon": ["--inject-threshold-factor", "1.05"]},
+        "append_argv": {"group-turnon": ["{{inject}}"]},
         "expect": "FAIL",
         "detect": ["trigger_fraction_diff_worst", "turnon_half_point_rel_diff"],
-        "description": "native asum_threshold x 1.05"
+        "description": "{{injection}}"
       }
     }
   },
@@ -80,7 +64,10 @@
       "telescope": "LSTN-01",
       "site": "North",
       "focal_length": "28",
-      "levels": "36,43,49,54,58,62,66,70,76,86"
+      "levels": "36,43,49,54,58,62,66,70,76,86",
+      "source": ["--photons-per-pe", "1", "--wavelength", "600"],
+      "inject": ["--inject-threshold-factor", "1.05"],
+      "injection": "native asum_threshold x 1.05"
     },
     {
       "id": "lst.trg.turnon-group-lstn02-8.0.0",
@@ -88,7 +75,10 @@
       "telescope": "LSTN-02",
       "site": "North",
       "focal_length": "28",
-      "levels": "36,43,49,54,58,62,66,70,76,86"
+      "levels": "36,43,49,54,58,62,66,70,76,86",
+      "source": ["--photons-per-pe", "1", "--wavelength", "600"],
+      "inject": ["--inject-threshold-factor", "1.05"],
+      "injection": "native asum_threshold x 1.05"
     },
     {
       "id": "lst.trg.turnon-group-lsts01-8.0.0",
@@ -96,7 +86,32 @@
       "telescope": "LSTS-01",
       "site": "South",
       "focal_length": "28",
-      "levels": "36,43,49,54,58,62,66,70,76,86"
+      "levels": "36,43,49,54,58,62,66,70,76,86",
+      "source": ["--photons-per-pe", "1", "--wavelength", "600"],
+      "inject": ["--inject-threshold-factor", "1.05"],
+      "injection": "native asum_threshold x 1.05"
+    },
+    {
+      "id": "nectarcam.trg.turnon-3nn-mstn02-8.0.0",
+      "name": "NC-TRG-03: MSTN-02 turn-on of three neighbouring pixels (3NN majority), NSB on, ten intensities",
+      "telescope": "MSTN-02",
+      "site": "North",
+      "focal_length": "16",
+      "levels": "5,6,6.5,7,7.3,7.6,8,8.5,9,10.5",
+      "source": [],
+      "inject": ["--inject-threshold-add", "1"],
+      "injection": "native discriminator threshold + 1 mV"
+    },
+    {
+      "id": "flashcam.trg.turnon-patch-msts02-8.0.0",
+      "name": "FC-TRG-03: MSTS-02 turn-on of one 9-pixel digital-sum patch, NSB on, ten intensities",
+      "telescope": "MSTS-02",
+      "site": "South",
+      "focal_length": "16",
+      "levels": "3,3.4,3.8,4.1,4.3,4.5,4.7,5,5.5,6",
+      "source": [],
+      "inject": ["--inject-threshold-add", "1"],
+      "injection": "native dsum_threshold + 1 count"
     }
   ]
 }

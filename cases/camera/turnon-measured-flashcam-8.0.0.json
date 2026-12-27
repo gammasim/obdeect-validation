@@ -7,15 +7,7 @@
     "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
     "timeout": 21600,
     "commands": [
-      {
-        "name": "generate-sim_telarray-config",
-        "timeout": 900,
-        "argv": [
-          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
-          "{{telescope}}", "--model_version", "8.0.0", "--simulation_models_path", "/models",
-          "--output_path", "cfg"
-        ]
-      },
+      {"sim_telarray_config": "{{telescope}}", "site": "{{site}}"},
       {
         "name": "group-turnon",
         "timeout": 86400,
@@ -30,26 +22,14 @@
     ],
     "metrics": [
       {
-        "metric": "trigger_fraction_diff_worst",
-        "record": true,
-        "reason": "measured trigger efficiency: the prototype data of the comparison (data vs MC < 5 %) are not in the project folder"
-      },
-      {
-        "metric": "turnon_half_point_rel_diff",
-        "record": true,
-        "reason": "50 % point, obdeect vs sim_telarray"
-      },
-      {
-        "metric": "turnon_half_point_pe_sim",
-        "record": true,
-        "reason": "50 % point of sim_telarray, p.e. per flashed pixel"
-      },
-      {
-        "metric": "turnon_half_point_pe_native",
-        "record": true,
-        "reason": "50 % point of obdeect, p.e. per flashed pixel"
-      },
-      {"metric": "turnon_transition_points", "record": true, "reason": "levels in the turn-on"}
+        "records": {
+          "trigger_fraction_diff_worst": "measured trigger efficiency: the prototype data of the comparison (data vs MC < 5 %) are not in the project folder",
+          "turnon_half_point_rel_diff": "50 % point, obdeect vs sim_telarray",
+          "turnon_half_point_pe_sim": "50 % point of sim_telarray, p.e. per flashed pixel",
+          "turnon_half_point_pe_native": "50 % point of obdeect, p.e. per flashed pixel",
+          "turnon_transition_points": "levels in the turn-on"
+        }
+      }
     ]
   },
   "matrix": [

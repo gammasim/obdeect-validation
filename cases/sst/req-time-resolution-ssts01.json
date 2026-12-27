@@ -6,14 +6,7 @@
   "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
   "timeout": 15300,
   "commands": [
-    {
-      "name": "generate-sim_telarray-config",
-      "timeout": 900,
-      "argv": [
-        "simtools-generate-array-config", "--site", "South", "--array_element_list", "SSTS-01",
-        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
-      ]
-    },
+    {"sim_telarray_config": "SSTS-01", "site": "South"},
     {
       "name": "camera",
       "timeout": 14400,
@@ -36,14 +29,10 @@
       "for": {"level": ["pe5", "ph20", "ph200", "ph2000"]},
       "do": [
         {
-          "metric": "time_spread_sim_{{level}}_ns",
-          "record": true,
-          "reason": "requirement status: < 2 ns (pe5), < 1 ns (pixel timing)"
-        },
-        {
-          "metric": "time_spread_cand_{{level}}_ns",
-          "record": true,
-          "reason": "requirement status: < 2 ns (pe5), < 1 ns (pixel timing)"
+          "records": {
+            "time_spread_sim_{{level}}_ns": "requirement status: < 2 ns (pe5), < 1 ns (pixel timing)",
+            "time_spread_cand_{{level}}_ns": "requirement status: < 2 ns (pe5), < 1 ns (pixel timing)"
+          }
         }
       ]
     }

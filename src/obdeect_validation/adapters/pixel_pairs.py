@@ -117,13 +117,7 @@ def run_pair(
             forced,
             sim_extra,
         )
-        native = cc.simtel_as_native(
-            native,
-            second,
-            second.parent / "sim_telarray.log",
-            setup.telescope_id,
-            work / f"{tag}-null-as-native.npz",
-        )
+        native = cc.null_candidate(setup, native, second, work, tag)
     cs.remove_inputs(iact)
     return {"native": native, "simtel": output, "simtel_log": log}
 
@@ -222,3 +216,18 @@ def case_setup(args, case: str, **extra) -> tuple:
 def write_case(metrics: dict, details: dict, root: Path) -> None:
     """Write the results; numpy scalars in the details become floats."""
     common.write_results(metrics, json.loads(json.dumps(details, default=float)), root)
+
+
+def mode_parser(description: str, modes):
+    """Camera parser with --mode and --inject (injected error on the native side)."""
+    parser = cc.base_parser(description)
+    parser.add_argument("--mode", choices=tuple(modes), required=True)
+    parser.add_argument("--inject", action="store_true", help="injected native error")
+    return parser
+
+
+def run_mode(args, modes: dict) -> int:
+    """Run modes[args.mode](setup, args, work, details) and write its metrics."""
+    setup, root, work, details = case_setup(args, args.mode, injected=args.inject)
+    write_case(modes[args.mode](setup, args, work, details), details, root)
+    return 0

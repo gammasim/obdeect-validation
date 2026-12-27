@@ -35,25 +35,25 @@
     {
       "name": "compare-illuminator-chain",
       "argv": [
-        "{python}", "-m", "obdeect_validation.adapters.simtools_flasher_chain", "--reference",
-        "/results/reference-seed1/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/reference-seed2/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/reference-seed3/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/reference-seed4/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/reference-seed5/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/reference-seed6/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/reference-seed7/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/reference-seed8/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
+        "{python}",
+        "-m",
+        "obdeect_validation.adapters.simtools_flasher_chain",
+        "--reference",
+        {
+          "for": {"seed": ["1", "2", "3", "4", "5", "6", "7", "8"]},
+          "do": [
+            "/results/reference-seed{{seed}}/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst"
+          ]
+        },
         "--candidate",
-        "/results/candidate-seed1/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/candidate-seed2/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/candidate-seed3/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/candidate-seed4/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/candidate-seed5/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/candidate-seed6/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/candidate-seed7/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "/results/candidate-seed8/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "--gate", "moments"
+        {
+          "for": {"seed": ["1", "2", "3", "4", "5", "6", "7", "8"]},
+          "do": [
+            "/results/candidate-seed{{seed}}/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst"
+          ]
+        },
+        "--gate",
+        "moments"
       ],
       "timeout": 1200
     }
@@ -78,11 +78,7 @@
       },
       "basis": "validation plan §2 addition (2026-12-21): image centroid 0.005 deg; sim_telarray against itself with two mirror realisations differs by 0.0014 +- 0.0004 deg (adapter docstring), so the plan's PSF centroid 0.002 deg would fail the null test; mean over 8 instrument seeds, se from the scatter between seeds (7 dof)"
     },
-    {
-      "metric": "centroid_x_difference_pitch",
-      "record": true,
-      "reason": "the same centroid difference in pixel pitches"
-    },
+    {"records": {"centroid_x_difference_pitch": "the same centroid difference in pixel pitches"}},
     {
       "metric": "centroid_y_difference_deg",
       "equivalence": {
@@ -92,11 +88,7 @@
       },
       "basis": "validation plan §2 addition (2026-12-21): image centroid 0.005 deg; sim_telarray against itself with two mirror realisations differs by 0.0014 +- 0.0004 deg (adapter docstring), so the plan's PSF centroid 0.002 deg would fail the null test; mean over 8 instrument seeds, se from the scatter between seeds (7 dof)"
     },
-    {
-      "metric": "centroid_y_difference_pitch",
-      "record": true,
-      "reason": "the same centroid difference in pixel pitches"
-    },
+    {"records": {"centroid_y_difference_pitch": "the same centroid difference in pixel pitches"}},
     {
       "metric": "length_relative_difference",
       "min": -0.01,

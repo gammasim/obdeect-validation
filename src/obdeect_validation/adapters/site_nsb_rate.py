@@ -48,9 +48,11 @@ def rate_ratio(on: dict, off: dict) -> tuple[float, float]:
     def statistic(index):
         return excess("native", index) / excess("sim", index) - 1.0
 
-    events = len(on["sim_sum"])
-    everything = np.arange(events)
-    return statistic(everything), cc.jackknife_se(events, statistic)
+    return _jackknife(len(on["sim_sum"]), statistic)
+
+
+def _jackknife(events: int, statistic) -> tuple[float, float]:
+    return statistic(np.arange(events)), cc.jackknife_se(events, statistic)
 
 
 def rms_ratio(on: dict) -> tuple[float, float]:
@@ -64,9 +66,7 @@ def rms_ratio(on: dict) -> tuple[float, float]:
         )
         return float(np.sqrt(native / sim)) - 1.0
 
-    events = len(on["sim_sum"])
-    everything = np.arange(events)
-    return statistic(everything), cc.jackknife_se(events, statistic)
+    return _jackknife(len(on["sim_sum"]), statistic)
 
 
 def pedestal_data(chain, setup, tag: str):

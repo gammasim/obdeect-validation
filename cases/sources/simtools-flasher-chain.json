@@ -23,8 +23,7 @@
           "--model_version", "{{version}}", "--number_of_events", "40", "--instrument_seed", "1",
           "--flasher_photons", "1000000", "--simulation_models_path", "/models", "--log_level",
           "INFO", "--output_path", "/results/candidate", "--simulation_software", "obdeect_flasher",
-          "stream_to_simtel", "sim_telarray:bypass_optics=camera_entrance", "--camera_window",
-          "flat"
+          "stream_to_simtel", "sim_telarray:bypass_optics=camera_entrance", "{{window}}"
         ],
         "timeout": 1800
       },
@@ -89,7 +88,8 @@
       "light_source": "LSFS-design",
       "telescope": "LSTS-01",
       "site": "South",
-      "version": "7.0.0"
+      "version": "7.0.0",
+      "window": ["--camera_window", "flat"]
     },
     {
       "id": "sources.simtools-flasher-chain-lsfn",
@@ -97,7 +97,8 @@
       "light_source": "LSFN-design",
       "telescope": "LSTN-01",
       "site": "North",
-      "version": "8.0.0"
+      "version": "8.0.0",
+      "window": ["--camera_window", "flat"]
     },
     {
       "id": "sources.simtools-flasher-chain-nectarcam",
@@ -105,7 +106,8 @@
       "light_source": "MSFx-NectarCam",
       "telescope": "MSTN-02",
       "site": "North",
-      "version": "8.0.0"
+      "version": "8.0.0",
+      "window": ["--camera_window", "flat"]
     },
     {
       "id": "sources.simtools-flasher-chain-flashcam",
@@ -113,7 +115,26 @@
       "light_source": "MSFx-FlashCam",
       "telescope": "MSTS-02",
       "site": "South",
-      "version": "8.0.0"
+      "version": "8.0.0",
+      "window": ["--camera_window", "flat"]
+    },
+    {
+      "id": "sources.simtools-flasher-chain-traced-window-lsfs",
+      "name": "LST-OPT-09: camera window traced by obdeect (candidate, simtools default) vs the camera_filter table of sim_telarray (reference), LSFS-design, LSTS-01 7.0.0; compare with the flat-window case",
+      "light_source": "LSFS-design",
+      "telescope": "LSTS-01",
+      "site": "South",
+      "version": "7.0.0",
+      "window": []
+    },
+    {
+      "id": "sources.simtools-flasher-chain-traced-window-lsfn",
+      "name": "LST-OPT-09: camera window traced by obdeect (candidate, simtools default) vs the camera_filter table of sim_telarray (reference), LSFN-design, LSTN-01 8.0.0; compare with the flat-window case",
+      "light_source": "LSFN-design",
+      "telescope": "LSTN-01",
+      "site": "North",
+      "version": "8.0.0",
+      "window": []
     }
   ]
 }

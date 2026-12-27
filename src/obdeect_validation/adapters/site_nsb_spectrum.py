@@ -59,10 +59,9 @@ def production(models: Path, name: str) -> dict:
 
 
 def parameter(models: Path, telescope: str, name: str):
-    """Value of a telescope parameter of the 8.0.0 production (telescope over design model)."""
-    telescope_production = production(models, telescope)
-    design = telescope_production["design_model"][telescope]
-    for element in (telescope, design):
+    """Value of an 8.0.0 parameter of a telescope (or its design model) or of a site."""
+    design = production(models, telescope).get("design_model", {}).get(telescope)
+    for element in filter(None, (telescope, design)):
         version = production(models, element)["parameters"].get(element, {}).get(name)
         if version is not None:
             path = models / "model_parameters" / element / name

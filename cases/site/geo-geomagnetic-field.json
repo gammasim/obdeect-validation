@@ -9,34 +9,14 @@
       "for": {"site": ["north", "south"]},
       "do": [
         {
-          "metric": "{{site}}_wmm2020_epoch",
-          "record": true,
-          "reason": "validation plan SITE-GEO-03 (REC: the field affects CORSIKA, not obdeect; epoch documented): closest epoch of the World Magnetic Model for the model's H and V"
-        },
-        {
-          "metric": "{{site}}_wmm2020_field_difference_uT",
-          "record": true,
-          "reason": "validation plan SITE-GEO-03 (REC: the field affects CORSIKA, not obdeect; epoch documented): distance in (H, V) at that epoch"
-        },
-        {
-          "metric": "{{site}}_wmm2020_declination_difference_deg",
-          "record": true,
-          "reason": "validation plan SITE-GEO-03 (REC: the field affects CORSIKA, not obdeect; epoch documented): geomag_rotation minus WMM declination at that epoch"
-        },
-        {
-          "metric": "{{site}}_wmm2025_epoch",
-          "record": true,
-          "reason": "validation plan SITE-GEO-03 (REC: the field affects CORSIKA, not obdeect; epoch documented): closest epoch of the World Magnetic Model for the model's H and V"
-        },
-        {
-          "metric": "{{site}}_wmm2025_field_difference_uT",
-          "record": true,
-          "reason": "validation plan SITE-GEO-03 (REC: the field affects CORSIKA, not obdeect; epoch documented): distance in (H, V) at that epoch"
-        },
-        {
-          "metric": "{{site}}_wmm2025_declination_difference_deg",
-          "record": true,
-          "reason": "validation plan SITE-GEO-03 (REC: the field affects CORSIKA, not obdeect; epoch documented): geomag_rotation minus WMM declination at that epoch"
+          "records": {
+            "{{site}}_wmm2020_epoch": "validation plan SITE-GEO-03 (REC: the field affects CORSIKA, not obdeect; epoch documented): closest epoch of the World Magnetic Model for the model's H and V",
+            "{{site}}_wmm2020_field_difference_uT": "validation plan SITE-GEO-03 (REC: the field affects CORSIKA, not obdeect; epoch documented): distance in (H, V) at that epoch",
+            "{{site}}_wmm2020_declination_difference_deg": "validation plan SITE-GEO-03 (REC: the field affects CORSIKA, not obdeect; epoch documented): geomag_rotation minus WMM declination at that epoch",
+            "{{site}}_wmm2025_epoch": "validation plan SITE-GEO-03 (REC: the field affects CORSIKA, not obdeect; epoch documented): closest epoch of the World Magnetic Model for the model's H and V",
+            "{{site}}_wmm2025_field_difference_uT": "validation plan SITE-GEO-03 (REC: the field affects CORSIKA, not obdeect; epoch documented): distance in (H, V) at that epoch",
+            "{{site}}_wmm2025_declination_difference_deg": "validation plan SITE-GEO-03 (REC: the field affects CORSIKA, not obdeect; epoch documented): geomag_rotation minus WMM declination at that epoch"
+          }
         }
       ]
     }

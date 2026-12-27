@@ -15,14 +15,10 @@
   ],
   "metrics": [
     {
-      "metric": "blocked_fraction",
-      "record": true,
-      "reason": "CAL-FL-14: measured blocked fraction; G-ANA vs projected obscurer area not computed (obscurer geometry not exported by the flasher stage)."
-    },
-    {
-      "metric": "written_fraction",
-      "record": true,
-      "reason": "photons written at the camera plane / emitted"
+      "records": {
+        "blocked_fraction": "CAL-FL-14: measured blocked fraction; G-ANA vs projected obscurer area not computed (obscurer geometry not exported by the flasher stage).",
+        "written_fraction": "photons written at the camera plane / emitted"
+      }
     }
   ]
 }

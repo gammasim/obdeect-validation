@@ -87,8 +87,8 @@ python3 scripts/collect_report.py --elements results/acceptance reports/<obdeect
 
 ## Acceptance suites and cadence
 
-`suites/full.json` holds every case of every tier; `suites/acceptance-container.json`, the suite of a
-container (HTCondor) run, has the same cases. `suites/acceptance.json` holds the gated acceptance cases;
+`suites/full.json` holds every case of every tier (it lists the tier suites); `suites/acceptance-container.json`, the suite of a
+container (HTCondor) run, is the same list. `suites/acceptance.json` holds the gated acceptance cases;
 `suites/fast.json` (cases that need only obdeect and the model files) and
 `suites/acceptance-optics-scan.json` are subsets of it. The suites are generated from the case files with
 `python3 scripts/make_suites.py`; do not edit them by hand. Only `smoke.json` and the host-only
@@ -104,6 +104,12 @@ item that fits; runner defaults omitted).
 Checks or commands repeated for seeds, NSB levels or distances are written once, inside a list:
 `{"for": {"nsb": ["1", "3", "10"]}, "do": [items with {{nsb}}]}` repeats the items in order for
 each value (see `cases/sources/illuminator.json`).
+
+Two more list entries are shorthands. `{"sim_telarray_config": "LSTN-01", "site": "North"}` is the
+command that writes the sim_telarray configuration of one telescope (model 8.0.0 unless `"model"` is
+given) to `cfg/model/<version>/CTAO.cfg`. `{"records": {"metric": "reason", ...}}` lists
+record-only values, one per line. In a template, a list element that is a placeholder of a list is
+spliced into the list (optional arguments of one row).
 
 - On every merge to obdeect `main`: `obdeect-validate run --suite suites/fast.json --output
   results/fast --environment environments/host.json` (host, minutes).

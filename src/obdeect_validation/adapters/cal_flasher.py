@@ -648,8 +648,6 @@ def _mode_blocked(root, args):
     import subprocess
     import sys
 
-    from obdeect_validation.adapters import readers
-
     telescope, site = BLOCKED_TELESCOPES[args.element]
     params = element_parameters(args.element)
     photons = args.photons
@@ -746,31 +744,39 @@ def _verdict_rows(values, se):
     return rows
 
 
-def map_comparison(
-    native, ref, t_native, native_ok, ref_ok, edges, margin=0.005, time_margin=0.05
-):
+def _ring_sums(chunks, edges):
+    """Photon count, weight and squared-weight sums per radial ring, and radius and time of the
+    selected photons. chunks: dicts of x, y (m), w, t (ns) and ok (photons of the time comparison);
+    one chunk is held at a time."""
+    total, counts, squares, radius, times = 0.0, 0.0, 0.0, [np.empty(0)], [np.empty(0)]
+    for chunk in chunks:
+        r = np.hypot(chunk["x"], chunk["y"])
+        w = np.asarray(chunk["w"], dtype=float)
+        total += float(np.sum(w))
+        counts += np.histogram(r, bins=edges, weights=w)[0]
+        squares += np.histogram(r, bins=edges, weights=w**2)[0]
+        keep = chunk["ok"] & (r >= edges[0]) & (r < edges[-1])
+        radius.append(r[keep])
+        times.append(np.asarray(chunk["t"], dtype=float)[keep])
+    area = math.pi * np.diff(edges**2)
+    mean, error = cm.time_vs_radius(
+        np.concatenate(radius), np.concatenate(times), edges
+    )
+    return total, counts / area, np.sqrt(squares) / area, mean, error
+
+
+def map_comparison(native, ref, edges, margin=0.005, time_margin=0.05):
     """Density and arrival-time maps per radial ring of native and reference photons (CAL-FL-02/03).
 
-    native, ref: dicts with x, y (m, camera plane), w (photon weight) and, for ref, t (arrival time, ns);
-    t_native: native arrival times aligned with native (ns); native_ok, ref_ok: masks of the photons compared
-    (source_camera.emission_times). Density per ring: Poisson errors; time per ring: standard error of the
-    mean. The gated values are the rings with the worst verdict (gates.worst_by_verdict) against the
-    margins of the case: 0.5 % for density, 0.05 ns for time. Underpowered rings are not dropped.
+    native, ref: photon chunks (see _ring_sums). Density per ring: Poisson errors; time per ring:
+    standard error of the mean. The gated values are the rings with the worst verdict
+    (gates.worst_by_verdict) against the margins of the case. Underpowered rings are not dropped.
     """
-    r_native = np.hypot(native["x"], native["y"])
-    r_ref = np.hypot(ref["x"], ref["y"])
-    rad_n, err_n, _ = cm.radial_azimuthal_density(
-        native["x"], native["y"], native["w"], edges
-    )
-    rad_r, err_r, _ = cm.radial_azimuthal_density(ref["x"], ref["y"], ref["w"], edges)
+    edges = np.asarray(edges, dtype=float)
+    n_total, rad_n, err_n, t_n, t_err_n = _ring_sums(native, edges)
+    r_total, rad_r, err_r, t_r, t_err_r = _ring_sums(ref, edges)
     diff, se = cm.ratio_equivalence_inputs(rad_n, rad_r, err_n, err_r)
-    t_mean_n, t_err_n = cm.time_vs_radius(
-        r_native[native_ok], np.asarray(t_native, dtype=float)[native_ok], edges
-    )
-    t_mean_r, t_err_r = cm.time_vs_radius(
-        r_ref[ref_ok], np.asarray(ref["t"], dtype=float)[ref_ok], edges
-    )
-    t_diff = t_mean_n - t_mean_r
+    t_diff = t_n - t_r
     t_se = np.sqrt(t_err_n**2 + t_err_r**2)
     radial_worst = gates.worst_by_verdict(_verdict_rows(diff, se), margin)
     time_worst = gates.worst_by_verdict(_verdict_rows(t_diff, t_se), time_margin)
@@ -782,15 +788,15 @@ def map_comparison(
         "time_worst_bin": int(time_worst["bin"]),
         "time_worst_difference_ns": time_worst["value"],
         "time_worst_difference_se_ns": time_worst["se"],
-        "native_photons": float(np.sum(native["w"])),
-        "reference_photons": float(np.sum(ref["w"])),
+        "native_photons": n_total,
+        "reference_photons": r_total,
     }
     details = {
         "reference_class": "lightemission (ff-1m or ff-gct)",
         "configuration": "source_camera flasher-dish or flasher-secondary (LightEmission defaults)",
         "margin": margin,
         "time_margin_ns": time_margin,
-        "edges_m": np.asarray(edges, dtype=float).tolist(),
+        "edges_m": edges.tolist(),
         "native_density": _jsonable(rad_n),
         "reference_density": _jsonable(rad_r),
         "relative_difference": _jsonable(diff),
@@ -799,6 +805,52 @@ def map_comparison(
         "time_difference_se_ns": _jsonable(t_se),
     }
     return metrics, details
+
+
+def _native_chunks(path):
+    """Photon records of an obdeect stream as float64 columns (as readers.read_native)."""
+    from obdeect.stream import Reader
+
+    events = 0
+    for record in Reader(str(path)):
+        events += record["type"] == "event"
+        if record["type"] != "photons":
+            continue
+        if not events:
+            raise ValueError("photon stream has photons before its first event")
+        columns = record["columns"]
+        chunk = {
+            key: np.asarray(columns[key], dtype=np.float64)
+            for key in ("x", "y", "z", "cx", "cy", "cz", "t", "w")
+            if key in columns
+        }
+        if "cz" not in chunk:
+            chunk["cz"] = readers.downward_cz(chunk["cx"], chunk["cy"])
+        chunk.setdefault("z", np.zeros(len(chunk["w"])))
+        yield chunk
+
+
+def _reference_chunks(path):
+    """Photon bunches of an EventIO IACT file, one array at a time (as readers.read_iact)."""
+    from eventio.iact import IACTFile
+
+    with IACTFile(str(path)) as stream:
+        for event in stream:
+            for bunches in event.photon_bunches.values():
+                x, y, cx, cy, t, w = (
+                    np.asarray(bunches[name], dtype=np.float64)
+                    for name in ("x", "y", "cx", "cy", "time", "photons")
+                )
+                x, y = x * 0.01, y * 0.01  # cm -> m
+                yield {
+                    "x": x,
+                    "y": y,
+                    "cz": readers.downward_cz(cx, cy),
+                    "t": t + float(event.time_offset),
+                    "w": w,
+                    # distance from the telescope axis [cm], for the camera acceptance cut
+                    "r": 100.0 * np.hypot(x, y),
+                }
 
 
 def _with_photons(argv, photons):
@@ -891,32 +943,34 @@ def _mode_map(root, args):
         [*sc._reference_argv(spec["reference"], root), "-o", reference_out],
         root / "reference.log",
     )
-    _, native = sc._read_native(native_out)
-    _, ref = sc._read_reference(reference_out)
-    if args.element in SECONDARY_ELEMENTS:
-        # The secondary stream stores emission points; ff-gct writes impacts on the plane z = 0. Project the
-        # native photons to z = 0 along their direction so that both maps are on the same plane.
-        with np.errstate(divide="ignore", invalid="ignore"):
-            step = -native["z"] / native["cz"]
-        native["x"] = native["x"] + step * native["cx"]
-        native["y"] = native["y"] + step * native["cy"]
-    # Times as the stage-1 metrics of the case compare them (source_camera.compared_times returns only the
-    # selected pairs, so the masks are taken here to keep the radius of each photon).
-    if "time_model" in spec:
-        t_all, native_ok, ref_ok, _ = sc.ff_gct_times(native, ref)
-    else:
-        t_all, native_ok, ref_ok, _ = sc.emission_times(
-            native, ref, spec["time_correction"]
-        )
-    t_native = np.asarray(t_all, dtype=float)
-    edges = np.linspace(0.0, args.map_radius_m, args.bins + 1)
+    empty = {k: np.empty(0) for k in ("x", "y", "z", "cx", "cy", "cz", "t", "w", "r")}
+
+    def times(native, ref):
+        """Times and photon selections as the stage-1 metrics of the case compare them."""
+        if "time_model" in spec:
+            return sc.ff_gct_times(native, ref)[:3]
+        return sc.emission_times(native, ref, spec["time_correction"])[:3]
+
+    def native_chunks():
+        for chunk in _native_chunks(native_out):
+            if args.element in SECONDARY_ELEMENTS:
+                # The secondary stream stores emission points; ff-gct writes impacts on the plane
+                # z = 0: project the native photons there along their direction.
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    step = -chunk["z"] / chunk["cz"]
+                chunk["x"] = chunk["x"] + step * chunk["cx"]
+                chunk["y"] = chunk["y"] + step * chunk["cy"]
+            t, ok, _ = times(chunk, empty)
+            yield {**chunk, "t": np.asarray(t, dtype=float), "ok": ok}
+
+    def reference_chunks():
+        for chunk in _reference_chunks(reference_out):
+            yield {**chunk, "ok": times(empty, chunk)[2]}
+
     return map_comparison(
-        native,
-        ref,
-        t_native,
-        native_ok,
-        ref_ok,
-        edges,
+        native_chunks(),
+        reference_chunks(),
+        np.linspace(0.0, args.map_radius_m, args.bins + 1),
         margin=args.radial_margin,
         time_margin=args.time_margin,
     )

@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import csv
 import itertools
-import json
 
 import numpy as np
 
@@ -21,15 +20,6 @@ from obdeect_validation.adapters import common, site_nsb_spectrum
 REFERENCE = common.VALIDATION / "fixtures/geomag-wmm-reference.csv"
 CARDS = common.VALIDATION / "fixtures/corsika"
 MODEL_VERSION = "8.0.0"
-
-
-def production_value(models, site: str, parameter: str) -> float:
-    """Value of a site parameter in the version that the production pins."""
-    version = site_nsb_spectrum.production(models, site)["parameters"][site][parameter]
-    path = (
-        models / "model_parameters" / site / parameter / f"{parameter}-{version}.json"
-    )
-    return float(json.loads(path.read_text())["value"])
 
 
 def best_epoch(rows: list, horizontal: float, vertical: float) -> dict:
@@ -59,9 +49,10 @@ def analyse(root):
     metrics, details = {}, {"reference": REFERENCE.name, "model_version": MODEL_VERSION}
     for site, name in (("OBS-North", "North"), ("OBS-South", "South")):
         prefix = name.lower()
-        h = production_value(models, site, "geomag_horizontal")
-        v = production_value(models, site, "geomag_vertical")
-        rotation = production_value(models, site, "geomag_rotation")
+        h, v, rotation = (
+            float(site_nsb_spectrum.parameter(models, site, f"geomag_{name}"))
+            for name in ("horizontal", "vertical", "rotation")
+        )
         details[site] = {"H_uT": h, "V_uT": v, "rotation_deg": rotation}
         for wmm in ("wmm2020", "wmm2025"):
             found = best_epoch(

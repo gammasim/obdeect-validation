@@ -7,14 +7,7 @@
   "inputs": ["{validation}/inputs/gamma-20deg-3-10TeV-r100.iact"],
   "timeout": 86400,
   "commands": [
-    {
-      "name": "generate-sim_telarray-config",
-      "timeout": 900,
-      "argv": [
-        "simtools-generate-array-config", "--site", "North", "--array_element_list", "LSTN-01",
-        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
-      ]
-    },
+    {"sim_telarray_config": "LSTN-01", "site": "North"},
     {
       "name": "shower-chain-params",
       "timeout": 86400,
@@ -37,13 +30,13 @@
       "equivalence": {"margin": 0.01, "se_metric": "saturated_charge_rel_se"},
       "basis": "validation plan lst.md LST-SHW-04 (3-10 TeV, impact < 100 m): fraction of low-gain pixels and charge of saturated pixels G-EQ 1 %"
     },
-    {"metric": "lg_fraction_n", "record": true, "reason": "events in the comparison"},
     {
-      "metric": "saturated_charge_n",
-      "record": true,
-      "reason": "events with saturated pixels on both sides"
-    },
-    {"metric": "hillas_size_rel", "record": true, "reason": "gated by LST-SHW-02"}
+      "records": {
+        "lg_fraction_n": "events in the comparison",
+        "saturated_charge_n": "events with saturated pixels on both sides",
+        "hillas_size_rel": "gated by LST-SHW-02"
+      }
+    }
   ],
   "variants": {
     "null": {

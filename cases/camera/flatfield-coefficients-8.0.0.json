@@ -7,15 +7,7 @@
     "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
     "timeout": 21600,
     "commands": [
-      {
-        "name": "generate-sim_telarray-config",
-        "timeout": 900,
-        "argv": [
-          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
-          "{{telescope}}", "--model_version", "8.0.0", "--simulation_models_path", "/models",
-          "--output_path", "cfg"
-        ]
-      },
+      {"sim_telarray_config": "{{telescope}}", "site": "{{site}}"},
       {
         "name": "pixel-test",
         "timeout": 20000,
@@ -46,11 +38,11 @@
         "basis": "effect-size bound: spread of the coefficients, NC-REQ-08 margin G-EQ 5 %"
       },
       {
-        "metric": "ff_coefficient_rms_native",
-        "record": true,
-        "reason": "spread of the coefficients"
-      },
-      {"metric": "ff_coefficient_rms_sim", "record": true, "reason": "spread of the coefficients"}
+        "records": {
+          "ff_coefficient_rms_native": "spread of the coefficients",
+          "ff_coefficient_rms_sim": "spread of the coefficients"
+        }
+      }
     ],
     "variants": {
       "null": {

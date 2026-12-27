@@ -34,9 +34,8 @@ def event_charge(samples, pedestal, window) -> np.ndarray:
 
 
 def flasher_metrics(aligned: dict, pedestal, window) -> dict:
-    """Metrics of one aligned flasher run (see the module docstring), from camera_event_data."""
-    data = ced.flasher_arrays(aligned, pedestal, window)
-    return ced.flasher_metrics_from_data(data)
+    """Metrics of one aligned flasher run (see the module docstring)."""
+    return ced.flasher_metrics_from_data(ced.flasher_arrays(aligned, pedestal, window))
 
 
 def main(argv=None) -> int:

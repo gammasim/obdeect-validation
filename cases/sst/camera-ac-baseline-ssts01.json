@@ -6,14 +6,7 @@
   "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
   "timeout": 15300,
   "commands": [
-    {
-      "name": "generate-sim_telarray-config",
-      "timeout": 900,
-      "argv": [
-        "simtools-generate-array-config", "--site", "South", "--array_element_list", "SSTS-01",
-        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
-      ]
-    },
+    {"sim_telarray_config": "SSTS-01", "site": "South"},
     {
       "name": "camera",
       "timeout": 14400,
@@ -44,21 +37,13 @@
       "basis": "validation plan sst.md SST-CAM-04; framework §2 pedestal 0.5 ADC"
     },
     {
-      "metric": "baseline_pre_shift_sim_adc",
-      "record": true,
-      "reason": "pulse tail and reference values"
-    },
-    {
-      "metric": "baseline_tail_shift_cand_adc",
-      "record": true,
-      "reason": "pulse tail and reference values"
-    },
-    {
-      "metric": "baseline_tail_shift_sim_adc",
-      "record": true,
-      "reason": "pulse tail and reference values"
-    },
-    {"metric": "flash_max_sample_sim", "record": true, "reason": "pulse tail and reference values"}
+      "records": {
+        "baseline_pre_shift_sim_adc": "pulse tail and reference values",
+        "baseline_tail_shift_cand_adc": "pulse tail and reference values",
+        "baseline_tail_shift_sim_adc": "pulse tail and reference values",
+        "flash_max_sample_sim": "pulse tail and reference values"
+      }
+    }
   ],
   "variants": {
     "null": {

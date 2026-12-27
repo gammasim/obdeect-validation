@@ -13,9 +13,9 @@ generated suites. ``smoke.json`` and ``regression.json`` (obdeect-only cases for
 - ``model-7.0.0.json``: the model 7.0.0 regression rows (id ends ``-7.0.0``, name says
   "regression"): copies of 8.0.0 cases kept to see model-version changes. Cases that exist only at
   7.0.0 (SCT) are acceptance cases.
-- ``full.json``: every case of every tier. ``acceptance-container.json``, the suite of a container
-  (HTCondor) run, has the same cases. Timings of performance cases from a shared node are not
-  comparable with a quiet host.
+- ``full.json``: every case of every tier, as the list of the tier suites.
+  ``acceptance-container.json``, the suite of a container (HTCondor) run, is the same list. Timings
+  of performance cases from a shared node are not comparable with a quiet host.
 - ``camera.json`` (``cases/camera``) and ``shower.json`` (``cases/shower``): gated cases of one
   directory; the launcher selects their environments by suite name.
 """
@@ -36,13 +36,11 @@ CONTAINER_PATHS = ("{reference}", "{validation}/inputs", "/validation/")
 GENERATED = (
     "acceptance",
     "fast",
-    "acceptance-container",
     "acceptance-optics-scan",
     "contracts",
     "studies",
     "performance",
     "model-7.0.0",
-    "full",
     "camera",
     "shower",
 )
@@ -68,12 +66,12 @@ def is_host_only(case: dict) -> bool:
 def suites_of(path: Path, case: dict) -> list[str]:
     tier = case.get("tier", "acceptance")
     regression = case["id"].endswith("-7.0.0") and "regression" in case["name"]
-    names = ["full", "acceptance-container"]
+    names = []
     directory = path.relative_to(ROOT / "cases").parts[0]
     if tier == "study":
-        return [*names, "studies"]
+        return ["studies"]
     if tier == "performance":
-        return [*names, "performance"]
+        return ["performance"]
     if regression:
         names.append("model-7.0.0")
     elif tier == "contract":
@@ -87,6 +85,10 @@ def suites_of(path: Path, case: dict) -> list[str]:
     if directory in ("camera", "shower"):
         names.append(directory)
     return names
+
+
+#: Disjoint suites that together hold every case.
+TIER_SUITES = ("acceptance", "contracts", "studies", "performance", "model-7.0.0")
 
 
 def build() -> dict[str, list[str]]:
@@ -106,6 +108,8 @@ def build() -> dict[str, list[str]]:
                 entries.append(relative)
             else:
                 entries.extend(f"{relative}#{case_id}" for case_id in ids)
+    for name in ("full", "acceptance-container"):
+        suites[name] = [f"{tier}.json" for tier in TIER_SUITES]
     return suites
 
 

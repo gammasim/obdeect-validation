@@ -30,9 +30,7 @@ from obdeect_validation.adapters import common, site_atmosphere
 from obdeect_validation.adapters import obdeect_cli as cli
 
 SHOWERS = common.VALIDATION / "inputs/gamma-20deg-100-3000GeV-100showers.iact"
-MODEL_TABLES = {
-    "north": "OBS-North/atmospheric_transmission/atmospheric_transmission-2.0.0.ecsv",
-}
+NORTH_TABLE = "OBS-North/atmospheric_transmission/atmospheric_transmission-2.0.0.ecsv"
 SEASONS = {"north": ("winter", "summer", "intermediate"), "south": ("winter", "summer")}
 SEED = 20261226
 
@@ -173,7 +171,7 @@ def analyse(root: Path, args):
     for site, names in seasons.items():
         # The showers are North CORSIKA showers: every profile (also South) is applied on the
         # grid and observation level of the North model table.
-        grid = site_atmosphere.read_ecsv_table(models / MODEL_TABLES["north"])
+        grid = site_atmosphere.read_ecsv_table(models / NORTH_TABLE)
         events = {}
         for season in names:
             work = root / f"{site}-{season}"
@@ -183,7 +181,7 @@ def analyse(root: Path, args):
             node, between = extinction_errors(table, path)
             node_errors.append(node)
             between_errors.append(between)
-            events[season] = run_season(work, native, band, path, args.site_altitude)
+            events[season] = run_season(work, native, band, path, chain.SITE_ALTITUDE_M)
             tau400 = site_atmosphere.numpy_optical_depth(table, 400.0, 10000.0)
             details["profiles"][f"{site}-{season}"] = {
                 "file": profile_path(site, season).name,
@@ -219,7 +217,6 @@ def _add_arguments(parser):
     parser.add_argument(
         "--profiles", choices=("north-summer-winter", "all"), required=True
     )
-    parser.add_argument("--site-altitude", type=float, default=chain.SITE_ALTITUDE_M)
 
 
 if __name__ == "__main__":

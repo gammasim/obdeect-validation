@@ -116,10 +116,8 @@ def chunk_bytes(info: Layout, chunks: int, index: int) -> tuple[int, int]:
     if not 0 <= index < chunks:
         raise ValueError(f"chunk index {index} outside 0..{chunks - 1}")
     first, stop = plan(info, chunks)[index]
-    shower_at = info.shower_indices
-    start_byte = info.starts[shower_at[first]]
-    stop_byte = info.starts[shower_at[stop]] if stop < len(shower_at) else info.run_end
-    return start_byte, stop_byte
+    offsets = [info.starts[i] for i in info.shower_indices] + [info.run_end]
+    return offsets[first], offsets[stop]
 
 
 def split(source: Path | str, chunks: int, index: int, output: Path | str) -> dict:

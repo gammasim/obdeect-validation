@@ -86,13 +86,6 @@ def test_dish_map_honours_photons_in_both_runs(monkeypatch, tmp_path):
     ]
 
 
-def test_with_photons_replaces_or_appends():
-    replaced = cf._with_photons(["a", "--photons", "1e5", "--events", "1"], 7)
-    assert replaced == ["a", "--photons", "7", "--events", "1"]
-    appended = cf._with_photons(["ff-1m", "--events", "20"], 7)
-    assert appended == ["ff-1m", "--events", "20", "--photons", "7"]
-
-
 def test_photons_default_absent_is_none_for_map_and_case_default_otherwise(
     monkeypatch,
 ):

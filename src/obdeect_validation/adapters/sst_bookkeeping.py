@@ -26,6 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
+from eventio import SimTelFile
 
 from obdeect_validation import gates
 from obdeect_validation.adapters import chain_optics as co
@@ -38,6 +39,17 @@ FACTOR = 0.5
 FIRST_SEED = 20261226
 UV_CUT_NM = 290.0
 SEED_OFFSET = {"direct": 0, "candidate": 1000, "null": 2000}
+#: Metric names of the responses: side, setting of settings().
+RESPONSES = {
+    "direct_response_telescope_transmission": ("direct", "telescope_transmission"),
+    "direct_response_mirror_degraded": ("direct", "mirror_degraded_reflection"),
+    "candidate_response_telescope_transmission": (
+        "candidate",
+        "telescope_transmission",
+    ),
+    "candidate_response_mirror_degraded": ("candidate", "mirror_degraded_reflection"),
+    "candidate_response_camera_transmission": ("candidate", "camera_transmission"),
+}
 
 
 def settings(cfg_text: str) -> dict[str, list[str]]:
@@ -56,17 +68,20 @@ def settings(cfg_text: str) -> dict[str, list[str]]:
     }
 
 
-def total_pe(events: dict) -> float:
-    """Photoelectrons of all telescope events of one run."""
-    total = 0.0
-    for event in events.values():
-        for telescope in event.get("photoelectrons", {}).values():
-            total += float(telescope["n_pe"])
-    for_events = [e.get("photoelectron_sums", {}).get("n_pe") for e in events.values()]
-    if not total and any(v is not None for v in for_events):
-        total = float(
-            sum(np.sum(np.clip(v, 0, None)) for v in for_events if v is not None)
-        )
+def total_pe(path: Path) -> float:
+    """Photoelectrons of all telescope events of one run, read one event at a time.
+
+    cs.camera_events would hold every event of every concurrent run (more than 16 GB).
+    """
+    total = summed = 0.0
+    with SimTelFile(str(path)) as stream:
+        for event in stream:
+            for telescope in event.get("photoelectrons", {}).values():
+                total += float(telescope["n_pe"])
+            values = event.get("photoelectron_sums", {}).get("n_pe")
+            if values is not None:
+                summed += float(np.sum(np.clip(values, 0, None)))
+    total = total or summed
     if total <= 0:
         raise RuntimeError("no photoelectrons in the sim_telarray output")
     return total
@@ -125,9 +140,15 @@ def uv_efficiency(source: Path, out: Path, cut_nm: float = UV_CUT_NM) -> Path:
     return out
 
 
+def run_jobs(chain: dict, jobs: list, options: dict, workers: int) -> dict:
+    """{job: total p.e.} of the sim_telarray runs (side, setting, seed index)."""
+    with ThreadPoolExecutor(workers) as pool:
+        totals = pool.map(lambda job: run_one(chain, job, options), jobs)
+        return dict(zip(jobs, totals, strict=True))
+
+
 def analyse_uv(root: Path, args) -> tuple[dict, dict]:
     """SST-REQ-06: fraction of the p.e. of muon images from photons below 290 nm."""
-    root = root.resolve()
     chain = prepare(root, args)
     efficiency = chain["config_dir"] / co.cfg_value(
         chain["cfg_text"], "quantum_efficiency"
@@ -135,43 +156,29 @@ def analyse_uv(root: Path, args) -> tuple[dict, dict]:
     uv = uv_efficiency(efficiency, root / "efficiency-below-cut.dat")
     options = {"full": [], "uv": ["-C", f"quantum_efficiency={uv}"]}
     sides = ["direct", "candidate"] + (["null"] if args.null_reference else [])
-    jobs = [
-        (side, name, k)
-        for side in sides
-        for name in options
-        for k in range(args.filter_seeds)
-    ]
-    with ThreadPoolExecutor(args.workers) as pool:
-        results = dict(
-            zip(
-                jobs,
-                pool.map(lambda job: run_one(chain, job, options), jobs),
-                strict=True,
-            )
-        )
+    seeds = range(args.filter_seeds)
+    jobs = [(side, name, k) for side in sides for name in options for k in seeds]
+    results = run_jobs(chain, jobs, options, args.workers)
 
     def fractions(side):
         return np.array(
-            [
-                results[(side, "uv", k)] / results[(side, "full", k)]
-                for k in range(args.filter_seeds)
-            ]
+            [results[side, "uv", k] / results[side, "full", k] for k in seeds]
         )
 
     reference = fractions("direct")
     other = fractions("null" if args.null_reference else "candidate") + (
         args.inject_scale - 1.0
     )
-    se = np.hypot(*(x.std(ddof=1) / np.sqrt(x.size) for x in (reference, other)))
+    (mean_ref, se_ref), (mean_other, se_other) = map(
+        gates.cluster_mean_se, (reference, other)
+    )
     metrics = {
-        "uv_fraction_reference": float(reference.mean()),
-        "uv_fraction_candidate": float(other.mean()),
-        "uv_fraction_diff": float(other.mean() - reference.mean()),
-        "uv_fraction_diff_se": float(se),
-        "uv_fraction_max": float(max(reference.mean(), other.mean())),
-        "pe_per_run": float(
-            np.mean([results[("direct", "full", k)] for k in range(args.filter_seeds)])
-        ),
+        "uv_fraction_reference": mean_ref,
+        "uv_fraction_candidate": mean_other,
+        "uv_fraction_diff": mean_other - mean_ref,
+        "uv_fraction_diff_se": float(np.hypot(se_ref, se_other)),
+        "uv_fraction_max": max(mean_ref, mean_other),
+        "pe_per_run": float(np.mean([results["direct", "full", k] for k in seeds])),
     }
     details = {
         "input": str(chain["sides"]["direct"][0]),
@@ -180,6 +187,61 @@ def analyse_uv(root: Path, args) -> tuple[dict, dict]:
         "atmosphere": "unit table in both chains (no absorption: the UV fraction is an upper limit)",
         "reference_fractions": reference.tolist(),
         "candidate_fractions": other.tolist(),
+    }
+    return metrics, details
+
+
+def analyse_factors(root: Path, args) -> tuple[dict, dict]:
+    """SST-DBG-03: response of every setting, the ratio to the unchanged run of the same side and seed."""
+    chain = prepare(root, args)
+    options = settings(chain["cfg_text"])
+    sides = ["direct", "candidate"]
+    seeds = range(args.filter_seeds)
+    jobs = [(side, name, k) for side in sides for name in options for k in seeds]
+    if args.null_reference:  # a second reference sample replaces the candidate filter
+        jobs += [("null", name, k) for name in ("base", "camera_filter") for k in seeds]
+    results = run_jobs(chain, jobs, options, args.workers)
+    inject = args.inject_scale
+
+    def ratios(side, name):
+        return np.array(
+            [results[side, name, k] / results[side, "base", k] for k in seeds]
+        )
+
+    def response(side, name):
+        """Mean over seeds and standard error."""
+        factor = inject if side == "candidate" else 1.0
+        return gates.cluster_mean_se(ratios(side, name) * factor)
+
+    reference, reference_se = response("direct", "camera_filter")
+    other_side = "null" if args.null_reference else "candidate"
+    other, other_se = gates.cluster_mean_se(ratios(other_side, "camera_filter"))
+    ratio = inject * other / reference
+    totals = {
+        side: {
+            name: float(np.mean([results[side, name, k] for k in seeds]))
+            for name in options
+        }
+        for side in sides
+    }
+    metrics = {"bypass_optics": chain["sides"]["candidate"][1]}
+    for key, job in RESPONSES.items():
+        metrics[key], metrics[f"{key}_se"] = response(*job)
+    metrics |= {
+        "filter_response_ratio_minus_one": float(ratio - 1.0),
+        "filter_response_ratio_minus_one_se": float(
+            ratio * np.hypot(reference_se / reference, other_se / other)
+        ),
+        "obdeect_weight_response": obdeect_weight_response(root, inject),
+        "base_pe_ratio": totals["candidate"]["base"] / totals["direct"]["base"],
+    }
+    details = {
+        "input": str(chain["sides"]["direct"][0]),
+        "telescope": TELESCOPE,
+        "model_version": ic.MODEL_VERSION,
+        "settings": options,
+        "total_pe": totals,
+        "injection": inject,
     }
     return metrics, details
 
@@ -253,116 +315,26 @@ def run_one(chain: dict, job: tuple, options: dict) -> float:
         azimuth=chain["azimuth"],
         altitude=f"{chain['altitude']:g}",
     )
-    total = total_pe(cs.camera_events(output))
+    total = total_pe(output)
     output.unlink()
     return total
 
 
 def analyse(root: Path, args) -> tuple[dict, dict]:
-    if args.check == "uv-fraction":
-        return analyse_uv(root, args)
-    root = root.resolve()
-    chain = prepare(root, args)
-    source, cfg_text = chain["sides"]["direct"][0], chain["cfg_text"]
-    bypass = chain["sides"]["candidate"][1]
-    sides = ["direct", "candidate"]
-    options = settings(cfg_text)
-    # response of a setting: ratio to the unchanged run of the same side and seed, mean over seeds
-    seeds = range(args.filter_seeds)
-    jobs = [(side, name, k) for side in sides for name in options for k in seeds]
-    if (
-        args.null_reference
-    ):  # filter comparison: a second reference sample replaces the candidate
-        jobs += [("null", name, k) for name in ("base", "camera_filter") for k in seeds]
-    with ThreadPoolExecutor(args.workers) as pool:
-        results = dict(
-            zip(
-                jobs,
-                pool.map(lambda job: run_one(chain, job, options), jobs),
-                strict=True,
-            )
-        )
-
-    def ratios(side, name):
-        return np.array(
-            [results[(side, name, k)] / results[(side, "base", k)] for k in seeds]
-        )
-
-    inject = args.inject_scale
-    measured = {}
-    for side in sides:
-        for name in options:
-            if name != "base":
-                values = ratios(side, name) * (inject if side == "candidate" else 1.0)
-                measured[side, name] = (
-                    float(values.mean()),
-                    gates.cluster_mean_se(values)[1],
-                )
-    reference = ratios("direct", "camera_filter")
-    other = ratios("null" if args.null_reference else "candidate", "camera_filter")
-    ratio = inject * other.mean() / reference.mean()
-    ratio_se = ratio * np.hypot(
-        gates.cluster_mean_se(reference)[1] / reference.mean(),
-        gates.cluster_mean_se(other)[1] / other.mean(),
-    )
-    totals = {
-        side: {
-            name: float(np.mean([results[(side, name, k)] for k in seeds]))
-            for name in options
-        }
-        for side in sides
-    }
-    metrics = {
-        "bypass_optics": bypass,
-        **{
-            f"{side}_response_{short}{suffix}": measured[side, name][i]
-            for side, short, name in (
-                ("direct", "telescope_transmission", "telescope_transmission"),
-                ("direct", "mirror_degraded", "mirror_degraded_reflection"),
-                ("candidate", "telescope_transmission", "telescope_transmission"),
-                ("candidate", "mirror_degraded", "mirror_degraded_reflection"),
-                ("candidate", "camera_transmission", "camera_transmission"),
-            )
-            for i, suffix in enumerate(("", "_se"))
-        },
-        "filter_response_ratio_minus_one": float(ratio - 1.0),
-        "filter_response_ratio_minus_one_se": float(ratio_se),
-        "obdeect_weight_response": obdeect_weight_response(root, inject),
-        "base_pe_ratio": totals["candidate"]["base"] / totals["direct"]["base"],
-    }
-    details = {
-        "input": str(source),
-        "telescope": TELESCOPE,
-        "model_version": ic.MODEL_VERSION,
-        "settings": settings(cfg_text),
-        "total_pe": totals,
-        "injection": inject,
-    }
-    return metrics, details
+    check = analyse_uv if args.check == "uv-fraction" else analyse_factors
+    return check(root.resolve(), args)
 
 
 def _arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument(
-        "--filter-seeds", type=int, default=64, help="runs of the filter comparison"
-    )
-    parser.add_argument("--workers", type=int, default=16)
-    parser.add_argument("--null-reference", action="store_true")
-    parser.add_argument(
-        "--check", choices=("factors", "uv-fraction"), default="factors"
-    )
-    parser.add_argument(
-        "--config", type=Path, required=True, help="CTAO.cfg of SSTS-01"
-    )
-    parser.add_argument(
-        "--input", type=Path, required=True, help="CORSIKA IACT showers"
-    )
-    parser.add_argument("--azimuth", type=float, default=180.0)
-    parser.add_argument(
-        "--inject-scale",
-        type=float,
-        default=1.0,
-        help="factor on the candidate responses",
-    )
+    add = parser.add_argument
+    add("--filter-seeds", type=int, default=64, help="runs of the filter comparison")
+    add("--workers", type=int, default=16)
+    add("--null-reference", action="store_true")
+    add("--check", choices=("factors", "uv-fraction"), default="factors")
+    add("--config", type=Path, required=True, help="CTAO.cfg of SSTS-01")
+    add("--input", type=Path, required=True, help="CORSIKA IACT showers")
+    add("--azimuth", type=float, default=180.0)
+    add("--inject-scale", type=float, default=1.0, help="on the candidate responses")
 
 
 def main(argv=None) -> None:

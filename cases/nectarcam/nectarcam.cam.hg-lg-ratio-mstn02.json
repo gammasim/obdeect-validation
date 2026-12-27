@@ -6,14 +6,7 @@
   "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
   "timeout": 8100,
   "commands": [
-    {
-      "name": "generate-sim_telarray-config",
-      "argv": [
-        "simtools-generate-array-config", "--site", "North", "--array_element_list", "MSTN-02",
-        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
-      ],
-      "timeout": 900
-    },
+    {"sim_telarray_config": "MSTN-02", "site": "North"},
     {
       "name": "camera-linearity",
       "argv": [
@@ -34,11 +27,11 @@
       "basis": "validation plan mst-nectarcam.md NC-REQ-02: HG/LG charge ratio G-EQ 0.5 % between tools; event-cluster se"
     },
     {
-      "metric": "hg_lg_ratio_native",
-      "record": true,
-      "reason": "NC-REQ-02: measured 13.1 (integral) vs model amplitudes 19.56 / 1.4 = 13.97 (peak); 6 % difference reported to the model team"
-    },
-    {"metric": "hg_lg_ratio_sim", "record": true, "reason": "same ratio for sim_telarray"}
+      "records": {
+        "hg_lg_ratio_native": "NC-REQ-02: measured 13.1 (integral) vs model amplitudes 19.56 / 1.4 = 13.97 (peak); 6 % difference reported to the model team",
+        "hg_lg_ratio_sim": "same ratio for sim_telarray"
+      }
+    }
   ],
   "variants": {
     "null": {

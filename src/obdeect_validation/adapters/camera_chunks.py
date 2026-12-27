@@ -1,24 +1,17 @@
-"""Chunked camera runs (pedestal, timing): per-event data, pooled metrics and the merge of chunks.
+"""Chunked camera runs: per-event data, pooled metrics and the merge of chunks.
 
-A chunk is an independent run of camera_pedestal or camera_timing with its own seed and event
-count. Each run writes CHUNK_DATA (chunk_data.npz) with its per-event data; the merge concatenates
-the events of all chunks and computes the metrics of the pooled sample with the same functions as
-a single run. Means, standard errors (event-cluster, jackknife for the median RMS) and counts
-therefore equal those of one run on the same events; counts of events on one side only are summed.
-Verdicts are never averaged.
+A chunk is an independent run of a camera adapter with its own seed and event count; it writes
+CHUNK_DATA with its per-event data. The merge concatenates the events of all chunks and computes
+the metrics of the pooled sample with the same functions as a single run (event-cluster standard
+errors, jackknife for the median RMS); counts are summed. Verdicts are never averaged.
 
-Per-event data of the pedestal (per tag "off" / "nsb", keys "<tag>__<name>"):
-- sim_mean, native_mean: per-event pedestal mean (events,)
-- sim_sum, native_sum, sim_sumsq, native_sumsq: per-event, per-pixel sum and sum of squares over the
-  pedestal samples (events, pixels); the pixel RMS over events and samples is pooled from them
-- ped_samples: pedestal samples per pixel and event (scalar, must agree between chunks)
-- event_count_delta: events on one side only (scalar, summed)
+Pedestal keys "<tag>__<name>" (tag "off" / "nsb"): per-event mean of each side, per-event and
+per-pixel sum and sum of squares of the pedestal samples (the pixel RMS over events and samples is
+pooled from them), ped_samples (must agree) and event_count_delta. Timing keys: matched trigger
+times "sim" and "native", count_delta. Other kinds: see camera_event_data.
 
-Per-event data of the timing (keys "sim", "native", "count_delta"): matched trigger times of the
-two sides (events,) and the count of events on one side only.
-
-Usage (merge step, in a case directory of a chunk run): python -m obdeect_validation.adapters.camera_chunks
---kind pedestal|timing --chunks DIR [DIR ...]
+Merge step (in a case directory): python -m obdeect_validation.adapters.camera_chunks
+--kind KIND --chunks DIR [DIR ...]
 """
 
 from __future__ import annotations
@@ -64,7 +57,7 @@ SEP = "__"
 def pedestal_event_data(
     aligned: dict, pedestal: slice, tag: str
 ) -> dict[str, np.ndarray]:
-    """Per-event pedestal data of one NSB setting (see module doc). Raises ValueError without events."""
+    """Per-event pedestal data of one NSB setting. Raises ValueError without events."""
     out: dict[str, np.ndarray] = {}
     for side in ("sim", "native"):
         arr = np.asarray(aligned[f"{side}_samples"])
@@ -85,51 +78,54 @@ def pedestal_event_data(
     return out
 
 
-def _pixel_rms_median(sums: np.ndarray, sumsq: np.ndarray, samples: int) -> float:
+def pixel_rms_median(sums: np.ndarray, sumsq: np.ndarray, samples: int) -> float:
     """Median over pixels of the sample standard deviation over events and pedestal samples."""
     n = sums.shape[0] * samples
     if n < 2:
         raise ValueError("a pedestal RMS needs at least two samples per pixel")
     total = sums.sum(axis=0)
-    total_sq = sumsq.sum(axis=0)
-    variance = (total_sq - total**2 / n) / (n - 1)
+    variance = (sumsq.sum(axis=0) - total**2 / n) / (n - 1)
     return float(np.median(np.sqrt(np.maximum(variance, 0.0))))
 
 
 def pedestal_metrics_from_data(data: dict[str, np.ndarray], tag: str) -> dict:
     """Gate and information metrics of one NSB setting from (pooled) per-event pedestal data."""
-    sim_mean = data[f"{tag}{SEP}sim_mean"]
-    native_mean = data[f"{tag}{SEP}native_mean"]
-    sim_sum, native_sum = data[f"{tag}{SEP}sim_sum"], data[f"{tag}{SEP}native_sum"]
-    sim_sq, native_sq = data[f"{tag}{SEP}sim_sumsq"], data[f"{tag}{SEP}native_sumsq"]
+    sides = ("sim", "native")
+    mean, total, square = (
+        {side: data[f"{tag}{SEP}{side}_{name}"] for side in sides}
+        for name in ("mean", "sum", "sumsq")
+    )
     samples = int(data[f"{tag}{SEP}ped_samples"])
-    n_events = len(sim_mean)
-    mean_diff, _, mean_se = cc.paired_difference(sim_mean, native_mean)
-    sim_rms = _pixel_rms_median(sim_sum, sim_sq, samples)
-    native_rms = _pixel_rms_median(native_sum, native_sq, samples)
-    rms_relative = native_rms / sim_rms - 1.0
+    n_events = len(mean["sim"])
+    mean_diff, _, mean_se = cc.paired_difference(mean["sim"], mean["native"])
+
+    def rms(side, idx=slice(None)):
+        return pixel_rms_median(total[side][idx], square[side][idx], samples)
 
     def rms_ratio_minus_one(idx):
-        s = _pixel_rms_median(sim_sum[idx], sim_sq[idx], samples)
-        n = _pixel_rms_median(native_sum[idx], native_sq[idx], samples)
-        return n / s - 1.0
+        return rms("native", idx) / rms("sim", idx) - 1.0
 
-    rms_se = cc.jackknife_se(n_events, rms_ratio_minus_one)
-    per_pixel_values = n_events * samples * sim_sum.shape[1]
     prefix = f"pedestal_{tag}"
-    return {
+    per_pixel_values = n_events * samples * total["sim"].shape[1]
+    rms_side = {side: rms(side) for side in sides}
+    metrics = {
         # Gate quantities: signed native - sim mean difference (ADC) and RMS ratio - 1, with
         # event-cluster standard errors (paired mean; jackknife over events for the median RMS).
         f"pedestal_{tag}_mean_diff_adc": mean_diff,
         f"pedestal_{tag}_mean_diff_adc_se": mean_se,
-        f"pedestal_{tag}_rms_ratio_minus_one": rms_relative,
-        f"pedestal_{tag}_rms_ratio_minus_one_se": rms_se,
-        f"{prefix}_mean_sim_adc": float(sim_sum.sum() / per_pixel_values),
-        f"{prefix}_mean_native_adc": float(native_sum.sum() / per_pixel_values),
-        f"{prefix}_rms_sim_adc": sim_rms,
-        f"{prefix}_rms_native_adc": native_rms,
+        f"pedestal_{tag}_rms_ratio_minus_one": rms_side["native"] / rms_side["sim"]
+        - 1.0,
+        f"pedestal_{tag}_rms_ratio_minus_one_se": cc.jackknife_se(
+            n_events, rms_ratio_minus_one
+        ),
         f"{prefix}_event_count_delta": int(data[f"{tag}{SEP}event_count_delta"]),
     }
+    for side in sides:
+        metrics[f"{prefix}_mean_{side}_adc"] = float(
+            total[side].sum() / per_pixel_values
+        )
+        metrics[f"{prefix}_rms_{side}_adc"] = rms_side[side]
+    return metrics
 
 
 def timing_event_data(sim, native, count_delta: int) -> dict[str, np.ndarray]:
@@ -252,7 +248,7 @@ def main(argv=None) -> int:
         help="case result directories of the chunk runs (with metrics.json and chunk_data.npz)",
     )
     args = parser.parse_args(argv)
-    chunk_data, chunk_events = [], []
+    chunk_data = []
     for directory in args.chunks:
         metrics_path = directory / "metrics.json"
         if not metrics_path.is_file():
@@ -265,11 +261,9 @@ def main(argv=None) -> int:
             and chunk_metrics.get("candidate_pipeline_complete") != 1
         ):
             raise SystemExit(f"chunk did not complete: {directory}")
-        data = load_chunk_data(directory)
-        chunk_data.append(data)
-        chunk_events.append(n_events(data))
-    merged = merge_data(chunk_data)
-    metrics = pooled_metrics(args.kind, merged)
+        chunk_data.append(load_chunk_data(directory))
+    chunk_events = [n_events(data) for data in chunk_data]
+    metrics = pooled_metrics(args.kind, merge_data(chunk_data))
     if args.kind != "trigger":
         metrics["candidate_pipeline_complete"] = 1
     details = {

@@ -34,6 +34,8 @@ from obdeect_validation.adapters import common
 from obdeect_validation.adapters import import_checks as ic
 
 TELESCOPE = "SSTS-01"
+#: Reference sim_telarray of the validation image.
+BINARY = "/opt/mode3/sim_telarray"
 ZENITH_DEG = 20.0
 #: Effective focal length of SSTS-01 [cm] (sst.md).
 FLEN_CM = 215.191
@@ -76,7 +78,7 @@ def sim_star(
     photons.unlink(missing_ok=True)
     config = args.config.resolve()
     argv = [
-        str(binary or args.binary),
+        str(binary or BINARY),
         "-c",
         str(config),
         f"-I{config.parent}",
@@ -121,7 +123,7 @@ def sim_star(
     return rows
 
 
-def optical_document(args, root: Path, *, scatter=True) -> dict:
+def optical_document(root: Path, *, scatter=True) -> dict:
     """Compiled obdeect model; scatter False: without the mirror reflection random angle."""
     without = () if scatter else ("mirror_reflection_random_angle",)
     return ic.compile_document(TELESCOPE, root, without=without)
@@ -165,10 +167,16 @@ def photons_from(points: np.ndarray, towards: np.ndarray, start_z_m: float) -> d
     }
 
 
-def obdeect_star(model, offset, count: int, *, seed: int) -> dict:
-    """obdeect trace of count photons from one star; only the detected photons are returned."""
+def trace(model, photons: dict, seed: int) -> tuple[dict, np.ndarray]:
+    """Geometric trace (no responses): the output and the mask of the detected photons."""
     from obdeect.ray_tracing import DETECTED
 
+    out = model.trace(photons, seed=seed, apply_responses=False)
+    return out, out["status"] == DETECTED
+
+
+def obdeect_star(model, offset, count: int, *, seed: int) -> dict:
+    """obdeect trace of count photons from one star; only the detected photons are returned."""
     sampling = model.document["sampling"]
     towards = source_direction(offset)
     kept: list[dict] = []
@@ -176,12 +184,8 @@ def obdeect_star(model, offset, count: int, *, seed: int) -> dict:
     for first in range(0, count, block):
         n = min(block, count - first)
         points = disc_points(sampling["disk_radius_m"], n, seed * 1000 + first // block)
-        out = model.trace(
-            photons_from(points, towards, sampling["start_z_m"]),
-            seed=seed + first // block,
-            apply_responses=False,
-        )
-        det = out["status"] == DETECTED
+        photons = photons_from(points, towards, sampling["start_z_m"])
+        out, det = trace(model, photons, seed + first // block)
         kept.append({k: out[k][det] for k in ("position_m", "time_ns")})
     return {k: np.concatenate([b[k] for b in kept]) for k in kept[0]}
 
@@ -198,15 +202,15 @@ def containment_radius(x, y, fraction: float = 0.8) -> float:
     return float(np.quantile(r, fraction))
 
 
-def d80_with_se(x_cm, y_cm) -> tuple[float, float]:
-    """D80 [cm] about the centroid and its standard error from CHUNKS subsamples."""
-    parts = [
-        2.0 * containment_radius(x_cm[i::CHUNKS], y_cm[i::CHUNKS])
-        for i in range(CHUNKS)
-    ]
-    return 2.0 * containment_radius(x_cm, y_cm), float(
-        np.std(parts, ddof=1) / math.sqrt(CHUNKS)
-    )
+def d80_cm(xy: np.ndarray) -> float:
+    """D80 [cm] about the centroid of focal positions (n, 2) [cm]."""
+    return 2.0 * containment_radius(xy[:, 0], xy[:, 1])
+
+
+def d80_with_se(xy: np.ndarray) -> tuple[float, float]:
+    """D80 and its standard error from CHUNKS subsamples."""
+    parts = [d80_cm(xy[i::CHUNKS]) for i in range(CHUNKS)]
+    return d80_cm(xy), float(np.std(parts, ddof=1) / math.sqrt(CHUNKS))
 
 
 def compare_images(sim_xy, cand_xy, thrown: int, inject: float = 1.0) -> dict:
@@ -223,8 +227,8 @@ def compare_images(sim_xy, cand_xy, thrown: int, inject: float = 1.0) -> dict:
     )
     axis = int(np.argmax(np.abs(offset)))
     to_deg = math.degrees(1.0 / FLEN_CM)
-    d_sim, se_sim = d80_with_se(sim_xy[:, 0], sim_xy[:, 1])
-    d_cand, se_cand = d80_with_se(cand_xy[:, 0], cand_xy[:, 1])
+    d_sim, se_sim = d80_with_se(sim_xy)
+    d_cand, se_cand = d80_with_se(cand_xy)
     return {
         "area_rel": float(area),
         "area_rel_se": float(area_se),
@@ -239,26 +243,16 @@ def compare_images(sim_xy, cand_xy, thrown: int, inject: float = 1.0) -> dict:
     }
 
 
-def worst(rows: list[dict], name: str) -> dict:
+def worst(rows: list[dict], *names: str) -> dict:
     """Metrics of the row with the largest |value| + 1.645 se (nearest to leaving the margin)."""
-    row = max(rows, key=lambda r: abs(r[name]) + 1.645 * r[f"{name}_se"])
-    return {f"{name}_worst": row[name], f"{name}_worst_se": row[f"{name}_se"]}
-
-
-def worst_all(rows: list[dict]) -> dict:
-    return {
-        key: value
-        for name in ("area_rel", "centroid_deg", "d80_rel")
-        for key, value in worst(rows, name).items()
-    }
-
-
-def sim_xy_cm(rows: np.ndarray) -> np.ndarray:
-    return rows[:, 2:4]
-
-
-def cand_xy_cm(out: dict) -> np.ndarray:
-    return 100.0 * out["position_m"][:, :2]
+    metrics = {}
+    for name in names:
+        row = max(rows, key=lambda r: abs(r[name]) + 1.645 * r[f"{name}_se"])
+        metrics |= {
+            f"{name}_worst": row[name],
+            f"{name}_worst_se": row[f"{name}_se"],
+        }
+    return metrics
 
 
 # ---------------------------------------------------------------- checks
@@ -313,18 +307,17 @@ def shower_offsets(path: Path, root: Path, count: int) -> list[tuple[float, floa
 
 def _pair(args, root: Path, model, tag: str, offset, count: int, i: int):
     """Focal positions [cm] of star i: sim_telarray and obdeect (or the null sim_telarray seed)."""
-    sim = sim_xy_cm(sim_star(args, root, f"{tag}{i}", offset, count, seed=SEED + i))
+    sim = sim_star(args, root, f"{tag}{i}", offset, count, seed=SEED + i)[:, 2:4]
     if args.null_reference:
-        rows = sim_star(
-            args, root, f"{tag}{i}n", offset, count, seed=1000 * NULL_SEED + i
-        )
-        return sim, sim_xy_cm(rows)
-    return sim, cand_xy_cm(obdeect_star(model, offset, count, seed=SEED + i))
+        seed = 1000 * NULL_SEED + i
+        return sim, sim_star(args, root, f"{tag}{i}n", offset, count, seed=seed)[:, 2:4]
+    out = obdeect_star(model, offset, count, seed=SEED + i)
+    return sim, 100.0 * out["position_m"][:, :2]
 
 
 def _pooled(args, root: Path, tag: str, offsets, per_star: int):
     """Both sides summed over several stars; returns (sim xy, candidate xy, thrown per side)."""
-    model = obdeect_model(optical_document(args, root))
+    model = obdeect_model(optical_document(root))
     pairs = [
         _pair(args, root, model, tag, offset, per_star, i)
         for i, offset in enumerate(offsets)
@@ -354,22 +347,20 @@ def _shower_directions(args, root: Path):
 def _point_source(args, root: Path):
     from obdeect_validation.adapters.optics_details import vogel_offsets
 
-    rows = []
-    for off in (0.0, 2.0, 4.0):
-        sim, cand, thrown = _pooled(args, root, f"p{off:g}", [(off, 0.0)], args.photons)
-        rows.append(
-            {
-                "source": f"point {off:g} deg",
-                **compare_images(sim, cand, thrown, args.inject_scale),
-            }
-        )
     flat = vogel_offsets(FOV_RADIUS_DEG, args.stars)
-    sim, cand, thrown = _pooled(args, root, "flat", flat, args.photons // args.stars)
-    rows.append(
-        {"source": "flat field", **compare_images(sim, cand, thrown, args.inject_scale)}
-    )
+    sources = [
+        (f"point {off:g} deg", f"p{off:g}", [(off, 0.0)], args.photons)
+        for off in (0.0, 2.0, 4.0)
+    ]
+    sources.append(("flat field", "flat", flat, args.photons // args.stars))
+    rows = []
+    for source, tag, offsets, per_star in sources:
+        sim, cand, thrown = _pooled(args, root, tag, offsets, per_star)
+        row = compare_images(sim, cand, thrown, args.inject_scale)
+        rows.append({"source": source, **row})
     # the centroid of a field filled by many stars says nothing (its spread is the field size)
-    metrics = {**worst_all(rows), **worst(rows[:-1], "centroid_deg")}
+    metrics = worst(rows, "area_rel", "centroid_deg", "d80_rel")
+    metrics |= worst(rows[:-1], "centroid_deg")
     return metrics, {"rows": rows, "photons_per_source": args.photons}
 
 
@@ -388,8 +379,8 @@ def _map_offsets() -> list[tuple[str, float, float]]:
     return points
 
 
-def _area_rows(args, root: Path, offsets, document=None) -> tuple[list[dict], float]:
-    model = obdeect_model(document or optical_document(args, root))
+def _area_rows(args, root: Path, offsets, document) -> list[dict]:
+    model = obdeect_model(document)
     rows = []
     for i, (name, x, y) in enumerate(offsets):
         sim, cand = _pair(args, root, model, "m", (x, y), args.photons, i)
@@ -404,11 +395,11 @@ def _area_rows(args, root: Path, offsets, document=None) -> tuple[list[dict], fl
                 **row,
             }
         )
-    return rows, disc_area_m2(model)
+    return rows
 
 
 def _area_map(args, root: Path):
-    rows, _ = _area_rows(args, root, _map_offsets())
+    rows = _area_rows(args, root, _map_offsets(), optical_document(root))
     metrics = {
         **worst(rows, "area_rel"),
         "area_min_sim_m2": min(r["area_sim_m2"] for r in rows),
@@ -424,19 +415,15 @@ def _area_map(args, root: Path):
     return metrics, details
 
 
-def _without_obscurers(document: dict, names) -> dict:
-    out = copy.deepcopy(document)
-    out["optics"]["obscurers"] = [
-        o for o in out["optics"]["obscurers"] if o["name"] not in names
-    ]
-    return out
-
-
 def _obscurers(args, root: Path):
     offsets = [(f"{o:g}deg", o, 0.0) for o in (0.0, 2.0, 4.0)]
-    document = optical_document(args, root)
-    rows, _ = _area_rows(args, root, offsets, document)
-    bare = obdeect_model(_without_obscurers(document, CAMERA_OBSCURERS))
+    document = optical_document(root)
+    rows = _area_rows(args, root, offsets, document)
+    without = copy.deepcopy(document)
+    without["optics"]["obscurers"] = [
+        o for o in without["optics"]["obscurers"] if o["name"] not in CAMERA_OBSCURERS
+    ]
+    bare = obdeect_model(without)
     removed = []
     for i, ((_, x, y), row) in enumerate(zip(offsets, rows, strict=True)):
         n = len(obdeect_star(bare, (x, y), args.photons, seed=SEED + i)["time_ns"])
@@ -482,11 +469,19 @@ def _camera_front(args, root: Path):
     enabled = build_camera_front(root)
     rows = []
     for i, off in enumerate((0.0, 1.0, 2.0, 3.0, 4.0)):
-        plain = len(sim_star(args, root, f"f{i}", (off, 0.0), args.photons, seed=SEED))
-        front = len(
-            sim_star(
-                args, root, f"g{i}", (off, 0.0), args.photons, seed=SEED, binary=enabled
+        plain, front = (
+            len(
+                sim_star(
+                    args,
+                    root,
+                    f"{tag}{i}",
+                    (off, 0.0),
+                    args.photons,
+                    seed=SEED,
+                    binary=binary,
+                )
             )
+            for tag, binary in (("f", None), ("g", enabled))
         )
         rows.append(
             {
@@ -547,14 +542,12 @@ def build_locator(root: Path) -> Path:
 
 
 def _pixel_assignment(args, root: Path):
-    from obdeect.ray_tracing import DETECTED
-
     from obdeect_validation.adapters.optics_details import vogel_offsets
 
     camera = ic._export_camera(TELESCOPE, root)
     ids = np.asarray(camera["model"]["pixels"]["id"])
     locator = build_locator(root)
-    document = optical_document(args, root, scatter=False)
+    document = optical_document(root, scatter=False)
     model = obdeect_model(document)
     vertex_z = document["optics"]["focal_surface"]["asphere"]["vertex_z_m"]
     start_z = document["sampling"]["start_z_m"]
@@ -573,10 +566,7 @@ def _pixel_assignment(args, root: Path):
         )
         towards = source_direction(offset)
         points = np.column_stack([rows[:, 4:6] / 100.0, np.zeros(len(rows))])
-        out = model.trace(
-            photons_from(points, towards, start_z), seed=SEED, apply_responses=False
-        )
-        det = out["status"] == DETECTED
+        out, det = trace(model, photons_from(points, towards, start_z), SEED)
         not_traced += int((~det).sum())
         rows = rows[det]
         hits = np.column_stack(
@@ -585,15 +575,8 @@ def _pixel_assignment(args, root: Path):
         # injection: the candidate hit points shifted along x (mm)
         hits[:, 0] += (args.inject_scale - 1.0) * 1e-2
         hits.astype(float).tofile(root / "hits.bin")
-        subprocess.run(
-            [
-                str(locator),
-                camera["path"],
-                str(root / "hits.bin"),
-                str(root / "ids.bin"),
-            ],
-            check=True,
-        )
+        paths = [camera["path"], str(root / "hits.bin"), str(root / "ids.bin")]
+        subprocess.run([str(locator), *paths], check=True)
         index = np.fromfile(root / "ids.bin", dtype=np.int32)
         pixel = np.where(index >= 0, ids[np.maximum(index, 0)], -1)
         reference = rows[:, 1].astype(int)
@@ -641,9 +624,7 @@ def tilted_segments(document: dict, tilts_rad: np.ndarray) -> dict:
 
 
 def _misalignment(args, root: Path):
-    from obdeect.ray_tracing import DETECTED
-
-    document = optical_document(args, root, scatter=False)
+    document = optical_document(root, scatter=False)
     nominal = obdeect_model(document)
     segments = document["optics"]["primary"]["segments"]
     centres = np.array([s["centre_xy_m"] for s in segments])
@@ -656,8 +637,7 @@ def _misalignment(args, root: Path):
     )
 
     def image(model):
-        out = model.trace(photons, seed=SEED, apply_responses=False)
-        det = out["status"] == DETECTED
+        out, det = trace(model, photons, SEED)
         xy = 100.0 * out["position_m"][:, :2]
         segment = np.argmin(
             np.linalg.norm(out["primary_point_m"][:, None, :2] - centres, axis=2),
@@ -666,9 +646,6 @@ def _misalignment(args, root: Path):
         return xy, det, segment
 
     xy0, det0, segment = image(nominal)
-
-    def d80(xy):
-        return 2.0 * containment_radius(xy[:, 0], xy[:, 1])
 
     def estimate(tilts):
         """Small-angle estimate: a tilt a turns the ray by 2 a; image shift 2 a f_eff."""
@@ -681,7 +658,7 @@ def _misalignment(args, root: Path):
     measured = xy[det].mean(axis=0) - xy0[det0].mean(axis=0)
     predicted = estimate(probe).mean(axis=0) - xy0[det0].mean(axis=0)
     sign = np.sign(measured * predicted)
-    base = d80(xy0[det0])
+    base = d80_cm(xy0[det0])
     rng = np.random.default_rng(SEED)
     unit = rng.standard_normal((len(segments), 2))
     rows = []
@@ -693,16 +670,16 @@ def _misalignment(args, root: Path):
         rows.append(
             {
                 "tilt_sigma_deg": sigma_deg,
-                "d80_cm": d80(xy[det]),
-                "d80_estimate_cm": d80(xy0[det0] + shift * sign),
+                "d80_cm": d80_cm(xy[det]),
+                "d80_estimate_cm": d80_cm(xy0[det0] + shift * sign),
                 "detected_rel": float(det.sum() / det0.sum() - 1.0),
             }
         )
     for row in rows:
         row["d80_rel_estimate"] = row["d80_cm"] / row["d80_estimate_cm"] - 1.0
-    scattered = obdeect_model(optical_document(args, root))
+    scattered = obdeect_model(optical_document(root))
     xy, det, _ = image(scattered)
-    scatter_d80 = d80(xy[det])
+    scatter_d80 = d80_cm(xy[det])
     tilt_equivalent = float(
         np.interp(
             scatter_d80,
@@ -773,7 +750,7 @@ def window_frame(z_m: float, thickness_m: float = 0.005) -> list[dict]:
 
 
 def _window_frame(args, root: Path):
-    document = optical_document(args, root)
+    document = optical_document(root)
     vertex_z = document["optics"]["focal_surface"]["asphere"]["vertex_z_m"]
     offsets = [(0.0, 0.0), (2.0, 0.0), (3.0, 0.0), (FOV_RADIUS_DEG, 0.0)]
     d = FOV_RADIUS_DEG / math.sqrt(2.0)
@@ -830,33 +807,22 @@ CHECKS = {
 
 
 def _arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--check", required=True, choices=sorted(CHECKS))
-    parser.add_argument(
+    add = parser.add_argument
+    add("--check", required=True, choices=sorted(CHECKS))
+    add(
         "--config",
         type=Path,
         help="CTAO.cfg of SSTS-01 (simtools-generate-array-config)",
     )
-    parser.add_argument(
-        "--binary",
-        type=Path,
-        default=Path("/opt/mode3/sim_telarray"),
-        help="reference sim_telarray",
-    )
-    parser.add_argument(
-        "--input", type=Path, help="CORSIKA IACT file (shower-directions)"
-    )
-    parser.add_argument(
-        "--photons", type=int, default=1_000_000, help="thrown photons per source"
-    )
-    parser.add_argument(
-        "--stars", type=int, default=100, help="sources of pooled checks"
-    )
-    parser.add_argument(
+    add("--input", type=Path, help="CORSIKA IACT file (shower-directions)")
+    add("--photons", type=int, default=1_000_000, help="thrown photons per source")
+    add("--stars", type=int, default=100, help="sources of pooled checks")
+    add(
         "--null-reference",
         action="store_true",
         help="second sim_telarray seed as candidate",
     )
-    parser.add_argument(
+    add(
         "--inject-scale",
         type=float,
         default=1.0,

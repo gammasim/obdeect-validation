@@ -1,7 +1,7 @@
-import itertools
-
 """Chunked shower chains: IACT split by shower ranges and exact pooling of chunk partial data."""
 
+import itertools
+import json
 from pathlib import Path
 
 import numpy as np
@@ -152,8 +152,6 @@ def test_shower_low_gain_chunk_gives_low_gain_verdict_when_pooled():
 
 
 def test_shower_merge_cli_matches_finish(tmp_path, monkeypatch):
-    import json
-
     rng = np.random.default_rng(3)
     dirs = []
     for index in range(2):
@@ -249,94 +247,64 @@ def test_chain_blocked_chunk_is_reported(tmp_path):
     assert out["candidate_blocked"] == "x"
 
 
-def _generator():
-    import importlib.util
-
-    root = Path(__file__).resolve().parents[1]
-    spec = importlib.util.spec_from_file_location(
-        "make_case_jobs", root / "containers" / "htcondor" / "make_case_jobs.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_generator_expands_shower_and_chain_cases():
-    make_case_jobs = _generator()
-    case = {
-        "id": "lst.shw.test-chunked",
-        "chunks": {"count": 3},
-        "requires": ["obdeect"],
-        "commands": [
-            {
-                "name": "shower-chain-params",
-                "argv": [
-                    "{python}",
-                    "-m",
-                    "obdeect_validation.adapters.shower_chain_params",
-                    "--input",
-                    "/data/gamma.iact",
-                    "--config",
-                    "cfg/CTAO.cfg",
-                ],
-                "timeout": 3600,
-            }
-        ],
-        "metrics": [{"metric": "image_pairs_n", "record": True}],
-        "variants": {
-            "null": {"append_argv": {"shower-chain-params": ["--null-reference"]}}
-        },
+def _expand(make_case_jobs, case_id, count, module, extra_argv, **case):
+    """Chunk jobs and merge job of a one-command case."""
+    argv = ["{python}", "-m", f"obdeect_validation.adapters.{module}", *extra_argv]
+    case |= {
+        "id": case_id,
+        "commands": [{"name": module.replace("_", "-"), "argv": argv}],
     }
-    chunks, merge = make_case_jobs.expand_chunks(case)
-    assert [c["id"] for c in chunks] == [f"lst.shw.test-chunked-c{k}" for k in range(3)]
+    case["chunks"] = {"count": count, **case.get("chunks", {})}
+    return make_case_jobs.expand_chunks(case)
+
+
+def _after(argv, option):
+    return argv[argv.index(option) + 1]
+
+
+def test_generator_expands_shower_and_chain_cases(make_case_jobs):
+    metrics = [{"metric": "image_pairs_n", "record": True}]
+    null = {"append_argv": {"shower-chain-params": ["--null-reference"]}}
+    case_id = "lst.shw.test-chunked"
+    chunks, merge = _expand(
+        make_case_jobs,
+        case_id,
+        3,
+        "shower_chain_params",
+        ["--input", "/data/gamma.iact", "--config", "cfg/CTAO.cfg"],
+        metrics=metrics,
+        variants={"null": null},
+    )
+    assert [c["id"] for c in chunks] == [f"{case_id}-c{k}" for k in range(3)]
     for k, chunk in enumerate(chunks):
-        names = [c["name"] for c in chunk["commands"]]
-        assert names == ["split-input", "shower-chain-params"]
         split, adapter = chunk["commands"]
-        assert split["argv"][split["argv"].index("--index") + 1] == str(k)
-        assert split["argv"][split["argv"].index("--chunks") + 1] == "3"
-        assert adapter["argv"][adapter["argv"].index("--input") + 1] == "chunk.iact"
-        assert adapter["argv"][adapter["argv"].index("--chunk-index") + 1] == str(k)
+        assert (split["name"], adapter["name"]) == (
+            "split-input",
+            "shower-chain-params",
+        )
+        assert _after(split["argv"], "--index") == str(k)
+        assert _after(split["argv"], "--chunks") == "3"
+        assert _after(adapter["argv"], "--input") == "chunk.iact"
+        assert _after(adapter["argv"], "--chunk-index") == str(k)
         assert chunk["metrics"] == []
-        assert chunk["variants"]["null"]["append_argv"]["shower-chain-params"] == [
-            "--null-reference"
-        ]
-    assert merge["id"] == "lst.shw.test-chunked"
-    assert "--kind" in merge["commands"][0]["argv"]
-    assert (
-        merge["commands"][0]["argv"][merge["commands"][0]["argv"].index("--kind") + 1]
-        == "shower"
+        assert chunk["variants"]["null"]["append_argv"] == null["append_argv"]
+    assert merge["id"] == case_id
+    argv = merge["commands"][0]["argv"]
+    assert _after(argv, "--kind") == "shower"
+    assert argv[argv.index("--chunks") + 1 :] == [
+        f"/chunks/{c['id']}/{make_case_jobs._safe_id(c['id'])}" for c in chunks
+    ]
+    assert merge["metrics"] == metrics
+
+
+def test_generator_keeps_camera_chunks_unchanged_for_events(make_case_jobs):
+    chunks, _ = _expand(
+        make_case_jobs,
+        "camera.x",
+        2,
+        "camera_timing",
+        ["--events", "200", "--seed", "5"],
+        chunks={"events": 10},
     )
-    chunk_args = merge["commands"][0]["argv"][
-        merge["commands"][0]["argv"].index("--chunks") + 1 :
-    ]
-    assert chunk_args == [
-        f"/chunks/lst.shw.test-chunked-c{k}/{make_case_jobs._safe_id(f'lst.shw.test-chunked-c{k}')}"
-        for k in range(3)
-    ]
-    assert merge["metrics"] == case["metrics"]
-
-
-def test_generator_keeps_camera_chunks_unchanged_for_events():
-    make_case_jobs = _generator()
-    case = {
-        "id": "camera.x",
-        "chunks": {"count": 2, "events": 10},
-        "commands": [
-            {
-                "name": "camera-timing",
-                "argv": [
-                    "{python}",
-                    "-m",
-                    "obdeect_validation.adapters.camera_timing",
-                    "--events",
-                    "200",
-                    "--seed",
-                    "5",
-                ],
-            }
-        ],
-    }
-    chunks, _ = make_case_jobs.expand_chunks(case)
     assert all(c["commands"][0]["name"] == "camera-timing" for c in chunks)
     assert chunks[1]["commands"][0]["argv"][-1] == str(5 + 100)

@@ -24,10 +24,7 @@ from obdeect_validation.runner import _overall, _safe_id, _write_reports, load_s
 
 
 def collect(results: Path) -> dict[str, tuple[dict, Path]]:
-    """{case id: (case entry of its summary, run directory)} for every one-case run in results.
-
-    A run with an unreadable or truncated summary.json counts as having no result.
-    """
+    """{case id: (summary case entry, run directory)}; unreadable summaries count as no result."""
     found: dict[str, tuple[dict, Path]] = {}
     for run in sorted(p for p in results.iterdir() if p.is_dir()):
         summary = run / "summary.json"

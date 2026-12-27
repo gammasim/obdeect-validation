@@ -7,15 +7,7 @@
     "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
     "timeout": 3600,
     "commands": [
-      {
-        "name": "generate-sim_telarray-config",
-        "timeout": 900,
-        "argv": [
-          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
-          "{{telescope}}", "--model_version", "8.0.0", "--simulation_models_path", "/models",
-          "--output_path", "cfg"
-        ]
-      },
+      {"sim_telarray_config": "{{telescope}}", "site": "{{site}}"},
       {
         "name": "time-offsets",
         "timeout": 3600,
@@ -39,7 +31,7 @@
         "atol": 0,
         "basis": "all 40 phases of the 1/40 quantisation are exercised"
       },
-      {"metric": "samples_compared", "record": true, "reason": "number of ADC samples compared"}
+      {"records": {"samples_compared": "number of ADC samples compared"}}
     ],
     "variants": {
       "null": {

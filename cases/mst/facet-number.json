@@ -33,44 +33,16 @@
         "basis": "validation plan mst-structure.md MST-OPT-07: 84, 86, 88 and 90 facets"
       },
       {
-        "metric": "d80_outer_over_axis_sim_84",
-        "record": true,
-        "reason": "trend of D80 with off-axis angle (Appendix figure not digitised)"
-      },
-      {
-        "metric": "area_axis_sim_84_m2",
-        "record": true,
-        "reason": "on-axis area of the configuration"
-      },
-      {
-        "metric": "d80_outer_over_axis_sim_86",
-        "record": true,
-        "reason": "trend of D80 with off-axis angle (Appendix figure not digitised)"
-      },
-      {
-        "metric": "area_axis_sim_86_m2",
-        "record": true,
-        "reason": "on-axis area of the configuration"
-      },
-      {
-        "metric": "d80_outer_over_axis_sim_88",
-        "record": true,
-        "reason": "trend of D80 with off-axis angle (Appendix figure not digitised)"
-      },
-      {
-        "metric": "area_axis_sim_88_m2",
-        "record": true,
-        "reason": "on-axis area of the configuration"
-      },
-      {
-        "metric": "d80_outer_over_axis_sim_90",
-        "record": true,
-        "reason": "trend of D80 with off-axis angle (Appendix figure not digitised)"
-      },
-      {
-        "metric": "area_axis_sim_90_m2",
-        "record": true,
-        "reason": "on-axis area of the configuration"
+        "records": {
+          "d80_outer_over_axis_sim_84": "trend of D80 with off-axis angle (Appendix figure not digitised)",
+          "area_axis_sim_84_m2": "on-axis area of the configuration",
+          "d80_outer_over_axis_sim_86": "trend of D80 with off-axis angle (Appendix figure not digitised)",
+          "area_axis_sim_86_m2": "on-axis area of the configuration",
+          "d80_outer_over_axis_sim_88": "trend of D80 with off-axis angle (Appendix figure not digitised)",
+          "area_axis_sim_88_m2": "on-axis area of the configuration",
+          "d80_outer_over_axis_sim_90": "trend of D80 with off-axis angle (Appendix figure not digitised)",
+          "area_axis_sim_90_m2": "on-axis area of the configuration"
+        }
       }
     ],
     "variants": {

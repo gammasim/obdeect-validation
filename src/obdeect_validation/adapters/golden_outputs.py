@@ -78,7 +78,6 @@ from pathlib import Path
 
 import numpy as np
 
-from obdeect_validation import compact_json
 from obdeect_validation.adapters import atmosphere_chain as atm
 from obdeect_validation.adapters import common
 from obdeect_validation.adapters import obdeect_cli as cli
@@ -795,6 +794,26 @@ def run_command(args) -> int:
     return 0
 
 
+def baseline_text(data: dict) -> str:
+    """Baseline file layout: one line per top-level key and per recorded output, keys sorted."""
+
+    def line(value) -> str:
+        return json.dumps(value, sort_keys=True, ensure_ascii=False)
+
+    def block(mapping: dict, indent: str, value) -> str:
+        entries = (
+            f"{indent}{line(k)}: {value(k, mapping[k])}" for k in sorted(mapping)
+        )
+        return "{\n" + ",\n".join(entries) + f"\n{indent[2:]}}}"
+
+    def top(key, value) -> str:
+        if key != "outputs":
+            return line(value)
+        return block(value, "    ", lambda _, entry: line(entry))
+
+    return block(data, "  ", top) + "\n"
+
+
 def baseline_command(args) -> int:
     started = time.monotonic()
     key = platform_key()
@@ -840,8 +859,7 @@ def baseline_command(args) -> int:
     }
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    data = json.loads(json.dumps(data, sort_keys=True))
-    output.write_text(compact_json.dumps(data) + "\n", encoding="utf-8")
+    output.write_text(baseline_text(data), encoding="utf-8")
     print(f"baseline for {key}: {len(result['outputs'])} outputs -> {output}")
     return 0
 

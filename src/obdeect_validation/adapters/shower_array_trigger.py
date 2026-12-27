@@ -274,7 +274,7 @@ def _add_arguments(parser):
         required=True,
         help="array elements in the order of the CORSIKA TELESCOPE lines",
     )
-    parser.add_argument("--model-version", default="8.0.0")
+    parser.set_defaults(model_version="8.0.0")
     parser.add_argument("--zenith", type=float, default=None)
     parser.add_argument("--azimuth", type=float, default=None)
     parser.add_argument("--margin", type=float, default=0.02)

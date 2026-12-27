@@ -7,14 +7,7 @@
   ],
   "timeout": 7200,
   "commands": [
-    {
-      "name": "generate-sim_telarray-config",
-      "argv": [
-        "simtools-generate-array-config", "--site", "North", "--array_element_list", "LSTN-01",
-        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
-      ],
-      "timeout": 900
-    },
+    {"sim_telarray_config": "LSTN-01", "site": "North"},
     {
       "name": "preset",
       "argv": [
@@ -30,11 +23,11 @@
       "basis": "validation plan SITE-NSB-04: G-EQ 2 %"
     },
     {
-      "metric": "preset_pixel_rate_ghz",
-      "record": true,
-      "reason": "p.e. rate per pixel of the preset route"
-    },
-    {"metric": "model_nsb_pixel_rate_ghz", "record": true, "reason": "nsb_pixel_rate of the model"}
+      "records": {
+        "preset_pixel_rate_ghz": "p.e. rate per pixel of the preset route",
+        "model_nsb_pixel_rate_ghz": "nsb_pixel_rate of the model"
+      }
+    }
   ],
   "variants": {
     "null": {

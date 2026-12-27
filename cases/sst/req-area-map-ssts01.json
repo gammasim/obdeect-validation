@@ -6,14 +6,7 @@
   "requires": ["obdeect", "simtools-generate-array-config"],
   "timeout": 7200,
   "commands": [
-    {
-      "name": "generate-sim_telarray-config",
-      "timeout": 900,
-      "argv": [
-        "simtools-generate-array-config", "--site", "South", "--array_element_list", "SSTS-01",
-        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
-      ]
-    },
+    {"sim_telarray_config": "SSTS-01", "site": "South"},
     {
       "name": "optics",
       "timeout": 7200,
@@ -40,11 +33,11 @@
       "basis": "validation plan sst.md SST-REQ-01: > 5 m2 everywhere"
     },
     {
-      "metric": "area_axis_sim_m2",
-      "record": true,
-      "reason": "document 7.913 m2 includes transmission 0.912"
-    },
-    {"metric": "area_axis_cand_m2", "record": true, "reason": "geometric only"}
+      "records": {
+        "area_axis_sim_m2": "document 7.913 m2 includes transmission 0.912",
+        "area_axis_cand_m2": "geometric only"
+      }
+    }
   ],
   "variants": {
     "null": {

@@ -180,7 +180,7 @@ def main() -> int:
         + (f" CORSIKA_DATA={args.corsika_data.resolve()}" if args.corsika_data else "")
     )
     # Chunks are small (the obdeect camera run holds all events of a point in memory).
-    memory = "32GB" if chunks == 1 else "8GB"
+    memory = "16GB" if chunks == 1 else "8GB"
 
     def submit_text(executable: str, cpus: int, mem: str, queue: str = "") -> str:
         return "\n".join(
