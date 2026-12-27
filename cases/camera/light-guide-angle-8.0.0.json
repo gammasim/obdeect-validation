@@ -4,76 +4,37 @@
     "name": "{{name}}",
     "tier": "acceptance",
     "reference": "sim_telarray",
-    "requires": [
-      "obdeect",
-      "simtools-generate-array-config",
-      "/opt/mode3/sim_telarray"
-    ],
+    "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
     "timeout": 21600,
     "commands": [
       {
         "name": "generate-sim_telarray-config",
         "timeout": 900,
         "argv": [
-          "simtools-generate-array-config",
-          "--site",
-          "{{site}}",
-          "--array_element_list",
-          "{{telescope}}",
-          "--model_version",
-          "8.0.0",
-          "--simulation_models_path",
-          "/models",
-          "--output_path",
-          "cfg"
+          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
+          "{{telescope}}", "--model_version", "8.0.0", "--simulation_models_path", "/models",
+          "--output_path", "cfg"
         ]
       },
       {
         "name": "pixel-test",
         "timeout": 20000,
         "argv": [
-          "{python}",
-          "-m",
-          "obdeect_validation.adapters.camera_pixel_tests",
-          "--mode",
-          "angle",
-          "--telescope",
-          "{{telescope}}",
-          "--site",
-          "{{site}}",
-          "--config",
-          "cfg/model/8.0.0/CTAO.cfg",
-          "--focal-length",
-          "{{focal_length}}",
-          "--candidate-binary",
-          "/opt/mode3/sim_telarray",
-          "--model-version",
-          "8.0.0",
-          "--events",
-          "20",
-          "--photons",
-          "1000",
-          "--angles",
-          "5,10,15,20,25,30",
-          "--margin",
-          "0.005"
+          "{python}", "-m", "obdeect_validation.adapters.camera_pixel_tests", "--mode", "angle",
+          "--telescope", "{{telescope}}", "--site", "{{site}}", "--config",
+          "cfg/model/8.0.0/CTAO.cfg", "--focal-length", "{{focal_length}}", "--candidate-binary",
+          "/opt/mode3/sim_telarray", "--model-version", "8.0.0", "--events", "20", "--photons",
+          "1000", "--angles", "5,10,15,20,25,30", "--margin", "0.005"
         ]
       }
     ],
     "metrics": [
       {
         "metric": "angle_response_diff_worst",
-        "equivalence": {
-          "margin": 0.005,
-          "se_metric": "angle_response_diff_worst_se"
-        },
+        "equivalence": {"margin": 0.005, "se_metric": "angle_response_diff_worst_se"},
         "basis": "validation plan lst.md LST-CAM-08: relative p.e. vs incidence angle 0-30 deg, G-EQ 0.5 %; worst angle by verdict"
       },
-      {
-        "metric": "angle_worst_deg",
-        "record": true,
-        "reason": "angle of the worst point"
-      },
+      {"metric": "angle_worst_deg", "record": true, "reason": "angle of the worst point"},
       {
         "metric": "angle_points",
         "expected": 6,
@@ -83,23 +44,13 @@
     ],
     "variants": {
       "null": {
-        "append_argv": {
-          "pixel-test": [
-            "--null-reference"
-          ]
-        },
+        "append_argv": {"pixel-test": ["--null-reference"]},
         "description": "sim_telarray second seed replaces the candidate"
       },
       "injection": {
-        "append_argv": {
-          "pixel-test": [
-            "--inject"
-          ]
-        },
+        "append_argv": {"pixel-test": ["--inject"]},
         "expect": "FAIL",
-        "detect": [
-          "angle_response_diff_worst"
-        ],
+        "detect": ["angle_response_diff_worst"],
         "description": "native light-guide table x 0.98 at non-zero angles"
       }
     }

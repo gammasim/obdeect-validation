@@ -16,7 +16,6 @@ Modes (--mode):
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import numpy as np
@@ -28,42 +27,20 @@ from obdeect_validation.adapters import camera_stimuli as cs
 from obdeect_validation.adapters import pixel_pairs as pp
 
 MODES = ("qe-groups", "angle", "peak-time", "flatfield")
-WAVELENGTH_NM = 400.0
-PULSE_MEAN_NS = 30.0
 #: Fit grid around the peak sample [ns] and the samples of the fitted segment on each side.
 FIT_STEP_NS = 0.05
 FIT_SEGMENT = 4
 
 
-def led_stream(setup, work: Path, tag: str, positions_cm, photons: int, events: int):
-    """One LED on every pixel position (camera frame); at most 20 bunches per pixel and event."""
-    leds = work / f"{tag}-leds.dat"
-    n, radius = cc.uniform_led_file(
-        setup.camera_file, leds, setup.leds_fraction, positions_cm
-    )
-    pst = work / f"{tag}.pst"
-    common.command(
-        [
-            "obdeect", "sources", "run", "led",
-            "--camera-file", leds,
-            "--mirror-class", "1",
-            "--use", " ".join(str(i) for i in range(n)),
-            "--require", "0",
-            "--observation-level", setup.altitude_m,
-            "--seed", setup.seed,
-            "--atmosphere-id", "-1",
-            "--events", events,
-            "--spectrum", f"fixed:wavelength_nm={WAVELENGTH_NM:g}",
-            "--pulse", f"gauss:sigma_ns=0.5,mean_ns={PULSE_MEAN_NS:g}",
-            "--photons", photons,
-            "--bunch-size", max(1, photons // 20),
-            "--camera-radius", f"{radius:.4f}",
-            "--max-rows", "200000000",
-            "-o", pst,
-        ],
-        work / f"{tag}-led.log",
-    )  # fmt: skip
-    return pst
+def flat_led_stream(setup, work: Path, tag: str, positions, photons: int, events: int):
+    """One LED on every pixel position; at most 20 bunches per pixel and event."""
+    bunches = [
+        "--bunch-size",
+        max(1, photons // 20),
+        "--max-rows",
+        "200000000",
+    ]
+    return pp.led_stream(setup, work, tag, positions, photons, events, extra=bunches)
 
 
 def tilt_stream(source: Path, out: Path, angle_deg: float, seed: int) -> Path:
@@ -117,9 +94,8 @@ def run_qe_groups(setup, args, work: Path, details: dict) -> dict:
             model["pixels"]["qe_scale"] = list(np.where(low, 1.01 * scale, scale))
 
     model, _ = pp.model_dict(setup, work, edit)
-    pst = led_stream(
-        setup, work, "qe", pp.pixel_positions_cm(nominal), args.photons, setup.events
-    )
+    positions = pp.pixel_positions_cm(nominal)
+    pst = flat_led_stream(setup, work, "qe", positions, args.photons, setup.events)
     chain = pp.run_pair(setup, model, pst, work, "qe", sim_extra=["qe_variation=0"])
     aligned = cc.aligned_events(chain, setup.telescope_id)
     native, se_native = group_ratio(aligned["native_pe"], low)
@@ -150,7 +126,7 @@ def run_angle(setup, args, work: Path, details: dict) -> dict:
 
     model, nominal = pp.model_dict(setup, work, edit)
     positions = pp.pixel_positions_cm(nominal)
-    base = led_stream(setup, work, "normal", positions, args.photons, setup.events)
+    base = flat_led_stream(setup, work, "normal", positions, args.photons, setup.events)
     angles = [0.0] + [float(a) for a in args.angles.split(",") if float(a) > 0]
     sums = {}
     for index, angle in enumerate(angles):
@@ -284,7 +260,7 @@ def run_peak_time(setup, args, work: Path, details: dict) -> dict:
         stats = {"native": [], "sim": []}
         for part in range(max(1, setup.events // block)):
             tag = f"l{level_index}-{part}"
-            pst = led_stream(setup, work, tag, positions, photons, block)
+            pst = flat_led_stream(setup, work, tag, positions, photons, block)
             chain = pp.run_pair(
                 setup, model, pst, work, tag, forced=False,
                 seed_offset=100 * level_index + part,
@@ -297,9 +273,7 @@ def run_peak_time(setup, args, work: Path, details: dict) -> dict:
                 if side == "native":
                     values[:, [0, 2]] += shift
                 series.append(values)
-            cs.remove_inputs(
-                pst, chain["native"], chain["simtel"], work / f"{tag}-sim" / "sim.hdata"
-            )
+            pp.remove_pair(pst, chain, work, tag)
         rows = time_rows(level, *(np.concatenate(stats[s]) for s in ("native", "sim")))
         for name, row in rows.items():
             collected.setdefault(name, []).append(row)
@@ -360,22 +334,7 @@ def run_flatfield(setup, args, work: Path, details: dict) -> dict:
         )
         cs.remove_inputs(pst)
     native, sim = (np.concatenate(pooled[s]) for s in ("native", "sim"))
-    rng = np.random.default_rng(1)
-    ratios = [
-        rng.choice(native, native.size).std() / rng.choice(sim, sim.size).std()
-        for _ in range(200)
-    ]
-    return {
-        "ff_coefficient_ad_p": gates.distribution_pvalue(native, sim)["pvalue"],
-        "ff_coefficient_mean_diff": float(native.mean() - sim.mean()),
-        "ff_coefficient_mean_diff_se": float(
-            np.hypot(native.std() / np.sqrt(native.size), sim.std() / np.sqrt(sim.size))
-        ),
-        "ff_coefficient_rms_rel": float(native.std() / sim.std() - 1.0),
-        "ff_coefficient_rms_rel_se": float(np.std(ratios, ddof=1)),
-        "ff_coefficient_rms_native": float(native.std()),
-        "ff_coefficient_rms_sim": float(sim.std()),
-    }
+    return pp.compare_samples(native, sim, "ff_coefficient", 1, other="sim")
 
 
 def main(argv=None) -> int:
@@ -395,11 +354,7 @@ def main(argv=None) -> int:
         "--inject", action="store_true", help="injected error on the native model"
     )
     args = parser.parse_args(argv)
-    setup = cc.setup_from_args(args)
-    root = Path.cwd().resolve()
-    work = root / "work"
-    work.mkdir(parents=True, exist_ok=True)
-    details = cc.collect_details(setup, {"case": args.mode, "injected": args.inject})
+    setup, root, work, details = pp.case_setup(args, args.mode, injected=args.inject)
     run = {
         "qe-groups": run_qe_groups,
         "angle": run_angle,
@@ -407,7 +362,7 @@ def main(argv=None) -> int:
         "flatfield": run_flatfield,
     }[args.mode]
     metrics = run(setup, args, work, details)
-    common.write_results(metrics, json.loads(json.dumps(details, default=float)), root)
+    pp.write_case(metrics, details, root)
     return 0
 
 

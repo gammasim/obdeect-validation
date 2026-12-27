@@ -341,26 +341,62 @@ def _input_list(value: Any, where: str) -> list[str]:
 _PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 
 
-def _substitute(value: Any, row: dict[str, Any], where: str) -> Any:
-    """Replace ``{{name}}`` by ``row[name]``; a string that is only a placeholder keeps the type."""
+def _substitute(
+    value: Any, row: dict[str, Any], where: str, partial: bool = False
+) -> Any:
+    """Replace ``{{name}}`` by ``row[name]``; a string that is only a placeholder keeps the type.
+
+    partial: leave placeholders without a value in place (loops inside a template).
+    """
     if isinstance(value, str):
         whole = _PLACEHOLDER.fullmatch(value)
         if whole:
             if whole.group(1) not in row:
+                if partial:
+                    return value
                 raise ConfigError(f"{where}: no matrix value for {value}")
             return row[whole.group(1)]
 
         def one(match: re.Match[str]) -> str:
             if match.group(1) not in row:
+                if partial:
+                    return match.group(0)
                 raise ConfigError(f"{where}: no matrix value for {match.group(0)}")
             return str(row[match.group(1)])
 
         return _PLACEHOLDER.sub(one, value)
     if isinstance(value, list):
-        return [_substitute(item, row, where) for item in value]
+        return [_substitute(item, row, where, partial) for item in value]
     if isinstance(value, dict):
-        return {key: _substitute(item, row, where) for key, item in value.items()}
+        return {
+            key: _substitute(item, row, where, partial) for key, item in value.items()
+        }
     return value
+
+
+def _loops(value: Any, where: str) -> Any:
+    """Expand ``{"for": {name: [values]}, "do": [items]}`` entries inside lists.
+
+    The items are repeated, in order, once per value with ``{{name}}`` replaced; several names
+    step together. Used for seeds, NSB levels, distances and the like.
+    """
+    if isinstance(value, dict):
+        return {key: _loops(item, where) for key, item in value.items()}
+    if not isinstance(value, list):
+        return value
+    items: list[Any] = []
+    for item in value:
+        if not (isinstance(item, dict) and "for" in item):
+            items.append(_loops(item, where))
+            continue
+        _keys(item, {"for", "do"}, {"for", "do"}, f"{where} loop")
+        names = item["for"]
+        if len({len(values) for values in names.values()}) != 1:
+            raise ConfigError(f"{where}: loop lists must have one common length")
+        for row in zip(*names.values()):
+            known = dict(zip(names, row))
+            items.extend(_substitute(_loops(item["do"], where), known, where, True))
+    return items
 
 
 def expand_cases(value: dict[str, Any], where: str) -> list[dict[str, Any]]:
@@ -369,6 +405,7 @@ def expand_cases(value: dict[str, Any], where: str) -> list[dict[str, Any]]:
     A template file is ``{"template": <case with {{name}} placeholders>, "matrix": [rows]}``;
     each row maps placeholder names to values (telescope, site, file names, margins, ...).
     """
+    value = _loops(value, where)
     if "template" not in value:
         return [validate_case(value, where)]
     _keys(value, {"template", "matrix"}, {"template", "matrix"}, where)

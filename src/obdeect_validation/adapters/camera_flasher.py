@@ -55,14 +55,9 @@ def main(argv=None) -> int:
         aligned = cc.aligned_events(chain, setup.telescope_id)
         data = ced.flasher_arrays(aligned, setup.pedestal_samples, setup.window)
         metrics.update(ced.flasher_metrics_from_data(data))
-        chunk_data = ced.with_params(
-            data,
-            {
-                "pedestal": ced.slice_to_list(setup.pedestal_samples),
-                "window": ced.slice_to_list(setup.window),
-            },
+        camera_chunks.save_chunk_data(
+            root, ced.with_params(data, ced.window_params(setup))
         )
-        camera_chunks.save_chunk_data(root, chunk_data)
         metrics["candidate_pipeline_complete"] = 1
         details["pixels"] = chain["pixels"]
         details["native_model"] = str(chain["model"])

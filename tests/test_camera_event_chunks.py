@@ -6,9 +6,7 @@ are compared with the metrics of one run on the concatenated events (means, stan
 bootstrap replicas, counts).
 """
 
-import importlib.util
 import json
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -62,11 +60,7 @@ def _concat(parts):
 def _assert_same_metrics(merged: dict, single: dict):
     assert set(merged) == set(single)
     for key, value in single.items():
-        if (
-            isinstance(value, (bool, int, np.integer))
-            and not isinstance(value, float)
-            or isinstance(value, str)
-        ):
+        if isinstance(value, (bool, int, np.integer, str)):
             assert merged[key] == value, key
         elif value is None or (isinstance(value, float) and np.isnan(value)):
             assert merged[key] is None or np.isnan(merged[key]), key
@@ -89,53 +83,55 @@ def _params(**extra):
     }
 
 
-def test_single_pe_merge_equals_single_run():
-    rng = np.random.default_rng(11)
-    a = _aligned(rng, 30, amp=10.0)
-    b = _aligned(rng, 40, amp=10.0)
-    chunk_data = [
-        ced.with_params(ced.single_pe_arrays(x, PED, WIN), _params(n_boot=N_BOOT))
-        for x in (a, b)
-    ]
-    single = ced.with_params(
-        ced.single_pe_arrays(_concat([a, b]), PED, WIN), _params(n_boot=N_BOOT)
-    )
+@pytest.mark.parametrize(
+    ("kind", "seed", "arrays", "metrics_fn", "extra", "a_options", "b_options"),
+    [
+        (
+            "single-pe",
+            11,
+            ced.single_pe_arrays,
+            lambda d: ced.single_pe_metrics_from_data(d, N_BOOT),
+            {"n_boot": N_BOOT},
+            {},
+            {},
+        ),
+        (
+            "pixel-flat",
+            12,
+            ced.pixel_flat_arrays,
+            lambda d: ced.pixel_flat_metrics_from_data(d, N_BOOT),
+            {"n_boot": N_BOOT},
+            {},
+            {},
+        ),
+        (
+            "flasher",
+            13,
+            ced.flasher_arrays,
+            ced.flasher_metrics_from_data,
+            {},
+            # unmatched events in both chunks and a shifted reference in the second
+            {"only": (2, 1)},
+            {"sim_shift": 0.5, "only": (0, 3)},
+        ),
+    ],
+)
+def test_aligned_events_merge_equals_single_run(
+    kind, seed, arrays, metrics_fn, extra, a_options, b_options
+):
+    rng = np.random.default_rng(seed)
+    a = _aligned(rng, 30, amp=10.0, **a_options)
+    b = _aligned(rng, 40, amp=10.0, **b_options)
+
+    def event_data(aligned):
+        return ced.with_params(arrays(aligned, PED, WIN), _params(**extra))
+
     _merge_and_compare(
-        "single-pe",
-        chunk_data,
-        single,
-        lambda d: ced.single_pe_metrics_from_data(d, N_BOOT),
+        kind,
+        [event_data(a), event_data(b)],
+        event_data(_concat([a, b])),
+        metrics_fn,
     )
-
-
-def test_pixel_flat_merge_equals_single_run():
-    rng = np.random.default_rng(12)
-    a = _aligned(rng, 30, amp=10.0)
-    b = _aligned(rng, 40, amp=10.0)
-    chunk_data = [
-        ced.with_params(ced.pixel_flat_arrays(x, PED, WIN), _params(n_boot=N_BOOT))
-        for x in (a, b)
-    ]
-    single = ced.with_params(
-        ced.pixel_flat_arrays(_concat([a, b]), PED, WIN), _params(n_boot=N_BOOT)
-    )
-    _merge_and_compare(
-        "pixel-flat",
-        chunk_data,
-        single,
-        lambda d: ced.pixel_flat_metrics_from_data(d, N_BOOT),
-    )
-
-
-def test_flasher_merge_equals_single_run():
-    rng = np.random.default_rng(13)
-    a = _aligned(rng, 30, amp=10.0, only=(2, 1))
-    b = _aligned(rng, 40, amp=10.0, sim_shift=0.5, only=(0, 3))
-    chunk_data = [
-        ced.with_params(ced.flasher_arrays(x, PED, WIN), _params()) for x in (a, b)
-    ]
-    single = ced.with_params(ced.flasher_arrays(_concat([a, b]), PED, WIN), _params())
-    _merge_and_compare("flasher", chunk_data, single, ced.flasher_metrics_from_data)
 
 
 def test_trigger_merge_equals_single_run():
@@ -278,20 +274,13 @@ def test_event_count_is_summed_and_decoded_params_round_trip():
     assert ced.decode_params(merged["params"])["pedestal"] == [0, 7, None]
 
 
-def test_merge_main_pools_chunk_directories(tmp_path, monkeypatch):
+def test_merge_main_pools_chunk_directories(tmp_path, monkeypatch, write_chunk_dir):
     rng = np.random.default_rng(19)
     dirs = []
     for index, n in enumerate((10, 14)):
-        directory = tmp_path / f"chunk{index}"
-        directory.mkdir()
-        data = ced.with_params(
-            ced.flasher_arrays(_aligned(rng, n, amp=10.0), PED, WIN), _params()
-        )
-        chunks.save_chunk_data(directory, data)
-        (directory / "metrics.json").write_text(
-            json.dumps({"candidate_pipeline_complete": 1}), encoding="utf-8"
-        )
-        dirs.append(directory)
+        arrays = ced.flasher_arrays(_aligned(rng, n, amp=10.0), PED, WIN)
+        data = ced.with_params(arrays, _params())
+        dirs.append(write_chunk_dir(f"chunk{index}", data))
     out = tmp_path / "merge"
     out.mkdir()
     monkeypatch.chdir(out)
@@ -299,17 +288,6 @@ def test_merge_main_pools_chunk_directories(tmp_path, monkeypatch):
     metrics = json.loads((out / "metrics.json").read_text(encoding="utf-8"))
     assert metrics["events_matched"] == 24
     assert metrics["candidate_pipeline_complete"] == 1
-
-
-_JOBS = (
-    Path(__file__).resolve().parents[1]
-    / "containers"
-    / "htcondor"
-    / "make_case_jobs.py"
-)
-_spec = importlib.util.spec_from_file_location("make_case_jobs", _JOBS)
-make_case_jobs = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(make_case_jobs)
 
 
 @pytest.mark.parametrize(
@@ -323,14 +301,11 @@ _spec.loader.exec_module(make_case_jobs)
         ("camera_trigger", None, "trigger"),
     ],
 )
-def test_event_modes_expand_to_chunks_with_their_merge_kind(module, mode, kind):
-    argv = [
-        "{python}",
-        "-m",
-        f"obdeect_validation.adapters.{module}",
-        "--events",
-        "100",
-    ]
+def test_event_modes_expand_to_chunks_with_their_merge_kind(
+    make_case_jobs, module, mode, kind
+):
+    adapter = f"obdeect_validation.adapters.{module}"
+    argv = ["{python}", "-m", adapter, "--events", "100"]
     if mode:
         argv += ["--mode", mode]
     case = {
@@ -341,7 +316,7 @@ def test_event_modes_expand_to_chunks_with_their_merge_kind(module, mode, kind):
     chunk_cases, merge = make_case_jobs.expand_chunks(case)
     assert len(chunk_cases) == 2
     for chunk in chunk_cases:
-        argv_c = chunk["commands"][0]["argv"]
-        assert argv_c[argv_c.index("--events") + 1] == "50"
+        chunk_argv = chunk["commands"][0]["argv"]
+        assert chunk_argv[chunk_argv.index("--events") + 1] == "50"
     merge_argv = merge["commands"][0]["argv"]
     assert merge_argv[merge_argv.index("--kind") + 1] == kind

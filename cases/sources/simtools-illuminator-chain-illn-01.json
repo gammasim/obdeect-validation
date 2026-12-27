@@ -3,467 +3,39 @@
   "name": "CAL-IL-03, CAL-IL-04: simtools illuminator: obdeect chain vs default LightEmission chain, ILLN-01 MSTN-02 North 7.0.0, mean of 8 instrument seeds with 5 events each",
   "tier": "acceptance",
   "reference": "lightemission",
-  "requires": [
-    "obdeect",
-    "simtools-simulate-illuminator",
-    "sim_telarray"
-  ],
+  "requires": ["obdeect", "simtools-simulate-illuminator", "sim_telarray"],
   "commands": [
     {
-      "name": "simtools-illuminator-reference-seed1",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "1",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/reference-seed1"
-      ],
-      "timeout": 3600
-    },
-    {
-      "name": "simtools-illuminator-candidate-seed1",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "1",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/candidate-seed1",
-        "--simulation_software",
-        "obdeect_illuminator",
-        "obdeect_atmosphere",
-        "obdeect_optics",
-        "stream_to_simtel",
-        "sim_telarray:bypass_optics=camera_entrance"
-      ],
-      "timeout": 1800
-    },
-    {
-      "name": "simtools-illuminator-reference-seed2",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "2",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/reference-seed2"
-      ],
-      "timeout": 3600
-    },
-    {
-      "name": "simtools-illuminator-candidate-seed2",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "2",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/candidate-seed2",
-        "--simulation_software",
-        "obdeect_illuminator",
-        "obdeect_atmosphere",
-        "obdeect_optics",
-        "stream_to_simtel",
-        "sim_telarray:bypass_optics=camera_entrance"
-      ],
-      "timeout": 1800
-    },
-    {
-      "name": "simtools-illuminator-reference-seed3",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "3",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/reference-seed3"
-      ],
-      "timeout": 3600
-    },
-    {
-      "name": "simtools-illuminator-candidate-seed3",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "3",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/candidate-seed3",
-        "--simulation_software",
-        "obdeect_illuminator",
-        "obdeect_atmosphere",
-        "obdeect_optics",
-        "stream_to_simtel",
-        "sim_telarray:bypass_optics=camera_entrance"
-      ],
-      "timeout": 1800
-    },
-    {
-      "name": "simtools-illuminator-reference-seed4",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "4",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/reference-seed4"
-      ],
-      "timeout": 3600
-    },
-    {
-      "name": "simtools-illuminator-candidate-seed4",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "4",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/candidate-seed4",
-        "--simulation_software",
-        "obdeect_illuminator",
-        "obdeect_atmosphere",
-        "obdeect_optics",
-        "stream_to_simtel",
-        "sim_telarray:bypass_optics=camera_entrance"
-      ],
-      "timeout": 1800
-    },
-    {
-      "name": "simtools-illuminator-reference-seed5",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "5",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/reference-seed5"
-      ],
-      "timeout": 3600
-    },
-    {
-      "name": "simtools-illuminator-candidate-seed5",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "5",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/candidate-seed5",
-        "--simulation_software",
-        "obdeect_illuminator",
-        "obdeect_atmosphere",
-        "obdeect_optics",
-        "stream_to_simtel",
-        "sim_telarray:bypass_optics=camera_entrance"
-      ],
-      "timeout": 1800
-    },
-    {
-      "name": "simtools-illuminator-reference-seed6",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "6",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/reference-seed6"
-      ],
-      "timeout": 3600
-    },
-    {
-      "name": "simtools-illuminator-candidate-seed6",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "6",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/candidate-seed6",
-        "--simulation_software",
-        "obdeect_illuminator",
-        "obdeect_atmosphere",
-        "obdeect_optics",
-        "stream_to_simtel",
-        "sim_telarray:bypass_optics=camera_entrance"
-      ],
-      "timeout": 1800
-    },
-    {
-      "name": "simtools-illuminator-reference-seed7",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "7",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/reference-seed7"
-      ],
-      "timeout": 3600
-    },
-    {
-      "name": "simtools-illuminator-candidate-seed7",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "7",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/candidate-seed7",
-        "--simulation_software",
-        "obdeect_illuminator",
-        "obdeect_atmosphere",
-        "obdeect_optics",
-        "stream_to_simtel",
-        "sim_telarray:bypass_optics=camera_entrance"
-      ],
-      "timeout": 1800
-    },
-    {
-      "name": "simtools-illuminator-reference-seed8",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "8",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/reference-seed8"
-      ],
-      "timeout": 3600
-    },
-    {
-      "name": "simtools-illuminator-candidate-seed8",
-      "argv": [
-        "simtools-simulate-illuminator",
-        "--light_source",
-        "ILLN-01",
-        "--telescope",
-        "MSTN-02",
-        "--site",
-        "North",
-        "--model_version",
-        "7.0.0",
-        "--number_of_events",
-        "5",
-        "--instrument_seed",
-        "8",
-        "--simulation_models_path",
-        "/models",
-        "--log_level",
-        "INFO",
-        "--output_path",
-        "/results/candidate-seed8",
-        "--simulation_software",
-        "obdeect_illuminator",
-        "obdeect_atmosphere",
-        "obdeect_optics",
-        "stream_to_simtel",
-        "sim_telarray:bypass_optics=camera_entrance"
-      ],
-      "timeout": 1800
+      "for": {"seed": ["1", "2", "3", "4", "5", "6", "7", "8"]},
+      "do": [
+        {
+          "name": "simtools-illuminator-reference-seed{{seed}}",
+          "argv": [
+            "simtools-simulate-illuminator", "--light_source", "ILLN-01", "--telescope", "MSTN-02",
+            "--site", "North", "--model_version", "7.0.0", "--number_of_events", "5",
+            "--instrument_seed", "{{seed}}", "--simulation_models_path", "/models", "--log_level",
+            "INFO", "--output_path", "/results/reference-seed{{seed}}"
+          ],
+          "timeout": 3600
+        },
+        {
+          "name": "simtools-illuminator-candidate-seed{{seed}}",
+          "argv": [
+            "simtools-simulate-illuminator", "--light_source", "ILLN-01", "--telescope", "MSTN-02",
+            "--site", "North", "--model_version", "7.0.0", "--number_of_events", "5",
+            "--instrument_seed", "{{seed}}", "--simulation_models_path", "/models", "--log_level",
+            "INFO", "--output_path", "/results/candidate-seed{{seed}}", "--simulation_software",
+            "obdeect_illuminator", "obdeect_atmosphere", "obdeect_optics", "stream_to_simtel",
+            "sim_telarray:bypass_optics=camera_entrance"
+          ],
+          "timeout": 1800
+        }
+      ]
     },
     {
       "name": "compare-illuminator-chain",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.simtools_flasher_chain",
-        "--reference",
+        "{python}", "-m", "obdeect_validation.adapters.simtools_flasher_chain", "--reference",
         "/results/reference-seed1/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
         "/results/reference-seed2/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
         "/results/reference-seed3/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
@@ -481,8 +53,7 @@
         "/results/candidate-seed6/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
         "/results/candidate-seed7/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
         "/results/candidate-seed8/sim_telarray/illuminator_North_ILLN-01_7.0.0_simulate_illuminator_MSTN-02_300nm.simtel.zst",
-        "--gate",
-        "moments"
+        "--gate", "moments"
       ],
       "timeout": 1200
     }
@@ -496,7 +67,7 @@
         "se_metric": "pe_ratio_se",
         "dof_metric": "seed_dof"
       },
-      "basis": "validation plan \u00a72 (2026-12-06): photoelectrons per telescope event 1 %; mean over 8 instrument seeds, se from the scatter between seeds (7 dof)"
+      "basis": "validation plan §2 (2026-12-06): photoelectrons per telescope event 1 %; mean over 8 instrument seeds, se from the scatter between seeds (7 dof)"
     },
     {
       "metric": "centroid_x_difference_deg",
@@ -505,7 +76,7 @@
         "se_metric": "centroid_x_difference_deg_se",
         "dof_metric": "seed_dof"
       },
-      "basis": "validation plan \u00a72 addition (2026-12-21): image centroid 0.005 deg; sim_telarray against itself with two mirror realisations differs by 0.0014 +- 0.0004 deg (adapter docstring), so the plan's PSF centroid 0.002 deg would fail the null test; mean over 8 instrument seeds, se from the scatter between seeds (7 dof)"
+      "basis": "validation plan §2 addition (2026-12-21): image centroid 0.005 deg; sim_telarray against itself with two mirror realisations differs by 0.0014 +- 0.0004 deg (adapter docstring), so the plan's PSF centroid 0.002 deg would fail the null test; mean over 8 instrument seeds, se from the scatter between seeds (7 dof)"
     },
     {
       "metric": "centroid_x_difference_pitch",
@@ -519,7 +90,7 @@
         "se_metric": "centroid_y_difference_deg_se",
         "dof_metric": "seed_dof"
       },
-      "basis": "validation plan \u00a72 addition (2026-12-21): image centroid 0.005 deg; sim_telarray against itself with two mirror realisations differs by 0.0014 +- 0.0004 deg (adapter docstring), so the plan's PSF centroid 0.002 deg would fail the null test; mean over 8 instrument seeds, se from the scatter between seeds (7 dof)"
+      "basis": "validation plan §2 addition (2026-12-21): image centroid 0.005 deg; sim_telarray against itself with two mirror realisations differs by 0.0014 +- 0.0004 deg (adapter docstring), so the plan's PSF centroid 0.002 deg would fail the null test; mean over 8 instrument seeds, se from the scatter between seeds (7 dof)"
     },
     {
       "metric": "centroid_y_difference_pitch",
@@ -530,19 +101,19 @@
       "metric": "length_relative_difference",
       "min": -0.01,
       "max": 0.01,
-      "basis": "validation plan \u00a72 (2026-12-06): Hillas size/width/length means 1 %; no standard error for length (module docstring); reference-vs-reference width differs by 0.7 %, inside 1 %"
+      "basis": "validation plan §2 (2026-12-06): Hillas size/width/length means 1 %; no standard error for length (module docstring); reference-vs-reference width differs by 0.7 %, inside 1 %"
     },
     {
       "metric": "width_relative_difference",
       "min": -0.01,
       "max": 0.01,
-      "basis": "validation plan \u00a72 (2026-12-06): Hillas size/width/length means 1 %; no standard error for width (module docstring); reference-vs-reference width differs by 0.7 %, inside 1 %"
+      "basis": "validation plan §2 (2026-12-06): Hillas size/width/length means 1 %; no standard error for width (module docstring); reference-vs-reference width differs by 0.7 %, inside 1 %"
     },
     {
-        "metric": "d80_relative_difference",
-        "equivalence": {"margin": 0.02, "se_metric": "d80_relative_difference_se"},
-        "basis": "validation plan calibration-devices.md CAL-IL-03: image D80 G-EQ 2 % (diameter around the event centroid with 80 % of the p.e., pixel image)"
-      },
+      "metric": "d80_relative_difference",
+      "equivalence": {"margin": 0.02, "se_metric": "d80_relative_difference_se"},
+      "basis": "validation plan calibration-devices.md CAL-IL-03: image D80 G-EQ 2 % (diameter around the event centroid with 80 % of the p.e., pixel image)"
+    },
     {
       "metric": "event_count_delta",
       "expected": 0,
@@ -552,25 +123,13 @@
   ],
   "variants": {
     "null": {
-      "append_argv": {
-        "compare-illuminator-chain": [
-          "--inject-metric",
-          "pe_ratio*=1"
-        ]
-      },
+      "append_argv": {"compare-illuminator-chain": ["--inject-metric", "pe_ratio*=1"]},
       "description": "pe_ratio scaled by 1: the gates must PASS (checks the metric hook)"
     },
     "injection": {
-      "append_argv": {
-        "compare-illuminator-chain": [
-          "--inject-metric",
-          "pe_ratio+=1"
-        ]
-      },
+      "append_argv": {"compare-illuminator-chain": ["--inject-metric", "pe_ratio+=1"]},
       "expect": "FAIL",
-      "detect": [
-        "pe_ratio"
-      ],
+      "detect": ["pe_ratio"],
       "description": "pe_ratio set to +=1: must be detected (metric-level injection, checks the gate)"
     }
   }

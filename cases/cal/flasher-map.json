@@ -11,8 +11,8 @@
         "name": "map",
         "argv": [
           "{python}", "-m", "obdeect_validation.adapters.cal_flasher", "map", "{{element}}",
-          "{{geometry}}", "--map-radius-m", "1.0", "--bins", "10", "--radial-margin", "0.005", "--time-margin",
-          "0.05", "--photons={{photons}}"
+          "{{geometry}}", "--map-radius-m", "1.0", "--bins", "10", "--radial-margin", "0.005",
+          "--time-margin", "0.05", "--photons={{photons}}"
         ]
       }
     ],

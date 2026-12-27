@@ -89,8 +89,10 @@ GRISU = (
 )
 
 
-def _grisu_entry(tmp_path, name, text):
-    path = tmp_path / name
+def _entry(directory, name, text):
+    """Baseline or candidate entry of a written output file, as the adapter records it."""
+    directory.mkdir(exist_ok=True)
+    path = directory / name
     path.write_text(text, encoding="utf-8")
     return {
         "sha256": golden.common.sha256(path),
@@ -98,38 +100,34 @@ def _grisu_entry(tmp_path, name, text):
     }
 
 
-def test_grisu_banner_only_change_passes(tmp_path):
-    (tmp_path / "a").mkdir()
-    (tmp_path / "b").mkdir()
-    base = _grisu_entry(tmp_path / "a", "x.grisu", GRISU.format(version="0.11.0"))
-    new = _grisu_entry(tmp_path / "b", "x.grisu", GRISU.format(version="0.17.1"))
+@pytest.mark.parametrize(
+    ("replacements", "expected_mismatches"),
+    [
+        pytest.param([], 0, id="banner only"),
+        pytest.param([("2.5000000e-01", "2.5000100e-01")], 1, id="changed value"),
+        pytest.param(
+            [
+                ("2.5000000e-01", "2.5000000e-01 "),
+                ("1.0000000e+00", "1.0000000001e+00"),
+            ],
+            0,
+            id="within tolerance",
+        ),
+    ],
+)
+def test_grisu_comparison(tmp_path, replacements, expected_mismatches):
+    base = _entry(tmp_path / "a", "x.grisu", GRISU.format(version="0.11.0"))
+    changed = GRISU.format(version="0.17.1")
+    for old, new_text in replacements:
+        changed = changed.replace(old, new_text)
+    new = _entry(tmp_path / "b", "x.grisu", changed)
     assert base["sha256"] != new["sha256"]
     details, mismatches, missing = golden.compare({"x.grisu": base}, {"x.grisu": new})
-    assert (mismatches, missing) == (0, 0)
-    assert details["x.grisu"]["verdict"] == "match"
-
-
-def test_grisu_changed_value_fails_beyond_tolerance(tmp_path):
-    (tmp_path / "a").mkdir()
-    (tmp_path / "b").mkdir()
-    base = _grisu_entry(tmp_path / "a", "x.grisu", GRISU.format(version="0.11.0"))
-    changed = GRISU.format(version="0.17.1").replace("2.5000000e-01", "2.5000100e-01")
-    new = _grisu_entry(tmp_path / "b", "x.grisu", changed)
-    details, mismatches, _ = golden.compare({"x.grisu": base}, {"x.grisu": new})
-    assert mismatches == 1
-    assert details["x.grisu"]["differences"]
-
-
-def test_grisu_value_within_tolerance_passes(tmp_path):
-    (tmp_path / "a").mkdir()
-    (tmp_path / "b").mkdir()
-    base = _grisu_entry(tmp_path / "a", "x.grisu", GRISU.format(version="0.11.0"))
-    changed = GRISU.format(version="0.17.1").replace("2.5000000e-01", "2.5000000e-01 ")
-    new = _grisu_entry(
-        tmp_path / "b", "x.grisu", changed.replace("1.0000000e+00", "1.0000000001e+00")
-    )
-    _, mismatches, _ = golden.compare({"x.grisu": base}, {"x.grisu": new})
-    assert mismatches == 0
+    assert (mismatches, missing) == (expected_mismatches, 0)
+    if expected_mismatches:
+        assert details["x.grisu"]["differences"]
+    else:
+        assert details["x.grisu"]["verdict"] == "match"
 
 
 def _photons(rows, total):
@@ -153,73 +151,48 @@ def _photons(rows, total):
     }
 
 
+def _stream_mismatches(base, new):
+    """Mismatches between two photon streams whose file hashes differ."""
+    details, mismatches, _ = golden.compare(
+        {"p.pst": {"sha256": "1", "content": base}},
+        {"p.pst": {"sha256": "2", "content": new}},
+    )
+    return mismatches, details["p.pst"]
+
+
 def test_photon_stream_changed_row_count_fails():
-    base = {"p.pst": {"sha256": "1", "content": _photons(10, 5.0)}}
-    new = {"p.pst": {"sha256": "2", "content": _photons(11, 5.0)}}
-    details, mismatches, _ = golden.compare(base, new)
+    mismatches, details = _stream_mismatches(_photons(10, 5.0), _photons(11, 5.0))
     assert mismatches == 1
-    assert any("rows" in d for d in details["p.pst"]["differences"])
+    assert any("rows" in d for d in details["differences"])
 
 
-def test_photon_stream_column_sum_within_tolerance_passes():
-    base = {"p.pst": {"sha256": "1", "content": _photons(10, 5.0)}}
-    new = {"p.pst": {"sha256": "2", "content": _photons(10, 5.0 + 5e-6 * 1e-2)}}
-    _, mismatches, _ = golden.compare(base, new)
-    assert mismatches == 0
-    far = {"p.pst": {"sha256": "2", "content": _photons(10, 5.0 + 1e-3)}}
-    _, mismatches, _ = golden.compare(base, far)
-    assert mismatches == 1
+@pytest.mark.parametrize(
+    ("total", "expected_mismatches"), [(5.0 + 5e-6 * 1e-2, 0), (5.0 + 1e-3, 1)]
+)
+def test_photon_stream_column_sum_tolerance(total, expected_mismatches):
+    mismatches, _ = _stream_mismatches(_photons(10, 5.0), _photons(10, total))
+    assert mismatches == expected_mismatches
 
 
 def test_photon_stream_metadata_addition_allowed_removal_fails():
-    base_content = _photons(10, 5.0)
     added = _photons(10, 5.0)
     added["records"][0]["metadata"]["new_key"] = 1
     removed = _photons(10, 5.0)
     removed["records"][0]["metadata"] = {}
-    base = {"p.pst": {"sha256": "1", "content": base_content}}
-    _, mismatches, _ = golden.compare(
-        base, {"p.pst": {"sha256": "2", "content": added}}
-    )
-    assert mismatches == 0
-    _, mismatches, _ = golden.compare(
-        base, {"p.pst": {"sha256": "2", "content": removed}}
-    )
-    assert mismatches == 1
+    assert _stream_mismatches(_photons(10, 5.0), added)[0] == 0
+    assert _stream_mismatches(_photons(10, 5.0), removed)[0] == 1
 
 
 def test_model_json_provenance_only_change_passes(tmp_path):
-    (tmp_path / "a").mkdir()
-    (tmp_path / "b").mkdir()
     model = {"format": 1, "optics": {"n": [1, 2]}}
-    (tmp_path / "a" / "m.json").write_text(
-        json.dumps({**model, "provenance": {"v": "0.11.0"}, "sha256": "x"})
-    )
-    (tmp_path / "b" / "m.json").write_text(
-        json.dumps({**model, "provenance": {"v": "0.17.1", "k": 1}, "sha256": "y"})
-    )
-    base = {
-        "m.json": {
-            "sha256": "1",
-            "content": golden.content_summary(tmp_path / "a" / "m.json"),
-        }
-    }
-    new = {
-        "m.json": {
-            "sha256": "2",
-            "content": golden.content_summary(tmp_path / "b" / "m.json"),
-        }
-    }
-    _, mismatches, _ = golden.compare(base, new)
+    old = {**model, "provenance": {"v": "0.11.0"}, "sha256": "x"}
+    new = {**model, "provenance": {"v": "0.17.1", "k": 1}, "sha256": "y"}
+    base = {"m.json": _entry(tmp_path / "a", "m.json", json.dumps(old))}
+    current = {"m.json": _entry(tmp_path / "b", "m.json", json.dumps(new))}
+    _, mismatches, _ = golden.compare(base, current)
     assert mismatches == 0
-    changed = {
-        "m.json": {
-            "sha256": "3",
-            "content": golden.content_summary(tmp_path / "b" / "m.json"),
-        }
-    }
-    changed["m.json"]["content"]["sha256"] = "different"
-    _, mismatches, _ = golden.compare(base, changed)
+    current["m.json"]["content"]["sha256"] = "different"
+    _, mismatches, _ = golden.compare(base, current)
     assert mismatches == 1
 
 

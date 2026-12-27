@@ -3,107 +3,53 @@
   "name": "LST-SHW-06: CORSIKA muon rings in the LSTN-01 camera (photo-electrons per arc, ring width): obdeect chain vs direct sim_telarray",
   "tier": "acceptance",
   "reference": "sim_telarray",
-  "requires": [
-    "obdeect",
-    "simtools-generate-array-config"
-  ],
-  "inputs": [
-    "{validation}/inputs/muon-20deg-North-n4000.iact"
-  ],
+  "requires": ["obdeect", "simtools-generate-array-config"],
+  "inputs": ["{validation}/inputs/muon-20deg-North-n4000.iact"],
   "timeout": 43200,
   "commands": [
     {
       "name": "generate-sim_telarray-config",
       "timeout": 900,
       "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "North",
-        "--array_element_list",
-        "LSTN-01",
-        "--model_version",
-        "8.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
+        "simtools-generate-array-config", "--site", "North", "--array_element_list", "LSTN-01",
+        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
       ]
     },
     {
       "name": "muon-ring",
       "timeout": 43200,
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.shower_muon_ring",
-        "--mode",
-        "camera",
-        "--config",
-        "cfg/model/8.0.0/CTAO.cfg",
-        "--input",
-        "{validation}/inputs/muon-20deg-North-n4000.iact",
-        "--azimuth",
-        "180",
-        "--zenith",
-        "20",
-        "--margin",
-        "0.01"
+        "{python}", "-m", "obdeect_validation.adapters.shower_muon_ring", "--mode", "camera",
+        "--config", "cfg/model/8.0.0/CTAO.cfg", "--input",
+        "{validation}/inputs/muon-20deg-North-n4000.iact", "--azimuth", "180", "--zenith", "20",
+        "--margin", "0.01"
       ]
     }
   ],
   "metrics": [
     {
       "metric": "ring_arc_pe_rel_worst",
-      "equivalence": {
-        "margin": 0.01,
-        "se_metric": "ring_arc_pe_rel_worst_se"
-      },
+      "equivalence": {"margin": 0.01, "se_metric": "ring_arc_pe_rel_worst_se"},
       "basis": "validation plan lst.md LST-SHW-06: CORSIKA muons, ring intensity per unit arc and ring width, G-EQ 1 %"
     },
     {
       "metric": "ring_width_rel",
-      "equivalence": {
-        "margin": 0.01,
-        "se_metric": "ring_width_rel_se"
-      },
+      "equivalence": {"margin": 0.01, "se_metric": "ring_width_rel_se"},
       "basis": "validation plan lst.md LST-SHW-06: CORSIKA muons, ring intensity per unit arc and ring width, G-EQ 1 %"
     },
-    {
-      "metric": "rings_compared",
-      "record": true,
-      "reason": "rings in the comparison"
-    },
-    {
-      "metric": "ring_radius_mean_deg",
-      "record": true,
-      "reason": "mean fitted radius"
-    },
-    {
-      "metric": "ring_width_reference_deg",
-      "record": true,
-      "reason": "sim_telarray ring width"
-    }
+    {"metric": "rings_compared", "record": true, "reason": "rings in the comparison"},
+    {"metric": "ring_radius_mean_deg", "record": true, "reason": "mean fitted radius"},
+    {"metric": "ring_width_reference_deg", "record": true, "reason": "sim_telarray ring width"}
   ],
   "variants": {
     "null": {
-      "append_argv": {
-        "muon-ring": [
-          "--null-reference"
-        ]
-      },
+      "append_argv": {"muon-ring": ["--null-reference"]},
       "description": "second sim_telarray seed replaces the candidate"
     },
     "injection": {
-      "append_argv": {
-        "muon-ring": [
-          "--inject-scale",
-          "0.97"
-        ]
-      },
+      "append_argv": {"muon-ring": ["--inject-scale", "0.97"]},
       "expect": "FAIL",
-      "detect": [
-        "ring_arc_pe_rel_worst"
-      ],
+      "detect": ["ring_arc_pe_rel_worst"],
       "description": "candidate photo-electrons x 0.97"
     }
   }

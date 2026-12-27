@@ -16,15 +16,11 @@ Metrics (level = mean photons per flashed pixel, given as photo-electrons x --ph
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
-
 import numpy as np
 
 from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import camera_event_data as ced
-from obdeect_validation.adapters import camera_stimuli as cs
-from obdeect_validation.adapters import camera_trigger, common
+from obdeect_validation.adapters import camera_trigger
 from obdeect_validation.adapters import pixel_pairs as pp
 
 #: sim_telarray settings that switch the pixel-to-pixel variations off.
@@ -136,32 +132,6 @@ def half_point_difference(levels, flags, seed: int = 1, replicas: int = BOOTSTRA
     return central, float(np.std(draws, ddof=1)), sim, native
 
 
-def led_stream(setup, work, tag, positions, use, photons, events, wavelength) -> Path:
-    leds = work / f"{tag}-leds.dat"
-    _, radius = cc.uniform_led_file(setup.camera_file, leds, 1.0, positions)
-    pst = work / f"{tag}.pst"
-    common.command(
-        [
-            "obdeect", "sources", "run", "led",
-            "--camera-file", leds,
-            "--mirror-class", "1",
-            "--use", " ".join(str(i) for i in use),
-            "--require", "0",
-            "--observation-level", setup.altitude_m,
-            "--seed", setup.seed,
-            "--atmosphere-id", "-1",
-            "--events", events,
-            "--spectrum", f"fixed:wavelength_nm={wavelength:g}",
-            "--pulse", "gauss:sigma_ns=0.5,mean_ns=30",
-            "--photons", photons,
-            "--camera-radius", f"{radius:.4f}",
-            "-o", pst,
-        ],
-        work / f"{tag}-led.log",
-    )  # fmt: skip
-    return pst
-
-
 def main(argv=None) -> int:
     parser = cc.base_parser(
         "Turn-on of one trigger group, native camera vs sim_telarray"
@@ -178,10 +148,7 @@ def main(argv=None) -> int:
     parser.add_argument("--inject-threshold-factor", type=float, default=1.0)
     parser.add_argument("--inject-threshold-add", type=float, default=0.0)
     args = parser.parse_args(argv)
-    setup = cc.setup_from_args(args)
-    root = Path.cwd().resolve()
-    work = root / "work"
-    details = cc.collect_details(setup, {"case": "trigger group turn-on", "nsb": "on"})
+    setup, root, work, details = pp.case_setup(args, "trigger group turn-on", nsb="on")
 
     def edit(model):
         nominal_pixels(model["variations"])
@@ -202,9 +169,10 @@ def main(argv=None) -> int:
         sim_flags, native_flags = [], []
         for part in range(max(1, setup.events // block)):
             tag = f"l{level_index}-{part}"
-            pst = led_stream(
-                setup, work, tag, positions, use, photons, block, args.wavelength
-            )
+            pst = pp.led_stream(
+                setup, work, tag, positions, photons, block,
+                use=use, fraction=1.0, wavelength=args.wavelength,
+            )  # fmt: skip
             chain = pp.run_pair(
                 setup, model, pst, work, tag, nsb_scale=1.0, forced=False,
                 seed_offset=100 * level_index + part,
@@ -216,9 +184,7 @@ def main(argv=None) -> int:
             sim_flags.append(reference)
             native_flags.append(candidate)
             unexpected += extra
-            cs.remove_inputs(
-                pst, chain["native"], chain["simtel"], work / f"{tag}-sim" / "sim.hdata"
-            )
+            pp.remove_pair(pst, chain, work, tag)
         reference, candidate = np.concatenate(sim_flags), np.concatenate(native_flags)
         flags.append((reference, candidate))
         points.append(
@@ -242,7 +208,7 @@ def main(argv=None) -> int:
             "turnon_half_point_pe_sim": sim,
             "turnon_half_point_pe_native": native,
         }
-    common.write_results(metrics, json.loads(json.dumps(details, default=float)), root)
+    pp.write_case(metrics, details, root)
     return 0
 
 

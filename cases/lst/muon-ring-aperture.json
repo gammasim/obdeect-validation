@@ -3,34 +3,22 @@
   "name": "LST-SHW-06: muon ring photons per unit arc on the dish vs analytic, sources muon at impact 0-12 m",
   "tier": "acceptance",
   "reference": "analytic",
-  "requires": [
-    "obdeect"
-  ],
+  "requires": ["obdeect"],
   "timeout": 7200,
   "commands": [
     {
       "name": "muon-ring",
       "timeout": 43200,
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.shower_muon_ring",
-        "--mode",
-        "aperture",
-        "--events",
-        "100",
-        "--margin",
-        "0.02"
+        "{python}", "-m", "obdeect_validation.adapters.shower_muon_ring", "--mode", "aperture",
+        "--events", "100", "--margin", "0.02"
       ]
     }
   ],
   "metrics": [
     {
       "metric": "ring_arc_analytic_rel_worst",
-      "equivalence": {
-        "margin": 0.02,
-        "se_metric": "ring_arc_analytic_rel_worst_se"
-      },
+      "equivalence": {"margin": 0.02, "se_metric": "ring_arc_analytic_rel_worst_se"},
       "basis": "validation plan lst.md LST-SHW-06: ring intensity per unit arc vs analytic, G-ANA 2 %"
     },
     {
@@ -41,22 +29,13 @@
   ],
   "variants": {
     "null": {
-      "append_argv": {
-        "muon-ring": []
-      },
+      "append_argv": {"muon-ring": []},
       "description": "analytic comparison: the unmodified run is its own null"
     },
     "injection": {
-      "append_argv": {
-        "muon-ring": [
-          "--inject-scale",
-          "1.05"
-        ]
-      },
+      "append_argv": {"muon-ring": ["--inject-scale", "1.05"]},
       "expect": "FAIL",
-      "detect": [
-        "ring_arc_analytic_rel_worst"
-      ],
+      "detect": ["ring_arc_analytic_rel_worst"],
       "description": "arc intensity x 1.05"
     }
   }

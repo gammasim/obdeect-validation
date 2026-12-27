@@ -1032,30 +1032,29 @@ def aligned_events(chain: dict, telescope_id: int) -> dict:
         matched.append((event_id, number, row))
     n_match = len(matched)
     n_sim = len(sim_samples)
+    rows = np.asarray([row for _, _, row in matched], dtype=np.intp)
     if n_match:
-        first = sim_samples[matched[0][0]][1]
+        first_id, _, first_row = matched[0]
+        first = sim_samples[first_id][1]
         s_samp = np.empty((n_match, *first.shape), dtype=first.dtype)
-        s_pe = np.empty((n_match, *np.shape(sim_pe[matched[0][0]])), dtype=float)
-        n_pe = np.empty((n_match, *np.shape(native["pe_pixel"][0])), dtype=float)
+        s_pe = np.empty((n_match, *np.shape(sim_pe[first_id])), dtype=float)
+        n_pe = np.empty(
+            (n_match, *np.shape(native["pe_pixel"][first_row])), dtype=float
+        )
     else:
         s_samp = s_pe = n_pe = np.empty((0,), dtype=float)
-    numbers, s_trig, n_trig, read_rows = [], [], [], []
-    for i, (event_id, number, row) in enumerate(matched):
+    for i, (event_id, _, row) in enumerate(matched):
         s_samp[i] = sim_samples.pop(event_id)[1]
         s_pe[i] = sim_pe[event_id]
         n_pe[i] = native["pe_pixel"][row]
-        numbers.append(number)
-        s_trig.append(True)
-        n_trig.append(bool(native["triggered"][row]))
-        read_rows.append(int(native["readout_index"][row]))
     del sim_samples
     if n_match:
         with np.load(chain["native"]) as data:
             native_samples = data["samples"]
-        rows = np.asarray(read_rows, dtype=np.intp)
-        if len(rows) != len(native_samples) or np.any(rows != np.arange(len(rows))):
+        read_rows = native["readout_index"][rows].astype(np.intp)
+        if not np.array_equal(read_rows, np.arange(len(native_samples))):
             # Not every read-out row is matched in order: copy the matched rows only.
-            native_samples = native_samples[rows]
+            native_samples = native_samples[read_rows]
     else:
         native_samples = np.empty((0,), dtype=float)
     # Native events that sim_telarray did not write (not triggered in sim).
@@ -1066,13 +1065,13 @@ def aligned_events(chain: dict, telescope_id: int) -> dict:
     ]
     sim_only = sorted(sim_numbers - {int(n) for n in native["event"]})
     return {
-        "numbers": np.array(numbers, dtype=int),
+        "numbers": np.array([number for _, number, _ in matched], dtype=int),
         "sim_samples": s_samp,
         "native_samples": native_samples,
         "sim_pe": s_pe,
         "native_pe": n_pe,
-        "sim_triggered": np.array(s_trig, dtype=bool),
-        "native_triggered": np.array(n_trig, dtype=bool),
+        "sim_triggered": np.ones(n_match, dtype=bool),
+        "native_triggered": np.asarray(native["triggered"], dtype=bool)[rows],
         "native_events": len(native["event"]),
         "sim_events": n_sim,
         "native_only_triggered": native_only,
@@ -1156,47 +1155,43 @@ def gain_charge_array(samples, gain: int, pedestal, window) -> np.ndarray:
     return out
 
 
-def pedestal_summary(samples, pedestal: slice, label: str = "pedestal") -> dict:
-    """Pedestal of one simulator from (events, gains, pixels, samples), high gain (gain 0).
+def pedestal_moments(samples, pedestal) -> tuple[np.ndarray, np.ndarray]:
+    """Per event and pixel: sum and sum of squares of the high-gain pedestal samples.
 
-    mean_adc: mean over events and pixels of the pedestal-sample mean.
-    rms_adc_median: median over pixels of the standard deviation over events and pedestal samples.
-    Raises ValueError when there are no events (label names the level in the message).
+    samples: (events, gains, pixels, samples). The sums of ADC integers are exact in float64.
     """
     arr = np.asarray(samples)
-    if arr.ndim != 4 or arr.shape[0] == 0:
-        n_events = arr.shape[0] if arr.ndim > 0 else 0
-        raise ValueError(
-            f"{label}: no events to summarise (events {n_events}); "
-            "check the trigger / forced-trigger setting of this level"
-        )
-    high = arr[:, 0][..., pedestal]  # (events, pixels, ped samples), native dtype
-    # Float copies per block of events (sums of ADC counts are exact in float64).
-    total = 0.0
-    per_event = np.empty(high.shape[0])
-    for start, stop in event_blocks(high):
-        block = np.asarray(high[start:stop], dtype=float)
-        per_event[start:stop] = block.mean(axis=(1, 2))
-        total += float(block.sum())
-    # Pixel RMS per block of pixels (each pixel's sample standard deviation over events and samples).
-    n_pixels = high.shape[1]
-    rms = np.empty(n_pixels)
-    pixel_step = max(1, FLOAT_BLOCK_BYTES // max(1, high.shape[0] * high.shape[2] * 8))
-    for p0 in range(0, n_pixels, pixel_step):
-        block = np.asarray(high[:, p0 : p0 + pixel_step], dtype=float)
-        for j in range(block.shape[1]):
-            rms[p0 + j] = block[:, j, :].std(ddof=1)
-    return {
-        "mean_adc": float(total / high.size),
-        "rms_adc_median": float(np.median(rms)),
-        "per_event_mean_adc": per_event,
-    }
+    sums = np.empty((arr.shape[0], arr.shape[2]))
+    squares = np.empty((arr.shape[0], arr.shape[2]))
+    for start, stop in event_blocks(arr):
+        high = np.asarray(arr[start:stop, 0][..., pedestal], dtype=float)
+        sums[start:stop] = high.sum(axis=2)
+        squares[start:stop] = (high**2).sum(axis=2)
+    return sums, squares
 
 
 def paired_difference(reference, candidate) -> tuple[float, float, float]:
     """Mean of candidate - reference over events, its standard deviation and its standard error."""
     diff = np.asarray(candidate, dtype=float) - np.asarray(reference, dtype=float)
     return mean_se(diff)
+
+
+def pedestal_summary(samples, pedestal: slice) -> dict:
+    """Pedestal of one simulator from (events, gains, pixels, samples), high gain (gain 0).
+
+    mean_adc: mean over events and pixels of the pedestal-sample mean.
+    rms_adc_median: median over pixels of the standard deviation over events and pedestal samples.
+    """
+    high = np.asarray(samples, dtype=float)[:, 0][
+        ..., pedestal
+    ]  # (events, pixels, ped samples)
+    per_event = high.mean(axis=(1, 2))
+    rms = np.array([high[:, p, :].std(ddof=1) for p in range(high.shape[1])])
+    return {
+        "mean_adc": float(high.mean()),
+        "rms_adc_median": float(np.median(rms)),
+        "per_event_mean_adc": per_event,
+    }
 
 
 def jackknife_se(n_events: int, statistic) -> float:
@@ -1311,6 +1306,7 @@ __all__ = [
     "make_photons",
     "mean_se",
     "paired_difference",
+    "pedestal_moments",
     "pedestal_summary",
     "pixel_ratio_stats",
     "read_camera_npz",

@@ -4,9 +4,7 @@ Synthetic aligned events only (no simulation). A merge of two chunks must equal 
 same events for means, standard errors, RMS ratios and counts.
 """
 
-import importlib.util
 import json
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -19,12 +17,6 @@ from obdeect_validation.adapters import camera_common as cc
 from obdeect_validation.adapters import camera_pedestal as pedestal
 
 ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location(
-    "make_case_jobs", ROOT / "containers" / "htcondor" / "make_case_jobs.py"
-)
-make_case_jobs = importlib.util.module_from_spec(_spec)
-sys.modules["make_case_jobs"] = make_case_jobs
-_spec.loader.exec_module(make_case_jobs)
 
 PED = slice(0, 5)
 
@@ -92,11 +84,17 @@ def test_pedestal_pooled_metrics_match_direct_formulas_on_one_run():
     assert metrics["pedestal_off_rms_ratio_minus_one_se"] == pytest.approx(
         cc.jackknife_se(n, ratio), rel=1e-8
     )
+    # The pedestal adapter returns these pooled formulas.
+    assert pedestal.pedestal_metrics(aligned, PED, "off") == metrics
 
 
 def test_pedestal_merge_of_two_chunks_equals_single_run_on_same_events():
     first = _aligned(3, events=9, offset=0.4)
+    # A much noisier second chunk: the pooled RMS is not the mean of the chunk RMS values.
     second = _aligned(4, events=7, offset=0.4)
+    second["native_samples"] = second["native_samples"] + np.random.default_rng(
+        9
+    ).normal(0.0, 4.0, size=second["native_samples"].shape)
     combined = {
         "sim_samples": np.concatenate([first["sim_samples"], second["sim_samples"]]),
         "native_samples": np.concatenate(
@@ -124,33 +122,13 @@ def test_pedestal_merge_of_two_chunks_equals_single_run_on_same_events():
     )
     assert merged["pedestal_off_event_count_delta"] == expected_delta
 
-
-def test_pedestal_merge_pools_rms_not_averages_chunk_rms():
-    # Chunks with different spreads: the pooled RMS is not the mean of the chunk RMS values.
-    quiet = _aligned(5, events=10)
-    noisy = _aligned(6, events=10)
-    noisy["native_samples"] = noisy["native_samples"] + np.random.default_rng(9).normal(
-        0.0, 4.0, size=noisy["native_samples"].shape
+    rms = "pedestal_off_rms_native_adc"
+    a, b = (
+        chunks.pedestal_metrics_from_data(_pedestal_run(x, tags=("off",)), "off")[rms]
+        for x in (first, second)
     )
-    a = chunks.pedestal_metrics_from_data(
-        chunks.pedestal_event_data(quiet, PED, "off"), "off"
-    )
-    b = chunks.pedestal_metrics_from_data(
-        chunks.pedestal_event_data(noisy, PED, "off"), "off"
-    )
-    merged = chunks.pooled_metrics(
-        "pedestal",
-        chunks.merge_data(
-            [
-                chunks.pedestal_event_data(quiet, PED, "off"),
-                chunks.pedestal_event_data(noisy, PED, "off"),
-            ]
-        ),
-    )
-    assert merged["pedestal_off_rms_native_adc"] != pytest.approx(
-        0.5 * (a["pedestal_off_rms_native_adc"] + b["pedestal_off_rms_native_adc"])
-    )
-    assert merged["pedestal_off_rms_native_adc"] > a["pedestal_off_rms_native_adc"]
+    assert merged[rms] != pytest.approx(0.5 * (a + b))
+    assert merged[rms] > a
 
 
 def test_timing_merge_of_two_chunks_equals_single_run():
@@ -177,6 +155,7 @@ def test_timing_merge_of_two_chunks_equals_single_run():
     for key in single:
         assert merged[key] == pytest.approx(single[key], rel=1e-12, abs=1e-12), key
     assert merged["trigger_time_diff_ns_n"] == 52
+    assert merged["trigger_time_matched_events"] == 52
     assert merged["trigger_time_count_delta"] == 3
     expected_mean, _, expected_se = cc.paired_difference(
         np.concatenate([sim1, sim2]), np.concatenate([nat1, nat2])
@@ -188,24 +167,6 @@ def test_timing_merge_of_two_chunks_equals_single_run():
 def test_timing_metrics_from_data_needs_two_events():
     with pytest.raises(RuntimeError):
         chunks.timing_metrics_from_data(chunks.timing_event_data([1.0], [1.1], 0))
-
-
-def test_adapter_timing_metrics_match_pooled_formula():
-    data = chunks.timing_event_data([1.0, 2.0, 3.5], [1.2, 2.1, 3.4], 0)
-    metrics = chunks.timing_metrics_from_data(data)
-    assert metrics["trigger_time_diff_ns"] == pytest.approx(
-        cc.paired_difference(data["sim"], data["native"])[0]
-    )
-    assert metrics["trigger_time_matched_events"] == 3
-
-
-def test_adapter_pedestal_metrics_are_the_pooled_formulas():
-    aligned = _aligned(2, events=6)
-    assert pedestal.pedestal_metrics(aligned, PED, "nsb") == (
-        chunks.pedestal_metrics_from_data(
-            chunks.pedestal_event_data(aligned, PED, "nsb"), "nsb"
-        )
-    )
 
 
 def test_merge_rejects_mismatched_chunks():
@@ -229,21 +190,15 @@ def test_chunk_data_round_trip(tmp_path):
         chunks.load_chunk_data(tmp_path / "missing")
 
 
-def test_merge_main_writes_metrics_from_chunk_directories(tmp_path, monkeypatch):
-    dirs = []
-    for k, data in enumerate(
-        [
-            chunks.timing_event_data([1.0, 2.0, 3.0], [1.1, 2.2, 2.9], 0),
-            chunks.timing_event_data([4.0, 5.0], [4.2, 5.3], 1),
-        ]
-    ):
-        d = tmp_path / f"c{k}"
-        d.mkdir()
-        chunks.save_chunk_data(d, data)
-        (d / "metrics.json").write_text(
-            json.dumps({"candidate_pipeline_complete": 1}), encoding="utf-8"
-        )
-        dirs.append(d)
+def test_merge_main_writes_metrics_from_chunk_directories(
+    tmp_path, monkeypatch, write_chunk_dir
+):
+    dirs = [
+        write_chunk_dir(
+            "c0", chunks.timing_event_data([1.0, 2.0, 3.0], [1.1, 2.2, 2.9], 0)
+        ),
+        write_chunk_dir("c1", chunks.timing_event_data([4.0, 5.0], [4.2, 5.3], 1)),
+    ]
     out = tmp_path / "merged"
     out.mkdir()
     monkeypatch.chdir(out)
@@ -256,21 +211,21 @@ def test_merge_main_writes_metrics_from_chunk_directories(tmp_path, monkeypatch)
     assert details["chunk_events"] == [3, 2]
 
 
-def test_merge_main_refuses_incomplete_chunk(tmp_path, monkeypatch):
-    d = tmp_path / "c0"
-    d.mkdir()
-    chunks.save_chunk_data(d, chunks.timing_event_data([1.0, 2.0], [1.0, 2.0], 0))
-    (d / "metrics.json").write_text(
-        json.dumps({"candidate_pipeline_complete": 0}), encoding="utf-8"
-    )
+def test_merge_main_refuses_incomplete_chunk(tmp_path, monkeypatch, write_chunk_dir):
+    data = chunks.timing_event_data([1.0, 2.0], [1.0, 2.0], 0)
+    directory = write_chunk_dir("c0", data, complete=0)
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit):
-        chunks.main(["--kind", "timing", "--chunks", str(d)])
+        chunks.main(["--kind", "timing", "--chunks", str(directory)])
 
 
 # --------------------------------------------------------------------------------------------
 # Case definitions and chunk jobs
 # --------------------------------------------------------------------------------------------
+
+
+def _option(argv, flag):
+    return argv[argv.index(flag) + 1]
 
 
 def _timing_case(events: str = "200", chunks_spec=None):
@@ -315,47 +270,46 @@ def _timing_case(events: str = "200", chunks_spec=None):
     return case
 
 
-def test_expand_chunks_without_definition_is_identity():
+def test_expand_chunks_without_definition_is_identity(make_case_jobs):
     case = _timing_case()
     chunk_cases, merge = make_case_jobs.expand_chunks(case)
     assert chunk_cases == [case]
     assert merge is None
 
 
-def test_expand_chunks_writes_chunk_cases_and_merge_case():
+def test_expand_chunks_writes_chunk_cases_and_merge_case(make_case_jobs):
     case = _timing_case(chunks_spec={"count": 3, "events": 404})
+    case["variants"]["injection"]["detect"] = ["trigger_time_diff_ns"]
     chunk_cases, merge = make_case_jobs.expand_chunks(case)
-    assert [c["id"] for c in chunk_cases] == [
-        "camera.timing-x-8.0.0-c0",
-        "camera.timing-x-8.0.0-c1",
-        "camera.timing-x-8.0.0-c2",
-    ]
+    ids = [f"camera.timing-x-8.0.0-c{k}" for k in range(3)]
+    assert [c["id"] for c in chunk_cases] == ids
     for k, chunk in enumerate(chunk_cases):
         argv = chunk["commands"][1]["argv"]
-        assert argv[argv.index("--events") + 1] == "404"
-        assert argv[argv.index("--seed") + 1] == str(1 + chunks.SEED_STEP * k)
+        assert _option(argv, "--events") == "404"
+        assert _option(argv, "--seed") == str(1 + chunks.SEED_STEP * k)
         assert "chunks" not in chunk
+        assert chunk["metrics"] == []  # the merge job evaluates the case metrics
+        assert chunk["variants"]["injection"] == {
+            "append_argv": {"camera-timing": ["--inject-time-shift-ns", "0.3"]},
+            "expect": "FAIL",
+        }  # no detect: a chunk job has no checks to detect with
         runner.validate_case(chunk)  # still a valid case
     # the case itself is not changed
-    assert (
-        case["commands"][1]["argv"][case["commands"][1]["argv"].index("--events") + 1]
-        == "200"
-    )
+    assert _option(case["commands"][1]["argv"], "--events") == "200"
     assert merge["id"] == "camera.timing-x-8.0.0"
     argv = merge["commands"][0]["argv"]
-    assert argv[argv.index("--kind") + 1] == "timing"
-    assert argv[argv.index("--chunks") + 1 :] == [
-        "/chunks/camera.timing-x-8.0.0-c0/camera.timing-x-8.0.0-c0",
-        "/chunks/camera.timing-x-8.0.0-c1/camera.timing-x-8.0.0-c1",
-        "/chunks/camera.timing-x-8.0.0-c2/camera.timing-x-8.0.0-c2",
-    ]
+    assert _option(argv, "--kind") == "timing"
+    assert argv[argv.index("--chunks") + 1 :] == [f"/chunks/{i}/{i}" for i in ids]
     assert merge["metrics"] == case["metrics"]
     assert set(merge["variants"]) == {"null", "injection"}
-    assert merge["variants"]["injection"]["expect"] == "FAIL"
+    injection = merge["variants"]["injection"]
+    assert injection["expect"] == "FAIL"
+    assert injection["detect"] == ["trigger_time_diff_ns"]
+    assert injection["append_argv"] == {"chunk-merge": []}
     runner.validate_case(merge)
 
 
-def test_expand_chunks_rejects_case_without_chunkable_adapter():
+def test_expand_chunks_rejects_case_without_chunkable_adapter(make_case_jobs):
     case = _timing_case(chunks_spec={"count": 2, "events": 10})
     case["commands"][1]["argv"][2] = "obdeect_validation.adapters.other"
     with pytest.raises(SystemExit):
@@ -388,7 +342,7 @@ def test_chunk_data_survives_intermediate_cleanup(tmp_path):
     assert (tmp_path / chunks.CHUNK_DATA).is_file()
 
 
-def test_bias_curve_case_is_10_chunks_merged_by_trigger_bias_merge():
+def test_bias_curve_case_is_10_chunks_merged_by_trigger_bias_merge(make_case_jobs):
     """lst.trg.bias-curve-lstn01: 20000 events as 10 chunks of 2000, merged by trigger_bias_merge."""
     case = runner.load_case_file(ROOT / "cases" / "lst" / "trg-bias-curve-lstn01.json")[
         0
@@ -399,15 +353,13 @@ def test_bias_curve_case_is_10_chunks_merged_by_trigger_bias_merge():
     for chunk in chunk_cases:
         runner.validate_case(chunk)
         argv = chunk["commands"][-1]["argv"]
-        assert argv[argv.index("--events") + 1] == "2000"
-        seeds.append(int(argv[argv.index("--seed") + 1]))
+        assert _option(argv, "--events") == "2000"
+        seeds.append(int(_option(argv, "--seed")))
     assert len(set(seeds)) == 10
     argv = merge["commands"][0]["argv"]
-    assert (
-        argv[argv.index("-m") + 1] == "obdeect_validation.adapters.trigger_bias_merge"
-    )
-    assert argv[argv.index("--rate-margin") + 1] == "0.1"
-    assert argv[argv.index("--min-rate-hz") + 1] == "100"
+    assert _option(argv, "-m") == "obdeect_validation.adapters.trigger_bias_merge"
+    assert _option(argv, "--rate-margin") == "0.1"
+    assert _option(argv, "--min-rate-hz") == "100"
     assert merge["metrics"] == case["metrics"]
     runner.validate_case(merge)
 
@@ -417,20 +369,3 @@ def test_reference_seed_follows_the_chunk_seed():
         cc.simtel_seed(SimpleNamespace(seed=1 + chunks.SEED_STEP * k)) for k in range(3)
     ]
     assert seeds == [cc.SIMTEL_RANDOM_SEED + chunks.SEED_STEP * k for k in range(3)]
-
-
-def test_chunk_jobs_have_no_metrics_and_merge_keeps_detect():
-    case = _timing_case(chunks_spec={"count": 3, "events": 404})
-    case["variants"]["injection"]["detect"] = ["trigger_time_diff_ns"]
-    chunk_cases, merge = make_case_jobs.expand_chunks(case)
-    for chunk in chunk_cases:
-        assert chunk["metrics"] == []  # the merge job evaluates the case metrics
-        assert chunk["variants"]["injection"] == {
-            "append_argv": {"camera-timing": ["--inject-time-shift-ns", "0.3"]},
-            "expect": "FAIL",
-        }  # no detect: a chunk job has no checks to detect with
-        runner.validate_case(chunk)
-    assert merge["metrics"] == case["metrics"]
-    assert merge["variants"]["injection"]["detect"] == ["trigger_time_diff_ns"]
-    assert merge["variants"]["injection"]["append_argv"] == {"chunk-merge": []}
-    runner.validate_case(merge)

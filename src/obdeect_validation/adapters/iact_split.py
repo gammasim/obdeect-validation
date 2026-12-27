@@ -44,15 +44,6 @@ class Layout:
     numbers: tuple[int, ...]
 
     @property
-    def shower_starts(self) -> list[int]:
-        """Byte offsets of the first EventHeader of each shower (reuses of a shower are consecutive)."""
-        return [
-            start
-            for i, start in enumerate(self.starts)
-            if i == 0 or self.numbers[i] != self.numbers[i - 1]
-        ]
-
-    @property
     def shower_indices(self) -> list[int]:
         """Index into starts of the first EventHeader of each shower."""
         return [

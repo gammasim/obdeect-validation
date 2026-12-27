@@ -1,16 +1,10 @@
 """Per-event data and metrics of the chunkable camera modes: stimuli (single pe, pixel flat,
 linearity, pedestal NSB), flasher and trigger turn-on.
 
-Every mode is two steps. The event data are arrays whose first axis is the event (plus counts and
-the run parameters); the metrics are computed from event data only. A single run computes its
-metrics from its own event data. A chunk run saves its event data (chunk_data.npz) and the merge
-(camera_chunks.main) pools the event data of the chunks with camera_chunks.merge_data and calls the
-same metric function. Merged metrics therefore equal the metrics of one run on the same events
-(means, standard errors and bootstrap replicas use the pooled events). Verdicts are never averaged.
-
-Keys: per-level or per-intensity arrays are prefixed "<tag>__" (tags "single", "lin<level>",
-"off", "nsb<k>", "i<photons>"). Counts named in camera_chunks.SUMMED_SUFFIXES are summed when merged;
-"params" (JSON with the slices, levels, photons, bootstrap replicas) must agree between chunks.
+Each mode has an *_arrays function (first axis: event, plus counts) and a *_metrics_from_data
+function, used by single runs and by the chunk merge (camera_chunks) alike. Per-level arrays are
+prefixed "<tag>__" (tags "single", "lin<level>", "off", "nsb<k>", "i<photons>"); "params" (JSON with
+slices, levels, photons, bootstrap replicas) must agree between chunks.
 """
 
 from __future__ import annotations
@@ -29,11 +23,6 @@ SEP = "__"
 PARAMS = "params"
 
 
-# --------------------------------------------------------------------------------------------
-# Parameters
-# --------------------------------------------------------------------------------------------
-
-
 def encode_params(params: dict) -> np.ndarray:
     """Run parameters as a 0-d string array (stored in chunk_data.npz, must agree when merged)."""
     return np.array(json.dumps(params, sort_keys=True))
@@ -47,8 +36,12 @@ def slice_to_list(value: slice) -> list:
     return [value.start, value.stop, value.step]
 
 
-def slice_from_list(value) -> slice:
-    return slice(*value)
+def window_params(setup) -> dict:
+    """Pedestal samples and charge window of a run (must agree between chunks)."""
+    return {
+        "pedestal": slice_to_list(setup.pedestal_samples),
+        "window": slice_to_list(setup.window),
+    }
 
 
 def with_params(data: dict, params: dict) -> dict:
@@ -56,25 +49,14 @@ def with_params(data: dict, params: dict) -> dict:
     return {**data, PARAMS: encode_params(params)}
 
 
-def _pedestal_moments(samples, pedestal) -> tuple[np.ndarray, np.ndarray]:
-    """Per event and pixel: sum and sum of squares of the high-gain pedestal samples (events, pixels)."""
-    arr = np.asarray(samples)
-    sums = np.empty((arr.shape[0], arr.shape[2]))
-    squares = np.empty((arr.shape[0], arr.shape[2]))
-    for start, stop in cc.event_blocks(arr):
-        high = np.asarray(arr[start:stop, 0][..., pedestal], dtype=float)
-        sums[start:stop] = high.sum(axis=2)
-        squares[start:stop] = (high**2).sum(axis=2)
-    return sums, squares
-
-
-def _ped_count(samples, pedestal) -> int:
-    return len(range(*pedestal.indices(np.asarray(samples).shape[-1])))
-
-
-# --------------------------------------------------------------------------------------------
-# Single pe
-# --------------------------------------------------------------------------------------------
+def _charges(aligned: dict, pedestal, window) -> dict:
+    """High-gain charge per event and pixel of both tools (q_native, q_sim)."""
+    return {
+        f"q_{tool}": cc.gain_charge_array(
+            aligned[f"{tool}_samples"], 0, pedestal, window
+        )
+        for tool in ("native", "sim")
+    }
 
 
 def single_pe_arrays(aligned: dict, pedestal, window) -> dict:
@@ -86,20 +68,18 @@ def single_pe_arrays(aligned: dict, pedestal, window) -> dict:
             "triggered events, 0 aligned (sim_telarray writes triggered events only); "
             "single-pe metrics need read-out events"
         )
-    ped_n_sum, ped_n_sq = _pedestal_moments(aligned["native_samples"], pedestal)
-    ped_s_sum, ped_s_sq = _pedestal_moments(aligned["sim_samples"], pedestal)
+    native, sim = aligned["native_samples"], aligned["sim_samples"]
+    ped_n_sum, ped_n_sq = cc.pedestal_moments(native, pedestal)
+    ped_s_sum, ped_s_sq = cc.pedestal_moments(sim, pedestal)
     return {
-        "q_native": cc.gain_charge_array(
-            aligned["native_samples"], 0, pedestal, window
-        ),
-        "q_sim": cc.gain_charge_array(aligned["sim_samples"], 0, pedestal, window),
+        **_charges(aligned, pedestal, window),
         "pe_native": np.asarray(aligned["native_pe"], dtype=float),
         "pe_sim": np.asarray(aligned["sim_pe"], dtype=float),
         "ped_native_sum": ped_n_sum,
         "ped_native_sumsq": ped_n_sq,
         "ped_sim_sum": ped_s_sum,
         "ped_sim_sumsq": ped_s_sq,
-        "ped_samples": np.array(_ped_count(aligned["native_samples"], pedestal)),
+        "ped_samples": np.array(len(range(*pedestal.indices(native.shape[-1])))),
         "n_events": np.array(len(ped_n_sum)),
     }
 
@@ -110,11 +90,11 @@ def single_pe_metrics_from_data(data: dict, n_boot: int) -> dict:
     if q_n.size == 0 or q_s.size == 0:
         raise RuntimeError("single-pe metrics need read-out events")
     samples = int(data["ped_samples"])
-    ped_native = chunks._pixel_rms_median(
-        data["ped_native_sum"], data["ped_native_sumsq"], samples
-    )
-    ped_sim = chunks._pixel_rms_median(
-        data["ped_sim_sum"], data["ped_sim_sumsq"], samples
+    ped_native, ped_sim = (
+        chunks._pixel_rms_median(
+            data[f"ped_{tool}_sum"], data[f"ped_{tool}_sumsq"], samples
+        )
+        for tool in ("native", "sim")
     )
     bias, se, n = cm.pe_relative_bias_per_event(q_n, q_s)
     spectrum = cm.spectrum_distribution_test(q_n, q_s)
@@ -159,17 +139,9 @@ def single_pe_metrics_from_data(data: dict, n_boot: int) -> dict:
     }
 
 
-# --------------------------------------------------------------------------------------------
-# Pixel flat
-# --------------------------------------------------------------------------------------------
-
-
 def pixel_flat_arrays(aligned: dict, pedestal, window) -> dict:
     return {
-        "q_native": cc.gain_charge_array(
-            aligned["native_samples"], 0, pedestal, window
-        ),
-        "q_sim": cc.gain_charge_array(aligned["sim_samples"], 0, pedestal, window),
+        **_charges(aligned, pedestal, window),
         "n_events": np.array(len(aligned["native_samples"])),
     }
 
@@ -195,11 +167,6 @@ def pixel_flat_metrics_from_data(data: dict, n_boot: int) -> dict:
         "pixel_flat_charge_native_adc": float(q_n.mean()),
         "pixel_flat_charge_sim_adc": float(q_s.mean()),
     }
-
-
-# --------------------------------------------------------------------------------------------
-# Flasher
-# --------------------------------------------------------------------------------------------
 
 
 def pulse_fwhm(samples, pedestal) -> np.ndarray:
@@ -234,10 +201,7 @@ def flasher_arrays(aligned: dict, pedestal, window) -> dict:
     return {
         "pe_native": np.asarray(aligned["native_pe"], dtype=float),
         "pe_sim": np.asarray(aligned["sim_pe"], dtype=float),
-        "q_native": cc.gain_charge_array(
-            aligned["native_samples"], 0, pedestal, window
-        ),
-        "q_sim": cc.gain_charge_array(aligned["sim_samples"], 0, pedestal, window),
+        **_charges(aligned, pedestal, window),
         "fwhm_native": pulse_fwhm(aligned["native_samples"], pedestal),
         "fwhm_sim": pulse_fwhm(aligned["sim_samples"], pedestal),
         "event_count_delta": np.array(
@@ -289,11 +253,6 @@ def flasher_metrics_from_data(data: dict) -> dict:
     }
 
 
-# --------------------------------------------------------------------------------------------
-# Trigger turn-on (flags per event; the points are those of camera_trigger)
-# --------------------------------------------------------------------------------------------
-
-
 def trigger_flags(
     native_numbers, triggered_native, sim_numbers
 ) -> tuple[np.ndarray, np.ndarray, int]:
@@ -338,11 +297,6 @@ def trigger_metrics_from_data(data: dict, intensities, margin: float) -> dict:
     return metrics
 
 
-# --------------------------------------------------------------------------------------------
-# Pedestal with NSB levels
-# --------------------------------------------------------------------------------------------
-
-
 def pedestal_nsb_arrays(aligned_by_tag: dict, pedestal) -> dict:
     """Pedestal data per NSB tag ("off", "nsb<k>") and afterpulse hits per event (LST-CAM-09)."""
     data: dict = {}
@@ -355,15 +309,12 @@ def pedestal_nsb_arrays(aligned_by_tag: dict, pedestal) -> dict:
                 "and at least one event"
             )
         data.update(chunks.pedestal_event_data(aligned, pedestal, tag))
-        n_ev = len(aligned["native_pe"])
-        pixels = int(np.asarray(aligned["native_pe"]).shape[1])
-        data[f"{tag}{SEP}ap_native"] = cm.afterpulse_tail(
-            aligned["native_pe"], cm.AFTERPULSE_PE
-        )
-        data[f"{tag}{SEP}ap_sim"] = cm.afterpulse_tail(
-            aligned["sim_pe"], cm.AFTERPULSE_PE
-        )
-        data[f"{tag}{SEP}ap_pixels"] = np.full(n_ev, float(pixels))
+        n_events, pixels = np.shape(aligned["native_pe"])
+        for tool in ("native", "sim"):
+            data[f"{tag}{SEP}ap_{tool}"] = cm.afterpulse_tail(
+                aligned[f"{tool}_pe"], cm.AFTERPULSE_PE
+            )
+        data[f"{tag}{SEP}ap_pixels"] = np.full(n_events, float(pixels))
     data["n_events"] = np.array(len(next(iter(aligned_by_tag.values()))["native_pe"]))
     return data
 
@@ -404,24 +355,17 @@ def pedestal_nsb_metrics_from_data(data: dict) -> dict:
         metrics["dc_rise_linearity_native"] = cm.dc_rise_linearity(rises_native)
     # LST-CAM-09: pixel-events with >= 4 pe in the NSB x1 events (LED light is ~1 photon per LED).
     if f"nsb1{SEP}ap_native" in data:
-        hits_n = data[f"nsb1{SEP}ap_native"]
-        hits_s = data[f"nsb1{SEP}ap_sim"]
-        tot_n = data[f"nsb1{SEP}ap_pixels"]
-        tot_s = data[f"nsb1{SEP}ap_pixels"]
+        hits_n, hits_s = data[f"nsb1{SEP}ap_native"], data[f"nsb1{SEP}ap_sim"]
+        total = data[f"nsb1{SEP}ap_pixels"]
         try:
-            value, se = cm.cluster_ratio_of_sums(hits_n, tot_n, hits_s, tot_s)
+            value, se = cm.cluster_ratio_of_sums(hits_n, total, hits_s, total)
             metrics["nsb_tail_ge4pe_rel"] = value
             metrics["nsb_tail_ge4pe_rel_se"] = se
         except ValueError:  # no tail on the sim side: no ratio (not a pass)
             pass
-        metrics["nsb_tail_ge4pe_native_fraction"] = float(hits_n.sum() / tot_n.sum())
-        metrics["nsb_tail_ge4pe_sim_fraction"] = float(hits_s.sum() / tot_s.sum())
+        metrics["nsb_tail_ge4pe_native_fraction"] = float(hits_n.sum() / total.sum())
+        metrics["nsb_tail_ge4pe_sim_fraction"] = float(hits_s.sum() / total.sum())
     return metrics
-
-
-# --------------------------------------------------------------------------------------------
-# Linearity (one tag per intensity level)
-# --------------------------------------------------------------------------------------------
 
 
 def linearity_arrays(
@@ -430,32 +374,28 @@ def linearity_arrays(
     """Linearity event data of one level. timing_pairs: (sim, native) matched trigger times, or
     None when the level has too few triggers (camera_timing raises for those)."""
     native, sim = aligned["native_samples"], aligned["sim_samples"]
-    q_n = cc.gain_charge_array(native, 0, pedestal, window)
-    q_s = cc.gain_charge_array(sim, 0, pedestal, window)
+    sim_t, nat_t = (np.empty(0), np.empty(0)) if timing_pairs is None else timing_pairs
     out = {
-        f"{tag}{SEP}q_native": q_n,
-        f"{tag}{SEP}q_sim": q_s,
-        f"{tag}{SEP}pe_native": np.asarray(aligned["native_pe"], dtype=float),
-        f"{tag}{SEP}pe_sim": np.asarray(aligned["sim_pe"], dtype=float),
-        f"{tag}{SEP}event_count_delta": np.array(
+        **_charges(aligned, pedestal, window),
+        "pe_native": np.asarray(aligned["native_pe"], dtype=float),
+        "pe_sim": np.asarray(aligned["sim_pe"], dtype=float),
+        "event_count_delta": np.array(
             len(aligned["native_only_triggered"]) + len(aligned["sim_only"])
         ),
-        f"{tag}{SEP}n_events": np.array(len(q_n)),
+        "t_sim": np.asarray(sim_t, dtype=float),
+        "t_native": np.asarray(nat_t, dtype=float),
     }
-    sim_t, nat_t = (np.empty(0), np.empty(0)) if timing_pairs is None else timing_pairs
-    out[f"{tag}{SEP}t_sim"] = np.asarray(sim_t, dtype=float)
-    out[f"{tag}{SEP}t_native"] = np.asarray(nat_t, dtype=float)
+    out["n_events"] = np.array(len(out["q_native"]))
     if native.shape[1] >= 2 and fadc_max is not None:
-        out[f"{tag}{SEP}sw_native"] = cm.switch_fraction(native[:, 0], fadc_max)
-        out[f"{tag}{SEP}sw_sim"] = cm.switch_fraction(sim[:, 0], fadc_max)
+        out["sw_native"] = cm.switch_fraction(native[:, 0], fadc_max)
+        out["sw_sim"] = cm.switch_fraction(sim[:, 0], fadc_max)
         clip = cm.clipping_mismatch(native[:, 0], sim[:, 0], fadc_max)
-        out[f"{tag}{SEP}clip_above"] = np.array(clip["above_max"])
-        out[f"{tag}{SEP}clip_mismatch"] = np.array(clip["clip_mismatch"])
-        out[f"{tag}{SEP}lg_native"] = cc.gain_charge_array(native, 1, pedestal, window)
-        out[f"{tag}{SEP}hg_clipped_native"] = native[:, 0].max(axis=-1) >= fadc_max
-        out[f"{tag}{SEP}lg_sim"] = cc.gain_charge_array(sim, 1, pedestal, window)
-        out[f"{tag}{SEP}hg_clipped_sim"] = sim[:, 0].max(axis=-1) >= fadc_max
-    return out
+        out["clip_above"] = np.array(clip["above_max"])
+        out["clip_mismatch"] = np.array(clip["clip_mismatch"])
+        for tool, samples in (("native", native), ("sim", sim)):
+            out[f"lg_{tool}"] = cc.gain_charge_array(samples, 1, pedestal, window)
+            out[f"hg_clipped_{tool}"] = samples[:, 0].max(axis=-1) >= fadc_max
+    return {f"{tag}{SEP}{name}": value for name, value in out.items()}
 
 
 def hg_lg_ratio_metrics(data: dict, levels) -> dict:
@@ -515,8 +455,7 @@ def linearity_metrics_from_data(data: dict, params: dict) -> dict:
     for level in levels:
         tag = f"lin{level:g}"
         key = lambda name, t=tag: f"{t}{SEP}{name}"
-        q_n = data[key("q_native")]
-        q_s = data[key("q_sim")]
+        q_n, q_s = data[key("q_native")], data[key("q_sim")]
         pe_n, pe_s = data[key("pe_native")], data[key("pe_sim")]
         qsum_n, qsum_s = q_n.sum(axis=1), q_s.sum(axis=1)
         bias, se = cc.clustered_ratio_bias(qsum_n, qsum_s)
@@ -552,10 +491,12 @@ def linearity_metrics_from_data(data: dict, params: dict) -> dict:
                 [qsum_n, qsum_s],
                 n_boot,
             )
-            metrics[f"{tag}_resolution_native"] = res_n
-            metrics[f"{tag}_resolution_sim"] = res_s
-            metrics[f"{tag}_resolution_rel_diff"] = res_diff
-            metrics[f"{tag}_resolution_rel_diff_se"] = res_se
+            metrics |= {
+                f"{tag}_resolution_native": res_n,
+                f"{tag}_resolution_sim": res_s,
+                f"{tag}_resolution_rel_diff": res_diff,
+                f"{tag}_resolution_rel_diff_se": res_se,
+            }
             rows["resolution"].append(
                 {"value": res_diff, "se": res_se, "level": level, "n": n}
             )
@@ -565,9 +506,8 @@ def linearity_metrics_from_data(data: dict, params: dict) -> dict:
             t = chunks.timing_metrics_from_data(
                 chunks.timing_event_data(data[key("t_sim")], data[key("t_native")], 0)
             )
-            metrics[f"{tag}_trigger_time_diff_ns"] = t["trigger_time_diff_ns"]
-            metrics[f"{tag}_trigger_time_diff_ns_se"] = t["trigger_time_diff_ns_se"]
-            metrics[f"{tag}_trigger_time_diff_ns_n"] = t["trigger_time_diff_ns_n"]
+            for name in ("diff_ns", "diff_ns_se", "diff_ns_n"):
+                metrics[f"{tag}_trigger_time_{name}"] = t[f"trigger_time_{name}"]
         else:  # too few triggers at this level: no gate value
             metrics[f"{tag}_trigger_time_note"] = 0
         if key("sw_native") in data:
@@ -579,10 +519,12 @@ def linearity_metrics_from_data(data: dict, params: dict) -> dict:
                 sw_s * pix,
                 np.full(sw_s.size, float(pix)),
             )
-            metrics[f"{tag}_switch_fraction_diff"] = diff
-            metrics[f"{tag}_switch_fraction_diff_se"] = diff_se
-            metrics[f"{tag}_switch_fraction_native"] = float(sw_n.mean())
-            metrics[f"{tag}_switch_fraction_sim"] = float(sw_s.mean())
+            metrics |= {
+                f"{tag}_switch_fraction_diff": diff,
+                f"{tag}_switch_fraction_diff_se": diff_se,
+                f"{tag}_switch_fraction_native": float(sw_n.mean()),
+                f"{tag}_switch_fraction_sim": float(sw_s.mean()),
+            }
             rows["switch"].append(
                 {"value": diff, "se": diff_se, "level": level, "n": n}
             )
@@ -615,10 +557,12 @@ def linearity_metrics_from_data(data: dict, params: dict) -> dict:
         dev_n, dev_s, tf_se = cm.transfer_difference_bootstrap(
             pe_sum_native, pe_sum_sim, photons, n_boot=n_boot
         )
-        metrics["tf_dev_native"] = dev_n
-        metrics["tf_dev_sim"] = dev_s
-        metrics["tf_dev_diff"] = dev_n - dev_s
-        metrics["tf_dev_diff_se"] = tf_se
+        metrics |= {
+            "tf_dev_native": dev_n,
+            "tf_dev_sim": dev_s,
+            "tf_dev_diff": dev_n - dev_s,
+            "tf_dev_diff_se": tf_se,
+        }
     # Saturation scale (SiPM cells): pe per level relative to the linear expectation from photons.
     if cells > 0 and levels:
         base = levels[0]

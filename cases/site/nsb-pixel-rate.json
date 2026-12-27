@@ -4,60 +4,27 @@
     "name": "SITE-NSB-01 ({{type}}, {{telescope}} 8.0.0): NSB pixel p.e. rate from the pedestal variance, obdeect camera vs sim_telarray pedestal events (nsb_pixel_rate, 20 deg zenith)",
     "tier": "acceptance",
     "reference": "sim_telarray",
-    "requires": [
-      "obdeect",
-      "simtools-generate-array-config",
-      "/opt/mode3/sim_telarray"
-    ],
+    "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
     "timeout": 14400,
     "commands": [
       {
         "name": "generate-sim_telarray-config",
         "argv": [
-          "simtools-generate-array-config",
-          "--site",
-          "{{site}}",
-          "--array_element_list",
-          "{{telescope}}",
-          "--model_version",
-          "8.0.0",
-          "--simulation_models_path",
-          "/models",
-          "--output_path",
-          "cfg"
+          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
+          "{{telescope}}", "--model_version", "8.0.0", "--simulation_models_path", "/models",
+          "--output_path", "cfg"
         ],
         "timeout": 900
       },
       {
         "name": "nsb-rate",
         "argv": [
-          "{python}",
-          "-m",
-          "obdeect_validation.adapters.site_nsb_rate",
-          "--telescope",
-          "{{telescope}}",
-          "--site",
-          "{{site}}",
-          "--config",
-          "cfg/model/8.0.0/CTAO.cfg",
-          "--focal-length",
-          "{{focal_length}}",
-          "--events",
-          "300",
-          "--photons",
-          "1",
-          "--pedestal-samples",
-          "{{pedestal_samples}}",
-          "--window",
-          "{{window}}",
-          "--candidate-binary",
-          "/opt/mode3/sim_telarray",
-          "--model-version",
-          "8.0.0",
-          "--nsb-levels",
-          "1",
-          "--zeniths",
-          "20"
+          "{python}", "-m", "obdeect_validation.adapters.site_nsb_rate", "--telescope",
+          "{{telescope}}", "--site", "{{site}}", "--config", "cfg/model/8.0.0/CTAO.cfg",
+          "--focal-length", "{{focal_length}}", "--events", "300", "--photons", "1",
+          "--pedestal-samples", "{{pedestal_samples}}", "--window", "{{window}}",
+          "--candidate-binary", "/opt/mode3/sim_telarray", "--model-version", "8.0.0",
+          "--nsb-levels", "1", "--zeniths", "20"
         ],
         "timeout": 7200
       }
@@ -65,33 +32,19 @@
     "metrics": [
       {
         "metric": "nsb1_z20_rate_ratio_minus_one",
-        "equivalence": {
-          "margin": 0.02,
-          "se_metric": "nsb1_z20_rate_ratio_minus_one_se"
-        },
+        "equivalence": {"margin": 0.02, "se_metric": "nsb1_z20_rate_ratio_minus_one_se"},
         "basis": "validation plan SITE-NSB-01: rate from pedestal variance G-EQ 2 % per telescope type"
       }
     ],
     "variants": {
       "null": {
-        "append_argv": {
-          "nsb-rate": [
-            "--null-reference"
-          ]
-        },
+        "append_argv": {"nsb-rate": ["--null-reference"]},
         "description": "sim_telarray second seed replaces the native camera"
       },
       "injection": {
-        "append_argv": {
-          "nsb-rate": [
-            "--inject-scale",
-            "0.97"
-          ]
-        },
+        "append_argv": {"nsb-rate": ["--inject-scale", "0.97"]},
         "expect": "FAIL",
-        "detect": [
-          "nsb1_z20_rate_ratio_minus_one"
-        ],
+        "detect": ["nsb1_z20_rate_ratio_minus_one"],
         "description": "injected error: native ADC x 0.97 (variance -6 %)"
       }
     }

@@ -41,13 +41,6 @@ from obdeect_validation.adapters import camera_timing as timing
 from obdeect_validation.adapters import obdeect_cli as cli
 
 MODES = ("single-pe", "linearity", "pedestal-nsb", "pixel-flat")
-#: Pe threshold of the NSB photoelectron tail (LST-CAM-09).
-AFTERPULSE_PE = cm.AFTERPULSE_PE
-
-
-# --------------------------------------------------------------------------------------------
-# Runs with a per-run NSB scale (the camera_common run functions take a boolean NSB switch only)
-# --------------------------------------------------------------------------------------------
 
 
 def native_argv(
@@ -112,14 +105,18 @@ def simtel_run(
     nsb_scale: float,
     seed: int,
     forced_trigger: bool = False,
+    extra: list | None = None,
 ) -> Path:
-    """sim_telarray camera-only run with nsb_scaling_factor = nsb_scale; returns its EventIO output."""
+    """sim_telarray camera-only run with nsb_scaling_factor = nsb_scale and additional
+    ``-C`` settings (extra); returns its EventIO output."""
     out_dir.mkdir(parents=True, exist_ok=True)
     for stale in (out_dir / "sim.simtel", out_dir / "sim.hdata"):
         stale.unlink(missing_ok=True)
     argv = cc.simtel_argv(
         setup, iact, out_dir, nsb_scale, seed=seed, forced_trigger=forced_trigger
     )
+    for setting in extra or []:
+        argv[-1:-1] = ["-C", setting]
     common.command(argv, out_dir / "sim_telarray.log", cwd=out_dir)
     cc.check_enabled_pixels(out_dir / "sim_telarray.log", "reference (sim_telarray)")
     output = out_dir / "sim.simtel"
@@ -264,19 +261,9 @@ def run_level(
     }
 
 
-# --------------------------------------------------------------------------------------------
-# Per-gain charges
-# --------------------------------------------------------------------------------------------
-
-
 def gain_charge(samples, gain: int, pedestal, window) -> np.ndarray:
     """Charge above the pedestal per event and pixel for one gain: (events, pixels)."""
     return cc.gain_charge_array(samples, gain, pedestal, window)
-
-
-# --------------------------------------------------------------------------------------------
-# Modes
-# --------------------------------------------------------------------------------------------
 
 
 def level_timing_pairs(chain: dict, setup):
@@ -309,14 +296,15 @@ def linearity_event_data(setup, chains: dict, fadc_max) -> dict:
 def linearity_params(
     setup, photons_by_level, fadc_max, cells, margins, n_boot, levels
 ) -> dict:
+    """margins: equivalence margins of the worst-point gates ("charge", "resolution", "switch");
+    the worst point of each is the one with the worst verdict (gates.worst_by_verdict)."""
     return {
         "margins": margins,
         "levels": [float(x) for x in levels],
         "photons_by_level": {f"{k:g}": int(v) for k, v in photons_by_level.items()},
         "fadc_max": fadc_max,
         "cells": float(cells),
-        "pedestal": ced.slice_to_list(setup.pedestal_samples),
-        "window": ced.slice_to_list(setup.window),
+        **ced.window_params(setup),
         "n_boot": int(n_boot),
     }
 
@@ -368,13 +356,82 @@ def pedestal_nsb_metrics(setup, chains: dict) -> dict:
     return ced.pedestal_nsb_metrics_from_data(data)
 
 
-# --------------------------------------------------------------------------------------------
-# Driver
-# --------------------------------------------------------------------------------------------
-
-
 def parse_levels(text: str) -> list[float]:
     return [float(x) for x in str(text).split(",") if x.strip()]
+
+
+# Every mode returns (event data, run parameters): the metrics are computed from them by
+# camera_chunks.pooled_metrics, the function that also merges the chunks of a chunked case.
+
+
+def mode_flat_light(setup, args, work: Path, details: dict):
+    """single-pe (--photons, every event read out) and pixel-flat (50 pe level, light on every pixel)."""
+    spe = args.mode == "single-pe"
+    photons = setup.photons if spe else max(1, round(50.0 * args.photons_per_pe))
+    chain = run_level(
+        setup, work, "spe" if spe else "flat", photons, setup.events, 0.0,
+        forced_trigger=spe, pixel_split=not spe,
+    )  # fmt: skip
+    aligned = cc.aligned_events(chain, setup.telescope_id)
+    arrays = ced.single_pe_arrays if spe else ced.pixel_flat_arrays
+    data = arrays(aligned, setup.pedestal_samples, setup.window)
+    details["photons_per_led"] = photons
+    return data, {"n_boot": args.bootstrap, **ced.window_params(setup)}
+
+
+def mode_linearity(setup, args, work: Path, details: dict):
+    levels = parse_levels(args.levels)
+    chains, photons = {}, {}
+    for level in levels:
+        photons[level] = max(1, round(level * args.photons_per_pe))
+        # Forced read-out: low levels can fall below the trigger threshold on both sides.
+        chains[level] = run_level(
+            setup,
+            work,
+            f"lin{level:g}",
+            photons[level],
+            setup.events,
+            0.0,
+            forced_trigger=True,
+        )
+    params = linearity_params(
+        setup,
+        photons,
+        args.fadc_max,
+        args.cells,
+        json.loads(args.margins),
+        args.bootstrap,
+        levels,
+    )
+    data = linearity_event_data(setup, chains, args.fadc_max)
+    details["photons_by_level"] = {f"{k:g}": v for k, v in photons.items()}
+    return data, params
+
+
+def mode_pedestal_nsb(setup, args, work: Path, details: dict):
+    runs = [("off", "ped-off", 0.0)] + [
+        (f"nsb{k:g}", f"ped-nsb{k:g}", k) for k in parse_levels(args.levels) if k > 0
+    ]
+    chains = {
+        key: run_level(
+            setup, work, tag, setup.photons, setup.events, scale, forced_trigger=True
+        )
+        for key, tag, scale in runs
+    }
+    aligned_by_tag = {
+        tag: cc.aligned_events(chain, setup.telescope_id)
+        for tag, chain in chains.items()
+    }
+    data = ced.pedestal_nsb_arrays(aligned_by_tag, setup.pedestal_samples)
+    return data, ced.window_params(setup)
+
+
+RUN_MODE = {
+    "single-pe": mode_flat_light,
+    "linearity": mode_linearity,
+    "pedestal-nsb": mode_pedestal_nsb,
+    "pixel-flat": mode_flat_light,
+}
 
 
 def main(argv=None) -> int:
@@ -417,116 +474,11 @@ def main(argv=None) -> int:
     details = cc.collect_details(setup, {"case": args.mode, "levels": args.levels})
     details["stimulus_mode"] = args.mode
     details["bootstrap_replicas"] = args.bootstrap
-    chunk_data: dict = {}  # per-event data of the run (camera_chunks, merged by chunked cases)
     try:
-        work = root / "work"
-        if args.mode == "single-pe":
-            chain = run_level(
-                setup,
-                work,
-                "spe",
-                setup.photons,
-                setup.events,
-                0.0,
-                forced_trigger=True,
-            )
-            aligned = cc.aligned_events(chain, setup.telescope_id)
-            data = ced.single_pe_arrays(aligned, setup.pedestal_samples, setup.window)
-            metrics.update(ced.single_pe_metrics_from_data(data, args.bootstrap))
-            chunk_data = ced.with_params(
-                data,
-                {
-                    "n_boot": args.bootstrap,
-                    "pedestal": ced.slice_to_list(setup.pedestal_samples),
-                    "window": ced.slice_to_list(setup.window),
-                },
-            )
-            details["photons_per_led"] = setup.photons
-        elif args.mode == "pixel-flat":
-            level = 50.0
-            n_photons = max(1, round(level * args.photons_per_pe))
-            chain = run_level(
-                setup, work, "flat", n_photons, setup.events, 0.0, pixel_split=True
-            )
-            aligned = cc.aligned_events(chain, setup.telescope_id)
-            data = ced.pixel_flat_arrays(aligned, setup.pedestal_samples, setup.window)
-            metrics.update(ced.pixel_flat_metrics_from_data(data, args.bootstrap))
-            chunk_data = ced.with_params(
-                data,
-                {
-                    "n_boot": args.bootstrap,
-                    "pedestal": ced.slice_to_list(setup.pedestal_samples),
-                    "window": ced.slice_to_list(setup.window),
-                },
-            )
-            details["photons_per_led"] = n_photons
-        elif args.mode == "linearity":
-            levels = parse_levels(args.levels)
-            chains, photons = {}, {}
-            for level in levels:
-                n_photons = max(1, round(level * args.photons_per_pe))
-                tag = f"lin{level:g}"
-                # Forced read-out: low levels can fall below the trigger threshold on both sides.
-                chains[level] = run_level(
-                    setup,
-                    work,
-                    tag,
-                    n_photons,
-                    setup.events,
-                    0.0,
-                    forced_trigger=True,
-                )
-                photons[level] = n_photons
-            params = linearity_params(
-                setup,
-                photons,
-                args.fadc_max,
-                args.cells,
-                json.loads(args.margins),
-                args.bootstrap,
-                levels,
-            )
-            data = linearity_event_data(setup, chains, args.fadc_max)
-            metrics.update(ced.linearity_metrics_from_data(data, params))
-            chunk_data = ced.with_params(data, params)
-            details["photons_by_level"] = {f"{k:g}": v for k, v in photons.items()}
-        else:
-            chains = {}
-            nsb_levels = parse_levels(args.levels)
-            chains["off"] = run_level(
-                setup,
-                work,
-                "ped-off",
-                setup.photons,
-                setup.events,
-                0.0,
-                forced_trigger=True,
-            )
-            for k in nsb_levels:
-                if k <= 0:
-                    continue
-                chains[f"nsb{k:g}"] = run_level(
-                    setup,
-                    work,
-                    f"ped-nsb{k:g}",
-                    setup.photons,
-                    setup.events,
-                    k,
-                    forced_trigger=True,
-                )
-            aligned_by_tag = {
-                tag: cc.aligned_events(chain, setup.telescope_id)
-                for tag, chain in chains.items()
-            }
-            data = ced.pedestal_nsb_arrays(aligned_by_tag, setup.pedestal_samples)
-            metrics.update(ced.pedestal_nsb_metrics_from_data(data))
-            chunk_data = ced.with_params(
-                data,
-                {
-                    "pedestal": ced.slice_to_list(setup.pedestal_samples),
-                    "window": ced.slice_to_list(setup.window),
-                },
-            )
+        data, params = RUN_MODE[args.mode](setup, args, root / "work", details)
+        # per-event data of the run (camera_chunks, merged by chunked cases)
+        chunk_data = ced.with_params(data, params)
+        metrics.update(camera_chunks.pooled_metrics(args.mode, chunk_data))
         metrics["candidate_pipeline_complete"] = 1
     except cc.NoEnabledPixels as error:  # the setup blocks the case: BLOCKED, not ERROR
         cc.write_blocked(root, metrics, details, error, verdict="BLOCKED")
@@ -538,8 +490,7 @@ def main(argv=None) -> int:
     ) as error:  # reported in details, never a pass
         cc.write_blocked(root, metrics, details, error)
         return 0
-    if chunk_data:
-        camera_chunks.save_chunk_data(root, chunk_data)
+    camera_chunks.save_chunk_data(root, chunk_data)
     common.write_results(metrics, details, root)
     return 0
 

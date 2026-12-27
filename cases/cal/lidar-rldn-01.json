@@ -1,17 +1,11 @@
 {
   "id": "cal.lidar.rldn-01",
   "name": "CAL-LAS-02: upward laser at the Raman lidar RLDN-01 position (layout document) scattered once into LSTN-01: geometry and lidar equation",
-  "requires": [
-    "obdeect"
-  ],
+  "requires": ["obdeect"],
   "commands": [
     {
       "name": "rldn-lidar",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.cal_lidar"
-      ],
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.cal_lidar"],
       "timeout": 1800
     }
   ],
@@ -23,75 +17,45 @@
       "basis": "validation plan CAL-LAS-02: geometry G-EXACT (telescope minus RLDN-01 position in the float32 of the stream)"
     },
     {
-      "metric": "rldn_vertical_total_yield_pull",
-      "expected": 0,
-      "atol": 4,
-      "basis": "as CAL-LAS-01 (propagation.upward-lidar): 4 sigma pull of the total yield against the numerical lidar equation"
-    },
-    {
-      "metric": "rldn_vertical_time_chi2_p",
-      "min": 0.0001,
-      "basis": "as CAL-LAS-01: arrival-time histogram against the lidar equation, false-alarm level 1e-4"
-    },
-    {
-      "metric": "rldn_vertical_reference_quadrature_relative",
-      "expected": 0,
-      "atol": 0.0001,
-      "basis": "as CAL-LAS-01: convergence of the reference quadrature"
-    },
-    {
-      "metric": "rldn_vertical_axis_offset_relative",
-      "expected": 0,
-      "atol": 1e-06,
-      "basis": "float32 positions: scattering points lie on the laser axis through RLDN-01 (6e-8 relative rounding per component)"
-    },
-    {
-      "metric": "rldn_20deg_total_yield_pull",
-      "expected": 0,
-      "atol": 4,
-      "basis": "as CAL-LAS-01 (propagation.upward-lidar): 4 sigma pull of the total yield against the numerical lidar equation"
-    },
-    {
-      "metric": "rldn_20deg_time_chi2_p",
-      "min": 0.0001,
-      "basis": "as CAL-LAS-01: arrival-time histogram against the lidar equation, false-alarm level 1e-4"
-    },
-    {
-      "metric": "rldn_20deg_reference_quadrature_relative",
-      "expected": 0,
-      "atol": 0.0001,
-      "basis": "as CAL-LAS-01: convergence of the reference quadrature"
-    },
-    {
-      "metric": "rldn_20deg_axis_offset_relative",
-      "expected": 0,
-      "atol": 1e-06,
-      "basis": "float32 positions: scattering points lie on the laser axis through RLDN-01 (6e-8 relative rounding per component)"
+      "for": {"direction": ["vertical", "20deg"]},
+      "do": [
+        {
+          "metric": "rldn_{{direction}}_total_yield_pull",
+          "expected": 0,
+          "atol": 4,
+          "basis": "as CAL-LAS-01 (propagation.upward-lidar): 4 sigma pull of the total yield against the numerical lidar equation"
+        },
+        {
+          "metric": "rldn_{{direction}}_time_chi2_p",
+          "min": 0.0001,
+          "basis": "as CAL-LAS-01: arrival-time histogram against the lidar equation, false-alarm level 1e-4"
+        },
+        {
+          "metric": "rldn_{{direction}}_reference_quadrature_relative",
+          "expected": 0,
+          "atol": 0.0001,
+          "basis": "as CAL-LAS-01: convergence of the reference quadrature"
+        },
+        {
+          "metric": "rldn_{{direction}}_axis_offset_relative",
+          "expected": 0,
+          "atol": 1e-06,
+          "basis": "float32 positions: scattering points lie on the laser axis through RLDN-01 (6e-8 relative rounding per component)"
+        }
+      ]
     }
   ],
   "tier": "acceptance",
   "reference": "analytic",
   "variants": {
     "null": {
-      "append_argv": {
-        "rldn-lidar": [
-          "--inject-metric",
-          "rldn_vertical_total_yield_pull*=1"
-        ]
-      },
+      "append_argv": {"rldn-lidar": ["--inject-metric", "rldn_vertical_total_yield_pull*=1"]},
       "description": "metric hook with factor 1: the gates must PASS"
     },
     "injection": {
-      "append_argv": {
-        "rldn-lidar": [
-          "--inject-metric",
-          "rldn_vertical_total_yield_pull+=80"
-        ]
-      },
+      "append_argv": {"rldn-lidar": ["--inject-metric", "rldn_vertical_total_yield_pull+=80"]},
       "expect": "FAIL",
-      "detect": [
-        "rldn_vertical_total_yield_pull"
-      ],
+      "detect": ["rldn_vertical_total_yield_pull"],
       "description": "total yield pull shifted by 80: must be detected (metric-level injection)"
     }
   }

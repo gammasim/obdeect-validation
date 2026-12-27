@@ -116,7 +116,12 @@ def testeff_sum(root: Path, args, spectrum: Path, label: str) -> tuple[float, fl
     work.mkdir(exist_ok=True)
 
     def table(key: str, weighting: str) -> str:
-        path = config_dir / cfg[key]
+        # without a configuration entry: the secondary-mirror file of the directory
+        path = (
+            config_dir / cfg[key]
+            if key in cfg
+            else min(config_dir.glob(f"{key}-*.dat"))
+        )
         found = sorted(config_dir.glob(f"{weighting}-*.ecsv"))
         return str(
             one_dimensional(path, found[0] if found else None, work / f"{key}.dat")
@@ -172,9 +177,7 @@ def testeff_sum(root: Path, args, spectrum: Path, label: str) -> tuple[float, fl
         argv += [
             "-m2",
             "-fref2",
-            table("secondary_mirror_reflectivity", "secondary_mirror_incidence_angle")
-            if "secondary_mirror_reflectivity" in cfg
-            else table_from(config_dir, work),
+            table("secondary_mirror_reflectivity", "secondary_mirror_incidence_angle"),
         ]
     # The atmospheric profile only converts Xmax for the Cherenkov columns, not the NSB sum.
     profile = common.REFERENCE / "cfg/CTA/atmprof_ecmwf_north_winter_fixed.dat"
@@ -186,13 +189,6 @@ def testeff_sum(root: Path, args, spectrum: Path, label: str) -> tuple[float, fl
         raise RuntimeError(f"testeff printed no NSB sum; see {log}")
     site, as_given = found[-1]
     return float(site), float(as_given)
-
-
-def table_from(config_dir: Path, work: Path) -> str:
-    """Secondary-mirror reflectivity file of the configuration directory."""
-    path = min(config_dir.glob("secondary_mirror_reflectivity-*.dat"))
-    weights = min(config_dir.glob("secondary_mirror_incidence_angle-*.ecsv"))
-    return str(one_dimensional(path, weights, work / "secondary.dat"))
 
 
 def calculator_sum(root: Path, args, spectrum: Path, label: str) -> float:

@@ -3,203 +3,67 @@
   "name": "SST-CAM-08: pedestal, accidental trigger rate and flash trigger fraction at NSB x1, x5, x20 (threshold raised per level), native vs sim_telarray mode 3, SSTS-01 8.0.0",
   "tier": "acceptance",
   "reference": "sim_telarray",
-  "requires": [
-    "obdeect",
-    "simtools-generate-array-config",
-    "/opt/mode3/sim_telarray"
-  ],
+  "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
   "timeout": 29700,
   "commands": [
     {
       "name": "generate-sim_telarray-config",
       "timeout": 900,
       "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "South",
-        "--array_element_list",
-        "SSTS-01",
-        "--model_version",
-        "8.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
+        "simtools-generate-array-config", "--site", "South", "--array_element_list", "SSTS-01",
+        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
       ]
     },
     {
       "name": "camera",
       "timeout": 28800,
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.sst_camera",
-        "--telescope",
-        "SSTS-01",
-        "--site",
-        "South",
-        "--model-version",
-        "8.0.0",
-        "--config",
-        "cfg/model/8.0.0/CTAO.cfg",
-        "--focal-length",
-        "2.15",
-        "--pedestal-samples",
-        "0:7",
-        "--window",
-        "24:152",
-        "--candidate-binary",
-        "/opt/mode3/sim_telarray",
-        "--check",
-        "moon",
-        "--events",
-        "2000",
-        "--nsb",
-        "1,5,20",
-        "--thresholds",
-        "4.1,7,13",
-        "--flash-photons",
-        "4,7,13",
-        "--flash-events",
-        "24000",
-        "--rate-events",
-        "40000"
+        "{python}", "-m", "obdeect_validation.adapters.sst_camera", "--telescope", "SSTS-01",
+        "--site", "South", "--model-version", "8.0.0", "--config", "cfg/model/8.0.0/CTAO.cfg",
+        "--focal-length", "2.15", "--pedestal-samples", "0:7", "--window", "24:152",
+        "--candidate-binary", "/opt/mode3/sim_telarray", "--check", "moon", "--events", "2000",
+        "--nsb", "1,5,20", "--thresholds", "4.1,7,13", "--flash-photons", "4,7,13",
+        "--flash-events", "24000", "--rate-events", "40000"
       ]
     }
   ],
   "metrics": [
     {
-      "metric": "pedestal_nsb1_mean_diff_adc",
-      "equivalence": {
-        "margin": 0.5,
-        "se_metric": "pedestal_nsb1_mean_diff_adc_se"
-      },
-      "basis": "validation plan sst.md SST-CAM-08: G-EQ per level; framework \u00a72 pedestal mean 0.5 ADC"
-    },
-    {
-      "metric": "pedestal_nsb1_rms_ratio_minus_one",
-      "equivalence": {
-        "margin": 0.02,
-        "se_metric": "pedestal_nsb1_rms_ratio_minus_one_se"
-      },
-      "basis": "validation plan sst.md SST-CAM-08; framework \u00a72 pedestal RMS 2 %"
-    },
-    {
-      "metric": "rate_ratio_minus_one_x1",
-      "equivalence": {
-        "margin": 0.1,
-        "se_metric": "rate_ratio_minus_one_x1_se"
-      },
-      "basis": "validation plan sst.md SST-CAM-08; framework \u00a72 accidental rate 10 %"
-    },
-    {
-      "metric": "trigger_fraction_diff_x1",
-      "equivalence": {
-        "margin": 0.02,
-        "se_metric": "trigger_fraction_diff_x1_se"
-      },
-      "basis": "validation plan sst.md SST-CAM-08; framework \u00a72 trigger fraction 0.02"
-    },
-    {
-      "metric": "trigger_fraction_sim_x1",
-      "record": true,
-      "reason": "working point"
-    },
-    {
-      "metric": "pedestal_nsb5_mean_diff_adc",
-      "equivalence": {
-        "margin": 0.5,
-        "se_metric": "pedestal_nsb5_mean_diff_adc_se"
-      },
-      "basis": "validation plan sst.md SST-CAM-08: G-EQ per level; framework \u00a72 pedestal mean 0.5 ADC"
-    },
-    {
-      "metric": "pedestal_nsb5_rms_ratio_minus_one",
-      "equivalence": {
-        "margin": 0.02,
-        "se_metric": "pedestal_nsb5_rms_ratio_minus_one_se"
-      },
-      "basis": "validation plan sst.md SST-CAM-08; framework \u00a72 pedestal RMS 2 %"
-    },
-    {
-      "metric": "rate_ratio_minus_one_x5",
-      "equivalence": {
-        "margin": 0.1,
-        "se_metric": "rate_ratio_minus_one_x5_se"
-      },
-      "basis": "validation plan sst.md SST-CAM-08; framework \u00a72 accidental rate 10 %"
-    },
-    {
-      "metric": "trigger_fraction_diff_x5",
-      "equivalence": {
-        "margin": 0.02,
-        "se_metric": "trigger_fraction_diff_x5_se"
-      },
-      "basis": "validation plan sst.md SST-CAM-08; framework \u00a72 trigger fraction 0.02"
-    },
-    {
-      "metric": "trigger_fraction_sim_x5",
-      "record": true,
-      "reason": "working point"
-    },
-    {
-      "metric": "pedestal_nsb20_mean_diff_adc",
-      "equivalence": {
-        "margin": 0.5,
-        "se_metric": "pedestal_nsb20_mean_diff_adc_se"
-      },
-      "basis": "validation plan sst.md SST-CAM-08: G-EQ per level; framework \u00a72 pedestal mean 0.5 ADC"
-    },
-    {
-      "metric": "pedestal_nsb20_rms_ratio_minus_one",
-      "equivalence": {
-        "margin": 0.02,
-        "se_metric": "pedestal_nsb20_rms_ratio_minus_one_se"
-      },
-      "basis": "validation plan sst.md SST-CAM-08; framework \u00a72 pedestal RMS 2 %"
-    },
-    {
-      "metric": "rate_ratio_minus_one_x20",
-      "equivalence": {
-        "margin": 0.1,
-        "se_metric": "rate_ratio_minus_one_x20_se"
-      },
-      "basis": "validation plan sst.md SST-CAM-08; framework \u00a72 accidental rate 10 %"
-    },
-    {
-      "metric": "trigger_fraction_diff_x20",
-      "equivalence": {
-        "margin": 0.02,
-        "se_metric": "trigger_fraction_diff_x20_se"
-      },
-      "basis": "validation plan sst.md SST-CAM-08; framework \u00a72 trigger fraction 0.02"
-    },
-    {
-      "metric": "trigger_fraction_sim_x20",
-      "record": true,
-      "reason": "working point"
+      "for": {"nsb": ["1", "5", "20"]},
+      "do": [
+        {
+          "metric": "pedestal_nsb{{nsb}}_mean_diff_adc",
+          "equivalence": {"margin": 0.5, "se_metric": "pedestal_nsb{{nsb}}_mean_diff_adc_se"},
+          "basis": "validation plan sst.md SST-CAM-08: G-EQ per level; framework §2 pedestal mean 0.5 ADC"
+        },
+        {
+          "metric": "pedestal_nsb{{nsb}}_rms_ratio_minus_one",
+          "equivalence": {"margin": 0.02, "se_metric": "pedestal_nsb{{nsb}}_rms_ratio_minus_one_se"},
+          "basis": "validation plan sst.md SST-CAM-08; framework §2 pedestal RMS 2 %"
+        },
+        {
+          "metric": "rate_ratio_minus_one_x{{nsb}}",
+          "equivalence": {"margin": 0.1, "se_metric": "rate_ratio_minus_one_x{{nsb}}_se"},
+          "basis": "validation plan sst.md SST-CAM-08; framework §2 accidental rate 10 %"
+        },
+        {
+          "metric": "trigger_fraction_diff_x{{nsb}}",
+          "equivalence": {"margin": 0.02, "se_metric": "trigger_fraction_diff_x{{nsb}}_se"},
+          "basis": "validation plan sst.md SST-CAM-08; framework §2 trigger fraction 0.02"
+        },
+        {"metric": "trigger_fraction_sim_x{{nsb}}", "record": true, "reason": "working point"}
+      ]
     }
   ],
   "variants": {
     "null": {
-      "append_argv": {
-        "camera": [
-          "--null-reference"
-        ]
-      },
+      "append_argv": {"camera": ["--null-reference"]},
       "description": "second sim_telarray seed replaces the native camera"
     },
     "injection": {
-      "append_argv": {
-        "camera": [
-          "--inject-scale",
-          "0.9"
-        ]
-      },
+      "append_argv": {"camera": ["--inject-scale", "0.9"]},
       "expect": "FAIL",
-      "detect": [
-        "rate_ratio_minus_one_x5"
-      ],
+      "detect": ["rate_ratio_minus_one_x5"],
       "description": "native trigger threshold and charge x 0.9"
     }
   }

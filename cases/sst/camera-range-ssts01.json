@@ -3,102 +3,47 @@
   "name": "SST-CAM-05: integrated charge from 1 to 5000 pe per pixel and ADC clipping, native vs sim_telarray mode 3, SSTS-01 8.0.0 (pulse deformation not modelled)",
   "tier": "acceptance",
   "reference": "sim_telarray",
-  "requires": [
-    "obdeect",
-    "simtools-generate-array-config",
-    "/opt/mode3/sim_telarray"
-  ],
+  "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
   "timeout": 15300,
   "commands": [
     {
       "name": "generate-sim_telarray-config",
       "timeout": 900,
       "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "South",
-        "--array_element_list",
-        "SSTS-01",
-        "--model_version",
-        "8.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
+        "simtools-generate-array-config", "--site", "South", "--array_element_list", "SSTS-01",
+        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
       ]
     },
     {
       "name": "camera",
       "timeout": 14400,
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.sst_camera",
-        "--telescope",
-        "SSTS-01",
-        "--site",
-        "South",
-        "--model-version",
-        "8.0.0",
-        "--config",
-        "cfg/model/8.0.0/CTAO.cfg",
-        "--focal-length",
-        "2.15",
-        "--pedestal-samples",
-        "0:7",
-        "--window",
-        "24:152",
-        "--candidate-binary",
-        "/opt/mode3/sim_telarray",
-        "--check",
-        "range",
-        "--events",
-        "10",
-        "--levels",
-        "1,10,100,1000,5000"
+        "{python}", "-m", "obdeect_validation.adapters.sst_camera", "--telescope", "SSTS-01",
+        "--site", "South", "--model-version", "8.0.0", "--config", "cfg/model/8.0.0/CTAO.cfg",
+        "--focal-length", "2.15", "--pedestal-samples", "0:7", "--window", "24:152",
+        "--candidate-binary", "/opt/mode3/sim_telarray", "--check", "range", "--events", "10",
+        "--levels", "1,10,100,1000,5000"
       ]
     }
   ],
   "metrics": [
     {
       "metric": "range_charge_bias_worst",
-      "equivalence": {
-        "margin": 0.01,
-        "se_metric": "range_charge_bias_worst_se"
-      },
+      "equivalence": {"margin": 0.01, "se_metric": "range_charge_bias_worst_se"},
       "basis": "validation plan sst.md SST-CAM-05: G-EQ 1 %"
     },
-    {
-      "metric": "max_sample_sim",
-      "record": true,
-      "reason": "largest ADC count at 5000 pe"
-    },
-    {
-      "metric": "max_sample_cand",
-      "record": true,
-      "reason": "largest ADC count at 5000 pe"
-    }
+    {"metric": "max_sample_sim", "record": true, "reason": "largest ADC count at 5000 pe"},
+    {"metric": "max_sample_cand", "record": true, "reason": "largest ADC count at 5000 pe"}
   ],
   "variants": {
     "null": {
-      "append_argv": {
-        "camera": [
-          "--null-reference"
-        ]
-      },
+      "append_argv": {"camera": ["--null-reference"]},
       "description": "second sim_telarray seed replaces the native camera"
     },
     "injection": {
-      "append_argv": {
-        "camera": [
-          "--inject-charge",
-          "0.98"
-        ]
-      },
+      "append_argv": {"camera": ["--inject-charge", "0.98"]},
       "expect": "FAIL",
-      "detect": [
-        "range_charge_bias_worst"
-      ],
+      "detect": ["range_charge_bias_worst"],
       "description": "candidate charge x 0.98"
     }
   }

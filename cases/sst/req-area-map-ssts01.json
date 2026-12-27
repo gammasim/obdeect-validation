@@ -3,52 +3,30 @@
   "name": "SST-REQ-01: geometric effective area over the FoV (axis, edge and corner directions; no reflectivity, no PDE), SSTS-01 8.0.0, obdeect vs sim_telarray",
   "tier": "acceptance",
   "reference": "sim_telarray",
-  "requires": [
-    "obdeect",
-    "simtools-generate-array-config"
-  ],
+  "requires": ["obdeect", "simtools-generate-array-config"],
   "timeout": 7200,
   "commands": [
     {
       "name": "generate-sim_telarray-config",
       "timeout": 900,
       "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "South",
-        "--array_element_list",
-        "SSTS-01",
-        "--model_version",
-        "8.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
+        "simtools-generate-array-config", "--site", "South", "--array_element_list", "SSTS-01",
+        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
       ]
     },
     {
       "name": "optics",
       "timeout": 7200,
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.sst_optics",
-        "--check",
-        "area-map",
-        "--config",
-        "cfg/model/8.0.0/CTAO.cfg",
-        "--photons",
-        "4000000"
+        "{python}", "-m", "obdeect_validation.adapters.sst_optics", "--check", "area-map",
+        "--config", "cfg/model/8.0.0/CTAO.cfg", "--photons", "4000000"
       ]
     }
   ],
   "metrics": [
     {
       "metric": "area_rel_worst",
-      "equivalence": {
-        "margin": 0.005,
-        "se_metric": "area_rel_worst_se"
-      },
+      "equivalence": {"margin": 0.005, "se_metric": "area_rel_worst_se"},
       "basis": "validation plan sst.md SST-REQ-01: G-EQ 0.5 % between tools (equivalent geometry)"
     },
     {
@@ -66,32 +44,17 @@
       "record": true,
       "reason": "document 7.913 m2 includes transmission 0.912"
     },
-    {
-      "metric": "area_axis_cand_m2",
-      "record": true,
-      "reason": "geometric only"
-    }
+    {"metric": "area_axis_cand_m2", "record": true, "reason": "geometric only"}
   ],
   "variants": {
     "null": {
-      "append_argv": {
-        "optics": [
-          "--null-reference"
-        ]
-      },
+      "append_argv": {"optics": ["--null-reference"]},
       "description": "sim_telarray second seed replaces the obdeect candidate"
     },
     "injection": {
-      "append_argv": {
-        "optics": [
-          "--inject-scale",
-          "0.98"
-        ]
-      },
+      "append_argv": {"optics": ["--inject-scale", "0.98"]},
       "expect": "FAIL",
-      "detect": [
-        "area_rel_worst"
-      ],
+      "detect": ["area_rel_worst"],
       "description": "obdeect detected photons x 0.98"
     }
   }

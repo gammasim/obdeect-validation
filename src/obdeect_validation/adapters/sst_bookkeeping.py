@@ -27,6 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
+from obdeect_validation import gates
 from obdeect_validation.adapters import chain_optics as co
 from obdeect_validation.adapters import chain_showers as cs
 from obdeect_validation.adapters import common
@@ -69,10 +70,6 @@ def total_pe(events: dict) -> float:
     if total <= 0:
         raise RuntimeError("no photoelectrons in the sim_telarray output")
     return total
-
-
-def mean_se(values: np.ndarray) -> float:
-    return float(np.std(values, ddof=1) / np.sqrt(len(values)))
 
 
 def obdeect_weight_response(root: Path, inject: float) -> float:
@@ -297,12 +294,16 @@ def analyse(root: Path, args) -> tuple[dict, dict]:
         for name in options:
             if name != "base":
                 values = ratios(side, name) * (inject if side == "candidate" else 1.0)
-                measured[side, name] = (float(values.mean()), mean_se(values))
+                measured[side, name] = (
+                    float(values.mean()),
+                    gates.cluster_mean_se(values)[1],
+                )
     reference = ratios("direct", "camera_filter")
     other = ratios("null" if args.null_reference else "candidate", "camera_filter")
     ratio = inject * other.mean() / reference.mean()
     ratio_se = ratio * np.hypot(
-        mean_se(reference) / reference.mean(), mean_se(other) / other.mean()
+        gates.cluster_mean_se(reference)[1] / reference.mean(),
+        gates.cluster_mean_se(other)[1] / other.mean(),
     )
     totals = {
         side: {

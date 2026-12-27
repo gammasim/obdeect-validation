@@ -118,10 +118,6 @@ def time_spread(times: np.ndarray) -> np.ndarray:
     return 0.5 * (high - low)
 
 
-def mean_se(values: np.ndarray) -> float:
-    return float(values.std(ddof=1) / np.sqrt(values.size))
-
-
 def check_timing(setup, work, args) -> tuple[dict, dict]:
     """Conditions "name:photons:nsb": spread of both tools, difference and relative difference."""
     rng = np.random.default_rng(setup.seed)
@@ -138,7 +134,7 @@ def check_timing(setup, work, args) -> tuple[dict, dict]:
         )
         spread = {k: time_spread(v) for k, v in times.items()}  # 1 sample = 1 ns
         sim, cand = spread["sim"].mean(), spread["cand"].mean()
-        se = mean_se(spread["cand"] - spread["sim"])
+        se = gates.cluster_mean_se(spread["cand"] - spread["sim"])[1]
         metrics[f"time_spread_sim_{name}_ns"] = float(sim)
         metrics[f"time_spread_cand_{name}_ns"] = float(cand)
         rows_abs.append({"value": float(cand - sim), "se": se, "condition": name})
@@ -149,9 +145,7 @@ def check_timing(setup, work, args) -> tuple[dict, dict]:
         ("time_spread_diff_worst_ns", rows_abs, 0.05),
         ("time_spread_rel_worst", rows_rel, 0.03),
     ):
-        worst = gates.worst_by_verdict(rows, margin)
-        metrics[key] = worst["value"]
-        metrics[f"{key}_se"] = worst["se"]
+        common.put_worst(metrics, key, rows, margin)
     return metrics, {"differences_ns": rows_abs, "relative": rows_rel}
 
 
@@ -190,12 +184,17 @@ def check_resolution(setup, work, args) -> tuple[dict, dict]:
                 for k, v in q.items()
             }
             sim, cand = res["sim"].mean(), res["cand"].mean()
-            se = mean_se(res["cand"] - res["sim"]) / float(sim)
+            se = gates.cluster_mean_se(res["cand"] - res["sim"])[1] / float(sim)
             rows_res.append(
                 {"value": float(cand / sim - 1.0), "se": se, "condition": name}
             )
             ratio = q["cand"].sum(axis=1) / q["sim"].sum(axis=1)
-            rows_bias.append({"value": float(ratio.mean() - 1.0), "se": mean_se(ratio)})
+            rows_bias.append(
+                {
+                    "value": float(ratio.mean() - 1.0),
+                    "se": gates.cluster_mean_se(ratio)[1],
+                }
+            )
             table.append(
                 {
                     "nsb": nsb,
@@ -209,9 +208,7 @@ def check_resolution(setup, work, args) -> tuple[dict, dict]:
         ("resolution_rel_worst", rows_res, 0.03),
         ("charge_bias_worst", rows_bias, 0.01),
     ):
-        worst = gates.worst_by_verdict(rows, margin)
-        metrics[key] = worst["value"]
-        metrics[f"{key}_se"] = worst["se"]
+        common.put_worst(metrics, key, rows, margin)
     top = [t for t in table if t["photons"] == max(x["photons"] for x in table)]
     metrics["resolution_cand_top_level_worst"] = max(t["resolution_cand"] for t in top)
     return metrics, {"table": table, "relative": rows_res}
@@ -232,7 +229,11 @@ def check_range(setup, work, args) -> tuple[dict, dict]:
         }
         ratio = args.inject_charge * q["cand"].sum(axis=1) / q["sim"].sum(axis=1)
         rows.append(
-            {"value": float(ratio.mean() - 1.0), "se": mean_se(ratio), "level": level}
+            {
+                "value": float(ratio.mean() - 1.0),
+                "se": gates.cluster_mean_se(ratio)[1],
+                "level": level,
+            }
         )
         table.append(
             {
@@ -244,9 +245,7 @@ def check_range(setup, work, args) -> tuple[dict, dict]:
                 "events": events,
             }
         )
-    worst = gates.worst_by_verdict(rows, 0.01)
-    metrics["range_charge_bias_worst"] = worst["value"]
-    metrics["range_charge_bias_worst_se"] = worst["se"]
+    common.put_worst(metrics, "range_charge_bias_worst", rows, 0.01)
     metrics["max_sample_sim"] = table[-1]["max_sample_sim"]
     metrics["max_sample_cand"] = table[-1]["max_sample_cand"]
     return metrics, {"table": table}
@@ -276,7 +275,7 @@ def check_baseline(setup, work, args) -> tuple[dict, dict]:
             metrics[f"baseline_{region}_shift_{tool}_adc"] = float(per_event.mean())
         difference = shifts[region, "cand"] - shifts[region, "sim"]
         metrics[f"baseline_{region}_diff_adc"] = float(difference.mean())
-        metrics[f"baseline_{region}_diff_adc_se"] = mean_se(difference)
+        metrics[f"baseline_{region}_diff_adc_se"] = gates.cluster_mean_se(difference)[1]
     metrics["flash_max_sample_sim"] = int(on["sim"].max())
     return metrics, {
         "nsb_scale": args.nsb_scale,

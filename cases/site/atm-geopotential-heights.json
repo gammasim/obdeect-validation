@@ -4,11 +4,7 @@
   "commands": [
     {
       "name": "geopotential",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.site_geopotential"
-      ]
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.site_geopotential"]
     }
   ],
   "metrics": [
@@ -17,11 +13,7 @@
       "max": 5.0,
       "basis": "validation plan SITE-ATM-15: G-ANA 5 m at 0-100 km against the EGM2008 integration (geopot.cc)"
     },
-    {
-      "metric": "north_heights",
-      "min": 100,
-      "basis": "reference must cover 0-100 km in 1 km steps"
-    },
+    {"metric": "north_heights", "min": 100, "basis": "reference must cover 0-100 km in 1 km steps"},
     {
       "metric": "north_geopot_cc_fit_max_abs_difference_m",
       "record": true,
@@ -37,11 +29,7 @@
       "max": 5.0,
       "basis": "validation plan SITE-ATM-15: G-ANA 5 m at 0-100 km against the EGM2008 integration (geopot.cc)"
     },
-    {
-      "metric": "south_heights",
-      "min": 100,
-      "basis": "reference must cover 0-100 km in 1 km steps"
-    },
+    {"metric": "south_heights", "min": 100, "basis": "reference must cover 0-100 km in 1 km steps"},
     {
       "metric": "south_geopot_cc_fit_max_abs_difference_m",
       "record": true,
@@ -58,24 +46,16 @@
   "variants": {
     "null": {
       "append_argv": {
-        "geopotential": [
-          "--inject-metric",
-          "north_closed_form_max_abs_difference_m*=1"
-        ]
+        "geopotential": ["--inject-metric", "north_closed_form_max_abs_difference_m*=1"]
       },
       "description": "metric hook with factor 1: the unmodified result must pass"
     },
     "injection": {
       "append_argv": {
-        "geopotential": [
-          "--inject-metric",
-          "north_closed_form_max_abs_difference_m+=100"
-        ]
+        "geopotential": ["--inject-metric", "north_closed_form_max_abs_difference_m+=100"]
       },
       "expect": "FAIL",
-      "detect": [
-        "north_closed_form_max_abs_difference_m"
-      ],
+      "detect": ["north_closed_form_max_abs_difference_m"],
       "description": "conversion off by 100 m: must be detected (metric-level injection)"
     }
   }

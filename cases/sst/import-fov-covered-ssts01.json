@@ -2,20 +2,12 @@
   "id": "sst.import.fov-covered-ssts01",
   "name": "SST-IMP-05: edge radius 16.636 cm, FoV diameter 8.842 deg and fully covered FoV 7.845 deg of the obdeect camera model, SSTS-01 8.0.0",
   "tier": "contract",
-  "requires": [
-    "obdeect"
-  ],
+  "requires": ["obdeect"],
   "timeout": 1800,
   "commands": [
     {
       "name": "design",
-      "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.sst_design",
-        "--check",
-        "fov"
-      ]
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.sst_design", "--check", "fov"]
     }
   ],
   "metrics": [
@@ -37,40 +29,16 @@
       "atol": 0.01,
       "basis": "validation plan sst.md SST-IMP-05: G-ANA 0.01 deg"
     },
-    {
-      "metric": "edge_radius_cm",
-      "record": true,
-      "reason": "value behind the gate"
-    },
-    {
-      "metric": "fov_diameter_deg",
-      "record": true,
-      "reason": "value behind the gate"
-    },
-    {
-      "metric": "fully_covered_radius_cm",
-      "record": true,
-      "reason": "value behind the gate"
-    },
-    {
-      "metric": "fully_covered_deg",
-      "record": true,
-      "reason": "value behind the gate"
-    }
+    {"metric": "edge_radius_cm", "record": true, "reason": "value behind the gate"},
+    {"metric": "fov_diameter_deg", "record": true, "reason": "value behind the gate"},
+    {"metric": "fully_covered_radius_cm", "record": true, "reason": "value behind the gate"},
+    {"metric": "fully_covered_deg", "record": true, "reason": "value behind the gate"}
   ],
   "variants": {
     "injection": {
-      "append_argv": {
-        "design": [
-          "--inject-scale",
-          "1.01"
-        ]
-      },
+      "append_argv": {"design": ["--inject-scale", "1.01"]},
       "expect": "FAIL",
-      "detect": [
-        "fov_diameter_error_deg",
-        "edge_radius_angle_error_deg"
-      ],
+      "detect": ["fov_diameter_error_deg", "edge_radius_angle_error_deg"],
       "description": "obdeect edge radius and FoV x 1.01"
     }
   }

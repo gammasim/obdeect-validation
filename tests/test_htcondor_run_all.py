@@ -38,7 +38,7 @@ def scripted(answers):
     return query
 
 
-def make_state(tmp_path: Path, cases=("a.case", "b.case")) -> Path:
+def write_suite(tmp_path: Path, cases) -> Path:
     suite = tmp_path / "suite.json"
     suite.write_text(
         json.dumps(
@@ -55,6 +55,29 @@ def make_state(tmp_path: Path, cases=("a.case", "b.case")) -> Path:
             }
         )
     )
+    return suite
+
+
+def collect(out: Path, query, deadline_minutes: float = 60, history=None):
+    """wait_and_collect with a fake clock; returns (clock, rows, report written)."""
+    clock = FakeClock()
+    rows, report_ok = run_all.wait_and_collect(
+        out,
+        deadline_minutes=deadline_minutes,
+        poll_seconds=30,
+        start=0.0,
+        query=query,
+        history=history or (lambda cluster: {}),
+        clock=clock,
+        sleep=clock.sleep,
+        log=lambda msg: None,
+        report_runner=lambda argv: 0,
+    )
+    return clock, rows, report_ok
+
+
+def make_state(tmp_path: Path, cases=("a.case", "b.case")) -> Path:
+    suite = write_suite(tmp_path, cases)
     out = tmp_path / "out"
     out.mkdir()
     state = {
@@ -130,18 +153,8 @@ def test_parse_af_reads_status_and_reason() -> None:
 def test_done_jobs_merge_and_missing_result_is_error(tmp_path: Path) -> None:
     out = make_state(tmp_path)
     write_result(out, "gate", "a.case", [100.0, 50.0])
-    clock = FakeClock()
-    rows, report_ok = run_all.wait_and_collect(
-        out,
-        deadline_minutes=60,
-        poll_seconds=30,
-        start=0.0,
-        query=scripted([{(7, 0): (2, ""), (7, 1): (1, "")}, {}]),
-        history=lambda cluster: {},
-        clock=clock,
-        sleep=clock.sleep,
-        log=lambda msg: None,
-        report_runner=lambda argv: 0,
+    _, rows, report_ok = collect(
+        out, scripted([{(7, 0): (2, ""), (7, 1): (1, "")}, {}])
     )
     assert report_ok
     a, b = rows
@@ -163,20 +176,8 @@ def test_done_jobs_merge_and_missing_result_is_error(tmp_path: Path) -> None:
 
 def test_deadline_stops_polling_and_running_jobs_are_errors(tmp_path: Path) -> None:
     out = make_state(tmp_path)
-    clock = FakeClock()
     running = {(7, 0): (2, ""), (7, 1): (1, "")}
-    rows, _ = run_all.wait_and_collect(
-        out,
-        deadline_minutes=2,
-        poll_seconds=30,
-        start=0.0,
-        query=lambda clusters: running,
-        history=lambda cluster: {},
-        clock=clock,
-        sleep=clock.sleep,
-        log=lambda msg: None,
-        report_runner=lambda argv: 0,
-    )
+    clock, rows, _ = collect(out, lambda clusters: running, deadline_minutes=2)
     assert clock.now == 120.0  # no sleep past the deadline
     assert sum(clock.sleeps) == 120.0
     assert [r.note for r in rows] == ["running at deadline", "idle at deadline"]
@@ -185,18 +186,11 @@ def test_deadline_stops_polling_and_running_jobs_are_errors(tmp_path: Path) -> N
 
 def test_held_and_removed_jobs_are_reported(tmp_path: Path) -> None:
     out = make_state(tmp_path)
-    clock = FakeClock()
-    rows, _ = run_all.wait_and_collect(
+    _, rows, _ = collect(
         out,
+        scripted([{(7, 0): (5, "Disk full")}]),
         deadline_minutes=1,
-        poll_seconds=30,
-        start=0.0,
-        query=scripted([{(7, 0): (5, "Disk full")}]),
         history=lambda cluster: {(7, 1): (3, "Removed by periodic_remove")},
-        clock=clock,
-        sleep=clock.sleep,
-        log=lambda msg: None,
-        report_runner=lambda argv: 0,
     )
     notes = {r.case: r.note for r in rows}
     assert notes["a.case"] == "held: Disk full"
@@ -205,58 +199,20 @@ def test_held_and_removed_jobs_are_reported(tmp_path: Path) -> None:
 
 def test_failed_condor_q_is_retried_not_read_as_done(tmp_path: Path) -> None:
     out = make_state(tmp_path)
-    clock = FakeClock()
     answers = [None, {(7, 0): (2, "")}, {}]
-    rows, _ = run_all.wait_and_collect(
-        out,
-        deadline_minutes=60,
-        poll_seconds=30,
-        start=0.0,
-        query=scripted(answers),
-        history=lambda cluster: {},
-        clock=clock,
-        sleep=clock.sleep,
-        log=lambda msg: None,
-        report_runner=lambda argv: 0,
-    )
+    clock, rows, _ = collect(out, scripted(answers))
     assert len(clock.sleeps) == 2  # the failed query did not end the wait
     assert all(r.note.startswith("missing") for r in rows)
 
 
 def test_condor_q_never_answering_is_reported_as_unknown(tmp_path: Path) -> None:
     out = make_state(tmp_path, cases=("a.case",))
-    clock = FakeClock()
-    rows, _ = run_all.wait_and_collect(
-        out,
-        deadline_minutes=1,
-        poll_seconds=30,
-        start=0.0,
-        query=lambda clusters: None,
-        history=lambda cluster: {},
-        clock=clock,
-        sleep=clock.sleep,
-        log=lambda msg: None,
-        report_runner=lambda argv: 0,
-    )
+    _, rows, _ = collect(out, lambda clusters: None, deadline_minutes=1)
     assert rows[0].note == "queue status unknown (condor_q failed)"
 
 
 def test_run_submits_waits_and_collects(tmp_path: Path, monkeypatch) -> None:
-    suite = tmp_path / "suite.json"
-    suite.write_text(
-        json.dumps(
-            {
-                "id": "demo",
-                "cases": [
-                    {
-                        "id": "a.case",
-                        "commands": [{"name": "x", "argv": ["true"]}],
-                        "metrics": [],
-                    }
-                ],
-            }
-        )
-    )
+    suite = write_suite(tmp_path, ["a.case"])
     out = tmp_path / "out"
     calls: list[list[str]] = []
 

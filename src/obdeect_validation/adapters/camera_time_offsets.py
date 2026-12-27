@@ -12,14 +12,13 @@ Modes (--mode):
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import numpy as np
 
 from obdeect_validation import gates
 from obdeect_validation.adapters import camera_common as cc
-from obdeect_validation.adapters import common
+from obdeect_validation.adapters import camera_stimuli as cs
 from obdeect_validation.adapters import pixel_pairs as pp
 
 PHASES = 40  # phase bins per FADC sample (the row: 1/40 phase quantisation)
@@ -221,7 +220,7 @@ def sim_offsets(setup, model: dict, work: Path, seed: int) -> np.ndarray:
     pst, iact, _ = cc.make_photons(setup, work, f"tiny{seed}", 1, 1)
     status = work / f"channels-{seed}.dat"
     status.unlink(missing_ok=True)
-    pp.simtel(
+    cs.simtel_run(
         setup, iact, work / f"sim{seed}", 0.0, seed, True,
         [f"channel_save_restore={status}"],
     )  # fmt: skip
@@ -231,30 +230,6 @@ def sim_offsets(setup, model: dict, work: Path, seed: int) -> np.ndarray:
     if len(values) != len(model["pixels"]["x"]):
         raise RuntimeError(f"{len(values)} channels in {status}")
     return values[np.asarray(model["pixels"]["enabled"], dtype=bool)]
-
-
-def compare(native: np.ndarray, reference: np.ndarray, prefix: str) -> dict:
-    """AD p-value and effect sizes (mean, RMS) of two offset samples."""
-    rng = np.random.default_rng(2)
-    ratios = [
-        rng.choice(native, native.size).std()
-        / rng.choice(reference, reference.size).std()
-        for _ in range(200)
-    ]
-    return {
-        f"{prefix}_ad_p": gates.distribution_pvalue(native, reference)["pvalue"],
-        f"{prefix}_mean_diff_ns": float(native.mean() - reference.mean()),
-        f"{prefix}_mean_diff_ns_se": float(
-            np.hypot(
-                native.std() / np.sqrt(native.size),
-                reference.std() / np.sqrt(reference.size),
-            )
-        ),
-        f"{prefix}_rms_rel": float(native.std() / reference.std() - 1.0),
-        f"{prefix}_rms_rel_se": float(np.std(ratios, ddof=1)),
-        f"{prefix}_rms_native_ns": float(native.std()),
-        f"{prefix}_rms_reference_ns": float(reference.std()),
-    }
 
 
 def run_offsets(setup, args, work: Path, details: dict) -> dict:
@@ -294,13 +269,12 @@ def run_offsets(setup, args, work: Path, details: dict) -> dict:
             "transit_time_error",
         )
     }
+    reference = analytic if args.against == "analytic" else sim
+    metrics = pp.compare_samples(native, reference, "offset", 2, unit="_ns")
     if args.against == "analytic":
-        metrics = compare(native, analytic, "offset")
         metrics["offset_sim_vs_analytic_ad_p"] = gates.distribution_pvalue(
             sim, analytic
         )["pvalue"]
-    else:
-        metrics = compare(native, sim, "offset")
     return metrics
 
 
@@ -311,14 +285,10 @@ def main(argv=None) -> int:
     parser.add_argument("--realisations", type=int, default=10)
     parser.add_argument("--inject", action="store_true", help="injected native error")
     args = parser.parse_args(argv)
-    setup = cc.setup_from_args(args)
-    root = Path.cwd().resolve()
-    work = root / "work"
-    work.mkdir(parents=True, exist_ok=True)
-    details = cc.collect_details(setup, {"case": args.mode, "injected": args.inject})
+    setup, root, work, details = pp.case_setup(args, args.mode, injected=args.inject)
     run = run_sampling if args.mode == "sampling" else run_offsets
     metrics = run(setup, args, work, details)
-    common.write_results(metrics, json.loads(json.dumps(details, default=float)), root)
+    pp.write_case(metrics, details, root)
     return 0
 
 

@@ -61,38 +61,23 @@ SEED_STEP = 100
 SEP = "__"
 
 
-# --------------------------------------------------------------------------------------------
-# Pedestal
-# --------------------------------------------------------------------------------------------
-
-
 def pedestal_event_data(
     aligned: dict, pedestal: slice, tag: str
 ) -> dict[str, np.ndarray]:
     """Per-event pedestal data of one NSB setting (see module doc). Raises ValueError without events."""
     out: dict[str, np.ndarray] = {}
-    for side, key in (("sim", "sim_samples"), ("native", "native_samples")):
-        arr = np.asarray(aligned[key])
+    for side in ("sim", "native"):
+        arr = np.asarray(aligned[f"{side}_samples"])
         if arr.ndim != 4 or arr.shape[0] == 0:
             raise ValueError(
                 f"{tag} {side}: no events to summarise (events {arr.shape[0] if arr.ndim else 0}); "
                 "check the trigger / forced-trigger setting of this level"
             )
-        high = arr[:, 0][..., pedestal]  # (events, pixels, ped samples), native dtype
-        n_events = high.shape[0]
-        mean = np.empty(n_events)
-        sums = np.empty((n_events, high.shape[1]))
-        sumsq = np.empty((n_events, high.shape[1]))
-        # Float64 copies per block of events only; the sums are of ADC integers (exact).
-        for start, stop in cc.event_blocks(high):
-            block = np.asarray(high[start:stop], dtype=float)
-            mean[start:stop] = block.mean(axis=(1, 2))
-            sums[start:stop] = block.sum(axis=2)
-            sumsq[start:stop] = (block**2).sum(axis=2)
-        out[f"{tag}{SEP}{side}_mean"] = mean
+        sums, squares = cc.pedestal_moments(arr, pedestal)
+        samples = len(range(*pedestal.indices(arr.shape[-1])))
+        out[f"{tag}{SEP}{side}_mean"] = sums.sum(axis=1) / (arr.shape[2] * samples)
         out[f"{tag}{SEP}{side}_sum"] = sums
-        out[f"{tag}{SEP}{side}_sumsq"] = sumsq
-        samples = high.shape[2]
+        out[f"{tag}{SEP}{side}_sumsq"] = squares
     out[f"{tag}{SEP}ped_samples"] = np.array(samples)
     out[f"{tag}{SEP}event_count_delta"] = np.array(
         len(aligned["native_only_triggered"]) + len(aligned["sim_only"])
@@ -147,11 +132,6 @@ def pedestal_metrics_from_data(data: dict[str, np.ndarray], tag: str) -> dict:
     }
 
 
-# --------------------------------------------------------------------------------------------
-# Timing
-# --------------------------------------------------------------------------------------------
-
-
 def timing_event_data(sim, native, count_delta: int) -> dict[str, np.ndarray]:
     """Matched trigger times (sim, native) of the events on both sides and the one-sided count."""
     return {
@@ -184,11 +164,6 @@ def timing_metrics_from_data(data: dict[str, np.ndarray]) -> dict:
     }
 
 
-# --------------------------------------------------------------------------------------------
-# Merge
-# --------------------------------------------------------------------------------------------
-
-
 def merge_data(chunks: list[dict[str, np.ndarray]]) -> dict[str, np.ndarray]:
     """Pool the per-event data of chunks: events are concatenated, counts summed, scalars must agree."""
     if not chunks:
@@ -218,33 +193,28 @@ def merge_data(chunks: list[dict[str, np.ndarray]]) -> dict[str, np.ndarray]:
 
 
 def pooled_metrics(kind: str, data: dict[str, np.ndarray]) -> dict:
-    """Metrics of the pooled per-event data of one kind ("pedestal" or "timing")."""
+    """Metrics of the (pooled) per-event data of one kind (see KINDS)."""
     if kind == "timing":
         return timing_metrics_from_data(data)
     if kind == "pedestal":
-        tags = sorted({key.split(SEP)[0] for key in data if SEP in key})
         metrics: dict = {}
-        for tag in tags:
+        for tag in sorted({key.split(SEP)[0] for key in data if SEP in key}):
             metrics.update(pedestal_metrics_from_data(data, tag))
         return metrics
-    if kind in EVENT_KINDS:
-        from obdeect_validation.adapters import camera_event_data as ced
+    if kind not in EVENT_KINDS:
+        raise ValueError(f"unknown kind {kind!r}; expected one of {', '.join(KINDS)}")
+    from obdeect_validation.adapters import camera_event_data as ced
 
-        params = ced.decode_params(data["params"]) if "params" in data else {}
-        if kind == "single-pe":
-            return ced.single_pe_metrics_from_data(data, int(params["n_boot"]))
-        if kind == "pixel-flat":
-            return ced.pixel_flat_metrics_from_data(data, int(params["n_boot"]))
-        if kind == "flasher":
-            return ced.flasher_metrics_from_data(data)
-        if kind == "trigger":
-            return ced.trigger_metrics_from_data(
-                data, params["intensities"], params["margin"]
-            )
-        if kind == "pedestal-nsb":
-            return ced.pedestal_nsb_metrics_from_data(data)
-        return ced.linearity_metrics_from_data(data, params)
-    raise ValueError(f"unknown kind {kind!r}; expected one of {', '.join(KINDS)}")
+    params = ced.decode_params(data["params"]) if "params" in data else {}
+    metrics_function = getattr(ced, f"{kind.replace('-', '_')}_metrics_from_data")
+    if kind == "linearity":
+        return metrics_function(data, params)
+    names = {
+        "single-pe": ("n_boot",),
+        "pixel-flat": ("n_boot",),
+        "trigger": ("intensities", "margin"),
+    }.get(kind, ())
+    return metrics_function(data, *(params[name] for name in names))
 
 
 def save_chunk_data(root: Path, data: dict[str, np.ndarray]) -> Path:

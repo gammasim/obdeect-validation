@@ -29,7 +29,6 @@ import argparse
 import math
 import os
 import re
-import shutil
 from pathlib import Path
 
 import numpy as np
@@ -49,12 +48,6 @@ NULL_SEED_SHIFT = 500
 FACET_COUNTS = (84, 86, 88, 90)
 #: Lattice pitch of the MST facet positions [cm] (mirror_list: x = i dx, y = j dy, i + j even).
 LATTICE_CM = (62.08, 107.53)
-MODE3_SOURCE = Path("/opt/mode3-src")
-HESSIO_PATH = "/opt/hessio-src/hessioxxx"
-DEFINES = (
-    "-DCTA_PROD6 -DMAXIMUM_TELESCOPES=99 -DWITH_GSL -DWITH_GSL_RNG "
-    "-DRAYTRACING_INTERSECT_RODS"
-)
 
 
 # ---------------------------------------------------------------- pure functions
@@ -170,23 +163,9 @@ def rod_lines(rows: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def paired_relative(
-    reference: list[dict], candidate: list[dict], quantity: str
-) -> tuple[float, float]:
-    """Mean over seeds of candidate / reference - 1, and its standard error."""
-    values = [
-        c[quantity] / r[quantity] - 1.0
-        for r, c in zip(reference, candidate, strict=True)
-    ]
-    mean, se = gates.cluster_mean_se(values)
-    return mean, se
-
-
 def worst_metrics(rows: list[dict], name: str, margin: float, metrics: dict) -> None:
-    """Gate metrics <name>_worst, _worst_se, _dof from rows with value and se."""
-    worst = gates.worst_by_verdict(rows, margin, dof=rows[0]["dof"])
-    metrics[f"{name}_worst"] = worst["value"]
-    metrics[f"{name}_worst_se"] = worst["se"]
+    """Gate metrics <name>_worst, _worst_se, _dof from rows with value, se and dof."""
+    common.put_worst(metrics, f"{name}_worst", rows, margin, dof=rows[0]["dof"])
     metrics[f"{name}_dof"] = rows[0]["dof"]
 
 
@@ -406,31 +385,13 @@ class SimtelStar:
 
 def build_rods_binary(work: Path) -> str:
     """sim_telarray of the image's reference source built with RAYTRACING_INTERSECT_RODS."""
-    source = work / "rods-source"
-    shutil.copytree(MODE3_SOURCE, source, symlinks=True, dirs_exist_ok=True)
-    for directory in ("common", "corsika", "hess"):
-        for obj in (source / directory).glob("*.o"):
-            obj.unlink()
-    (source / "sim_telarray").unlink(missing_ok=True)
-    common.command(
-        [
-            "make",
-            "-j8",
-            "sim_telarray",
-            f"HESSIO_PATH={HESSIO_PATH}",
-            f"EXTRA_DEFINES={DEFINES}",
-            "EXTRA_CFLAGS=-I/opt/gsl-include",
-            "CDEBUGFLAGS=-O2",
-        ],
-        work / "rods-build.log",
-        cwd=source,
+    binary = common.build_sim_telarray(
+        work / "rods-source", work / "rods-build.log", "RAYTRACING_INTERSECT_RODS"
     )
-    # sim_telarray runs the configuration preprocessor found beside the binary
-    shutil.copy2("/opt/mode3/pfp", source / "pfp")
     os.environ["LD_LIBRARY_PATH"] = (
         f"/opt/mode3/lib:{os.environ.get('LD_LIBRARY_PATH', '')}"
     )
-    return str(source / "sim_telarray")
+    return str(binary)
 
 
 # ---------------------------------------------------------------- checks
@@ -597,9 +558,13 @@ def compare_tools(
 
 
 def _rows_for(results: list[dict], quantity: str, seeds: int) -> list[dict]:
+    """Per offset: mean over seeds of candidate / reference - 1 and its standard error."""
     rows = []
     for row in results:
-        value, se = paired_relative(row["sim"], row["cand"], quantity)
+        value, se = gates.cluster_mean_se(
+            c[quantity] / r[quantity] - 1.0
+            for r, c in zip(row["sim"], row["cand"], strict=True)
+        )
         rows.append(
             {"value": value, "se": se, "dof": seeds - 1, "offset": row["offset"]}
         )

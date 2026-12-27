@@ -665,41 +665,44 @@ def test_equivalence_check_accepts_a_reason(tmp_path: Path) -> None:
     assert _case_result(_run(tmp_path, case))["status"] == "PASS"
 
 
-def test_blocked_chunk_without_checks_is_not_recorded(tmp_path: Path) -> None:
-    # A chunk job has no checks; a blocked candidate run must still not be RECORDED (it would be merged).
+@pytest.mark.parametrize(
+    ("complete", "details", "variant", "expected"),
+    [
+        # a blocked candidate run must not be RECORDED (it would be merged)
+        (
+            0,
+            {"blocked": "no enabled pixels", "verdict": "BLOCKED"},
+            None,
+            {"status": "BLOCKED", "reason": "no enabled pixels"},
+        ),
+        (
+            0,
+            None,
+            None,
+            {
+                "status": "ERROR",
+                "metric_error": (
+                    "candidate pipeline incomplete: no reason recorded in details.json"
+                ),
+            },
+        ),
+        (1, None, None, {"status": "RECORDED"}),
+        # not judged as a missed injection: the merge of the chunks judges it
+        (1, None, "injection", {"status": "RECORDED"}),
+    ],
+)
+def test_chunk_job_without_checks(
+    tmp_path: Path, complete, details, variant, expected
+) -> None:
     code = (
-        "import json; json.dump({'candidate_pipeline_complete': 0}, open('metrics.json','w'));"
-        " json.dump({'blocked': 'no enabled pixels', 'verdict': 'BLOCKED'}, open('details.json','w'))"
+        "import json; json.dump({'candidate_pipeline_complete': "
+        f"{complete}}}, open('metrics.json','w'))"
     )
+    if details:
+        code += f"; json.dump({details!r}, open('details.json','w'))"
     command = {"name": "produce", "argv": [PYTHON, "-c", code]}
-    result = _case_result(_run(tmp_path, _case([], command)))
-    assert result["status"] == "BLOCKED"
-    assert result["reason"] == "no enabled pixels"
-
-
-def test_incomplete_chunk_without_checks_is_an_error(tmp_path: Path) -> None:
-    code = "import json; json.dump({'candidate_pipeline_complete': 0}, open('metrics.json','w'))"
-    command = {"name": "produce", "argv": [PYTHON, "-c", code]}
-    result = _case_result(_run(tmp_path, _case([], command)))
-    assert result["status"] == "ERROR"
-    assert (
-        result["metric_error"]
-        == "candidate pipeline incomplete: no reason recorded in details.json"
-    )
-
-
-def test_chunk_without_checks_is_recorded_when_complete(tmp_path: Path) -> None:
-    code = "import json; json.dump({'candidate_pipeline_complete': 1}, open('metrics.json','w'))"
-    command = {"name": "produce", "argv": [PYTHON, "-c", code]}
-    assert _case_result(_run(tmp_path, _case([], command)))["status"] == "RECORDED"
-
-
-def test_injection_chunk_without_checks_is_not_judged(tmp_path: Path) -> None:
-    # The chunk has no checks, so it is not judged as a missed injection; its merge judges it.
-    command = _metrics_command({"candidate_pipeline_complete": 1})
-    variants = {"injection": {"append_argv": {}, "expect": "FAIL"}}
-    result = _case_result(
-        _run(tmp_path, _case([], command, variants), variant="injection")
-    )
-    assert result["status"] == "RECORDED"
+    variants = {"injection": {"append_argv": {}, "expect": "FAIL"}} if variant else None
+    case = _case([], command, variants)
+    result = _case_result(_run(tmp_path, case, variant=variant))
+    assert {key: result[key] for key in expected} == expected
     assert "sensitivity" not in result

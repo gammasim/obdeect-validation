@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import os
@@ -305,7 +306,34 @@ def _versions() -> dict[str, str | None]:
     return out
 
 
-def _run_simtools_in(
+def _on_scratch(run):
+    """With SCRATCH_DIR set (node-local scratch of an HTCondor job) run there and copy back.
+
+    Everything but the ray-tracing photon lists is copied to output: the lists (60 MB compressed
+    per offset) are too slow to write to the shared file system, and no adapter reads them.
+    """
+
+    @functools.wraps(run)
+    def wrapper(application, options, backend, output, **kwargs):
+        scratch = os.environ.get("SCRATCH_DIR")
+        if not scratch:
+            return run(application, options, backend, output, **kwargs)
+        with tempfile.TemporaryDirectory(dir=scratch) as local:
+            try:
+                return run(application, options, backend, Path(local), **kwargs)
+            finally:  # also after a failure: the logs explain it
+                shutil.copytree(
+                    local,
+                    output,
+                    ignore=shutil.ignore_patterns("*photons*.lis*"),
+                    dirs_exist_ok=True,
+                )
+
+    return wrapper
+
+
+@_on_scratch
+def run_simtools(
     application: str,
     options: dict[str, Any],
     backend: str,
@@ -313,7 +341,7 @@ def _run_simtools_in(
     *,
     overrides: dict[str, Any] | None = None,
 ) -> int:
-    """Write the configuration of one simtools application run and run it in output.
+    """Run one simtools application with a ray-tracing backend in output (shared by the optics adapters).
 
     The configuration (options, the backend and output_path, and overwrite_model_parameters when
     overrides is given) is written to output/simtools-config.json; stdout and stderr go to
@@ -358,40 +386,6 @@ def _run_simtools_in(
             f"{application} ({backend}) exited {returncode}; see {output}"
         )
     return returncode
-
-
-def run_simtools(
-    application: str,
-    options: dict[str, Any],
-    backend: str,
-    output: Path,
-    *,
-    overrides: dict[str, Any] | None = None,
-) -> int:
-    """Run one simtools application with a ray-tracing backend in output (shared by the optics adapters).
-
-    With SCRATCH_DIR set (the node-local scratch of an HTCondor job) the application runs there and
-    everything but the ray-tracing photon lists is copied to output: the lists (60 MB compressed per
-    offset) are too slow to write to the shared file system from a worker node, and no adapter reads
-    them.
-    """
-    scratch = os.environ.get("SCRATCH_DIR")
-    if not scratch:
-        return _run_simtools_in(
-            application, options, backend, output, overrides=overrides
-        )
-    with tempfile.TemporaryDirectory(dir=scratch) as local:
-        try:
-            return _run_simtools_in(
-                application, options, backend, Path(local), overrides=overrides
-            )
-        finally:  # also after a failure: the logs explain it
-            shutil.copytree(
-                local,
-                output,
-                ignore=shutil.ignore_patterns("*photons*.lis*"),
-                dirs_exist_ok=True,
-            )
 
 
 def gate_quantities(
@@ -611,20 +605,6 @@ def _items(
     ]
 
 
-def _write_offset_file(path: Path, offsets: list[tuple[float, float]]) -> None:
-    """ECSV offset file with columns x and y (deg), read by simtools (offset_file)."""
-    lines = [
-        "# %ECSV 1.0",
-        "# ---",
-        "# datatype:",
-        "# - {name: x, unit: deg, datatype: float64}",
-        "# - {name: y, unit: deg, datatype: float64}",
-        "x y",
-    ]
-    lines += [f"{x!r} {y!r}" for x, y in offsets]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-
 def run_chunk(
     config_path: Path,
     output: Path,
@@ -639,6 +619,8 @@ def run_chunk(
     written to output/CHUNK_TABLES for merge_chunks. Simulation seeds do not depend on the offset
     list, so an offset gives the same table in any chunk. Returns the number of items run.
     """
+    from obdeect_validation.adapters.optics_scan import write_offset_file
+
     config = _config(config_path)
     if chunk_count < 1 or not 0 <= chunk < chunk_count:
         raise AdapterError(f"chunk {chunk} is not in 0..{chunk_count - 1}")
@@ -652,7 +634,7 @@ def run_chunk(
         if position % chunk_count != chunk:
             continue
         offset_file = output / f"offset-{name}-{index:02d}.ecsv"
-        _write_offset_file(offset_file, [offsets[index]])
+        write_offset_file(offset_file, [offsets[index]])
         run_dir = output / "runs" / f"{name}-{index:02d}"
         run_simtools(
             "simtools-validate-optics",

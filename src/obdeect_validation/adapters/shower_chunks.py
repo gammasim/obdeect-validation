@@ -65,7 +65,8 @@ def pool(partials: list[dict]) -> dict:
         elif key in TAKE_FIRST_KEYS:
             pooled[key] = values[0]
         elif key in FIRST_KEYS:
-            if any(not _same(v, values[0]) for v in values[1:]):
+            nan = values[0].dtype.kind == "f"  # NaN == NaN for float arrays
+            if any(not np.array_equal(v, values[0], equal_nan=nan) for v in values):
                 raise ValueError(f"{key}: differs between chunks")
             pooled[key] = values[0]
         else:
@@ -73,12 +74,6 @@ def pool(partials: list[dict]) -> dict:
                 raise ValueError(f"{key}: array shapes differ between chunks")
             pooled[key] = np.concatenate(values, axis=0)
     return pooled
-
-
-def _same(a, b) -> bool:
-    if a.dtype.kind == "f":
-        return np.array_equal(a, b, equal_nan=True)
-    return np.array_equal(a, b)
 
 
 def merge_main(argv=None) -> int:

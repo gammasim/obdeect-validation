@@ -3,42 +3,24 @@
   "name": "SST-DBG-03: factor book-keeping under Bypass_Optics=2 (telescope_transmission, 2-D camera filter, mirror_degraded_reflection, camera_transmission, curved surface), SSTS-01 8.0.0, response of the p.e. to each factor",
   "tier": "acceptance",
   "reference": "sim_telarray",
-  "requires": [
-    "obdeect",
-    "simtools-generate-array-config"
-  ],
-  "inputs": [
-    "{validation}/inputs/gamma-20deg-South-100-3000GeV.iact"
-  ],
+  "requires": ["obdeect", "simtools-generate-array-config"],
+  "inputs": ["{validation}/inputs/gamma-20deg-South-100-3000GeV.iact"],
   "timeout": 3600,
   "commands": [
     {
       "name": "generate-sim_telarray-config",
       "timeout": 900,
       "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "South",
-        "--array_element_list",
-        "SSTS-01",
-        "--model_version",
-        "8.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
+        "simtools-generate-array-config", "--site", "South", "--array_element_list", "SSTS-01",
+        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
       ]
     },
     {
       "name": "bookkeeping",
       "timeout": 3600,
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.sst_bookkeeping",
-        "--config",
-        "cfg/model/8.0.0/CTAO.cfg",
-        "--input",
+        "{python}", "-m", "obdeect_validation.adapters.sst_bookkeeping", "--config",
+        "cfg/model/8.0.0/CTAO.cfg", "--input",
         "{validation}/inputs/gamma-20deg-South-100-3000GeV.iact"
       ]
     }
@@ -52,7 +34,7 @@
     },
     {
       "metric": "direct_response_telescope_transmission",
-      "basis": "validation plan sst.md SST-DBG-03: each factor applied once: sanity, the direct run responds (1 % of p.e., framework \u00a72)",
+      "basis": "validation plan sst.md SST-DBG-03: each factor applied once: sanity, the direct run responds (1 % of p.e., framework §2)",
       "equivalence": {
         "margin": 0.01,
         "reference": 0.5,
@@ -70,7 +52,7 @@
     },
     {
       "metric": "candidate_response_telescope_transmission",
-      "basis": "validation plan sst.md SST-DBG-03: each factor applied once: already in the obdeect weights, not applied again (1 %, framework \u00a72 p.e.)",
+      "basis": "validation plan sst.md SST-DBG-03: each factor applied once: already in the obdeect weights, not applied again (1 %, framework §2 p.e.)",
       "equivalence": {
         "margin": 0.01,
         "reference": 1.0,
@@ -97,11 +79,8 @@
     },
     {
       "metric": "filter_response_ratio_minus_one",
-      "basis": "validation plan sst.md SST-DBG-03: each factor applied once: 2-D filter response of candidate and direct chain agree within 1 % (framework \u00a72 p.e.)",
-      "equivalence": {
-        "margin": 0.01,
-        "se_metric": "filter_response_ratio_minus_one_se"
-      }
+      "basis": "validation plan sst.md SST-DBG-03: each factor applied once: 2-D filter response of candidate and direct chain agree within 1 % (framework §2 p.e.)",
+      "equivalence": {"margin": 0.01, "se_metric": "filter_response_ratio_minus_one_se"}
     },
     {
       "metric": "obdeect_weight_response",
@@ -117,25 +96,13 @@
   ],
   "variants": {
     "null": {
-      "append_argv": {
-        "bookkeeping": [
-          "--null-reference"
-        ]
-      },
+      "append_argv": {"bookkeeping": ["--null-reference"]},
       "description": "second sim_telarray sample replaces the candidate in the filter comparison"
     },
     "injection": {
-      "append_argv": {
-        "bookkeeping": [
-          "--inject-scale",
-          "0.96"
-        ]
-      },
+      "append_argv": {"bookkeeping": ["--inject-scale", "0.96"]},
       "expect": "FAIL",
-      "detect": [
-        "candidate_response_telescope_transmission",
-        "filter_response_ratio_minus_one"
-      ],
+      "detect": ["candidate_response_telescope_transmission", "filter_response_ratio_minus_one"],
       "description": "candidate responses x 0.96 (T applied twice)"
     }
   }

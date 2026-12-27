@@ -4,63 +4,28 @@
     "name": "{{name}}",
     "tier": "acceptance",
     "reference": "sim_telarray",
-    "requires": [
-      "obdeect",
-      "simtools-generate-array-config",
-      "/opt/mode3/sim_telarray"
-    ],
+    "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
     "timeout": 21600,
     "commands": [
       {
         "name": "generate-sim_telarray-config",
         "timeout": 900,
         "argv": [
-          "simtools-generate-array-config",
-          "--site",
-          "{{site}}",
-          "--array_element_list",
-          "{{telescope}}",
-          "--model_version",
-          "8.0.0",
-          "--simulation_models_path",
-          "/models",
-          "--output_path",
-          "cfg"
+          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
+          "{{telescope}}", "--model_version", "8.0.0", "--simulation_models_path", "/models",
+          "--output_path", "cfg"
         ]
       },
       {
         "name": "pixel-test",
         "timeout": 20000,
         "argv": [
-          "{python}",
-          "-m",
-          "obdeect_validation.adapters.camera_pixel_tests",
-          "--mode",
-          "flatfield",
-          "--telescope",
-          "{{telescope}}",
-          "--site",
-          "{{site}}",
-          "--config",
-          "cfg/model/8.0.0/CTAO.cfg",
-          "--focal-length",
-          "{{focal_length}}",
-          "--candidate-binary",
-          "/opt/mode3/sim_telarray",
-          "--model-version",
-          "8.0.0",
-          "--element",
-          "MSFx-NectarCam",
-          "--events",
-          "40",
-          "--photons",
-          "10000000",
-          "--realisations",
-          "5",
-          "--pedestal-samples",
-          "0:7",
-          "--window",
-          "0:60"
+          "{python}", "-m", "obdeect_validation.adapters.camera_pixel_tests", "--mode", "flatfield",
+          "--telescope", "{{telescope}}", "--site", "{{site}}", "--config",
+          "cfg/model/8.0.0/CTAO.cfg", "--focal-length", "{{focal_length}}", "--candidate-binary",
+          "/opt/mode3/sim_telarray", "--model-version", "8.0.0", "--element", "MSFx-NectarCam",
+          "--events", "40", "--photons", "10000000", "--realisations", "5", "--pedestal-samples",
+          "0:7", "--window", "0:60"
         ]
       }
     ],
@@ -72,18 +37,12 @@
       },
       {
         "metric": "ff_coefficient_mean_diff",
-        "equivalence": {
-          "margin": 0.01,
-          "se_metric": "ff_coefficient_mean_diff_se"
-        },
+        "equivalence": {"margin": 0.01, "se_metric": "ff_coefficient_mean_diff_se"},
         "basis": "effect-size bound of G-DIST (README section 2): mean coefficient, 1 %"
       },
       {
         "metric": "ff_coefficient_rms_rel",
-        "equivalence": {
-          "margin": 0.05,
-          "se_metric": "ff_coefficient_rms_rel_se"
-        },
+        "equivalence": {"margin": 0.05, "se_metric": "ff_coefficient_rms_rel_se"},
         "basis": "effect-size bound: spread of the coefficients, NC-REQ-08 margin G-EQ 5 %"
       },
       {
@@ -91,31 +50,17 @@
         "record": true,
         "reason": "spread of the coefficients"
       },
-      {
-        "metric": "ff_coefficient_rms_sim",
-        "record": true,
-        "reason": "spread of the coefficients"
-      }
+      {"metric": "ff_coefficient_rms_sim", "record": true, "reason": "spread of the coefficients"}
     ],
     "variants": {
       "null": {
-        "append_argv": {
-          "pixel-test": [
-            "--null-reference"
-          ]
-        },
+        "append_argv": {"pixel-test": ["--null-reference"]},
         "description": "sim_telarray second seed replaces the candidate"
       },
       "injection": {
-        "append_argv": {
-          "pixel-test": [
-            "--inject"
-          ]
-        },
+        "append_argv": {"pixel-test": ["--inject"]},
         "expect": "FAIL",
-        "detect": [
-          "ff_coefficient_rms_rel"
-        ],
+        "detect": ["ff_coefficient_rms_rel"],
         "description": "native pixel gain spread x 3"
       }
     }

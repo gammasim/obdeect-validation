@@ -2,8 +2,7 @@
   "id": "site.nsb.source-preset-lstn01",
   "name": "SITE-NSB-04: NSB pixel rate from the obdeect night-sky source preset through obdeect optics vs the model nsb_pixel_rate (LSTN-01 8.0.0)",
   "requires": [
-    "obdeect",
-    "simtools-generate-array-config",
+    "obdeect", "simtools-generate-array-config",
     "/workdir/simulation_software/sim_telarray/bin/sim_telarray"
   ],
   "timeout": 7200,
@@ -11,27 +10,15 @@
     {
       "name": "generate-sim_telarray-config",
       "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "North",
-        "--array_element_list",
-        "LSTN-01",
-        "--model_version",
-        "8.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
+        "simtools-generate-array-config", "--site", "North", "--array_element_list", "LSTN-01",
+        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
       ],
       "timeout": 900
     },
     {
       "name": "preset",
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.site_nsb_preset",
-        "--config",
+        "{python}", "-m", "obdeect_validation.adapters.site_nsb_preset", "--config",
         "cfg/model/8.0.0/CTAO.cfg"
       ]
     }
@@ -39,10 +26,7 @@
   "metrics": [
     {
       "metric": "preset_over_model_rate_minus_one",
-      "equivalence": {
-        "margin": 0.02,
-        "se_metric": "preset_over_model_rate_minus_one_se"
-      },
+      "equivalence": {"margin": 0.02, "se_metric": "preset_over_model_rate_minus_one_se"},
       "basis": "validation plan SITE-NSB-04: G-EQ 2 %"
     },
     {
@@ -50,33 +34,17 @@
       "record": true,
       "reason": "p.e. rate per pixel of the preset route"
     },
-    {
-      "metric": "model_nsb_pixel_rate_ghz",
-      "record": true,
-      "reason": "nsb_pixel_rate of the model"
-    }
+    {"metric": "model_nsb_pixel_rate_ghz", "record": true, "reason": "nsb_pixel_rate of the model"}
   ],
   "variants": {
     "null": {
-      "append_argv": {
-        "preset": [
-          "--inject-metric",
-          "preset_over_model_rate_minus_one*=1"
-        ]
-      },
+      "append_argv": {"preset": ["--inject-metric", "preset_over_model_rate_minus_one*=1"]},
       "description": "metric hook with factor 1: the unmodified result must pass"
     },
     "injection": {
-      "append_argv": {
-        "preset": [
-          "--inject-metric",
-          "preset_over_model_rate_minus_one+=0.1"
-        ]
-      },
+      "append_argv": {"preset": ["--inject-metric", "preset_over_model_rate_minus_one+=0.1"]},
       "expect": "FAIL",
-      "detect": [
-        "preset_over_model_rate_minus_one"
-      ],
+      "detect": ["preset_over_model_rate_minus_one"],
       "description": "rate shifted by 10 %: must be detected (metric-level injection)"
     }
   },

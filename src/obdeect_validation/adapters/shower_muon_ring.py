@@ -126,12 +126,9 @@ def aperture(root, args):
                 "expected": float(expected.sum()),
             }
         )
-    worst = gates.worst_by_verdict(rows, args.margin)
-    metrics = {
-        "ring_arc_analytic_rel_worst": worst["value"],
-        "ring_arc_analytic_rel_worst_se": worst["se"],
-        "ring_arcs_compared": len(rows),
-    }
+    metrics = {}
+    common.put_worst(metrics, "ring_arc_analytic_rel_worst", rows, args.margin)
+    metrics["ring_arcs_compared"] = len(rows)
     return metrics, {"impacts": points, "arcs": rows, "dndx_per_m": dndx}
 
 
@@ -180,8 +177,7 @@ def ring_quantities(x, y, pe, circle, sectors: int = SECTORS):
 
 def ring_pairs(reference, candidate, x, y):
     """Per matched muon ring: arc photo-electrons and width of both sides, and the radius."""
-    arcs_ref, arcs_cand, width_ref, width_cand, radii = [], [], [], [], []
-    showers = []
+    matched = []  # arcs ref, arcs cand, width ref, width cand, radius, shower
     for key in sorted(set(reference) & set(candidate), key=int):
         a = reference[key].get("photoelectrons", {}).get(0)
         b = candidate[key].get("photoelectrons", {}).get(0)
@@ -198,14 +194,9 @@ def ring_pairs(reference, candidate, x, y):
         rb, wb = ring_quantities(x, y, pb, circles[1])
         if not (wa > 0 and wb > 0):
             continue
-        arcs_ref.append(ra)
-        arcs_cand.append(rb)
-        width_ref.append(wa)
-        width_cand.append(wb)
-        radii.append(circles[0][2])
-        showers.append(int(key) // 100)
-    return (np.array(arcs_ref), np.array(arcs_cand), np.array(width_ref),
-            np.array(width_cand), np.array(radii), np.array(showers))  # fmt: skip
+        matched.append((ra, rb, wa, wb, circles[0][2], int(key) // 100))
+    columns = zip(*matched) if matched else [()] * 6
+    return tuple(np.array(column) for column in columns)
 
 
 def camera(root, args):
@@ -265,13 +256,12 @@ def camera(root, args):
         rows.append(
             {"sector": sector, "value": float(mean * scale), "se": float(se * scale)}
         )
-    worst = gates.worst_by_verdict(rows, args.margin)
     width_value, width_se = gates.clustered_mean_se(
         width_cand / width_ref - 1.0, showers
     )
-    metrics = {
-        "ring_arc_pe_rel_worst": worst["value"],
-        "ring_arc_pe_rel_worst_se": worst["se"],
+    metrics = {}
+    common.put_worst(metrics, "ring_arc_pe_rel_worst", rows, args.margin)
+    metrics |= {
         "ring_width_rel": width_value,
         "ring_width_rel_se": width_se,
         "rings_compared": len(radii),

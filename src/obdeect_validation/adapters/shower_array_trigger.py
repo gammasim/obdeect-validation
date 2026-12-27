@@ -239,9 +239,7 @@ def analyse(root, args):
         ("impact", impact.ravel(), IMPACT_EDGES_M),
     ):
         rows = binned_rows(value, ref_flat, cand_flat, cluster_flat, edges)
-        worst = gates.worst_by_verdict(rows, args.margin)
-        metrics[f"trigger_prob_diff_{name}_worst"] = worst["value"]
-        metrics[f"trigger_prob_diff_{name}_worst_se"] = worst["se"]
+        common.put_worst(metrics, f"trigger_prob_diff_{name}_worst", rows, args.margin)
         details[f"bins_{name}"] = rows
         p_values += [row["mcnemar_p"] for row in rows]
     ref_mult, cand_mult = reference.sum(axis=1), candidate.sum(axis=1)

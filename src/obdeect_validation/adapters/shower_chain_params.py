@@ -369,7 +369,12 @@ def _add_arguments(parser):
         default=1.0,
         help="injected error: candidate low-gain signal above pedestal x scale (LST-SHW-04)",
     )
-    _add_chunk_argument(parser)
+    parser.add_argument(
+        "--chunk-index",
+        type=int,
+        default=None,
+        help="chunk of a chunked case: seeds offset by iact_split.SEED_STEP * index (default: single run)",
+    )
 
 
 def scale_low_gain(events, scale) -> None:
@@ -607,15 +612,6 @@ def analyse(root, args):
     arrays = analyse_partial(root, args)
     shower_chunks.save(root, arrays)
     return finish(arrays, root)
-
-
-def _add_chunk_argument(parser):
-    parser.add_argument(
-        "--chunk-index",
-        type=int,
-        default=None,
-        help="chunk of a chunked case: seeds offset by iact_split.SEED_STEP * index (default: single run)",
-    )
 
 
 def main():

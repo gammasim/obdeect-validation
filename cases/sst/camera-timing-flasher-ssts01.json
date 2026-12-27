@@ -3,102 +3,47 @@
   "name": "SST-CAM-06: per pixel pulse time spread under a 100 pe flash (transit time jitter), native vs sim_telarray mode 3, SSTS-01 8.0.0",
   "tier": "acceptance",
   "reference": "sim_telarray",
-  "requires": [
-    "obdeect",
-    "simtools-generate-array-config",
-    "/opt/mode3/sim_telarray"
-  ],
+  "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
   "timeout": 15300,
   "commands": [
     {
       "name": "generate-sim_telarray-config",
       "timeout": 900,
       "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "South",
-        "--array_element_list",
-        "SSTS-01",
-        "--model_version",
-        "8.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
+        "simtools-generate-array-config", "--site", "South", "--array_element_list", "SSTS-01",
+        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
       ]
     },
     {
       "name": "camera",
       "timeout": 14400,
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.sst_camera",
-        "--telescope",
-        "SSTS-01",
-        "--site",
-        "South",
-        "--model-version",
-        "8.0.0",
-        "--config",
-        "cfg/model/8.0.0/CTAO.cfg",
-        "--focal-length",
-        "2.15",
-        "--pedestal-samples",
-        "0:7",
-        "--window",
-        "24:152",
-        "--candidate-binary",
-        "/opt/mode3/sim_telarray",
-        "--check",
-        "timing",
-        "--events",
-        "100",
-        "--conditions",
-        "flash:400:0"
+        "{python}", "-m", "obdeect_validation.adapters.sst_camera", "--telescope", "SSTS-01",
+        "--site", "South", "--model-version", "8.0.0", "--config", "cfg/model/8.0.0/CTAO.cfg",
+        "--focal-length", "2.15", "--pedestal-samples", "0:7", "--window", "24:152",
+        "--candidate-binary", "/opt/mode3/sim_telarray", "--check", "timing", "--events", "100",
+        "--conditions", "flash:400:0"
       ]
     }
   ],
   "metrics": [
     {
       "metric": "time_spread_diff_worst_ns",
-      "equivalence": {
-        "margin": 0.05,
-        "se_metric": "time_spread_diff_worst_ns_se"
-      },
+      "equivalence": {"margin": 0.05, "se_metric": "time_spread_diff_worst_ns_se"},
       "basis": "validation plan sst.md SST-CAM-06: G-EQ 0.05 ns"
     },
-    {
-      "metric": "time_spread_sim_flash_ns",
-      "record": true,
-      "reason": "per pixel time spread"
-    },
-    {
-      "metric": "time_spread_cand_flash_ns",
-      "record": true,
-      "reason": "per pixel time spread"
-    }
+    {"metric": "time_spread_sim_flash_ns", "record": true, "reason": "per pixel time spread"},
+    {"metric": "time_spread_cand_flash_ns", "record": true, "reason": "per pixel time spread"}
   ],
   "variants": {
     "null": {
-      "append_argv": {
-        "camera": [
-          "--null-reference"
-        ]
-      },
+      "append_argv": {"camera": ["--null-reference"]},
       "description": "second sim_telarray seed replaces the native camera"
     },
     "injection": {
-      "append_argv": {
-        "camera": [
-          "--inject-jitter-ns",
-          "0.5"
-        ]
-      },
+      "append_argv": {"camera": ["--inject-jitter-ns", "0.5"]},
       "expect": "FAIL",
-      "detect": [
-        "time_spread_diff_worst_ns"
-      ],
+      "detect": ["time_spread_diff_worst_ns"],
       "description": "0.5 ns jitter added to the candidate times"
     }
   }

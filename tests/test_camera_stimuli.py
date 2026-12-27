@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from obdeect_validation.adapters import camera_chunks
 from obdeect_validation.adapters import camera_stimuli as cs
 
 EVENTS, GAINS, PIXELS, SAMPLES = 60, 2, 30, 40
@@ -393,8 +394,10 @@ def _empty_chain():
 
 def test_pedestal_summary_zero_events_names_the_level():
     with pytest.raises(ValueError, match="pedestal level nsb3 sim: no events"):
-        cs.cc.pedestal_summary(
-            np.zeros((0, 2, PIXELS, SAMPLES)), PED, "pedestal level nsb3 sim"
+        camera_chunks.pedestal_event_data(
+            {"sim_samples": np.zeros((0, 2, PIXELS, SAMPLES))},
+            PED,
+            "pedestal level nsb3",
         )
 
 
@@ -406,9 +409,9 @@ def test_pedestal_nsb_metrics_zero_aligned_events_names_level_and_counts(monkeyp
         cs.pedestal_nsb_metrics(_setup(), chains)
 
 
-def test_pedestal_nsb_main_forces_the_trigger_for_off_and_nsb_levels(
-    monkeypatch, tmp_path
-):
+@pytest.fixture
+def stubbed_main(monkeypatch, tmp_path):
+    """Run cs.main without simulators; returns the (tag, forced_trigger) of every level."""
     calls = []
 
     def fake_run_level(
@@ -417,16 +420,38 @@ def test_pedestal_nsb_main_forces_the_trigger_for_off_and_nsb_levels(
         calls.append((tag, forced_trigger))
         return {"tag": tag}
 
+    setup = SimpleNamespace(
+        photons=1, events=5, telescope_id=1, pedestal_samples=PED, window=WIN
+    )
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(cs, "run_level", fake_run_level)
     monkeypatch.setattr(cs.cc, "collect_details", lambda setup, extra=None: {})
-    monkeypatch.setattr(
-        cs.cc,
-        "setup_from_args",
-        lambda args: SimpleNamespace(
-            photons=1, events=5, telescope_id=1, pedestal_samples=PED, window=WIN
-        ),
-    )
+    monkeypatch.setattr(cs.cc, "setup_from_args", lambda args: setup)
+
+    def run(mode, levels, *extra):
+        options = {
+            "--mode": mode,
+            "--levels": levels,
+            "--telescope": "MSTS-02",
+            "--site": "South",
+            "--config": "cfg/model/8.0.0/CTAO.cfg",
+            "--focal-length": "16",
+            "--events": "5",
+            "--pedestal-samples": "0:4",
+            "--window": "0:24",
+            "--candidate-binary": "/opt/mode3/sim_telarray",
+            "--model-version": "8.0.0",
+        }
+        argv = [item for option in options.items() for item in option]
+        assert cs.main([*argv, *extra]) == 0
+        return calls
+
+    return run
+
+
+def test_pedestal_nsb_main_forces_the_trigger_for_off_and_nsb_levels(
+    stubbed_main, monkeypatch, tmp_path
+):
     monkeypatch.setattr(cs.cc, "aligned_events", lambda chain, tel: chain)
     monkeypatch.setattr(
         cs.ced,
@@ -438,96 +463,34 @@ def test_pedestal_nsb_main_forces_the_trigger_for_off_and_nsb_levels(
         "pedestal_nsb_metrics_from_data",
         lambda data: {"n_chains": int(data["n_chains"])},
     )
-    rc = cs.main(
-        [
-            "--mode",
-            "pedestal-nsb",
-            "--levels",
-            "0,1,3",
-            "--telescope",
-            "MSTS-02",
-            "--site",
-            "South",
-            "--config",
-            "cfg/model/8.0.0/CTAO.cfg",
-            "--focal-length",
-            "16",
-            "--events",
-            "5",
-            "--pedestal-samples",
-            "0:4",
-            "--window",
-            "0:24",
-            "--candidate-binary",
-            "/opt/mode3/sim_telarray",
-            "--model-version",
-            "8.0.0",
-            "--photons",
-            "1",
-        ]
-    )
-    assert rc == 0
-    assert calls == [
-        ("ped-off", True),
-        ("ped-nsb1", True),
-        ("ped-nsb3", True),
-    ]
+    calls = stubbed_main("pedestal-nsb", "0,1,3", "--photons", "1")
+    assert calls == [("ped-off", True), ("ped-nsb1", True), ("ped-nsb3", True)]
     written = json.loads((tmp_path / "metrics.json").read_text())
     assert written["candidate_pipeline_complete"] == 1
 
 
-def test_pedestal_nsb_main_reports_no_enabled_pixels_as_blocked(monkeypatch, tmp_path):
-    def fake_run_level(
-        setup, work, tag, photons, events, nsb_scale, forced_trigger=False
-    ):
-        if tag == "ped-nsb30":
-            raise cs.cc.NoEnabledPixels(
-                "reference (sim_telarray) reports no enabled pixels: No pixels enabled "
-                "for trigger in telescope 1."
-            )
-        return {"tag": tag}
-
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(cs, "run_level", fake_run_level)
-    monkeypatch.setattr(cs.cc, "collect_details", lambda setup, extra=None: {})
+def test_linearity_main_forces_the_trigger_for_every_level(stubbed_main, monkeypatch):
+    # Low levels may fall below the trigger threshold (msts02 level 1: no event triggers on either
+    # side); the linearity run must read out every event like the single-pe and pedestal runs.
+    monkeypatch.setattr(cs, "linearity_event_data", lambda setup, chains, fadc: {})
     monkeypatch.setattr(
-        cs.cc,
-        "setup_from_args",
-        lambda args: SimpleNamespace(
-            photons=1, events=5, telescope_id=1, pedestal_samples=PED, window=WIN
-        ),
+        cs.ced, "linearity_metrics_from_data", lambda data, params: {"n": 0}
     )
-    assert (
-        cs.main(
-            [
-                "--mode",
-                "pedestal-nsb",
-                "--levels",
-                "30",
-                "--telescope",
-                "MSTS-02",
-                "--site",
-                "South",
-                "--config",
-                "cfg/model/8.0.0/CTAO.cfg",
-                "--focal-length",
-                "16",
-                "--events",
-                "5",
-                "--pedestal-samples",
-                "0:4",
-                "--window",
-                "0:24",
-                "--candidate-binary",
-                "/opt/mode3/sim_telarray",
-                "--model-version",
-                "8.0.0",
-                "--photons",
-                "1",
-            ]
+    calls = stubbed_main("linearity", "1,10", "--photons-per-pe", "4")
+    assert calls == [("lin1", True), ("lin10", True)]
+
+
+def test_pedestal_nsb_main_reports_no_enabled_pixels_as_blocked(
+    stubbed_main, monkeypatch, tmp_path
+):
+    def no_pixels(*args, **kwargs):
+        raise cs.cc.NoEnabledPixels(
+            "reference (sim_telarray) reports no enabled pixels: No pixels enabled "
+            "for trigger in telescope 1."
         )
-        == 0
-    )
+
+    monkeypatch.setattr(cs, "run_level", no_pixels)
+    stubbed_main("pedestal-nsb", "30", "--photons", "1")
     details = json.loads((tmp_path / "details.json").read_text())
     assert details["verdict"] == "BLOCKED"
     assert "No pixels enabled for trigger" in details["blocked"]
@@ -547,63 +510,6 @@ def test_check_enabled_pixels_raises_on_the_sim_telarray_message(tmp_path):
     clean = tmp_path / "clean.log"
     clean.write_text("all pixels enabled\n")
     cs.cc.check_enabled_pixels(clean, "candidate")
-
-
-def test_linearity_main_forces_the_trigger_for_every_level(monkeypatch, tmp_path):
-    # Low levels may fall below the trigger threshold (msts02 level 1: no event triggers on either
-    # side); the linearity run must read out every event like the single-pe and pedestal runs.
-    calls = []
-
-    def fake_run_level(
-        setup, work, tag, photons, events, nsb_scale, forced_trigger=False
-    ):
-        calls.append((tag, forced_trigger))
-        return {"tag": tag}
-
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(cs, "run_level", fake_run_level)
-    monkeypatch.setattr(cs.cc, "collect_details", lambda setup, extra=None: {})
-    monkeypatch.setattr(
-        cs.cc,
-        "setup_from_args",
-        lambda args: SimpleNamespace(
-            photons=1, events=5, telescope_id=1, pedestal_samples=PED, window=WIN
-        ),
-    )
-    monkeypatch.setattr(cs, "linearity_event_data", lambda setup, chains, fadc: {})
-    monkeypatch.setattr(
-        cs.ced, "linearity_metrics_from_data", lambda data, params: {"n": 0}
-    )
-    rc = cs.main(
-        [
-            "--mode",
-            "linearity",
-            "--levels",
-            "1,10",
-            "--telescope",
-            "MSTS-02",
-            "--site",
-            "South",
-            "--config",
-            "cfg/model/8.0.0/CTAO.cfg",
-            "--focal-length",
-            "16",
-            "--events",
-            "5",
-            "--pedestal-samples",
-            "0:4",
-            "--window",
-            "0:24",
-            "--candidate-binary",
-            "/opt/mode3/sim_telarray",
-            "--model-version",
-            "8.0.0",
-            "--photons-per-pe",
-            "4",
-        ]
-    )
-    assert rc == 0
-    assert calls == [("lin1", True), ("lin10", True)]
 
 
 def test_simtel_run_reports_the_photoelectron_limit_as_a_blocked_level(

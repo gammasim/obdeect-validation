@@ -3,57 +3,32 @@
   "name": "SST-REQ-06: fraction of the photoelectrons of muon images from photons below 290 nm (B-TEL-0095 < 5 %), obdeect vs sim_telarray, SSTS-01 8.0.0",
   "tier": "acceptance",
   "reference": "sim_telarray",
-  "requires": [
-    "obdeect",
-    "simtools-generate-array-config"
-  ],
-  "inputs": [
-    "{validation}/inputs/muon-20deg-North.iact"
-  ],
+  "requires": ["obdeect", "simtools-generate-array-config"],
+  "inputs": ["{validation}/inputs/muon-20deg-North.iact"],
   "timeout": 3600,
   "commands": [
     {
       "name": "generate-sim_telarray-config",
       "timeout": 900,
       "argv": [
-        "simtools-generate-array-config",
-        "--site",
-        "South",
-        "--array_element_list",
-        "SSTS-01",
-        "--model_version",
-        "8.0.0",
-        "--simulation_models_path",
-        "/models",
-        "--output_path",
-        "cfg"
+        "simtools-generate-array-config", "--site", "South", "--array_element_list", "SSTS-01",
+        "--model_version", "8.0.0", "--simulation_models_path", "/models", "--output_path", "cfg"
       ]
     },
     {
       "name": "uv",
       "timeout": 3600,
       "argv": [
-        "{python}",
-        "-m",
-        "obdeect_validation.adapters.sst_bookkeeping",
-        "--check",
-        "uv-fraction",
-        "--config",
-        "cfg/model/8.0.0/CTAO.cfg",
-        "--input",
-        "{validation}/inputs/muon-20deg-North.iact",
-        "--filter-seeds",
-        "16"
+        "{python}", "-m", "obdeect_validation.adapters.sst_bookkeeping", "--check", "uv-fraction",
+        "--config", "cfg/model/8.0.0/CTAO.cfg", "--input",
+        "{validation}/inputs/muon-20deg-North.iact", "--filter-seeds", "16"
       ]
     }
   ],
   "metrics": [
     {
       "metric": "uv_fraction_diff",
-      "equivalence": {
-        "margin": 0.005,
-        "se_metric": "uv_fraction_diff_se"
-      },
+      "equivalence": {"margin": 0.005, "se_metric": "uv_fraction_diff_se"},
       "basis": "validation plan sst.md SST-REQ-06: G-EQ 0.5 % absolute between tools"
     },
     {
@@ -79,24 +54,13 @@
   ],
   "variants": {
     "null": {
-      "append_argv": {
-        "uv": [
-          "--null-reference"
-        ]
-      },
+      "append_argv": {"uv": ["--null-reference"]},
       "description": "second sim_telarray sample replaces the candidate"
     },
     "injection": {
-      "append_argv": {
-        "uv": [
-          "--inject-scale",
-          "1.01"
-        ]
-      },
+      "append_argv": {"uv": ["--inject-scale", "1.01"]},
       "expect": "FAIL",
-      "detect": [
-        "uv_fraction_diff"
-      ],
+      "detect": ["uv_fraction_diff"],
       "description": "candidate UV fraction + 0.01"
     }
   }

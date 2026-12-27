@@ -16,7 +16,7 @@ import json
 
 import numpy as np
 
-from obdeect_validation.adapters import common
+from obdeect_validation.adapters import common, site_nsb_spectrum
 
 REFERENCE = common.VALIDATION / "fixtures/geomag-wmm-reference.csv"
 CARDS = common.VALIDATION / "fixtures/corsika"
@@ -25,10 +25,7 @@ MODEL_VERSION = "8.0.0"
 
 def production_value(models, site: str, parameter: str) -> float:
     """Value of a site parameter in the version that the production pins."""
-    production = json.loads(
-        (models / "productions" / MODEL_VERSION / f"{site}.json").read_text()
-    )
-    version = production["parameters"][site][parameter]
+    version = site_nsb_spectrum.production(models, site)["parameters"][site][parameter]
     path = (
         models / "model_parameters" / site / parameter / f"{parameter}-{version}.json"
     )

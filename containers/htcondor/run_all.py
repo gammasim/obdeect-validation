@@ -93,19 +93,8 @@ def parse_submit(output: str) -> list[int]:
 
 def read_jobs(sub: Path) -> list[tuple[str, str]]:
     """(case id, variant or "") of each queue statement of a cases.sub; job i is proc i."""
-    jobs: list[tuple[str, str]] = []
-    case: str | None = None
-    variant = ""
-    for line in sub.read_text(encoding="utf-8").splitlines():
-        key, _, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if key == "case":
-            case = value
-        elif key == "variant":
-            variant = value
-        elif line.strip() == "queue" and case is not None:
-            jobs.append((case, variant))
-    return jobs
+    _, blocks = split_sub(sub.read_text(encoding="utf-8"))
+    return [(case, variant) for case, variant, _ in blocks]
 
 
 def _parse_af(text: str) -> Snapshot:
@@ -124,51 +113,35 @@ def _parse_af(text: str) -> Snapshot:
     return snapshot
 
 
-def condor_q(clusters: list[int]) -> Snapshot | None:
-    """Jobs of the clusters still in the queue; None if condor_q fails."""
-    constraint = " || ".join(f"ClusterId == {c}" for c in clusters)
+def _condor(tool: str, constraint: str, reason: str) -> Snapshot | None:
+    """Jobs matching the constraint with their JobStatus and reason; None if the query fails."""
+    argv = [
+        tool,
+        "-constraint",
+        constraint,
+        "-af:t",
+        "ClusterId",
+        "ProcId",
+        "JobStatus",
+    ]
     try:
         done = subprocess.run(
-            [
-                "condor_q",
-                "-constraint",
-                constraint,
-                "-af:t",
-                "ClusterId",
-                "ProcId",
-                "JobStatus",
-                "HoldReason",
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
+            [*argv, reason], capture_output=True, text=True, check=False
         )
     except OSError:
         return None
     return _parse_af(done.stdout) if done.returncode == 0 else None
+
+
+def condor_q(clusters: list[int]) -> Snapshot | None:
+    """Jobs of the clusters still in the queue."""
+    constraint = " || ".join(f"ClusterId == {c}" for c in clusters)
+    return _condor("condor_q", constraint, "HoldReason")
 
 
 def condor_history(cluster: int) -> Snapshot | None:
-    """Jobs of a cluster that left the queue (JobStatus and RemoveReason); None if the query fails."""
-    try:
-        done = subprocess.run(
-            [
-                "condor_history",
-                "-constraint",
-                f"ClusterId == {cluster}",
-                "-af:t",
-                "ClusterId",
-                "ProcId",
-                "JobStatus",
-                "RemoveReason",
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-    except OSError:
-        return None
-    return _parse_af(done.stdout) if done.returncode == 0 else None
+    """Jobs of a cluster that left the queue."""
+    return _condor("condor_history", f"ClusterId == {cluster}", "RemoveReason")
 
 
 def wait_for_jobs(
@@ -364,35 +337,30 @@ def split_sub(text: str) -> tuple[list[str], list[tuple[str, str, list[str]]]]:
     return header, blocks
 
 
-def required_chunks(out: Path, case_id: str) -> list[str]:
-    """Chunk case ids of a chunked case, from its merge case (DIR/cases/<case>.json); [] otherwise."""
-    path = out / "cases" / f"{case_id}.json"
-    if not path.is_file():
-        return []
-    spec = json.loads(path.read_text(encoding="utf-8"))
-    for command in spec.get("commands", []):
-        if command.get("name") == "chunk-merge":
-            # argv entries /chunks/<chunk id>/<safe chunk id>
-            return [
-                a.split("/")[2] for a in command["argv"] if a.startswith("/chunks/")
-            ]
-    return []
-
-
 #: Merge module whose chunk jobs must have written their per-event data (CHUNK_DATA).
 DATA_MERGE_MODULE = "obdeect_validation.adapters.camera_chunks"
 CHUNK_DATA = "chunk_data.npz"
 
 
-def requires_chunk_data(out: Path, case_id: str) -> bool:
-    """True if the merge of a chunked case reads the per-event data of its chunks."""
+def merge_argv(out: Path, case_id: str) -> list[str]:
+    """argv of the chunk-merge command of DIR/cases/<case>.json; [] if the case is not chunked."""
     path = out / "cases" / f"{case_id}.json"
     spec = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-    return any(
-        DATA_MERGE_MODULE in command.get("argv", [])
-        for command in spec.get("commands", [])
-        if command.get("name") == "chunk-merge"
+    return next(
+        (
+            command.get("argv", [])
+            for command in spec.get("commands", [])
+            if command.get("name") == "chunk-merge"
+        ),
+        [],
     )
+
+
+def required_chunks(out: Path, case_id: str) -> list[str]:
+    """Chunk case ids of a chunked case (argv entries /chunks/<chunk id>/<safe chunk id>)."""
+    return [
+        a.split("/")[2] for a in merge_argv(out, case_id) if a.startswith("/chunks/")
+    ]
 
 
 def chunk_problem(
@@ -446,7 +414,7 @@ def submit_merges(
             chunk_ids = required_chunks(out, case)
             if not chunk_ids:
                 raise RuntimeError(f"{case}: no chunk-merge command in its case file")
-            needs_data = requires_chunk_data(out, case)
+            needs_data = DATA_MERGE_MODULE in merge_argv(out, case)
             problems = {
                 c: chunk_problem(out, variant_dir, c, needs_data) for c in chunk_ids
             }

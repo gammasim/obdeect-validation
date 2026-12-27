@@ -78,6 +78,7 @@ from pathlib import Path
 
 import numpy as np
 
+from obdeect_validation import compact_json
 from obdeect_validation.adapters import atmosphere_chain as atm
 from obdeect_validation.adapters import common
 from obdeect_validation.adapters import obdeect_cli as cli
@@ -839,9 +840,8 @@ def baseline_command(args) -> int:
     }
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(
-        json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    data = json.loads(json.dumps(data, sort_keys=True))
+    output.write_text(compact_json.dumps(data) + "\n", encoding="utf-8")
     print(f"baseline for {key}: {len(result['outputs'])} outputs -> {output}")
     return 0
 

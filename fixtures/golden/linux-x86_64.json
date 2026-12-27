@@ -2,12 +2,7 @@
   "outputs": {
     "LSTN-01.json": {
       "bytes": 138306,
-      "command": [
-        "obdeect",
-        "ray-tracing",
-        "compile",
-        "--simulation-models"
-      ],
+      "command": ["obdeect", "ray-tracing", "compile", "--simulation-models"],
       "content": {
         "kind": "json",
         "sha256": "5425bc1779ae534c78cbd36190f90a7d820388f550ec77fc22eeec501859b082"
@@ -19,12 +14,7 @@
     },
     "MSTN-01.json": {
       "bytes": 74492,
-      "command": [
-        "obdeect",
-        "ray-tracing",
-        "compile",
-        "--simulation-models"
-      ],
+      "command": ["obdeect", "ray-tracing", "compile", "--simulation-models"],
       "content": {
         "kind": "json",
         "sha256": "8b9386d9dc87886401c6c8ff86e214d1659698c3da78f2b97d6817ae545d016a"
@@ -36,12 +26,7 @@
     },
     "SSTS-01.json": {
       "bytes": 574313,
-      "command": [
-        "obdeect",
-        "ray-tracing",
-        "compile",
-        "--simulation-models"
-      ],
+      "command": ["obdeect", "ray-tracing", "compile", "--simulation-models"],
       "content": {
         "kind": "json",
         "sha256": "7f9d17d2a52ba9a5a4cd250fe131303015d5e53327cf376829b407181e89523a"
@@ -53,21 +38,12 @@
     },
     "corsika-prop.pst": {
       "bytes": 29384,
-      "command": [
-        "obdeect",
-        "propagation",
-        "run",
-        "--transmission"
-      ],
+      "command": ["obdeect", "propagation", "run", "--transmission"],
       "content": {
         "kind": "photon_stream",
         "records": [
           {
-            "metadata": {
-              "format_major": 1,
-              "format_minor": 2,
-              "producer": "obdeect propagation"
-            },
+            "metadata": {"format_major": 1, "format_minor": 2, "producer": "obdeect propagation"},
             "type": "stream"
           },
           {
@@ -81,18 +57,10 @@
               "refraction_applied": 0,
               "run_number": 8,
               "spectral_index": -2.0,
-              "telescope_r_m": [
-                5.0
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                5.0
-              ],
+              "telescope_r_m": [5.0],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [5.0],
               "wavelength_max_nm": 900.0,
               "wavelength_min_nm": 290.0
             },
@@ -100,17 +68,12 @@
           },
           {
             "metadata": {
-              "atmosphere.pathlen_m": [
-                0.0
-              ],
+              "atmosphere.pathlen_m": [0.0],
               "atmosphere.source": "transmission-2200.dat",
               "atmosphere.state": "applied",
               "atmosphere.wavelength_interpolation": "linear",
               "factors": "atmosphere,wavelength",
-              "wavelength.range_nm": [
-                290.0,
-                900.0
-              ],
+              "wavelength.range_nm": [290.0, 900.0],
               "wavelength.source": "density 1/lambda^2, continuous",
               "wavelength.state": "applied"
             },
@@ -136,12 +99,8 @@
             "metadata": {
               "array_rotation_rad": 0.0,
               "azimuth_rad": 0.05684315785765648,
-              "core_x_m": [
-                0.0
-              ],
-              "core_y_m": [
-                0.0
-              ],
+              "core_x_m": [0.0],
+              "core_y_m": [0.0],
               "energy_gev": 100.0,
               "event_number": 1,
               "first_interaction_m": -27035.8925,
@@ -173,75 +132,33 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 678,
-                "sum": 3.171338153188117,
-                "sum_abs": 3.3141972908051684
-              },
-              "cy": {
-                "rows": 678,
-                "sum": -0.7586002647608439,
-                "sum_abs": 1.2467317994410223
-              },
-              "t": {
-                "rows": 678,
-                "sum": -8000.2578229904175,
-                "sum_abs": 8019.588788032532
-              },
-              "w": {
-                "rows": 678,
-                "sum": 678.0,
-                "sum_abs": 678.0
-              },
-              "wavelength": {
-                "rows": 678,
-                "sum": 350941.22579956055,
-                "sum_abs": 350941.22579956055
-              },
-              "x": {
-                "rows": 678,
-                "sum": 22.709579991176724,
-                "sum_abs": 1401.3825866933912
-              },
-              "y": {
-                "rows": 678,
-                "sum": 2.630240799859166,
-                "sum_abs": 1467.82945410721
-              },
-              "zem": {
-                "rows": 678,
-                "sum": 7504510.4697265625,
-                "sum_abs": 7504510.4697265625
-              }
+              "cx": {"rows": 678, "sum": 3.171338153188117, "sum_abs": 3.3141972908051684},
+              "cy": {"rows": 678, "sum": -0.7586002647608439, "sum_abs": 1.2467317994410223},
+              "t": {"rows": 678, "sum": -8000.2578229904175, "sum_abs": 8019.588788032532},
+              "w": {"rows": 678, "sum": 678.0, "sum_abs": 678.0},
+              "wavelength": {"rows": 678, "sum": 350941.22579956055, "sum_abs": 350941.22579956055},
+              "x": {"rows": 678, "sum": 22.709579991176724, "sum_abs": 1401.3825866933912},
+              "y": {"rows": 678, "sum": 2.630240799859166, "sum_abs": 1467.82945410721},
+              "zem": {"rows": 678, "sum": 7504510.4697265625, "sum_abs": 7504510.4697265625}
             },
             "rows": 678,
             "sum_weights": 678.0,
             "type": "photons"
           },
           {
-            "metadata": {
-              "photons": 678.0,
-              "photons_fiducial": 914.7232666015625,
-              "telescope_id": 1
-            },
+            "metadata": {"photons": 678.0, "photons_fiducial": 914.7232666015625, "telescope_id": 1},
             "type": "telescope_end"
           },
           {
             "sha256": "9bf39cdb14d200a399da7d596dcae60acf1611890361e00fa41b97779c43cc86",
             "type": "blob"
           },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
+          {"metadata": {}, "type": "event_end"},
           {
             "sha256": "229250b0b31775b797ffc76e550a4e71392d8dab69e3d15782910d8a6822afd6",
             "type": "blob"
           },
-          {
-            "metadata": {},
-            "type": "run_end"
-          }
+          {"metadata": {}, "type": "run_end"}
         ],
         "rows": 678,
         "sum_weights": 678.0
@@ -253,26 +170,14 @@
     },
     "corsika.grisu": {
       "bytes": 60276,
-      "command": [
-        "obdeect",
-        "stream",
-        "to-grisu",
-        "-o"
-      ],
+      "command": ["obdeect", "stream", "to-grisu", "-o"],
       "content": {
         "kind": "text",
         "lines": [
-          "* HEADF  <-- Start of header flag",
-          "* CORSIKA run number: 8",
-          "* Energy range [TeV]: 0.1 0.1",
-          "* Spectral slope: -2",
-          "* Primary id: 1",
-          "* Primary zenith [deg]: 0.251251497",
-          "* Primary azimuth [deg, CORSIKA]: 3.25687304",
-          "* Observation height [m]: 2200",
-          "* DATAF  <-- end of header flag",
-          "R 1",
-          "H 2200",
+          "* HEADF  <-- Start of header flag", "* CORSIKA run number: 8",
+          "* Energy range [TeV]: 0.1 0.1", "* Spectral slope: -2", "* Primary id: 1",
+          "* Primary zenith [deg]: 0.251251497", "* Primary azimuth [deg, CORSIKA]: 3.25687304",
+          "* Observation height [m]: 2200", "* DATAF  <-- end of header flag", "R 1", "H 2200",
           "S 0.1 0 0 -0.000249131663 -0.00437806919 -27035.8925 -1 -1 -1",
           "P -1.48096097 +3.5841639 -0.00365142012 -0.00322699803 +15773.6523 -10.7615757 424 3 1",
           "P +3.96084189 +2.88589835 +0.00142871984 -0.014682645 +13262.7998 +9.66548252 562 3 1",
@@ -961,12 +866,7 @@
     },
     "corsika.pst": {
       "bytes": 36740,
-      "command": [
-        "obdeect",
-        "stream",
-        "from-corsika",
-        "corsika.eventio"
-      ],
+      "command": ["obdeect", "stream", "from-corsika", "corsika.eventio"],
       "content": {
         "kind": "photon_stream",
         "records": [
@@ -989,18 +889,10 @@
               "refraction_applied": 0,
               "run_number": 8,
               "spectral_index": -2.0,
-              "telescope_r_m": [
-                5.0
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                5.0
-              ],
+              "telescope_r_m": [5.0],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [5.0],
               "wavelength_max_nm": 900.0,
               "wavelength_min_nm": 290.0
             },
@@ -1026,12 +918,8 @@
             "metadata": {
               "array_rotation_rad": 0.0,
               "azimuth_rad": 0.05684315785765648,
-              "core_x_m": [
-                0.0
-              ],
-              "core_y_m": [
-                0.0
-              ],
+              "core_x_m": [0.0],
+              "core_y_m": [0.0],
               "energy_gev": 100.0,
               "event_number": 1,
               "first_interaction_m": -27035.8925,
@@ -1063,46 +951,14 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 918,
-                "sum": 4.285926694399677,
-                "sum_abs": 4.508160789846443
-              },
-              "cy": {
-                "rows": 918,
-                "sum": -1.0208886876894212,
-                "sum_abs": 1.7032170008319554
-              },
-              "t": {
-                "rows": 918,
-                "sum": -10799.040040493011,
-                "sum_abs": 10818.371005535126
-              },
-              "w": {
-                "rows": 918,
-                "sum": 914.723296880722,
-                "sum_abs": 914.723296880722
-              },
-              "wavelength": {
-                "rows": 918,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "x": {
-                "rows": 918,
-                "sum": -22.043141294270754,
-                "sum_abs": 1896.4102846421301
-              },
-              "y": {
-                "rows": 918,
-                "sum": -52.25074874702841,
-                "sum_abs": 1976.5583577593789
-              },
-              "zem": {
-                "rows": 918,
-                "sum": 10250197.468261719,
-                "sum_abs": 10250197.468261719
-              }
+              "cx": {"rows": 918, "sum": 4.285926694399677, "sum_abs": 4.508160789846443},
+              "cy": {"rows": 918, "sum": -1.0208886876894212, "sum_abs": 1.7032170008319554},
+              "t": {"rows": 918, "sum": -10799.040040493011, "sum_abs": 10818.371005535126},
+              "w": {"rows": 918, "sum": 914.723296880722, "sum_abs": 914.723296880722},
+              "wavelength": {"rows": 918, "sum": 0.0, "sum_abs": 0.0},
+              "x": {"rows": 918, "sum": -22.043141294270754, "sum_abs": 1896.4102846421301},
+              "y": {"rows": 918, "sum": -52.25074874702841, "sum_abs": 1976.5583577593789},
+              "zem": {"rows": 918, "sum": 10250197.468261719, "sum_abs": 10250197.468261719}
             },
             "rows": 918,
             "sum_weights": 914.723296880722,
@@ -1120,18 +976,12 @@
             "sha256": "9bf39cdb14d200a399da7d596dcae60acf1611890361e00fa41b97779c43cc86",
             "type": "blob"
           },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
+          {"metadata": {}, "type": "event_end"},
           {
             "sha256": "229250b0b31775b797ffc76e550a4e71392d8dab69e3d15782910d8a6822afd6",
             "type": "blob"
           },
-          {
-            "metadata": {},
-            "type": "run_end"
-          }
+          {"metadata": {}, "type": "run_end"}
         ],
         "rows": 918,
         "sum_weights": 914.723296880722
@@ -1143,21 +993,12 @@
     },
     "curved.pst": {
       "bytes": 650531,
-      "command": [
-        "obdeect",
-        "propagation",
-        "run",
-        "--transmission"
-      ],
+      "command": ["obdeect", "propagation", "run", "--transmission"],
       "content": {
         "kind": "photon_stream",
         "records": [
           {
-            "metadata": {
-              "format_major": 1,
-              "format_minor": 2,
-              "producer": "obdeect propagation"
-            },
+            "metadata": {"format_major": 1, "format_minor": 2, "producer": "obdeect propagation"},
             "type": "stream"
           },
           {
@@ -1170,18 +1011,10 @@
               "run_description": "{\"events\": [{\"emissions\": [{\"angular\": {\"kind\": \"isotropic\"}, \"axis\": [0.0, 0.0, -1.0], \"bunch_size\": 1.0, \"kind\": \"point\", \"photons\": 1000000000.0, \"position_m\": [0.0, 0.0, 2000.0], \"pulse\": {\"kind\": \"fixed\", \"time_ns\": 0.0}, \"spectrum\": {\"kind\": \"fixed\", \"wavelength_nm\": 400.0}, \"target\": {\"kind\": \"auto\"}, \"time_offset_ns\": 0.0, \"to_plane_z0\": false}], \"metadata\": {}, \"repeat\": 2}], \"run\": {\"atmosphere_id\": -1, \"frame\": \"sky\", \"metadata\": {}, \"number\": 1, \"observation_level_m\": 2156.0, \"seed\": 1}, \"telescopes\": [{\"id\": 1, \"position_m\": [0.0, 0.0, 0.0], \"radius_m\": 12.5}]}",
               "run_number": 1,
               "seed": 1,
-              "telescope_r_m": [
-                12.5
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [12.5],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
@@ -1192,30 +1025,19 @@
               "atmosphere.dispersion_reference_nm": 500.0,
               "atmosphere.earth_radius_m": 6371315.0,
               "atmosphere.geometry": "spherical",
-              "atmosphere.pathlen_m": [
-                0.0
-              ],
+              "atmosphere.pathlen_m": [0.0],
               "atmosphere.profile_source": "atmprof.dat",
               "atmosphere.source": "transmission-2156.dat",
               "atmosphere.state": "applied",
               "atmosphere.wavelength_interpolation": "linear",
               "factors": "atmosphere,wavelength",
-              "wavelength.range_nm": [
-                400.0,
-                400.0
-              ],
+              "wavelength.range_nm": [400.0, 400.0],
               "wavelength.source": "density 1/lambda^2, continuous",
               "wavelength.state": "applied"
             },
             "type": "efficiency_status"
           },
-          {
-            "metadata": {
-              "event_number": 1,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 1,
@@ -1229,74 +1051,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 8998,
-                "sum": 0.010868531155580285,
-                "sum_abs": 23.97407637700482
-              },
-              "cy": {
-                "rows": 8998,
-                "sum": -0.36336934292107514,
-                "sum_abs": 23.95746282424939
-              },
-              "cz": {
-                "rows": 8998,
-                "sum": -8997.911891162395,
-                "sum_abs": 8997.911891162395
-              },
-              "t": {
-                "rows": 8998,
-                "sum": 60042133.21386719,
-                "sum_abs": 60042133.21386719
-              },
-              "w": {
-                "rows": 8998,
-                "sum": 8998.0,
-                "sum_abs": 8998.0
-              },
-              "wavelength": {
-                "rows": 8998,
-                "sum": 3599200.0,
-                "sum_abs": 3599200.0
-              },
-              "x": {
-                "rows": 8998,
-                "sum": 21.736757107370067,
-                "sum_abs": 47949.85475161247
-              },
-              "y": {
-                "rows": 8998,
-                "sum": -726.7636610468908,
-                "sum_abs": 47916.6249651252
-              },
-              "zem": {
-                "rows": 8998,
-                "sum": 37395688.0,
-                "sum_abs": 37395688.0
-              }
+              "cx": {"rows": 8998, "sum": 0.010868531155580285, "sum_abs": 23.97407637700482},
+              "cy": {"rows": 8998, "sum": -0.36336934292107514, "sum_abs": 23.95746282424939},
+              "cz": {"rows": 8998, "sum": -8997.911891162395, "sum_abs": 8997.911891162395},
+              "t": {"rows": 8998, "sum": 60042133.21386719, "sum_abs": 60042133.21386719},
+              "w": {"rows": 8998, "sum": 8998.0, "sum_abs": 8998.0},
+              "wavelength": {"rows": 8998, "sum": 3599200.0, "sum_abs": 3599200.0},
+              "x": {"rows": 8998, "sum": 21.736757107370067, "sum_abs": 47949.85475161247},
+              "y": {"rows": 8998, "sum": -726.7636610468908, "sum_abs": 47916.6249651252},
+              "zem": {"rows": 8998, "sum": 37395688.0, "sum_abs": 37395688.0}
             },
             "rows": 8998,
             "sum_weights": 8998.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 8998.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 8998.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 1,
@@ -1310,74 +1081,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 9010,
-                "sum": 0.24302179007793256,
-                "sum_abs": 24.095275383233115
-              },
-              "cy": {
-                "rows": 9010,
-                "sum": -0.0985514029949286,
-                "sum_abs": 23.769408939582092
-              },
-              "cz": {
-                "rows": 9010,
-                "sum": -9009.91165971756,
-                "sum_abs": 9009.91165971756
-              },
-              "t": {
-                "rows": 9010,
-                "sum": 60122207.947265625,
-                "sum_abs": 60122207.947265625
-              },
-              "w": {
-                "rows": 9010,
-                "sum": 9010.0,
-                "sum_abs": 9010.0
-              },
-              "wavelength": {
-                "rows": 9010,
-                "sum": 3604000.0,
-                "sum_abs": 3604000.0
-              },
-              "x": {
-                "rows": 9010,
-                "sum": 486.05939796508756,
-                "sum_abs": 48192.26407607959
-              },
-              "y": {
-                "rows": 9010,
-                "sum": -197.10931825975422,
-                "sum_abs": 47540.50920050696
-              },
-              "zem": {
-                "rows": 9010,
-                "sum": 37445560.0,
-                "sum_abs": 37445560.0
-              }
+              "cx": {"rows": 9010, "sum": 0.24302179007793256, "sum_abs": 24.095275383233115},
+              "cy": {"rows": 9010, "sum": -0.0985514029949286, "sum_abs": 23.769408939582092},
+              "cz": {"rows": 9010, "sum": -9009.91165971756, "sum_abs": 9009.91165971756},
+              "t": {"rows": 9010, "sum": 60122207.947265625, "sum_abs": 60122207.947265625},
+              "w": {"rows": 9010, "sum": 9010.0, "sum_abs": 9010.0},
+              "wavelength": {"rows": 9010, "sum": 3604000.0, "sum_abs": 3604000.0},
+              "x": {"rows": 9010, "sum": 486.05939796508756, "sum_abs": 48192.26407607959},
+              "y": {"rows": 9010, "sum": -197.10931825975422, "sum_abs": 47540.50920050696},
+              "zem": {"rows": 9010, "sum": 37445560.0, "sum_abs": 37445560.0}
             },
             "rows": 9010,
             "sum_weights": 9010.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 9010.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 9010.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 18008,
         "sum_weights": 18008.0
@@ -1389,21 +1109,12 @@
     },
     "events12-prop.pst": {
       "bytes": 72263,
-      "command": [
-        "obdeect",
-        "propagation",
-        "run",
-        "--no-extinction"
-      ],
+      "command": ["obdeect", "propagation", "run", "--no-extinction"],
       "content": {
         "kind": "photon_stream",
         "records": [
           {
-            "metadata": {
-              "format_major": 1,
-              "format_minor": 2,
-              "producer": "obdeect propagation"
-            },
+            "metadata": {"format_major": 1, "format_minor": 2, "producer": "obdeect propagation"},
             "type": "stream"
           },
           {
@@ -1416,18 +1127,10 @@
               "run_description": "{\"events\": [{\"emissions\": [{\"angular\": {\"kind\": \"isotropic\"}, \"axis\": [0.0, 0.0, -1.0], \"bunch_size\": 1.0, \"kind\": \"point\", \"photons\": 100000000.0, \"position_m\": [0.0, 0.0, 2000.0], \"pulse\": {\"kind\": \"fixed\", \"time_ns\": 0.0}, \"spectrum\": {\"kind\": \"fixed\", \"wavelength_nm\": 400.0}, \"target\": {\"kind\": \"auto\"}, \"time_offset_ns\": 0.0, \"to_plane_z0\": false}], \"metadata\": {}, \"repeat\": 2}], \"run\": {\"atmosphere_id\": -1, \"frame\": \"sky\", \"metadata\": {}, \"number\": 1, \"observation_level_m\": 2156.0, \"seed\": 9}, \"telescopes\": [{\"id\": 1, \"position_m\": [0.0, 0.0, 0.0], \"radius_m\": 12.5}]}",
               "run_number": 1,
               "seed": 9,
-              "telescope_r_m": [
-                12.5
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [12.5],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
@@ -1437,22 +1140,13 @@
             "metadata": {
               "atmosphere.state": "pending",
               "factors": "atmosphere,wavelength",
-              "wavelength.range_nm": [
-                400.0,
-                400.0
-              ],
+              "wavelength.range_nm": [400.0, 400.0],
               "wavelength.source": "density 1/lambda^2, continuous",
               "wavelength.state": "applied"
             },
             "type": "efficiency_status"
           },
-          {
-            "metadata": {
-              "event_number": 1,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 1,
@@ -1466,74 +1160,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 977,
-                "sum": -0.017949274535567383,
-                "sum_abs": 2.5819015874976685
-              },
-              "cy": {
-                "rows": 977,
-                "sum": -0.029777968714142844,
-                "sum_abs": 2.5864208484956634
-              },
-              "cz": {
-                "rows": 977,
-                "sum": -976.9904332756996,
-                "sum_abs": 976.9904332756996
-              },
-              "t": {
-                "rows": 977,
-                "sum": 6517906.241699219,
-                "sum_abs": 6517906.241699219
-              },
-              "w": {
-                "rows": 977,
-                "sum": 977.0,
-                "sum_abs": 977.0
-              },
-              "wavelength": {
-                "rows": 977,
-                "sum": 390800.0,
-                "sum_abs": 390800.0
-              },
-              "x": {
-                "rows": 977,
-                "sum": -35.89889247575775,
-                "sum_abs": 5163.864822348114
-              },
-              "y": {
-                "rows": 977,
-                "sum": -59.558720101136714,
-                "sum_abs": 5172.902889672201
-              },
-              "zem": {
-                "rows": 977,
-                "sum": 4060412.0,
-                "sum_abs": 4060412.0
-              }
+              "cx": {"rows": 977, "sum": -0.017949274535567383, "sum_abs": 2.5819015874976685},
+              "cy": {"rows": 977, "sum": -0.029777968714142844, "sum_abs": 2.5864208484956634},
+              "cz": {"rows": 977, "sum": -976.9904332756996, "sum_abs": 976.9904332756996},
+              "t": {"rows": 977, "sum": 6517906.241699219, "sum_abs": 6517906.241699219},
+              "w": {"rows": 977, "sum": 977.0, "sum_abs": 977.0},
+              "wavelength": {"rows": 977, "sum": 390800.0, "sum_abs": 390800.0},
+              "x": {"rows": 977, "sum": -35.89889247575775, "sum_abs": 5163.864822348114},
+              "y": {"rows": 977, "sum": -59.558720101136714, "sum_abs": 5172.902889672201},
+              "zem": {"rows": 977, "sum": 4060412.0, "sum_abs": 4060412.0}
             },
             "rows": 977,
             "sum_weights": 977.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 977.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 977.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 1,
@@ -1547,74 +1190,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 976,
-                "sum": -0.04067343615224672,
-                "sum_abs": 2.5596267680857636
-              },
-              "cy": {
-                "rows": 976,
-                "sum": -0.13394921018289097,
-                "sum_abs": 2.6795820741531315
-              },
-              "cz": {
-                "rows": 976,
-                "sum": -975.9902719259262,
-                "sum_abs": 975.9902719259262
-              },
-              "t": {
-                "rows": 976,
-                "sum": 6511236.041015625,
-                "sum_abs": 6511236.041015625
-              },
-              "w": {
-                "rows": 976,
-                "sum": 976.0,
-                "sum_abs": 976.0
-              },
-              "wavelength": {
-                "rows": 976,
-                "sum": 390400.0,
-                "sum_abs": 390400.0
-              },
-              "x": {
-                "rows": 976,
-                "sum": -81.34778845496476,
-                "sum_abs": 5119.314444025978
-              },
-              "y": {
-                "rows": 976,
-                "sum": -267.9018215397373,
-                "sum_abs": 5359.22834691871
-              },
-              "zem": {
-                "rows": 976,
-                "sum": 4056256.0,
-                "sum_abs": 4056256.0
-              }
+              "cx": {"rows": 976, "sum": -0.04067343615224672, "sum_abs": 2.5596267680857636},
+              "cy": {"rows": 976, "sum": -0.13394921018289097, "sum_abs": 2.6795820741531315},
+              "cz": {"rows": 976, "sum": -975.9902719259262, "sum_abs": 975.9902719259262},
+              "t": {"rows": 976, "sum": 6511236.041015625, "sum_abs": 6511236.041015625},
+              "w": {"rows": 976, "sum": 976.0, "sum_abs": 976.0},
+              "wavelength": {"rows": 976, "sum": 390400.0, "sum_abs": 390400.0},
+              "x": {"rows": 976, "sum": -81.34778845496476, "sum_abs": 5119.314444025978},
+              "y": {"rows": 976, "sum": -267.9018215397373, "sum_abs": 5359.22834691871},
+              "zem": {"rows": 976, "sum": 4056256.0, "sum_abs": 4056256.0}
             },
             "rows": 976,
             "sum_weights": 976.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 976.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 976.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 1953,
         "sum_weights": 1953.0
@@ -1626,12 +1218,7 @@
     },
     "events12-trace.pst": {
       "bytes": 37802,
-      "command": [
-        "obdeect",
-        "ray-tracing",
-        "trace-stream",
-        "--model"
-      ],
+      "command": ["obdeect", "ray-tracing", "trace-stream", "--model"],
       "content": {
         "kind": "photon_stream",
         "records": [
@@ -1655,18 +1242,10 @@
               "seed": 9,
               "telescope_pointing_azimuth_rad": 3.141592653589793,
               "telescope_pointing_zenith_rad": 0.3490658503988659,
-              "telescope_r_m": [
-                12.5
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [12.5],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
@@ -1676,10 +1255,7 @@
             "metadata": {
               "atmosphere.state": "pending",
               "factors": "atmosphere,wavelength",
-              "wavelength.range_nm": [
-                400.0,
-                400.0
-              ],
+              "wavelength.range_nm": [400.0, 400.0],
               "wavelength.source": "density 1/lambda^2, continuous",
               "wavelength.state": "applied"
             },
@@ -1696,13 +1272,7 @@
             },
             "type": "efficiency_status"
           },
-          {
-            "metadata": {
-              "event_number": 1,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 3,
@@ -1716,74 +1286,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 464,
-                "sum": 159.45390868966933,
-                "sum_abs": 159.52134195377585
-              },
-              "cy": {
-                "rows": 464,
-                "sum": 1.2723854038631544,
-                "sum_abs": 70.58137993130367
-              },
-              "cz": {
-                "rows": 464,
-                "sum": 418.69217842817307,
-                "sum_abs": 418.69217842817307
-              },
-              "t": {
-                "rows": 464,
-                "sum": 3143441.54296875,
-                "sum_abs": 3143441.54296875
-              },
-              "w": {
-                "rows": 464,
-                "sum": 464.0,
-                "sum_abs": 464.0
-              },
-              "wavelength": {
-                "rows": 464,
-                "sum": 185600.0,
-                "sum_abs": 185600.0
-              },
-              "x": {
-                "rows": 464,
-                "sum": 4964.212573051453,
-                "sum_abs": 4964.212573051453
-              },
-              "y": {
-                "rows": 464,
-                "sum": 7.315099354695121,
-                "sum_abs": 65.98337727740727
-              },
-              "zem": {
-                "rows": 464,
-                "sum": 1928384.0,
-                "sum_abs": 1928384.0
-              }
+              "cx": {"rows": 464, "sum": 159.45390868966933, "sum_abs": 159.52134195377585},
+              "cy": {"rows": 464, "sum": 1.2723854038631544, "sum_abs": 70.58137993130367},
+              "cz": {"rows": 464, "sum": 418.69217842817307, "sum_abs": 418.69217842817307},
+              "t": {"rows": 464, "sum": 3143441.54296875, "sum_abs": 3143441.54296875},
+              "w": {"rows": 464, "sum": 464.0, "sum_abs": 464.0},
+              "wavelength": {"rows": 464, "sum": 185600.0, "sum_abs": 185600.0},
+              "x": {"rows": 464, "sum": 4964.212573051453, "sum_abs": 4964.212573051453},
+              "y": {"rows": 464, "sum": 7.315099354695121, "sum_abs": 65.98337727740727},
+              "zem": {"rows": 464, "sum": 1928384.0, "sum_abs": 1928384.0}
             },
             "rows": 464,
             "sum_weights": 464.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 464.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 464.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 3,
@@ -1797,74 +1316,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 517,
-                "sum": 177.38218885814422,
-                "sum_abs": 177.51093770345324
-              },
-              "cy": {
-                "rows": 517,
-                "sum": -0.5974981016479433,
-                "sum_abs": 84.1517124180682
-              },
-              "cz": {
-                "rows": 517,
-                "sum": 464.7629229426384,
-                "sum_abs": 464.7629229426384
-              },
-              "t": {
-                "rows": 517,
-                "sum": 3502529.8315429688,
-                "sum_abs": 3502529.8315429688
-              },
-              "w": {
-                "rows": 517,
-                "sum": 517.0,
-                "sum_abs": 517.0
-              },
-              "wavelength": {
-                "rows": 517,
-                "sum": 206800.0,
-                "sum_abs": 206800.0
-              },
-              "x": {
-                "rows": 517,
-                "sum": 5550.492787361145,
-                "sum_abs": 5550.492787361145
-              },
-              "y": {
-                "rows": 517,
-                "sum": -2.536123344090811,
-                "sum_abs": 82.4638997831189
-              },
-              "zem": {
-                "rows": 517,
-                "sum": 2148652.0,
-                "sum_abs": 2148652.0
-              }
+              "cx": {"rows": 517, "sum": 177.38218885814422, "sum_abs": 177.51093770345324},
+              "cy": {"rows": 517, "sum": -0.5974981016479433, "sum_abs": 84.1517124180682},
+              "cz": {"rows": 517, "sum": 464.7629229426384, "sum_abs": 464.7629229426384},
+              "t": {"rows": 517, "sum": 3502529.8315429688, "sum_abs": 3502529.8315429688},
+              "w": {"rows": 517, "sum": 517.0, "sum_abs": 517.0},
+              "wavelength": {"rows": 517, "sum": 206800.0, "sum_abs": 206800.0},
+              "x": {"rows": 517, "sum": 5550.492787361145, "sum_abs": 5550.492787361145},
+              "y": {"rows": 517, "sum": -2.536123344090811, "sum_abs": 82.4638997831189},
+              "zem": {"rows": 517, "sum": 2148652.0, "sum_abs": 2148652.0}
             },
             "rows": 517,
             "sum_weights": 517.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 517.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 517.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 981,
         "sum_weights": 981.0
@@ -1876,21 +1344,12 @@
     },
     "events12.pst": {
       "bytes": 79860,
-      "command": [
-        "obdeect",
-        "sources",
-        "run",
-        "point-source"
-      ],
+      "command": ["obdeect", "sources", "run", "point-source"],
       "content": {
         "kind": "photon_stream",
         "records": [
           {
-            "metadata": {
-              "format_major": 1,
-              "format_minor": 2,
-              "producer": "obdeect sources"
-            },
+            "metadata": {"format_major": 1, "format_minor": 2, "producer": "obdeect sources"},
             "type": "stream"
           },
           {
@@ -1903,30 +1362,16 @@
               "run_description": "{\"events\": [{\"emissions\": [{\"angular\": {\"kind\": \"isotropic\"}, \"axis\": [0.0, 0.0, -1.0], \"bunch_size\": 1.0, \"kind\": \"point\", \"photons\": 100000000.0, \"position_m\": [0.0, 0.0, 2000.0], \"pulse\": {\"kind\": \"fixed\", \"time_ns\": 0.0}, \"spectrum\": {\"kind\": \"fixed\", \"wavelength_nm\": 400.0}, \"target\": {\"kind\": \"auto\"}, \"time_offset_ns\": 0.0, \"to_plane_z0\": false}], \"metadata\": {}, \"repeat\": 2}], \"run\": {\"atmosphere_id\": -1, \"frame\": \"sky\", \"metadata\": {}, \"number\": 1, \"observation_level_m\": 2156.0, \"seed\": 9}, \"telescopes\": [{\"id\": 1, \"position_m\": [0.0, 0.0, 0.0], \"radius_m\": 12.5}]}",
               "run_number": 1,
               "seed": 9,
-              "telescope_r_m": [
-                12.5
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [12.5],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
             "type": "run"
           },
-          {
-            "metadata": {
-              "event_number": 1,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 0,
@@ -1940,79 +1385,24 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 977,
-                "sum": -0.017949274535567383,
-                "sum_abs": 2.5819015874976685
-              },
-              "cy": {
-                "rows": 977,
-                "sum": -0.029777968714142844,
-                "sum_abs": 2.5864208484956634
-              },
-              "cz": {
-                "rows": 977,
-                "sum": -976.9904332756996,
-                "sum_abs": 976.9904332756996
-              },
-              "t": {
-                "rows": 977,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "w": {
-                "rows": 977,
-                "sum": 977.0,
-                "sum_abs": 977.0
-              },
-              "wavelength": {
-                "rows": 977,
-                "sum": 390800.0,
-                "sum_abs": 390800.0
-              },
-              "x": {
-                "rows": 977,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "y": {
-                "rows": 977,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "z": {
-                "rows": 977,
-                "sum": 1954000.0,
-                "sum_abs": 1954000.0
-              },
-              "zem": {
-                "rows": 977,
-                "sum": 4060412.0,
-                "sum_abs": 4060412.0
-              }
+              "cx": {"rows": 977, "sum": -0.017949274535567383, "sum_abs": 2.5819015874976685},
+              "cy": {"rows": 977, "sum": -0.029777968714142844, "sum_abs": 2.5864208484956634},
+              "cz": {"rows": 977, "sum": -976.9904332756996, "sum_abs": 976.9904332756996},
+              "t": {"rows": 977, "sum": 0.0, "sum_abs": 0.0},
+              "w": {"rows": 977, "sum": 977.0, "sum_abs": 977.0},
+              "wavelength": {"rows": 977, "sum": 390800.0, "sum_abs": 390800.0},
+              "x": {"rows": 977, "sum": 0.0, "sum_abs": 0.0},
+              "y": {"rows": 977, "sum": 0.0, "sum_abs": 0.0},
+              "z": {"rows": 977, "sum": 1954000.0, "sum_abs": 1954000.0},
+              "zem": {"rows": 977, "sum": 4060412.0, "sum_abs": 4060412.0}
             },
             "rows": 977,
             "sum_weights": 977.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 977.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 977.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 0,
@@ -2026,79 +1416,24 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 976,
-                "sum": -0.04067343615224672,
-                "sum_abs": 2.5596267680857636
-              },
-              "cy": {
-                "rows": 976,
-                "sum": -0.13394921018289097,
-                "sum_abs": 2.6795820741531315
-              },
-              "cz": {
-                "rows": 976,
-                "sum": -975.9902719259262,
-                "sum_abs": 975.9902719259262
-              },
-              "t": {
-                "rows": 976,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "w": {
-                "rows": 976,
-                "sum": 976.0,
-                "sum_abs": 976.0
-              },
-              "wavelength": {
-                "rows": 976,
-                "sum": 390400.0,
-                "sum_abs": 390400.0
-              },
-              "x": {
-                "rows": 976,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "y": {
-                "rows": 976,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "z": {
-                "rows": 976,
-                "sum": 1952000.0,
-                "sum_abs": 1952000.0
-              },
-              "zem": {
-                "rows": 976,
-                "sum": 4056256.0,
-                "sum_abs": 4056256.0
-              }
+              "cx": {"rows": 976, "sum": -0.04067343615224672, "sum_abs": 2.5596267680857636},
+              "cy": {"rows": 976, "sum": -0.13394921018289097, "sum_abs": 2.6795820741531315},
+              "cz": {"rows": 976, "sum": -975.9902719259262, "sum_abs": 975.9902719259262},
+              "t": {"rows": 976, "sum": 0.0, "sum_abs": 0.0},
+              "w": {"rows": 976, "sum": 976.0, "sum_abs": 976.0},
+              "wavelength": {"rows": 976, "sum": 390400.0, "sum_abs": 390400.0},
+              "x": {"rows": 976, "sum": 0.0, "sum_abs": 0.0},
+              "y": {"rows": 976, "sum": 0.0, "sum_abs": 0.0},
+              "z": {"rows": 976, "sum": 1952000.0, "sum_abs": 1952000.0},
+              "zem": {"rows": 976, "sum": 4056256.0, "sum_abs": 4056256.0}
             },
             "rows": 976,
             "sum_weights": 976.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 976.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 976.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 1953,
         "sum_weights": 1953.0
@@ -2110,21 +1445,12 @@
     },
     "flat-dispersion.pst": {
       "bytes": 650460,
-      "command": [
-        "obdeect",
-        "propagation",
-        "run",
-        "--transmission"
-      ],
+      "command": ["obdeect", "propagation", "run", "--transmission"],
       "content": {
         "kind": "photon_stream",
         "records": [
           {
-            "metadata": {
-              "format_major": 1,
-              "format_minor": 2,
-              "producer": "obdeect propagation"
-            },
+            "metadata": {"format_major": 1, "format_minor": 2, "producer": "obdeect propagation"},
             "type": "stream"
           },
           {
@@ -2137,18 +1463,10 @@
               "run_description": "{\"events\": [{\"emissions\": [{\"angular\": {\"kind\": \"isotropic\"}, \"axis\": [0.0, 0.0, -1.0], \"bunch_size\": 1.0, \"kind\": \"point\", \"photons\": 1000000000.0, \"position_m\": [0.0, 0.0, 2000.0], \"pulse\": {\"kind\": \"fixed\", \"time_ns\": 0.0}, \"spectrum\": {\"kind\": \"fixed\", \"wavelength_nm\": 400.0}, \"target\": {\"kind\": \"auto\"}, \"time_offset_ns\": 0.0, \"to_plane_z0\": false}], \"metadata\": {}, \"repeat\": 2}], \"run\": {\"atmosphere_id\": -1, \"frame\": \"sky\", \"metadata\": {}, \"number\": 1, \"observation_level_m\": 2156.0, \"seed\": 1}, \"telescopes\": [{\"id\": 1, \"position_m\": [0.0, 0.0, 0.0], \"radius_m\": 12.5}]}",
               "run_number": 1,
               "seed": 1,
-              "telescope_r_m": [
-                12.5
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [12.5],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
@@ -2157,30 +1475,19 @@
           {
             "metadata": {
               "atmosphere.dispersion_reference_nm": 500.0,
-              "atmosphere.pathlen_m": [
-                0.0
-              ],
+              "atmosphere.pathlen_m": [0.0],
               "atmosphere.profile_source": "atmprof.dat",
               "atmosphere.source": "transmission-2156.dat",
               "atmosphere.state": "applied",
               "atmosphere.wavelength_interpolation": "linear",
               "factors": "atmosphere,wavelength",
-              "wavelength.range_nm": [
-                400.0,
-                400.0
-              ],
+              "wavelength.range_nm": [400.0, 400.0],
               "wavelength.source": "density 1/lambda^2, continuous",
               "wavelength.state": "applied"
             },
             "type": "efficiency_status"
           },
-          {
-            "metadata": {
-              "event_number": 1,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 1,
@@ -2194,74 +1501,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 8998,
-                "sum": 0.010868531155580285,
-                "sum_abs": 23.97407637700482
-              },
-              "cy": {
-                "rows": 8998,
-                "sum": -0.36336934292107514,
-                "sum_abs": 23.95746282424939
-              },
-              "cz": {
-                "rows": 8998,
-                "sum": -8997.911891162395,
-                "sum_abs": 8997.911891162395
-              },
-              "t": {
-                "rows": 8998,
-                "sum": 60042133.20019531,
-                "sum_abs": 60042133.20019531
-              },
-              "w": {
-                "rows": 8998,
-                "sum": 8998.0,
-                "sum_abs": 8998.0
-              },
-              "wavelength": {
-                "rows": 8998,
-                "sum": 3599200.0,
-                "sum_abs": 3599200.0
-              },
-              "x": {
-                "rows": 8998,
-                "sum": 21.7378283883736,
-                "sum_abs": 47949.77667451717
-              },
-              "y": {
-                "rows": 8998,
-                "sum": -726.762892370607,
-                "sum_abs": 47916.54731240877
-              },
-              "zem": {
-                "rows": 8998,
-                "sum": 37395688.0,
-                "sum_abs": 37395688.0
-              }
+              "cx": {"rows": 8998, "sum": 0.010868531155580285, "sum_abs": 23.97407637700482},
+              "cy": {"rows": 8998, "sum": -0.36336934292107514, "sum_abs": 23.95746282424939},
+              "cz": {"rows": 8998, "sum": -8997.911891162395, "sum_abs": 8997.911891162395},
+              "t": {"rows": 8998, "sum": 60042133.20019531, "sum_abs": 60042133.20019531},
+              "w": {"rows": 8998, "sum": 8998.0, "sum_abs": 8998.0},
+              "wavelength": {"rows": 8998, "sum": 3599200.0, "sum_abs": 3599200.0},
+              "x": {"rows": 8998, "sum": 21.7378283883736, "sum_abs": 47949.77667451717},
+              "y": {"rows": 8998, "sum": -726.762892370607, "sum_abs": 47916.54731240877},
+              "zem": {"rows": 8998, "sum": 37395688.0, "sum_abs": 37395688.0}
             },
             "rows": 8998,
             "sum_weights": 8998.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 8998.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 8998.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 1,
@@ -2275,74 +1531,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 9010,
-                "sum": 0.24302179007793256,
-                "sum_abs": 24.095275383233115
-              },
-              "cy": {
-                "rows": 9010,
-                "sum": -0.0985514029949286,
-                "sum_abs": 23.769408939582092
-              },
-              "cz": {
-                "rows": 9010,
-                "sum": -9009.91165971756,
-                "sum_abs": 9009.91165971756
-              },
-              "t": {
-                "rows": 9010,
-                "sum": 60122207.94042969,
-                "sum_abs": 60122207.94042969
-              },
-              "w": {
-                "rows": 9010,
-                "sum": 9010.0,
-                "sum_abs": 9010.0
-              },
-              "wavelength": {
-                "rows": 9010,
-                "sum": 3604000.0,
-                "sum_abs": 3604000.0
-              },
-              "x": {
-                "rows": 9010,
-                "sum": 486.0575990722864,
-                "sum_abs": 48192.18533482397
-              },
-              "y": {
-                "rows": 9010,
-                "sum": -197.10911277751438,
-                "sum_abs": 47540.431201689644
-              },
-              "zem": {
-                "rows": 9010,
-                "sum": 37445560.0,
-                "sum_abs": 37445560.0
-              }
+              "cx": {"rows": 9010, "sum": 0.24302179007793256, "sum_abs": 24.095275383233115},
+              "cy": {"rows": 9010, "sum": -0.0985514029949286, "sum_abs": 23.769408939582092},
+              "cz": {"rows": 9010, "sum": -9009.91165971756, "sum_abs": 9009.91165971756},
+              "t": {"rows": 9010, "sum": 60122207.94042969, "sum_abs": 60122207.94042969},
+              "w": {"rows": 9010, "sum": 9010.0, "sum_abs": 9010.0},
+              "wavelength": {"rows": 9010, "sum": 3604000.0, "sum_abs": 3604000.0},
+              "x": {"rows": 9010, "sum": 486.0575990722864, "sum_abs": 48192.18533482397},
+              "y": {"rows": 9010, "sum": -197.10911277751438, "sum_abs": 47540.431201689644},
+              "zem": {"rows": 9010, "sum": 37445560.0, "sum_abs": 37445560.0}
             },
             "rows": 9010,
             "sum_weights": 9010.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 9010.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 9010.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 18008,
         "sum_weights": 18008.0
@@ -2354,21 +1559,12 @@
     },
     "ground-inside.pst": {
       "bytes": 8801808,
-      "command": [
-        "obdeect",
-        "sources",
-        "run",
-        "point-source"
-      ],
+      "command": ["obdeect", "sources", "run", "point-source"],
       "content": {
         "kind": "photon_stream",
         "records": [
           {
-            "metadata": {
-              "format_major": 1,
-              "format_minor": 2,
-              "producer": "obdeect sources"
-            },
+            "metadata": {"format_major": 1, "format_minor": 2, "producer": "obdeect sources"},
             "type": "stream"
           },
           {
@@ -2382,29 +1578,16 @@
               "run_description": "{\"events\": [{\"emissions\": [{\"angular\": {\"kind\": \"isotropic\"}, \"axis\": [0.0, 0.0, -1.0], \"bunch_size\": 1.0, \"kind\": \"point\", \"photons\": 100000.0, \"position_m\": [0.0, 0.0, 10.0], \"pulse\": {\"kind\": \"fixed\", \"time_ns\": 0.0}, \"spectrum\": {\"kind\": \"fixed\", \"wavelength_nm\": 400.0}, \"target\": {\"kind\": \"auto\"}, \"time_offset_ns\": 0.0, \"to_plane_z0\": false}], \"metadata\": {}, \"repeat\": 2}], \"run\": {\"atmosphere_id\": -1, \"frame\": \"ground\", \"metadata\": {}, \"number\": 1, \"observation_level_m\": 2156.0, \"seed\": 2}, \"telescopes\": [{\"id\": 1, \"position_m\": [0.0, 0.0, 0.0], \"radius_m\": 30.0}]}",
               "run_number": 1,
               "seed": 2,
-              "telescope_r_m": [
-                30.0
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [30.0],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
             "type": "run"
           },
-          {
-            "metadata": {
-              "event_number": 1
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1}, "type": "event"},
           {
             "metadata": {
               "frame": 1,
@@ -2418,61 +1601,17 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 65536,
-                "sum": -4.581609947994366,
-                "sum_abs": 32667.35415485801
-              },
-              "cy": {
-                "rows": 65536,
-                "sum": -35.978414020806554,
-                "sum_abs": 32830.81906794456
-              },
-              "cz": {
-                "rows": 65536,
-                "sum": 47.874681673012674,
-                "sum_abs": 32832.045668014325
-              },
-              "path": {
-                "rows": 65536,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "t": {
-                "rows": 65536,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "w": {
-                "rows": 65536,
-                "sum": 65536.0,
-                "sum_abs": 65536.0
-              },
-              "wavelength": {
-                "rows": 65536,
-                "sum": 26214400.0,
-                "sum_abs": 26214400.0
-              },
-              "x": {
-                "rows": 65536,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "y": {
-                "rows": 65536,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "z": {
-                "rows": 65536,
-                "sum": 655360.0,
-                "sum_abs": 655360.0
-              },
-              "zem": {
-                "rows": 65536,
-                "sum": 141950976.0,
-                "sum_abs": 141950976.0
-              }
+              "cx": {"rows": 65536, "sum": -4.581609947994366, "sum_abs": 32667.35415485801},
+              "cy": {"rows": 65536, "sum": -35.978414020806554, "sum_abs": 32830.81906794456},
+              "cz": {"rows": 65536, "sum": 47.874681673012674, "sum_abs": 32832.045668014325},
+              "path": {"rows": 65536, "sum": 0.0, "sum_abs": 0.0},
+              "t": {"rows": 65536, "sum": 0.0, "sum_abs": 0.0},
+              "w": {"rows": 65536, "sum": 65536.0, "sum_abs": 65536.0},
+              "wavelength": {"rows": 65536, "sum": 26214400.0, "sum_abs": 26214400.0},
+              "x": {"rows": 65536, "sum": 0.0, "sum_abs": 0.0},
+              "y": {"rows": 65536, "sum": 0.0, "sum_abs": 0.0},
+              "z": {"rows": 65536, "sum": 655360.0, "sum_abs": 655360.0},
+              "zem": {"rows": 65536, "sum": 141950976.0, "sum_abs": 141950976.0}
             },
             "rows": 65536,
             "sum_weights": 65536.0,
@@ -2480,83 +1619,25 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 34464,
-                "sum": 182.14591182622826,
-                "sum_abs": 17257.946962768227
-              },
-              "cy": {
-                "rows": 34464,
-                "sum": 120.33547536411425,
-                "sum_abs": 17178.960147750444
-              },
-              "cz": {
-                "rows": 34464,
-                "sum": -160.41821425780654,
-                "sum_abs": 17234.875407826155
-              },
-              "path": {
-                "rows": 34464,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "t": {
-                "rows": 34464,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "w": {
-                "rows": 34464,
-                "sum": 34464.0,
-                "sum_abs": 34464.0
-              },
-              "wavelength": {
-                "rows": 34464,
-                "sum": 13785600.0,
-                "sum_abs": 13785600.0
-              },
-              "x": {
-                "rows": 34464,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "y": {
-                "rows": 34464,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "z": {
-                "rows": 34464,
-                "sum": 344640.0,
-                "sum_abs": 344640.0
-              },
-              "zem": {
-                "rows": 34464,
-                "sum": 74649024.0,
-                "sum_abs": 74649024.0
-              }
+              "cx": {"rows": 34464, "sum": 182.14591182622826, "sum_abs": 17257.946962768227},
+              "cy": {"rows": 34464, "sum": 120.33547536411425, "sum_abs": 17178.960147750444},
+              "cz": {"rows": 34464, "sum": -160.41821425780654, "sum_abs": 17234.875407826155},
+              "path": {"rows": 34464, "sum": 0.0, "sum_abs": 0.0},
+              "t": {"rows": 34464, "sum": 0.0, "sum_abs": 0.0},
+              "w": {"rows": 34464, "sum": 34464.0, "sum_abs": 34464.0},
+              "wavelength": {"rows": 34464, "sum": 13785600.0, "sum_abs": 13785600.0},
+              "x": {"rows": 34464, "sum": 0.0, "sum_abs": 0.0},
+              "y": {"rows": 34464, "sum": 0.0, "sum_abs": 0.0},
+              "z": {"rows": 34464, "sum": 344640.0, "sum_abs": 344640.0},
+              "zem": {"rows": 34464, "sum": 74649024.0, "sum_abs": 74649024.0}
             },
             "rows": 34464,
             "sum_weights": 34464.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 100000.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 100000.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2}, "type": "event"},
           {
             "metadata": {
               "frame": 1,
@@ -2570,61 +1651,17 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 65536,
-                "sum": -36.25683600038519,
-                "sum_abs": 32823.278030518726
-              },
-              "cy": {
-                "rows": 65536,
-                "sum": 67.00357967262698,
-                "sum_abs": 32710.20758999992
-              },
-              "cz": {
-                "rows": 65536,
-                "sum": -14.388749943580478,
-                "sum_abs": 32773.46989236865
-              },
-              "path": {
-                "rows": 65536,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "t": {
-                "rows": 65536,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "w": {
-                "rows": 65536,
-                "sum": 65536.0,
-                "sum_abs": 65536.0
-              },
-              "wavelength": {
-                "rows": 65536,
-                "sum": 26214400.0,
-                "sum_abs": 26214400.0
-              },
-              "x": {
-                "rows": 65536,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "y": {
-                "rows": 65536,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "z": {
-                "rows": 65536,
-                "sum": 655360.0,
-                "sum_abs": 655360.0
-              },
-              "zem": {
-                "rows": 65536,
-                "sum": 141950976.0,
-                "sum_abs": 141950976.0
-              }
+              "cx": {"rows": 65536, "sum": -36.25683600038519, "sum_abs": 32823.278030518726},
+              "cy": {"rows": 65536, "sum": 67.00357967262698, "sum_abs": 32710.20758999992},
+              "cz": {"rows": 65536, "sum": -14.388749943580478, "sum_abs": 32773.46989236865},
+              "path": {"rows": 65536, "sum": 0.0, "sum_abs": 0.0},
+              "t": {"rows": 65536, "sum": 0.0, "sum_abs": 0.0},
+              "w": {"rows": 65536, "sum": 65536.0, "sum_abs": 65536.0},
+              "wavelength": {"rows": 65536, "sum": 26214400.0, "sum_abs": 26214400.0},
+              "x": {"rows": 65536, "sum": 0.0, "sum_abs": 0.0},
+              "y": {"rows": 65536, "sum": 0.0, "sum_abs": 0.0},
+              "z": {"rows": 65536, "sum": 655360.0, "sum_abs": 655360.0},
+              "zem": {"rows": 65536, "sum": 141950976.0, "sum_abs": 141950976.0}
             },
             "rows": 65536,
             "sum_weights": 65536.0,
@@ -2632,84 +1669,25 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 34464,
-                "sum": 331.8483602158103,
-                "sum_abs": 17239.09549158452
-              },
-              "cy": {
-                "rows": 34464,
-                "sum": -29.34804115807765,
-                "sum_abs": 17195.48384605321
-              },
-              "cz": {
-                "rows": 34464,
-                "sum": -24.172684787306935,
-                "sum_abs": 17254.199926643632
-              },
-              "path": {
-                "rows": 34464,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "t": {
-                "rows": 34464,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "w": {
-                "rows": 34464,
-                "sum": 34464.0,
-                "sum_abs": 34464.0
-              },
-              "wavelength": {
-                "rows": 34464,
-                "sum": 13785600.0,
-                "sum_abs": 13785600.0
-              },
-              "x": {
-                "rows": 34464,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "y": {
-                "rows": 34464,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "z": {
-                "rows": 34464,
-                "sum": 344640.0,
-                "sum_abs": 344640.0
-              },
-              "zem": {
-                "rows": 34464,
-                "sum": 74649024.0,
-                "sum_abs": 74649024.0
-              }
+              "cx": {"rows": 34464, "sum": 331.8483602158103, "sum_abs": 17239.09549158452},
+              "cy": {"rows": 34464, "sum": -29.34804115807765, "sum_abs": 17195.48384605321},
+              "cz": {"rows": 34464, "sum": -24.172684787306935, "sum_abs": 17254.199926643632},
+              "path": {"rows": 34464, "sum": 0.0, "sum_abs": 0.0},
+              "t": {"rows": 34464, "sum": 0.0, "sum_abs": 0.0},
+              "w": {"rows": 34464, "sum": 34464.0, "sum_abs": 34464.0},
+              "wavelength": {"rows": 34464, "sum": 13785600.0, "sum_abs": 13785600.0},
+              "x": {"rows": 34464, "sum": 0.0, "sum_abs": 0.0},
+              "y": {"rows": 34464, "sum": 0.0, "sum_abs": 0.0},
+              "z": {"rows": 34464, "sum": 344640.0, "sum_abs": 344640.0},
+              "zem": {"rows": 34464, "sum": 74649024.0, "sum_abs": 74649024.0}
             },
             "rows": 34464,
             "sum_weights": 34464.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 100000.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 100000.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 200000,
         "sum_weights": 200000.0
@@ -2721,21 +1699,12 @@
     },
     "ground-sphere.pst": {
       "bytes": 496777,
-      "command": [
-        "obdeect",
-        "sources",
-        "run",
-        "point-source"
-      ],
+      "command": ["obdeect", "sources", "run", "point-source"],
       "content": {
         "kind": "photon_stream",
         "records": [
           {
-            "metadata": {
-              "format_major": 1,
-              "format_minor": 2,
-              "producer": "obdeect sources"
-            },
+            "metadata": {"format_major": 1, "format_minor": 2, "producer": "obdeect sources"},
             "type": "stream"
           },
           {
@@ -2749,30 +1718,16 @@
               "run_description": "{\"events\": [{\"emissions\": [{\"angular\": {\"kind\": \"isotropic\"}, \"axis\": [0.0, 0.0, -1.0], \"bunch_size\": 1.0, \"kind\": \"point\", \"photons\": 100000000.0, \"position_m\": [0.0, 0.0, 2000.0], \"pulse\": {\"kind\": \"fixed\", \"time_ns\": 0.0}, \"spectrum\": {\"kind\": \"fixed\", \"wavelength_nm\": 400.0}, \"target\": {\"kind\": \"auto\"}, \"time_offset_ns\": 0.0, \"to_plane_z0\": false}], \"metadata\": {}, \"repeat\": 2}], \"run\": {\"atmosphere_id\": -1, \"frame\": \"ground\", \"metadata\": {}, \"number\": 1, \"observation_level_m\": 2156.0, \"seed\": 4}, \"telescopes\": [{\"id\": 1, \"position_m\": [0.0, 0.0, 0.0], \"radius_m\": 30.0}]}",
               "run_number": 1,
               "seed": 4,
-              "telescope_r_m": [
-                30.0
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [30.0],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
             "type": "run"
           },
-          {
-            "metadata": {
-              "event_number": 1,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 1,
@@ -2786,84 +1741,25 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 5625,
-                "sum": 0.4763766224576784,
-                "sum_abs": 35.36027331570142
-              },
-              "cy": {
-                "rows": 5625,
-                "sum": 0.294378694669831,
-                "sum_abs": 35.18861820104303
-              },
-              "cz": {
-                "rows": 5625,
-                "sum": -5624.688712537289,
-                "sum_abs": 5624.688712537289
-              },
-              "path": {
-                "rows": 5625,
-                "sum": 11135909.024414062,
-                "sum_abs": 11135909.024414062
-              },
-              "t": {
-                "rows": 5625,
-                "sum": 37145394.17626953,
-                "sum_abs": 37145394.17626953
-              },
-              "w": {
-                "rows": 5625,
-                "sum": 5625.0,
-                "sum_abs": 5625.0
-              },
-              "wavelength": {
-                "rows": 5625,
-                "sum": 2250000.0,
-                "sum_abs": 2250000.0
-              },
-              "x": {
-                "rows": 5625,
-                "sum": 941.7723017974058,
-                "sum_abs": 70085.2446303115
-              },
-              "y": {
-                "rows": 5625,
-                "sum": 579.9103879854083,
-                "sum_abs": 69748.17657677084
-              },
-              "z": {
-                "rows": 5625,
-                "sum": 114708.51030242443,
-                "sum_abs": 114708.51030242443
-              },
-              "zem": {
-                "rows": 5625,
-                "sum": 23377500.0,
-                "sum_abs": 23377500.0
-              }
+              "cx": {"rows": 5625, "sum": 0.4763766224576784, "sum_abs": 35.36027331570142},
+              "cy": {"rows": 5625, "sum": 0.294378694669831, "sum_abs": 35.18861820104303},
+              "cz": {"rows": 5625, "sum": -5624.688712537289, "sum_abs": 5624.688712537289},
+              "path": {"rows": 5625, "sum": 11135909.024414062, "sum_abs": 11135909.024414062},
+              "t": {"rows": 5625, "sum": 37145394.17626953, "sum_abs": 37145394.17626953},
+              "w": {"rows": 5625, "sum": 5625.0, "sum_abs": 5625.0},
+              "wavelength": {"rows": 5625, "sum": 2250000.0, "sum_abs": 2250000.0},
+              "x": {"rows": 5625, "sum": 941.7723017974058, "sum_abs": 70085.2446303115},
+              "y": {"rows": 5625, "sum": 579.9103879854083, "sum_abs": 69748.17657677084},
+              "z": {"rows": 5625, "sum": 114708.51030242443, "sum_abs": 114708.51030242443},
+              "zem": {"rows": 5625, "sum": 23377500.0, "sum_abs": 23377500.0}
             },
             "rows": 5625,
             "sum_weights": 5625.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 5625.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 5625.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 1,
@@ -2877,84 +1773,25 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 5625,
-                "sum": -0.20982720680217426,
-                "sum_abs": 35.90455658875294
-              },
-              "cy": {
-                "rows": 5625,
-                "sum": -0.036290448909312545,
-                "sum_abs": 35.49807937549849
-              },
-              "cz": {
-                "rows": 5625,
-                "sum": -5624.684189975262,
-                "sum_abs": 5624.684189975262
-              },
-              "path": {
-                "rows": 5625,
-                "sum": 11136707.427978516,
-                "sum_abs": 11136707.427978516
-              },
-              "t": {
-                "rows": 5625,
-                "sum": 37148057.380859375,
-                "sum_abs": 37148057.380859375
-              },
-              "w": {
-                "rows": 5625,
-                "sum": 5625.0,
-                "sum_abs": 5625.0
-              },
-              "wavelength": {
-                "rows": 5625,
-                "sum": 2250000.0,
-                "sum_abs": 2250000.0
-              },
-              "x": {
-                "rows": 5625,
-                "sum": -417.3358070976101,
-                "sum_abs": 71169.24642565334
-              },
-              "y": {
-                "rows": 5625,
-                "sum": -72.87544089276344,
-                "sum_abs": 70364.13589583617
-              },
-              "z": {
-                "rows": 5625,
-                "sum": 113919.08584874868,
-                "sum_abs": 113919.08584874868
-              },
-              "zem": {
-                "rows": 5625,
-                "sum": 23377500.0,
-                "sum_abs": 23377500.0
-              }
+              "cx": {"rows": 5625, "sum": -0.20982720680217426, "sum_abs": 35.90455658875294},
+              "cy": {"rows": 5625, "sum": -0.036290448909312545, "sum_abs": 35.49807937549849},
+              "cz": {"rows": 5625, "sum": -5624.684189975262, "sum_abs": 5624.684189975262},
+              "path": {"rows": 5625, "sum": 11136707.427978516, "sum_abs": 11136707.427978516},
+              "t": {"rows": 5625, "sum": 37148057.380859375, "sum_abs": 37148057.380859375},
+              "w": {"rows": 5625, "sum": 5625.0, "sum_abs": 5625.0},
+              "wavelength": {"rows": 5625, "sum": 2250000.0, "sum_abs": 2250000.0},
+              "x": {"rows": 5625, "sum": -417.3358070976101, "sum_abs": 71169.24642565334},
+              "y": {"rows": 5625, "sum": -72.87544089276344, "sum_abs": 70364.13589583617},
+              "z": {"rows": 5625, "sum": 113919.08584874868, "sum_abs": 113919.08584874868},
+              "zem": {"rows": 5625, "sum": 23377500.0, "sum_abs": 23377500.0}
             },
             "rows": 5625,
             "sum_weights": 5625.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 5625.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 5625.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 11250,
         "sum_weights": 11250.0
@@ -2966,12 +1803,7 @@
     },
     "ground-trace.pst": {
       "bytes": 960499,
-      "command": [
-        "obdeect",
-        "ray-tracing",
-        "trace-stream",
-        "--model"
-      ],
+      "command": ["obdeect", "ray-tracing", "trace-stream", "--model"],
       "content": {
         "kind": "photon_stream",
         "records": [
@@ -2996,18 +1828,10 @@
               "seed": 2,
               "telescope_pointing_azimuth_rad": 3.141592653589793,
               "telescope_pointing_zenith_rad": 0.3490658503988659,
-              "telescope_r_m": [
-                30.0
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [30.0],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
@@ -3024,12 +1848,7 @@
             },
             "type": "efficiency_status"
           },
-          {
-            "metadata": {
-              "event_number": 1
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1}, "type": "event"},
           {
             "metadata": {
               "frame": 3,
@@ -3043,56 +1862,16 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 7780,
-                "sum": 1303.24640736937,
-                "sum_abs": 1913.265803589209
-              },
-              "cy": {
-                "rows": 7780,
-                "sum": 1.8496263820907188,
-                "sum_abs": 1653.4036140177723
-              },
-              "cz": {
-                "rows": 7780,
-                "sum": 7172.744732618332,
-                "sum_abs": 7172.744732618332
-              },
-              "path": {
-                "rows": 7780,
-                "sum": 328967.77738952637,
-                "sum_abs": 328967.77738952637
-              },
-              "t": {
-                "rows": 7780,
-                "sum": 1097566.1333389282,
-                "sum_abs": 1097566.1333389282
-              },
-              "w": {
-                "rows": 7780,
-                "sum": 7780.0,
-                "sum_abs": 7780.0
-              },
-              "wavelength": {
-                "rows": 7780,
-                "sum": 3112000.0,
-                "sum_abs": 3112000.0
-              },
-              "x": {
-                "rows": 7780,
-                "sum": 28123.67868771532,
-                "sum_abs": 86310.7729220452
-              },
-              "y": {
-                "rows": 7780,
-                "sum": 98.91542728315108,
-                "sum_abs": 83509.7978957633
-              },
-              "zem": {
-                "rows": 7780,
-                "sum": 16851480.0,
-                "sum_abs": 16851480.0
-              }
+              "cx": {"rows": 7780, "sum": 1303.24640736937, "sum_abs": 1913.265803589209},
+              "cy": {"rows": 7780, "sum": 1.8496263820907188, "sum_abs": 1653.4036140177723},
+              "cz": {"rows": 7780, "sum": 7172.744732618332, "sum_abs": 7172.744732618332},
+              "path": {"rows": 7780, "sum": 328967.77738952637, "sum_abs": 328967.77738952637},
+              "t": {"rows": 7780, "sum": 1097566.1333389282, "sum_abs": 1097566.1333389282},
+              "w": {"rows": 7780, "sum": 7780.0, "sum_abs": 7780.0},
+              "wavelength": {"rows": 7780, "sum": 3112000.0, "sum_abs": 3112000.0},
+              "x": {"rows": 7780, "sum": 28123.67868771532, "sum_abs": 86310.7729220452},
+              "y": {"rows": 7780, "sum": 98.91542728315108, "sum_abs": 83509.7978957633},
+              "zem": {"rows": 7780, "sum": 16851480.0, "sum_abs": 16851480.0}
             },
             "rows": 7780,
             "sum_weights": 7780.0,
@@ -3100,78 +1879,24 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 4154,
-                "sum": 697.6067420637846,
-                "sum_abs": 1012.4832486683226
-              },
-              "cy": {
-                "rows": 4154,
-                "sum": -10.472241643044981,
-                "sum_abs": 868.921709043454
-              },
-              "cz": {
-                "rows": 4154,
-                "sum": 3835.971061527729,
-                "sum_abs": 3835.971061527729
-              },
-              "path": {
-                "rows": 4154,
-                "sum": 175284.6738433838,
-                "sum_abs": 175284.6738433838
-              },
-              "t": {
-                "rows": 4154,
-                "sum": 584818.7420806885,
-                "sum_abs": 584818.7420806885
-              },
-              "w": {
-                "rows": 4154,
-                "sum": 4154.0,
-                "sum_abs": 4154.0
-              },
-              "wavelength": {
-                "rows": 4154,
-                "sum": 1661600.0,
-                "sum_abs": 1661600.0
-              },
-              "x": {
-                "rows": 4154,
-                "sum": 14972.745565823046,
-                "sum_abs": 45482.08794925618
-              },
-              "y": {
-                "rows": 4154,
-                "sum": -570.3630905894097,
-                "sum_abs": 43841.17581227771
-              },
-              "zem": {
-                "rows": 4154,
-                "sum": 8997564.0,
-                "sum_abs": 8997564.0
-              }
+              "cx": {"rows": 4154, "sum": 697.6067420637846, "sum_abs": 1012.4832486683226},
+              "cy": {"rows": 4154, "sum": -10.472241643044981, "sum_abs": 868.921709043454},
+              "cz": {"rows": 4154, "sum": 3835.971061527729, "sum_abs": 3835.971061527729},
+              "path": {"rows": 4154, "sum": 175284.6738433838, "sum_abs": 175284.6738433838},
+              "t": {"rows": 4154, "sum": 584818.7420806885, "sum_abs": 584818.7420806885},
+              "w": {"rows": 4154, "sum": 4154.0, "sum_abs": 4154.0},
+              "wavelength": {"rows": 4154, "sum": 1661600.0, "sum_abs": 1661600.0},
+              "x": {"rows": 4154, "sum": 14972.745565823046, "sum_abs": 45482.08794925618},
+              "y": {"rows": 4154, "sum": -570.3630905894097, "sum_abs": 43841.17581227771},
+              "zem": {"rows": 4154, "sum": 8997564.0, "sum_abs": 8997564.0}
             },
             "rows": 4154,
             "sum_weights": 4154.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 11934.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 11934.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2}, "type": "event"},
           {
             "metadata": {
               "frame": 3,
@@ -3185,56 +1910,16 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 7936,
-                "sum": 1347.3657590936855,
-                "sum_abs": 1955.4593492919157
-              },
-              "cy": {
-                "rows": 7936,
-                "sum": -2.0724825632205466,
-                "sum_abs": 1676.9429915567307
-              },
-              "cz": {
-                "rows": 7936,
-                "sum": 7317.053029537201,
-                "sum_abs": 7317.053029537201
-              },
-              "path": {
-                "rows": 7936,
-                "sum": 335608.53186035156,
-                "sum_abs": 335608.53186035156
-              },
-              "t": {
-                "rows": 7936,
-                "sum": 1119722.3075027466,
-                "sum_abs": 1119722.3075027466
-              },
-              "w": {
-                "rows": 7936,
-                "sum": 7936.0,
-                "sum_abs": 7936.0
-              },
-              "wavelength": {
-                "rows": 7936,
-                "sum": 3174400.0,
-                "sum_abs": 3174400.0
-              },
-              "x": {
-                "rows": 7936,
-                "sum": 29797.912081165006,
-                "sum_abs": 88651.7363932801
-              },
-              "y": {
-                "rows": 7936,
-                "sum": -92.06454314291477,
-                "sum_abs": 84703.11723868549
-              },
-              "zem": {
-                "rows": 7936,
-                "sum": 17189376.0,
-                "sum_abs": 17189376.0
-              }
+              "cx": {"rows": 7936, "sum": 1347.3657590936855, "sum_abs": 1955.4593492919157},
+              "cy": {"rows": 7936, "sum": -2.0724825632205466, "sum_abs": 1676.9429915567307},
+              "cz": {"rows": 7936, "sum": 7317.053029537201, "sum_abs": 7317.053029537201},
+              "path": {"rows": 7936, "sum": 335608.53186035156, "sum_abs": 335608.53186035156},
+              "t": {"rows": 7936, "sum": 1119722.3075027466, "sum_abs": 1119722.3075027466},
+              "w": {"rows": 7936, "sum": 7936.0, "sum_abs": 7936.0},
+              "wavelength": {"rows": 7936, "sum": 3174400.0, "sum_abs": 3174400.0},
+              "x": {"rows": 7936, "sum": 29797.912081165006, "sum_abs": 88651.7363932801},
+              "y": {"rows": 7936, "sum": -92.06454314291477, "sum_abs": 84703.11723868549},
+              "zem": {"rows": 7936, "sum": 17189376.0, "sum_abs": 17189376.0}
             },
             "rows": 7936,
             "sum_weights": 7936.0,
@@ -3242,79 +1927,24 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 4084,
-                "sum": 660.8225393313446,
-                "sum_abs": 995.1067053328557
-              },
-              "cy": {
-                "rows": 4084,
-                "sum": -23.601912536119926,
-                "sum_abs": 853.2430699780962
-              },
-              "cz": {
-                "rows": 4084,
-                "sum": 3770.5509274601936,
-                "sum_abs": 3770.5509274601936
-              },
-              "path": {
-                "rows": 4084,
-                "sum": 172405.77627563477,
-                "sum_abs": 172405.77627563477
-              },
-              "t": {
-                "rows": 4084,
-                "sum": 575213.6044387817,
-                "sum_abs": 575213.6044387817
-              },
-              "w": {
-                "rows": 4084,
-                "sum": 4084.0,
-                "sum_abs": 4084.0
-              },
-              "wavelength": {
-                "rows": 4084,
-                "sum": 1633600.0,
-                "sum_abs": 1633600.0
-              },
-              "x": {
-                "rows": 4084,
-                "sum": 13658.183707928983,
-                "sum_abs": 45493.60164207197
-              },
-              "y": {
-                "rows": 4084,
-                "sum": -1217.1715100726578,
-                "sum_abs": 43012.14451556816
-              },
-              "zem": {
-                "rows": 4084,
-                "sum": 8845944.0,
-                "sum_abs": 8845944.0
-              }
+              "cx": {"rows": 4084, "sum": 660.8225393313446, "sum_abs": 995.1067053328557},
+              "cy": {"rows": 4084, "sum": -23.601912536119926, "sum_abs": 853.2430699780962},
+              "cz": {"rows": 4084, "sum": 3770.5509274601936, "sum_abs": 3770.5509274601936},
+              "path": {"rows": 4084, "sum": 172405.77627563477, "sum_abs": 172405.77627563477},
+              "t": {"rows": 4084, "sum": 575213.6044387817, "sum_abs": 575213.6044387817},
+              "w": {"rows": 4084, "sum": 4084.0, "sum_abs": 4084.0},
+              "wavelength": {"rows": 4084, "sum": 1633600.0, "sum_abs": 1633600.0},
+              "x": {"rows": 4084, "sum": 13658.183707928983, "sum_abs": 45493.60164207197},
+              "y": {"rows": 4084, "sum": -1217.1715100726578, "sum_abs": 43012.14451556816},
+              "zem": {"rows": 4084, "sum": 8845944.0, "sum_abs": 8845944.0}
             },
             "rows": 4084,
             "sum_weights": 4084.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 12020.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 12020.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 23954,
         "sum_weights": 23954.0
@@ -3326,12 +1956,7 @@
     },
     "lst-trace.pst": {
       "bytes": 332913,
-      "command": [
-        "obdeect",
-        "ray-tracing",
-        "trace-stream",
-        "--model"
-      ],
+      "command": ["obdeect", "ray-tracing", "trace-stream", "--model"],
       "content": {
         "kind": "photon_stream",
         "records": [
@@ -3355,18 +1980,10 @@
               "seed": 1,
               "telescope_pointing_azimuth_rad": 3.141592653589793,
               "telescope_pointing_zenith_rad": 0.3490658503988659,
-              "telescope_r_m": [
-                12.5
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [12.5],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
@@ -3375,9 +1992,7 @@
           {
             "metadata": {
               "atmosphere.dispersion_reference_nm": 500.0,
-              "atmosphere.pathlen_m": [
-                0.0
-              ],
+              "atmosphere.pathlen_m": [0.0],
               "atmosphere.profile_source": "atmprof.dat",
               "atmosphere.source": "transmission-2156.dat",
               "atmosphere.state": "applied",
@@ -3386,10 +2001,7 @@
               "scattering.points_per_photon": 8,
               "scattering.source": "scattering.dat",
               "scattering.state": "applied",
-              "wavelength.range_nm": [
-                400.0,
-                400.0
-              ],
+              "wavelength.range_nm": [400.0, 400.0],
               "wavelength.source": "density 1/lambda^2, continuous",
               "wavelength.state": "applied"
             },
@@ -3406,13 +2018,7 @@
             },
             "type": "efficiency_status"
           },
-          {
-            "metadata": {
-              "event_number": 1,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 3,
@@ -3426,51 +2032,15 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 4600,
-                "sum": 1584.815251852735,
-                "sum_abs": 1586.7939357891446
-              },
-              "cy": {
-                "rows": 4600,
-                "sum": -19.68881583576149,
-                "sum_abs": 722.1002614223253
-              },
-              "cz": {
-                "rows": 4600,
-                "sum": 4135.855799019337,
-                "sum_abs": 4135.855799019337
-              },
-              "t": {
-                "rows": 4600,
-                "sum": 31170650.576171875,
-                "sum_abs": 31170650.576171875
-              },
-              "w": {
-                "rows": 4600,
-                "sum": 4600.0,
-                "sum_abs": 4600.0
-              },
-              "wavelength": {
-                "rows": 4600,
-                "sum": 1840000.0,
-                "sum_abs": 1840000.0
-              },
-              "x": {
-                "rows": 4600,
-                "sum": 49439.95855998993,
-                "sum_abs": 49439.95855998993
-              },
-              "y": {
-                "rows": 4600,
-                "sum": -9.52457798244177,
-                "sum_abs": 715.1508289135436
-              },
-              "zem": {
-                "rows": 4600,
-                "sum": 19117600.0,
-                "sum_abs": 19117600.0
-              }
+              "cx": {"rows": 4600, "sum": 1584.815251852735, "sum_abs": 1586.7939357891446},
+              "cy": {"rows": 4600, "sum": -19.68881583576149, "sum_abs": 722.1002614223253},
+              "cz": {"rows": 4600, "sum": 4135.855799019337, "sum_abs": 4135.855799019337},
+              "t": {"rows": 4600, "sum": 31170650.576171875, "sum_abs": 31170650.576171875},
+              "w": {"rows": 4600, "sum": 4600.0, "sum_abs": 4600.0},
+              "wavelength": {"rows": 4600, "sum": 1840000.0, "sum_abs": 1840000.0},
+              "x": {"rows": 4600, "sum": 49439.95855998993, "sum_abs": 49439.95855998993},
+              "y": {"rows": 4600, "sum": -9.52457798244177, "sum_abs": 715.1508289135436},
+              "zem": {"rows": 4600, "sum": 19117600.0, "sum_abs": 19117600.0}
             },
             "rows": 4600,
             "sum_weights": 4600.0,
@@ -3478,74 +2048,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 1,
-                "sum": 0.36105358600616455,
-                "sum_abs": 0.36105358600616455
-              },
-              "cy": {
-                "rows": 1,
-                "sum": -0.11316410452127457,
-                "sum_abs": 0.11316410452127457
-              },
-              "cz": {
-                "rows": 1,
-                "sum": 0.9256533980369568,
-                "sum_abs": 0.9256533980369568
-              },
-              "t": {
-                "rows": 1,
-                "sum": 6773.0078125,
-                "sum_abs": 6773.0078125
-              },
-              "w": {
-                "rows": 1,
-                "sum": 1.0,
-                "sum_abs": 1.0
-              },
-              "wavelength": {
-                "rows": 1,
-                "sum": 400.0,
-                "sum_abs": 400.0
-              },
-              "x": {
-                "rows": 1,
-                "sum": 8.20543098449707,
-                "sum_abs": 8.20543098449707
-              },
-              "y": {
-                "rows": 1,
-                "sum": -0.4428890645503998,
-                "sum_abs": 0.4428890645503998
-              },
-              "zem": {
-                "rows": 1,
-                "sum": 2184.996826171875,
-                "sum_abs": 2184.996826171875
-              }
+              "cx": {"rows": 1, "sum": 0.36105358600616455, "sum_abs": 0.36105358600616455},
+              "cy": {"rows": 1, "sum": -0.11316410452127457, "sum_abs": 0.11316410452127457},
+              "cz": {"rows": 1, "sum": 0.9256533980369568, "sum_abs": 0.9256533980369568},
+              "t": {"rows": 1, "sum": 6773.0078125, "sum_abs": 6773.0078125},
+              "w": {"rows": 1, "sum": 1.0, "sum_abs": 1.0},
+              "wavelength": {"rows": 1, "sum": 400.0, "sum_abs": 400.0},
+              "x": {"rows": 1, "sum": 8.20543098449707, "sum_abs": 8.20543098449707},
+              "y": {"rows": 1, "sum": -0.4428890645503998, "sum_abs": 0.4428890645503998},
+              "zem": {"rows": 1, "sum": 2184.996826171875, "sum_abs": 2184.996826171875}
             },
             "rows": 1,
             "sum_weights": 1.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 4601.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 4601.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 3,
@@ -3559,51 +2078,15 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 4565,
-                "sum": 1593.4015218645227,
-                "sum_abs": 1595.9505093939379
-              },
-              "cy": {
-                "rows": 4565,
-                "sum": -5.266825806407724,
-                "sum_abs": 705.191557051643
-              },
-              "cz": {
-                "rows": 4565,
-                "sum": 4098.591453909874,
-                "sum_abs": 4098.591453909874
-              },
-              "t": {
-                "rows": 4565,
-                "sum": 30933585.095214844,
-                "sum_abs": 30933585.095214844
-              },
-              "w": {
-                "rows": 4565,
-                "sum": 4565.0,
-                "sum_abs": 4565.0
-              },
-              "wavelength": {
-                "rows": 4565,
-                "sum": 1826000.0,
-                "sum_abs": 1826000.0
-              },
-              "x": {
-                "rows": 4565,
-                "sum": 49138.26629924774,
-                "sum_abs": 49138.26629924774
-              },
-              "y": {
-                "rows": 4565,
-                "sum": 26.41408520062032,
-                "sum_abs": 693.5691879231199
-              },
-              "zem": {
-                "rows": 4565,
-                "sum": 18972140.0,
-                "sum_abs": 18972140.0
-              }
+              "cx": {"rows": 4565, "sum": 1593.4015218645227, "sum_abs": 1595.9505093939379},
+              "cy": {"rows": 4565, "sum": -5.266825806407724, "sum_abs": 705.191557051643},
+              "cz": {"rows": 4565, "sum": 4098.591453909874, "sum_abs": 4098.591453909874},
+              "t": {"rows": 4565, "sum": 30933585.095214844, "sum_abs": 30933585.095214844},
+              "w": {"rows": 4565, "sum": 4565.0, "sum_abs": 4565.0},
+              "wavelength": {"rows": 4565, "sum": 1826000.0, "sum_abs": 1826000.0},
+              "x": {"rows": 4565, "sum": 49138.26629924774, "sum_abs": 49138.26629924774},
+              "y": {"rows": 4565, "sum": 26.41408520062032, "sum_abs": 693.5691879231199},
+              "zem": {"rows": 4565, "sum": 18972140.0, "sum_abs": 18972140.0}
             },
             "rows": 4565,
             "sum_weights": 4565.0,
@@ -3611,74 +2094,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 1,
-                "sum": 0.4230535626411438,
-                "sum_abs": 0.4230535626411438
-              },
-              "cy": {
-                "rows": 1,
-                "sum": -0.09709443897008896,
-                "sum_abs": 0.09709443897008896
-              },
-              "cz": {
-                "rows": 1,
-                "sum": 0.9008875489234924,
-                "sum_abs": 0.9008875489234924
-              },
-              "t": {
-                "rows": 1,
-                "sum": 6775.84716796875,
-                "sum_abs": 6775.84716796875
-              },
-              "w": {
-                "rows": 1,
-                "sum": 1.0,
-                "sum_abs": 1.0
-              },
-              "wavelength": {
-                "rows": 1,
-                "sum": 400.0,
-                "sum_abs": 400.0
-              },
-              "x": {
-                "rows": 1,
-                "sum": 10.63677978515625,
-                "sum_abs": 10.63677978515625
-              },
-              "y": {
-                "rows": 1,
-                "sum": -0.11526544392108917,
-                "sum_abs": 0.11526544392108917
-              },
-              "zem": {
-                "rows": 1,
-                "sum": 2476.376220703125,
-                "sum_abs": 2476.376220703125
-              }
+              "cx": {"rows": 1, "sum": 0.4230535626411438, "sum_abs": 0.4230535626411438},
+              "cy": {"rows": 1, "sum": -0.09709443897008896, "sum_abs": 0.09709443897008896},
+              "cz": {"rows": 1, "sum": 0.9008875489234924, "sum_abs": 0.9008875489234924},
+              "t": {"rows": 1, "sum": 6775.84716796875, "sum_abs": 6775.84716796875},
+              "w": {"rows": 1, "sum": 1.0, "sum_abs": 1.0},
+              "wavelength": {"rows": 1, "sum": 400.0, "sum_abs": 400.0},
+              "x": {"rows": 1, "sum": 10.63677978515625, "sum_abs": 10.63677978515625},
+              "y": {"rows": 1, "sum": -0.11526544392108917, "sum_abs": 0.11526544392108917},
+              "zem": {"rows": 1, "sum": 2476.376220703125, "sum_abs": 2476.376220703125}
             },
             "rows": 1,
             "sum_weights": 1.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 4566.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 4566.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 9167,
         "sum_weights": 9167.0
@@ -3690,12 +2122,7 @@
     },
     "lst.simtel": {
       "bytes": 300948,
-      "command": [
-        "obdeect",
-        "stream",
-        "to-simtel",
-        "--camera-map"
-      ],
+      "command": ["obdeect", "stream", "to-simtel", "--camera-map"],
       "content": null,
       "pipeline": "lst-chain",
       "rows": null,
@@ -3704,12 +2131,7 @@
     },
     "mstn-trace.pst": {
       "bytes": 87025,
-      "command": [
-        "obdeect",
-        "ray-tracing",
-        "trace-stream",
-        "--model"
-      ],
+      "command": ["obdeect", "ray-tracing", "trace-stream", "--model"],
       "content": {
         "kind": "photon_stream",
         "records": [
@@ -3733,18 +2155,10 @@
               "seed": 1,
               "telescope_pointing_azimuth_rad": 3.141592653589793,
               "telescope_pointing_zenith_rad": 0.3490658503988659,
-              "telescope_r_m": [
-                12.5
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [12.5],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
@@ -3753,9 +2167,7 @@
           {
             "metadata": {
               "atmosphere.dispersion_reference_nm": 500.0,
-              "atmosphere.pathlen_m": [
-                0.0
-              ],
+              "atmosphere.pathlen_m": [0.0],
               "atmosphere.profile_source": "atmprof.dat",
               "atmosphere.source": "transmission-2156.dat",
               "atmosphere.state": "applied",
@@ -3764,10 +2176,7 @@
               "scattering.points_per_photon": 8,
               "scattering.source": "scattering.dat",
               "scattering.state": "applied",
-              "wavelength.range_nm": [
-                400.0,
-                400.0
-              ],
+              "wavelength.range_nm": [400.0, 400.0],
               "wavelength.source": "density 1/lambda^2, continuous",
               "wavelength.state": "applied"
             },
@@ -3784,13 +2193,7 @@
             },
             "type": "efficiency_status"
           },
-          {
-            "metadata": {
-              "event_number": 1,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 3,
@@ -3804,74 +2207,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 1172,
-                "sum": 401.41555109774345,
-                "sum_abs": 401.41555109774345
-              },
-              "cy": {
-                "rows": 1172,
-                "sum": -7.11870014705346,
-                "sum_abs": 179.29066081458586
-              },
-              "cz": {
-                "rows": 1172,
-                "sum": 1060.338298022747,
-                "sum_abs": 1060.338298022747
-              },
-              "t": {
-                "rows": 1172,
-                "sum": 7879706.51953125,
-                "sum_abs": 7879706.51953125
-              },
-              "w": {
-                "rows": 1172,
-                "sum": 1172.0,
-                "sum_abs": 1172.0
-              },
-              "wavelength": {
-                "rows": 1172,
-                "sum": 468800.0,
-                "sum_abs": 468800.0
-              },
-              "x": {
-                "rows": 1172,
-                "sum": 7071.259825706482,
-                "sum_abs": 7071.259825706482
-              },
-              "y": {
-                "rows": 1172,
-                "sum": 3.824680626119516,
-                "sum_abs": 84.6122411871911
-              },
-              "zem": {
-                "rows": 1172,
-                "sum": 4870832.0,
-                "sum_abs": 4870832.0
-              }
+              "cx": {"rows": 1172, "sum": 401.41555109774345, "sum_abs": 401.41555109774345},
+              "cy": {"rows": 1172, "sum": -7.11870014705346, "sum_abs": 179.29066081458586},
+              "cz": {"rows": 1172, "sum": 1060.338298022747, "sum_abs": 1060.338298022747},
+              "t": {"rows": 1172, "sum": 7879706.51953125, "sum_abs": 7879706.51953125},
+              "w": {"rows": 1172, "sum": 1172.0, "sum_abs": 1172.0},
+              "wavelength": {"rows": 1172, "sum": 468800.0, "sum_abs": 468800.0},
+              "x": {"rows": 1172, "sum": 7071.259825706482, "sum_abs": 7071.259825706482},
+              "y": {"rows": 1172, "sum": 3.824680626119516, "sum_abs": 84.6122411871911},
+              "zem": {"rows": 1172, "sum": 4870832.0, "sum_abs": 4870832.0}
             },
             "rows": 1172,
             "sum_weights": 1172.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 1172.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 1172.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 3,
@@ -3885,74 +2237,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 1167,
-                "sum": 408.71940986206755,
-                "sum_abs": 408.71940986206755
-              },
-              "cy": {
-                "rows": 1167,
-                "sum": -14.427664077753434,
-                "sum_abs": 180.18056351304404
-              },
-              "cz": {
-                "rows": 1167,
-                "sum": 1051.5708464980125,
-                "sum_abs": 1051.5708464980125
-              },
-              "t": {
-                "rows": 1167,
-                "sum": 7846102.666015625,
-                "sum_abs": 7846102.666015625
-              },
-              "w": {
-                "rows": 1167,
-                "sum": 1167.0,
-                "sum_abs": 1167.0
-              },
-              "wavelength": {
-                "rows": 1167,
-                "sum": 466800.0,
-                "sum_abs": 466800.0
-              },
-              "x": {
-                "rows": 1167,
-                "sum": 7068.701421737671,
-                "sum_abs": 7068.701421737671
-              },
-              "y": {
-                "rows": 1167,
-                "sum": 3.7214434903471556,
-                "sum_abs": 86.65171308141362
-              },
-              "zem": {
-                "rows": 1167,
-                "sum": 4850052.0,
-                "sum_abs": 4850052.0
-              }
+              "cx": {"rows": 1167, "sum": 408.71940986206755, "sum_abs": 408.71940986206755},
+              "cy": {"rows": 1167, "sum": -14.427664077753434, "sum_abs": 180.18056351304404},
+              "cz": {"rows": 1167, "sum": 1051.5708464980125, "sum_abs": 1051.5708464980125},
+              "t": {"rows": 1167, "sum": 7846102.666015625, "sum_abs": 7846102.666015625},
+              "w": {"rows": 1167, "sum": 1167.0, "sum_abs": 1167.0},
+              "wavelength": {"rows": 1167, "sum": 466800.0, "sum_abs": 466800.0},
+              "x": {"rows": 1167, "sum": 7068.701421737671, "sum_abs": 7068.701421737671},
+              "y": {"rows": 1167, "sum": 3.7214434903471556, "sum_abs": 86.65171308141362},
+              "zem": {"rows": 1167, "sum": 4850052.0, "sum_abs": 4850052.0}
             },
             "rows": 1167,
             "sum_weights": 1167.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 1167.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 1167.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 2339,
         "sum_weights": 2339.0
@@ -3964,12 +2265,7 @@
     },
     "mstn.simtel": {
       "bytes": 82452,
-      "command": [
-        "obdeect",
-        "stream",
-        "to-simtel",
-        "--camera-map"
-      ],
+      "command": ["obdeect", "stream", "to-simtel", "--camera-map"],
       "content": null,
       "pipeline": "mirror-models",
       "rows": null,
@@ -3978,21 +2274,12 @@
     },
     "point.pst": {
       "bytes": 783021,
-      "command": [
-        "obdeect",
-        "sources",
-        "run",
-        "point-source"
-      ],
+      "command": ["obdeect", "sources", "run", "point-source"],
       "content": {
         "kind": "photon_stream",
         "records": [
           {
-            "metadata": {
-              "format_major": 1,
-              "format_minor": 2,
-              "producer": "obdeect sources"
-            },
+            "metadata": {"format_major": 1, "format_minor": 2, "producer": "obdeect sources"},
             "type": "stream"
           },
           {
@@ -4005,30 +2292,16 @@
               "run_description": "{\"events\": [{\"emissions\": [{\"angular\": {\"kind\": \"isotropic\"}, \"axis\": [0.0, 0.0, -1.0], \"bunch_size\": 1.0, \"kind\": \"point\", \"photons\": 1000000000.0, \"position_m\": [0.0, 0.0, 2000.0], \"pulse\": {\"kind\": \"fixed\", \"time_ns\": 0.0}, \"spectrum\": {\"kind\": \"fixed\", \"wavelength_nm\": 400.0}, \"target\": {\"kind\": \"auto\"}, \"time_offset_ns\": 0.0, \"to_plane_z0\": false}], \"metadata\": {}, \"repeat\": 2}], \"run\": {\"atmosphere_id\": -1, \"frame\": \"sky\", \"metadata\": {}, \"number\": 1, \"observation_level_m\": 2156.0, \"seed\": 1}, \"telescopes\": [{\"id\": 1, \"position_m\": [0.0, 0.0, 0.0], \"radius_m\": 12.5}]}",
               "run_number": 1,
               "seed": 1,
-              "telescope_r_m": [
-                12.5
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [12.5],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
             "type": "run"
           },
-          {
-            "metadata": {
-              "event_number": 1,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 0,
@@ -4042,79 +2315,24 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 9766,
-                "sum": 3.902007749445602e-05,
-                "sum_abs": 26.016149027636928
-              },
-              "cy": {
-                "rows": 9766,
-                "sum": -0.3027377971715879,
-                "sum_abs": 26.0381128302253
-              },
-              "cz": {
-                "rows": 9766,
-                "sum": -9765.904356360435,
-                "sum_abs": 9765.904356360435
-              },
-              "t": {
-                "rows": 9766,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "w": {
-                "rows": 9766,
-                "sum": 9766.0,
-                "sum_abs": 9766.0
-              },
-              "wavelength": {
-                "rows": 9766,
-                "sum": 3906400.0,
-                "sum_abs": 3906400.0
-              },
-              "x": {
-                "rows": 9766,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "y": {
-                "rows": 9766,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "z": {
-                "rows": 9766,
-                "sum": 19532000.0,
-                "sum_abs": 19532000.0
-              },
-              "zem": {
-                "rows": 9766,
-                "sum": 40587496.0,
-                "sum_abs": 40587496.0
-              }
+              "cx": {"rows": 9766, "sum": 3.902007749445602e-05, "sum_abs": 26.016149027636928},
+              "cy": {"rows": 9766, "sum": -0.3027377971715879, "sum_abs": 26.0381128302253},
+              "cz": {"rows": 9766, "sum": -9765.904356360435, "sum_abs": 9765.904356360435},
+              "t": {"rows": 9766, "sum": 0.0, "sum_abs": 0.0},
+              "w": {"rows": 9766, "sum": 9766.0, "sum_abs": 9766.0},
+              "wavelength": {"rows": 9766, "sum": 3906400.0, "sum_abs": 3906400.0},
+              "x": {"rows": 9766, "sum": 0.0, "sum_abs": 0.0},
+              "y": {"rows": 9766, "sum": 0.0, "sum_abs": 0.0},
+              "z": {"rows": 9766, "sum": 19532000.0, "sum_abs": 19532000.0},
+              "zem": {"rows": 9766, "sum": 40587496.0, "sum_abs": 40587496.0}
             },
             "rows": 9766,
             "sum_weights": 9766.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 9766.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 9766.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 0,
@@ -4128,79 +2346,24 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 9766,
-                "sum": 0.2919976606001171,
-                "sum_abs": 26.064442745377818
-              },
-              "cy": {
-                "rows": 9766,
-                "sum": -0.07665458600340003,
-                "sum_abs": 25.814473465621262
-              },
-              "cz": {
-                "rows": 9766,
-                "sum": -9765.904226899147,
-                "sum_abs": 9765.904226899147
-              },
-              "t": {
-                "rows": 9766,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "w": {
-                "rows": 9766,
-                "sum": 9766.0,
-                "sum_abs": 9766.0
-              },
-              "wavelength": {
-                "rows": 9766,
-                "sum": 3906400.0,
-                "sum_abs": 3906400.0
-              },
-              "x": {
-                "rows": 9766,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "y": {
-                "rows": 9766,
-                "sum": 0.0,
-                "sum_abs": 0.0
-              },
-              "z": {
-                "rows": 9766,
-                "sum": 19532000.0,
-                "sum_abs": 19532000.0
-              },
-              "zem": {
-                "rows": 9766,
-                "sum": 40587496.0,
-                "sum_abs": 40587496.0
-              }
+              "cx": {"rows": 9766, "sum": 0.2919976606001171, "sum_abs": 26.064442745377818},
+              "cy": {"rows": 9766, "sum": -0.07665458600340003, "sum_abs": 25.814473465621262},
+              "cz": {"rows": 9766, "sum": -9765.904226899147, "sum_abs": 9765.904226899147},
+              "t": {"rows": 9766, "sum": 0.0, "sum_abs": 0.0},
+              "w": {"rows": 9766, "sum": 9766.0, "sum_abs": 9766.0},
+              "wavelength": {"rows": 9766, "sum": 3906400.0, "sum_abs": 3906400.0},
+              "x": {"rows": 9766, "sum": 0.0, "sum_abs": 0.0},
+              "y": {"rows": 9766, "sum": 0.0, "sum_abs": 0.0},
+              "z": {"rows": 9766, "sum": 19532000.0, "sum_abs": 19532000.0},
+              "zem": {"rows": 9766, "sum": 40587496.0, "sum_abs": 40587496.0}
             },
             "rows": 9766,
             "sum_weights": 9766.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 9766.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 9766.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 19532,
         "sum_weights": 19532.0
@@ -4212,21 +2375,12 @@
     },
     "prop.pst": {
       "bytes": 650874,
-      "command": [
-        "obdeect",
-        "propagation",
-        "run",
-        "--transmission"
-      ],
+      "command": ["obdeect", "propagation", "run", "--transmission"],
       "content": {
         "kind": "photon_stream",
         "records": [
           {
-            "metadata": {
-              "format_major": 1,
-              "format_minor": 2,
-              "producer": "obdeect propagation"
-            },
+            "metadata": {"format_major": 1, "format_minor": 2, "producer": "obdeect propagation"},
             "type": "stream"
           },
           {
@@ -4239,18 +2393,10 @@
               "run_description": "{\"events\": [{\"emissions\": [{\"angular\": {\"kind\": \"isotropic\"}, \"axis\": [0.0, 0.0, -1.0], \"bunch_size\": 1.0, \"kind\": \"point\", \"photons\": 1000000000.0, \"position_m\": [0.0, 0.0, 2000.0], \"pulse\": {\"kind\": \"fixed\", \"time_ns\": 0.0}, \"spectrum\": {\"kind\": \"fixed\", \"wavelength_nm\": 400.0}, \"target\": {\"kind\": \"auto\"}, \"time_offset_ns\": 0.0, \"to_plane_z0\": false}], \"metadata\": {}, \"repeat\": 2}], \"run\": {\"atmosphere_id\": -1, \"frame\": \"sky\", \"metadata\": {}, \"number\": 1, \"observation_level_m\": 2156.0, \"seed\": 1}, \"telescopes\": [{\"id\": 1, \"position_m\": [0.0, 0.0, 0.0], \"radius_m\": 12.5}]}",
               "run_number": 1,
               "seed": 1,
-              "telescope_r_m": [
-                12.5
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [12.5],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
@@ -4259,9 +2405,7 @@
           {
             "metadata": {
               "atmosphere.dispersion_reference_nm": 500.0,
-              "atmosphere.pathlen_m": [
-                0.0
-              ],
+              "atmosphere.pathlen_m": [0.0],
               "atmosphere.profile_source": "atmprof.dat",
               "atmosphere.source": "transmission-2156.dat",
               "atmosphere.state": "applied",
@@ -4270,22 +2414,13 @@
               "scattering.points_per_photon": 8,
               "scattering.source": "scattering.dat",
               "scattering.state": "applied",
-              "wavelength.range_nm": [
-                400.0,
-                400.0
-              ],
+              "wavelength.range_nm": [400.0, 400.0],
               "wavelength.source": "density 1/lambda^2, continuous",
               "wavelength.state": "applied"
             },
             "type": "efficiency_status"
           },
-          {
-            "metadata": {
-              "event_number": 1,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 1,
@@ -4299,51 +2434,15 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 8998,
-                "sum": 0.010868531155580285,
-                "sum_abs": 23.97407637700482
-              },
-              "cy": {
-                "rows": 8998,
-                "sum": -0.36336934292107514,
-                "sum_abs": 23.95746282424939
-              },
-              "cz": {
-                "rows": 8998,
-                "sum": -8997.911891162395,
-                "sum_abs": 8997.911891162395
-              },
-              "t": {
-                "rows": 8998,
-                "sum": 60042133.20019531,
-                "sum_abs": 60042133.20019531
-              },
-              "w": {
-                "rows": 8998,
-                "sum": 8998.0,
-                "sum_abs": 8998.0
-              },
-              "wavelength": {
-                "rows": 8998,
-                "sum": 3599200.0,
-                "sum_abs": 3599200.0
-              },
-              "x": {
-                "rows": 8998,
-                "sum": 21.7378283883736,
-                "sum_abs": 47949.77667451717
-              },
-              "y": {
-                "rows": 8998,
-                "sum": -726.762892370607,
-                "sum_abs": 47916.54731240877
-              },
-              "zem": {
-                "rows": 8998,
-                "sum": 37395688.0,
-                "sum_abs": 37395688.0
-              }
+              "cx": {"rows": 8998, "sum": 0.010868531155580285, "sum_abs": 23.97407637700482},
+              "cy": {"rows": 8998, "sum": -0.36336934292107514, "sum_abs": 23.95746282424939},
+              "cz": {"rows": 8998, "sum": -8997.911891162395, "sum_abs": 8997.911891162395},
+              "t": {"rows": 8998, "sum": 60042133.20019531, "sum_abs": 60042133.20019531},
+              "w": {"rows": 8998, "sum": 8998.0, "sum_abs": 8998.0},
+              "wavelength": {"rows": 8998, "sum": 3599200.0, "sum_abs": 3599200.0},
+              "x": {"rows": 8998, "sum": 21.7378283883736, "sum_abs": 47949.77667451717},
+              "y": {"rows": 8998, "sum": -726.762892370607, "sum_abs": 47916.54731240877},
+              "zem": {"rows": 8998, "sum": 37395688.0, "sum_abs": 37395688.0}
             },
             "rows": 8998,
             "sum_weights": 8998.0,
@@ -4351,74 +2450,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 1,
-                "sum": 0.0751751959323883,
-                "sum_abs": 0.0751751959323883
-              },
-              "cy": {
-                "rows": 1,
-                "sum": 0.012959955260157585,
-                "sum_abs": 0.012959955260157585
-              },
-              "cz": {
-                "rows": 1,
-                "sum": -0.9970861077308655,
-                "sum_abs": 0.9970861077308655
-              },
-              "t": {
-                "rows": 1,
-                "sum": 6672.93701171875,
-                "sum_abs": 6672.93701171875
-              },
-              "w": {
-                "rows": 1,
-                "sum": 1.0,
-                "sum_abs": 1.0
-              },
-              "wavelength": {
-                "rows": 1,
-                "sum": 400.0,
-                "sum_abs": 400.0
-              },
-              "x": {
-                "rows": 1,
-                "sum": 2.807051420211792,
-                "sum_abs": 2.807051420211792
-              },
-              "y": {
-                "rows": 1,
-                "sum": -2.9684014320373535,
-                "sum_abs": 2.9684014320373535
-              },
-              "zem": {
-                "rows": 1,
-                "sum": 2184.996826171875,
-                "sum_abs": 2184.996826171875
-              }
+              "cx": {"rows": 1, "sum": 0.0751751959323883, "sum_abs": 0.0751751959323883},
+              "cy": {"rows": 1, "sum": 0.012959955260157585, "sum_abs": 0.012959955260157585},
+              "cz": {"rows": 1, "sum": -0.9970861077308655, "sum_abs": 0.9970861077308655},
+              "t": {"rows": 1, "sum": 6672.93701171875, "sum_abs": 6672.93701171875},
+              "w": {"rows": 1, "sum": 1.0, "sum_abs": 1.0},
+              "wavelength": {"rows": 1, "sum": 400.0, "sum_abs": 400.0},
+              "x": {"rows": 1, "sum": 2.807051420211792, "sum_abs": 2.807051420211792},
+              "y": {"rows": 1, "sum": -2.9684014320373535, "sum_abs": 2.9684014320373535},
+              "zem": {"rows": 1, "sum": 2184.996826171875, "sum_abs": 2184.996826171875}
             },
             "rows": 1,
             "sum_weights": 1.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 8999.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 8999.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 1,
@@ -4432,51 +2480,15 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 9010,
-                "sum": 0.24302179007793256,
-                "sum_abs": 24.095275383233115
-              },
-              "cy": {
-                "rows": 9010,
-                "sum": -0.0985514029949286,
-                "sum_abs": 23.769408939582092
-              },
-              "cz": {
-                "rows": 9010,
-                "sum": -9009.91165971756,
-                "sum_abs": 9009.91165971756
-              },
-              "t": {
-                "rows": 9010,
-                "sum": 60122207.94042969,
-                "sum_abs": 60122207.94042969
-              },
-              "w": {
-                "rows": 9010,
-                "sum": 9010.0,
-                "sum_abs": 9010.0
-              },
-              "wavelength": {
-                "rows": 9010,
-                "sum": 3604000.0,
-                "sum_abs": 3604000.0
-              },
-              "x": {
-                "rows": 9010,
-                "sum": 486.0575990722864,
-                "sum_abs": 48192.18533482397
-              },
-              "y": {
-                "rows": 9010,
-                "sum": -197.10911277751438,
-                "sum_abs": 47540.431201689644
-              },
-              "zem": {
-                "rows": 9010,
-                "sum": 37445560.0,
-                "sum_abs": 37445560.0
-              }
+              "cx": {"rows": 9010, "sum": 0.24302179007793256, "sum_abs": 24.095275383233115},
+              "cy": {"rows": 9010, "sum": -0.0985514029949286, "sum_abs": 23.769408939582092},
+              "cz": {"rows": 9010, "sum": -9009.91165971756, "sum_abs": 9009.91165971756},
+              "t": {"rows": 9010, "sum": 60122207.94042969, "sum_abs": 60122207.94042969},
+              "w": {"rows": 9010, "sum": 9010.0, "sum_abs": 9010.0},
+              "wavelength": {"rows": 9010, "sum": 3604000.0, "sum_abs": 3604000.0},
+              "x": {"rows": 9010, "sum": 486.0575990722864, "sum_abs": 48192.18533482397},
+              "y": {"rows": 9010, "sum": -197.10911277751438, "sum_abs": 47540.431201689644},
+              "zem": {"rows": 9010, "sum": 37445560.0, "sum_abs": 37445560.0}
             },
             "rows": 9010,
             "sum_weights": 9010.0,
@@ -4484,74 +2496,23 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 5,
-                "sum": -0.6519552728277631,
-                "sum_abs": 0.7309004256385379
-              },
-              "cy": {
-                "rows": 5,
-                "sum": 0.9601652979617938,
-                "sum_abs": 1.8434796094661579
-              },
-              "cz": {
-                "rows": 5,
-                "sum": -4.047028720378876,
-                "sum_abs": 4.047028720378876
-              },
-              "t": {
-                "rows": 5,
-                "sum": 33435.228515625,
-                "sum_abs": 33435.228515625
-              },
-              "w": {
-                "rows": 5,
-                "sum": 5.0,
-                "sum_abs": 5.0
-              },
-              "wavelength": {
-                "rows": 5,
-                "sum": 2000.0,
-                "sum_abs": 2000.0
-              },
-              "x": {
-                "rows": 5,
-                "sum": -22.11325740814209,
-                "sum_abs": 30.914664268493652
-              },
-              "y": {
-                "rows": 5,
-                "sum": 0.0033583641052246094,
-                "sum_abs": 26.195655345916748
-              },
-              "zem": {
-                "rows": 5,
-                "sum": 11206.052734375,
-                "sum_abs": 11206.052734375
-              }
+              "cx": {"rows": 5, "sum": -0.6519552728277631, "sum_abs": 0.7309004256385379},
+              "cy": {"rows": 5, "sum": 0.9601652979617938, "sum_abs": 1.8434796094661579},
+              "cz": {"rows": 5, "sum": -4.047028720378876, "sum_abs": 4.047028720378876},
+              "t": {"rows": 5, "sum": 33435.228515625, "sum_abs": 33435.228515625},
+              "w": {"rows": 5, "sum": 5.0, "sum_abs": 5.0},
+              "wavelength": {"rows": 5, "sum": 2000.0, "sum_abs": 2000.0},
+              "x": {"rows": 5, "sum": -22.11325740814209, "sum_abs": 30.914664268493652},
+              "y": {"rows": 5, "sum": 0.0033583641052246094, "sum_abs": 26.195655345916748},
+              "zem": {"rows": 5, "sum": 11206.052734375, "sum_abs": 11206.052734375}
             },
             "rows": 5,
             "sum_weights": 5.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 9015.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 9015.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 18014,
         "sum_weights": 18014.0
@@ -4563,12 +2524,7 @@
     },
     "sky-from-ground.pst": {
       "bytes": 722499,
-      "command": [
-        "obdeect",
-        "propagation",
-        "to-sky",
-        "--profile"
-      ],
+      "command": ["obdeect", "propagation", "to-sky", "--profile"],
       "content": {
         "kind": "photon_stream",
         "records": [
@@ -4590,18 +2546,10 @@
               "run_description": "{\"events\": [{\"emissions\": [{\"angular\": {\"kind\": \"isotropic\"}, \"axis\": [0.0, 0.0, -1.0], \"bunch_size\": 1.0, \"kind\": \"point\", \"photons\": 1000000000.0, \"position_m\": [0.0, 0.0, 2000.0], \"pulse\": {\"kind\": \"fixed\", \"time_ns\": 0.0}, \"spectrum\": {\"kind\": \"fixed\", \"wavelength_nm\": 400.0}, \"target\": {\"kind\": \"auto\"}, \"time_offset_ns\": 0.0, \"to_plane_z0\": false}], \"metadata\": {}, \"repeat\": 2}], \"run\": {\"atmosphere_id\": -1, \"frame\": \"sky\", \"metadata\": {}, \"number\": 1, \"observation_level_m\": 2156.0, \"seed\": 1}, \"telescopes\": [{\"id\": 1, \"position_m\": [0.0, 0.0, 0.0], \"radius_m\": 12.5}]}",
               "run_number": 1,
               "seed": 1,
-              "telescope_r_m": [
-                12.5
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [12.5],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
@@ -4610,30 +2558,19 @@
           {
             "metadata": {
               "atmosphere.dispersion_reference_nm": 500.0,
-              "atmosphere.pathlen_m": [
-                0.0
-              ],
+              "atmosphere.pathlen_m": [0.0],
               "atmosphere.profile_source": "atmprof.dat",
               "atmosphere.source": "transmission-2156.dat",
               "atmosphere.state": "applied",
               "atmosphere.wavelength_interpolation": "linear",
               "factors": "atmosphere,wavelength",
-              "wavelength.range_nm": [
-                400.0,
-                400.0
-              ],
+              "wavelength.range_nm": [400.0, 400.0],
               "wavelength.source": "density 1/lambda^2, continuous",
               "wavelength.state": "applied"
             },
             "type": "efficiency_status"
           },
-          {
-            "metadata": {
-              "event_number": 1,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 0,
@@ -4647,79 +2584,24 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 8998,
-                "sum": 0.010868531155580285,
-                "sum_abs": 23.97407637700482
-              },
-              "cy": {
-                "rows": 8998,
-                "sum": -0.36336934292107514,
-                "sum_abs": 23.95746282424939
-              },
-              "cz": {
-                "rows": 8998,
-                "sum": -8997.911891162395,
-                "sum_abs": 8997.911891162395
-              },
-              "t": {
-                "rows": 8998,
-                "sum": 1110.1883633360267,
-                "sum_abs": 1110.1883633360267
-              },
-              "w": {
-                "rows": 8998,
-                "sum": 8998.0,
-                "sum_abs": 8998.0
-              },
-              "wavelength": {
-                "rows": 8998,
-                "sum": 3599200.0,
-                "sum_abs": 3599200.0
-              },
-              "x": {
-                "rows": 8998,
-                "sum": 0.0004911993274996362,
-                "sum_abs": 1.0621141326363448
-              },
-              "y": {
-                "rows": 8998,
-                "sum": -0.016123479251084483,
-                "sum_abs": 1.0613442261227624
-              },
-              "z": {
-                "rows": 8998,
-                "sum": 17996000.0,
-                "sum_abs": 17996000.0
-              },
-              "zem": {
-                "rows": 8998,
-                "sum": 37395688.0,
-                "sum_abs": 37395688.0
-              }
+              "cx": {"rows": 8998, "sum": 0.010868531155580285, "sum_abs": 23.97407637700482},
+              "cy": {"rows": 8998, "sum": -0.36336934292107514, "sum_abs": 23.95746282424939},
+              "cz": {"rows": 8998, "sum": -8997.911891162395, "sum_abs": 8997.911891162395},
+              "t": {"rows": 8998, "sum": 1110.1883633360267, "sum_abs": 1110.1883633360267},
+              "w": {"rows": 8998, "sum": 8998.0, "sum_abs": 8998.0},
+              "wavelength": {"rows": 8998, "sum": 3599200.0, "sum_abs": 3599200.0},
+              "x": {"rows": 8998, "sum": 0.0004911993274996362, "sum_abs": 1.0621141326363448},
+              "y": {"rows": 8998, "sum": -0.016123479251084483, "sum_abs": 1.0613442261227624},
+              "z": {"rows": 8998, "sum": 17996000.0, "sum_abs": 17996000.0},
+              "zem": {"rows": 8998, "sum": 37395688.0, "sum_abs": 37395688.0}
             },
             "rows": 8998,
             "sum_weights": 8998.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 8998.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 8998.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "frame": 0,
@@ -4733,79 +2615,24 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 9010,
-                "sum": 0.24302179007793256,
-                "sum_abs": 24.095275383233115
-              },
-              "cy": {
-                "rows": 9010,
-                "sum": -0.0985514029949286,
-                "sum_abs": 23.769408939582092
-              },
-              "cz": {
-                "rows": 9010,
-                "sum": -9009.91165971756,
-                "sum_abs": 9009.91165971756
-              },
-              "t": {
-                "rows": 9010,
-                "sum": 1111.6609858050942,
-                "sum_abs": 1111.6609858050942
-              },
-              "w": {
-                "rows": 9010,
-                "sum": 9010.0,
-                "sum_abs": 9010.0
-              },
-              "wavelength": {
-                "rows": 9010,
-                "sum": 3604000.0,
-                "sum_abs": 3604000.0
-              },
-              "x": {
-                "rows": 9010,
-                "sum": 0.010778010080412237,
-                "sum_abs": 1.0674893973169448
-              },
-              "y": {
-                "rows": 9010,
-                "sum": -0.004402996802731707,
-                "sum_abs": 1.0530302031135577
-              },
-              "z": {
-                "rows": 9010,
-                "sum": 18020000.0,
-                "sum_abs": 18020000.0
-              },
-              "zem": {
-                "rows": 9010,
-                "sum": 37445560.0,
-                "sum_abs": 37445560.0
-              }
+              "cx": {"rows": 9010, "sum": 0.24302179007793256, "sum_abs": 24.095275383233115},
+              "cy": {"rows": 9010, "sum": -0.0985514029949286, "sum_abs": 23.769408939582092},
+              "cz": {"rows": 9010, "sum": -9009.91165971756, "sum_abs": 9009.91165971756},
+              "t": {"rows": 9010, "sum": 1111.6609858050942, "sum_abs": 1111.6609858050942},
+              "w": {"rows": 9010, "sum": 9010.0, "sum_abs": 9010.0},
+              "wavelength": {"rows": 9010, "sum": 3604000.0, "sum_abs": 3604000.0},
+              "x": {"rows": 9010, "sum": 0.010778010080412237, "sum_abs": 1.0674893973169448},
+              "y": {"rows": 9010, "sum": -0.004402996802731707, "sum_abs": 1.0530302031135577},
+              "z": {"rows": 9010, "sum": 18020000.0, "sum_abs": 18020000.0},
+              "zem": {"rows": 9010, "sum": 37445560.0, "sum_abs": 37445560.0}
             },
             "rows": 9010,
             "sum_weights": 9010.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 9010.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 9010.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 18008,
         "sum_weights": 18008.0
@@ -4817,12 +2644,7 @@
     },
     "ssts-trace.pst": {
       "bytes": 4307,
-      "command": [
-        "obdeect",
-        "ray-tracing",
-        "trace-stream",
-        "--model"
-      ],
+      "command": ["obdeect", "ray-tracing", "trace-stream", "--model"],
       "content": {
         "kind": "photon_stream",
         "records": [
@@ -4846,18 +2668,10 @@
               "seed": 1,
               "telescope_pointing_azimuth_rad": 3.141592653589793,
               "telescope_pointing_zenith_rad": 0.3490658503988659,
-              "telescope_r_m": [
-                12.5
-              ],
-              "telescope_x_m": [
-                0.0
-              ],
-              "telescope_y_m": [
-                0.0
-              ],
-              "telescope_z_m": [
-                0.0
-              ],
+              "telescope_r_m": [12.5],
+              "telescope_x_m": [0.0],
+              "telescope_y_m": [0.0],
+              "telescope_z_m": [0.0],
               "wavelength_max_nm": 400.0,
               "wavelength_min_nm": 400.0
             },
@@ -4866,9 +2680,7 @@
           {
             "metadata": {
               "atmosphere.dispersion_reference_nm": 500.0,
-              "atmosphere.pathlen_m": [
-                0.0
-              ],
+              "atmosphere.pathlen_m": [0.0],
               "atmosphere.profile_source": "atmprof.dat",
               "atmosphere.source": "transmission-2156.dat",
               "atmosphere.state": "applied",
@@ -4877,10 +2689,7 @@
               "scattering.points_per_photon": 8,
               "scattering.source": "scattering.dat",
               "scattering.state": "applied",
-              "wavelength.range_nm": [
-                400.0,
-                400.0
-              ],
+              "wavelength.range_nm": [400.0, 400.0],
               "wavelength.source": "density 1/lambda^2, continuous",
               "wavelength.state": "applied"
             },
@@ -4897,13 +2706,7 @@
             },
             "type": "efficiency_status"
           },
-          {
-            "metadata": {
-              "event_number": 1,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"event_number": 1, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "camera_focal_surface_group_index": 1.0002206763748471,
@@ -4918,79 +2721,24 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 13,
-                "sum": -1.4310200661420822,
-                "sum_abs": 1.7280210182070732
-              },
-              "cy": {
-                "rows": 13,
-                "sum": 0.19570452626794577,
-                "sum_abs": 3.7335906764492393
-              },
-              "cz": {
-                "rows": 13,
-                "sum": 12.132394134998322,
-                "sum_abs": 12.132394134998322
-              },
-              "t": {
-                "rows": 13,
-                "sum": 86895.62939453125,
-                "sum_abs": 86895.62939453125
-              },
-              "w": {
-                "rows": 13,
-                "sum": 13.0,
-                "sum_abs": 13.0
-              },
-              "wavelength": {
-                "rows": 13,
-                "sum": 5200.0,
-                "sum_abs": 5200.0
-              },
-              "x": {
-                "rows": 13,
-                "sum": 9.81933456659317,
-                "sum_abs": 9.81933456659317
-              },
-              "y": {
-                "rows": 13,
-                "sum": 0.014132162526038883,
-                "sum_abs": 0.15135081301650644
-              },
-              "z": {
-                "rows": 13,
-                "sum": 4.1148170828819275,
-                "sum_abs": 4.1148170828819275
-              },
-              "zem": {
-                "rows": 13,
-                "sum": 54028.0,
-                "sum_abs": 54028.0
-              }
+              "cx": {"rows": 13, "sum": -1.4310200661420822, "sum_abs": 1.7280210182070732},
+              "cy": {"rows": 13, "sum": 0.19570452626794577, "sum_abs": 3.7335906764492393},
+              "cz": {"rows": 13, "sum": 12.132394134998322, "sum_abs": 12.132394134998322},
+              "t": {"rows": 13, "sum": 86895.62939453125, "sum_abs": 86895.62939453125},
+              "w": {"rows": 13, "sum": 13.0, "sum_abs": 13.0},
+              "wavelength": {"rows": 13, "sum": 5200.0, "sum_abs": 5200.0},
+              "x": {"rows": 13, "sum": 9.81933456659317, "sum_abs": 9.81933456659317},
+              "y": {"rows": 13, "sum": 0.014132162526038883, "sum_abs": 0.15135081301650644},
+              "z": {"rows": 13, "sum": 4.1148170828819275, "sum_abs": 4.1148170828819275},
+              "zem": {"rows": 13, "sum": 54028.0, "sum_abs": 54028.0}
             },
             "rows": 13,
             "sum_weights": 13.0,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 13.0,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "event_number": 2,
-              "targets": "0:sphere"
-            },
-            "type": "event"
-          },
+          {"metadata": {"photons": 13.0, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"event_number": 2, "targets": "0:sphere"}, "type": "event"},
           {
             "metadata": {
               "camera_focal_surface_group_index": 1.0002206763748471,
@@ -5005,79 +2753,24 @@
           },
           {
             "columns": {
-              "cx": {
-                "rows": 22,
-                "sum": -0.9857856600428931,
-                "sum_abs": 2.6211513623711653
-              },
-              "cy": {
-                "rows": 22,
-                "sum": -1.1260286168126186,
-                "sum_abs": 6.35574298904794
-              },
-              "cz": {
-                "rows": 22,
-                "sum": 20.438501060009003,
-                "sum_abs": 20.438501060009003
-              },
-              "t": {
-                "rows": 22,
-                "sum": 147014.482421875,
-                "sum_abs": 147014.482421875
-              },
-              "w": {
-                "rows": 22,
-                "sum": 22.051318883895874,
-                "sum_abs": 22.051318883895874
-              },
-              "wavelength": {
-                "rows": 22,
-                "sum": 8800.0,
-                "sum_abs": 8800.0
-              },
-              "x": {
-                "rows": 22,
-                "sum": 13.416022777557373,
-                "sum_abs": 16.92425012588501
-              },
-              "y": {
-                "rows": 22,
-                "sum": -0.14586555847199634,
-                "sum_abs": 0.4636958230403252
-              },
-              "z": {
-                "rows": 22,
-                "sum": 7.346565693616867,
-                "sum_abs": 7.346565693616867
-              },
-              "zem": {
-                "rows": 22,
-                "sum": 91432.0,
-                "sum_abs": 91432.0
-              }
+              "cx": {"rows": 22, "sum": -0.9857856600428931, "sum_abs": 2.6211513623711653},
+              "cy": {"rows": 22, "sum": -1.1260286168126186, "sum_abs": 6.35574298904794},
+              "cz": {"rows": 22, "sum": 20.438501060009003, "sum_abs": 20.438501060009003},
+              "t": {"rows": 22, "sum": 147014.482421875, "sum_abs": 147014.482421875},
+              "w": {"rows": 22, "sum": 22.051318883895874, "sum_abs": 22.051318883895874},
+              "wavelength": {"rows": 22, "sum": 8800.0, "sum_abs": 8800.0},
+              "x": {"rows": 22, "sum": 13.416022777557373, "sum_abs": 16.92425012588501},
+              "y": {"rows": 22, "sum": -0.14586555847199634, "sum_abs": 0.4636958230403252},
+              "z": {"rows": 22, "sum": 7.346565693616867, "sum_abs": 7.346565693616867},
+              "zem": {"rows": 22, "sum": 91432.0, "sum_abs": 91432.0}
             },
             "rows": 22,
             "sum_weights": 22.051318883895874,
             "type": "photons"
           },
-          {
-            "metadata": {
-              "photons": 22.051318883895874,
-              "telescope_id": 1
-            },
-            "type": "telescope_end"
-          },
-          {
-            "metadata": {},
-            "type": "event_end"
-          },
-          {
-            "metadata": {
-              "misses_sphere": 0,
-              "not_on_plane": 0
-            },
-            "type": "run_end"
-          }
+          {"metadata": {"photons": 22.051318883895874, "telescope_id": 1}, "type": "telescope_end"},
+          {"metadata": {}, "type": "event_end"},
+          {"metadata": {"misses_sphere": 0, "not_on_plane": 0}, "type": "run_end"}
         ],
         "rows": 35,
         "sum_weights": 35.051318883895874
@@ -5089,12 +2782,7 @@
     },
     "ssts.simtel": {
       "bytes": 8724,
-      "command": [
-        "obdeect",
-        "stream",
-        "to-simtel",
-        "--camera-map"
-      ],
+      "command": ["obdeect", "stream", "to-simtel", "--camera-map"],
       "content": null,
       "pipeline": "mirror-models",
       "rows": null,
@@ -5110,12 +2798,7 @@
     "sys.platform": "linux"
   },
   "provenance": {
-    "command": [
-      "python",
-      "-m",
-      "obdeect_validation.adapters.golden_outputs",
-      "baseline"
-    ],
+    "command": ["python", "-m", "obdeect_validation.adapters.golden_outputs", "baseline"],
     "date": "2026-12-11",
     "inputs": {
       "atmprof.dat": {
@@ -5149,12 +2832,9 @@
     },
     "obdeect_commit": "4984c492a3a2c5f69f28680de0f0f71a3b091886",
     "obdeect_version": [
-      "obdeect-stream 0.17.1.dev8+g4984c492a",
-      "obdeect-propagation 0.17.1.dev8+g4984c492a",
-      "obdeect-sources 0.17.1.dev8+g4984c492a",
-      "obdeect-shower 0.17.1.dev8+g4984c492a",
-      "obdeect-ray-tracing 0.17.1.dev8+g4984c492a",
-      "obdeect-camera 0.17.1.dev8+g4984c492a",
+      "obdeect-stream 0.17.1.dev8+g4984c492a", "obdeect-propagation 0.17.1.dev8+g4984c492a",
+      "obdeect-sources 0.17.1.dev8+g4984c492a", "obdeect-shower 0.17.1.dev8+g4984c492a",
+      "obdeect-ray-tracing 0.17.1.dev8+g4984c492a", "obdeect-camera 0.17.1.dev8+g4984c492a",
       "photon-stream format 1.2"
     ],
     "pipelines": {
@@ -5162,54 +2842,18 @@
         "depends_on": [],
         "stages": [
           [
-            "obdeect",
-            "ray-tracing",
-            "compile",
-            "--simulation-models",
-            "{models}",
-            "--model",
-            "LSTN-01",
-            "--version",
-            "7.0.0",
-            "--seed",
-            "11",
-            "--zenith-deg",
-            "20",
-            "--output",
+            "obdeect", "ray-tracing", "compile", "--simulation-models", "{models}", "--model",
+            "LSTN-01", "--version", "7.0.0", "--seed", "11", "--zenith-deg", "20", "--output",
             "LSTN-01.json"
           ],
           [
-            "obdeect",
-            "ray-tracing",
-            "compile",
-            "--simulation-models",
-            "{models}",
-            "--model",
-            "MSTN-01",
-            "--version",
-            "7.0.0",
-            "--seed",
-            "11",
-            "--zenith-deg",
-            "20",
-            "--output",
+            "obdeect", "ray-tracing", "compile", "--simulation-models", "{models}", "--model",
+            "MSTN-01", "--version", "7.0.0", "--seed", "11", "--zenith-deg", "20", "--output",
             "MSTN-01.json"
           ],
           [
-            "obdeect",
-            "ray-tracing",
-            "compile",
-            "--simulation-models",
-            "{models}",
-            "--model",
-            "SSTS-01",
-            "--version",
-            "7.0.0",
-            "--seed",
-            "11",
-            "--zenith-deg",
-            "20",
-            "--output",
+            "obdeect", "ray-tracing", "compile", "--simulation-models", "{models}", "--model",
+            "SSTS-01", "--version", "7.0.0", "--seed", "11", "--zenith-deg", "20", "--output",
             "SSTS-01.json"
           ]
         ]
@@ -5217,104 +2861,33 @@
       "corsika": {
         "depends_on": [],
         "stages": [
+          ["obdeect", "stream", "from-corsika", "corsika.eventio"],
           [
-            "obdeect",
-            "stream",
-            "from-corsika",
-            "corsika.eventio"
+            "obdeect", "propagation", "run", "--transmission", "transmission-2200.dat", "--pathlen",
+            "0", "--site-altitude", "2200", "--seed", "3", "--threads", "1", "-i", "corsika.pst",
+            "-o", "corsika-prop.pst"
           ],
-          [
-            "obdeect",
-            "propagation",
-            "run",
-            "--transmission",
-            "transmission-2200.dat",
-            "--pathlen",
-            "0",
-            "--site-altitude",
-            "2200",
-            "--seed",
-            "3",
-            "--threads",
-            "1",
-            "-i",
-            "corsika.pst",
-            "-o",
-            "corsika-prop.pst"
-          ],
-          [
-            "obdeect",
-            "stream",
-            "to-grisu",
-            "-o",
-            "corsika.grisu",
-            "corsika-prop.pst"
-          ]
+          ["obdeect", "stream", "to-grisu", "-o", "corsika.grisu", "corsika-prop.pst"]
         ]
       },
       "curvature-dispersion": {
-        "depends_on": [
-          "lst-chain"
-        ],
+        "depends_on": ["lst-chain"],
         "stages": [
           [
-            "obdeect",
-            "propagation",
-            "run",
-            "--transmission",
-            "transmission-2156.dat",
-            "--pathlen",
-            "0",
-            "--site-altitude",
-            "2156",
-            "--seed",
-            "3",
-            "--threads",
-            "1",
-            "--profile",
-            "atmprof.dat",
-            "--dispersion-reference-nm",
-            "500",
-            "--curvature",
-            "spherical",
-            "-i",
-            "point.pst",
-            "-o",
-            "curved.pst"
+            "obdeect", "propagation", "run", "--transmission", "transmission-2156.dat", "--pathlen",
+            "0", "--site-altitude", "2156", "--seed", "3", "--threads", "1", "--profile",
+            "atmprof.dat", "--dispersion-reference-nm", "500", "--curvature", "spherical", "-i",
+            "point.pst", "-o", "curved.pst"
           ],
           [
-            "obdeect",
-            "propagation",
-            "run",
-            "--transmission",
-            "transmission-2156.dat",
-            "--pathlen",
-            "0",
-            "--site-altitude",
-            "2156",
-            "--seed",
-            "3",
-            "--threads",
-            "1",
-            "--profile",
-            "atmprof.dat",
-            "--dispersion-reference-nm",
-            "500",
-            "-i",
-            "point.pst",
-            "-o",
+            "obdeect", "propagation", "run", "--transmission", "transmission-2156.dat", "--pathlen",
+            "0", "--site-altitude", "2156", "--seed", "3", "--threads", "1", "--profile",
+            "atmprof.dat", "--dispersion-reference-nm", "500", "-i", "point.pst", "-o",
             "flat-dispersion.pst"
           ],
           [
-            "obdeect",
-            "propagation",
-            "to-sky",
-            "--profile",
-            "atmprof.dat",
-            "-i",
-            "flat-dispersion.pst",
-            "-o",
-            "sky-from-ground.pst"
+            "obdeect", "propagation", "to-sky", "--profile", "atmprof.dat", "-i",
+            "flat-dispersion.pst", "-o", "sky-from-ground.pst"
           ]
         ]
       },
@@ -5322,296 +2895,88 @@
         "depends_on": [],
         "stages": [
           [
-            "obdeect",
-            "sources",
-            "run",
-            "point-source",
-            "--observation-level",
-            "2156",
-            "--spectrum",
-            "fixed:wavelength_nm=400",
-            "--position",
-            "0,0,2000",
-            "--photons",
-            "1e8",
-            "--events",
-            "2",
-            "--telescope-radius",
-            "12.5",
-            "--seed",
-            "9",
-            "-o",
-            "events12.pst"
+            "obdeect", "sources", "run", "point-source", "--observation-level", "2156",
+            "--spectrum", "fixed:wavelength_nm=400", "--position", "0,0,2000", "--photons", "1e8",
+            "--events", "2", "--telescope-radius", "12.5", "--seed", "9", "-o", "events12.pst"
           ],
           [
-            "obdeect",
-            "propagation",
-            "run",
-            "--no-extinction",
-            "--site-altitude",
-            "2156",
-            "--seed",
-            "9",
-            "--threads",
-            "1",
-            "-i",
-            "events12.pst",
-            "-o",
-            "events12-prop.pst"
+            "obdeect", "propagation", "run", "--no-extinction", "--site-altitude", "2156", "--seed",
+            "9", "--threads", "1", "-i", "events12.pst", "-o", "events12-prop.pst"
           ],
           [
-            "obdeect",
-            "ray-tracing",
-            "trace-stream",
-            "--model",
-            "LSTN-01.json",
-            "--seed",
-            "7",
-            "--threads",
-            "1",
-            "--pointing-zenith-deg",
-            "20",
-            "--pointing-azimuth-deg",
-            "180",
-            "-i",
-            "events12-prop.pst",
-            "-o",
-            "events12-trace.pst"
+            "obdeect", "ray-tracing", "trace-stream", "--model", "LSTN-01.json", "--seed", "7",
+            "--threads", "1", "--pointing-zenith-deg", "20", "--pointing-azimuth-deg", "180", "-i",
+            "events12-prop.pst", "-o", "events12-trace.pst"
           ]
         ]
       },
       "ground-sphere": {
-        "depends_on": [
-          "compile"
-        ],
+        "depends_on": ["compile"],
         "stages": [
           [
-            "obdeect",
-            "sources",
-            "run",
-            "point-source",
-            "--observation-level",
-            "2156",
-            "--spectrum",
-            "fixed:wavelength_nm=400",
-            "--position",
-            "0,0,10",
-            "--photons",
-            "1e5",
-            "--events",
-            "2",
-            "--telescope-radius",
-            "30",
-            "--seed",
-            "2",
-            "--set",
-            "run.frame=ground",
-            "-o",
-            "ground-inside.pst"
+            "obdeect", "sources", "run", "point-source", "--observation-level", "2156",
+            "--spectrum", "fixed:wavelength_nm=400", "--position", "0,0,10", "--photons", "1e5",
+            "--events", "2", "--telescope-radius", "30", "--seed", "2", "--set", "run.frame=ground",
+            "-o", "ground-inside.pst"
           ],
           [
-            "obdeect",
-            "ray-tracing",
-            "trace-stream",
-            "--model",
-            "LSTN-01.json",
-            "--seed",
-            "7",
-            "--threads",
-            "1",
-            "--pointing-zenith-deg",
-            "20",
-            "--pointing-azimuth-deg",
-            "180",
-            "-i",
-            "ground-inside.pst",
-            "-o",
-            "ground-trace.pst"
+            "obdeect", "ray-tracing", "trace-stream", "--model", "LSTN-01.json", "--seed", "7",
+            "--threads", "1", "--pointing-zenith-deg", "20", "--pointing-azimuth-deg", "180", "-i",
+            "ground-inside.pst", "-o", "ground-trace.pst"
           ],
           [
-            "obdeect",
-            "sources",
-            "run",
-            "point-source",
-            "--observation-level",
-            "2156",
-            "--spectrum",
-            "fixed:wavelength_nm=400",
-            "--position",
-            "0,0,2000",
-            "--photons",
-            "1e8",
-            "--events",
-            "2",
-            "--telescope-radius",
-            "30",
-            "--seed",
-            "4",
-            "--set",
-            "run.frame=ground",
-            "-o",
-            "ground-sphere.pst"
+            "obdeect", "sources", "run", "point-source", "--observation-level", "2156",
+            "--spectrum", "fixed:wavelength_nm=400", "--position", "0,0,2000", "--photons", "1e8",
+            "--events", "2", "--telescope-radius", "30", "--seed", "4", "--set", "run.frame=ground",
+            "-o", "ground-sphere.pst"
           ]
         ]
       },
       "lst-chain": {
-        "depends_on": [
-          "compile"
-        ],
+        "depends_on": ["compile"],
         "stages": [
           [
-            "obdeect",
-            "sources",
-            "run",
-            "point-source",
-            "--observation-level",
-            "2156",
-            "--spectrum",
-            "fixed:wavelength_nm=400",
-            "--position",
-            "0,0,2000",
-            "--photons",
-            "1e9",
-            "--events",
-            "2",
-            "--telescope-radius",
-            "12.5",
-            "--seed",
-            "1",
-            "-o",
-            "point.pst"
+            "obdeect", "sources", "run", "point-source", "--observation-level", "2156",
+            "--spectrum", "fixed:wavelength_nm=400", "--position", "0,0,2000", "--photons", "1e9",
+            "--events", "2", "--telescope-radius", "12.5", "--seed", "1", "-o", "point.pst"
           ],
           [
-            "obdeect",
-            "propagation",
-            "run",
-            "--transmission",
-            "transmission-2156.dat",
-            "--pathlen",
-            "0",
-            "--site-altitude",
-            "2156",
-            "--seed",
-            "3",
-            "--threads",
-            "1",
-            "--profile",
-            "atmprof.dat",
-            "--dispersion-reference-nm",
-            "500",
-            "--scattering",
-            "scattering.dat",
-            "-i",
-            "point.pst",
-            "-o",
-            "prop.pst"
+            "obdeect", "propagation", "run", "--transmission", "transmission-2156.dat", "--pathlen",
+            "0", "--site-altitude", "2156", "--seed", "3", "--threads", "1", "--profile",
+            "atmprof.dat", "--dispersion-reference-nm", "500", "--scattering", "scattering.dat",
+            "-i", "point.pst", "-o", "prop.pst"
           ],
           [
-            "obdeect",
-            "ray-tracing",
-            "trace-stream",
-            "--model",
-            "LSTN-01.json",
-            "--seed",
-            "7",
-            "--threads",
-            "1",
-            "--pointing-zenith-deg",
-            "20",
-            "--pointing-azimuth-deg",
-            "180",
-            "-i",
-            "prop.pst",
-            "-o",
-            "lst-trace.pst"
+            "obdeect", "ray-tracing", "trace-stream", "--model", "LSTN-01.json", "--seed", "7",
+            "--threads", "1", "--pointing-zenith-deg", "20", "--pointing-azimuth-deg", "180", "-i",
+            "prop.pst", "-o", "lst-trace.pst"
           ],
           [
-            "obdeect",
-            "stream",
-            "to-simtel",
-            "--camera-map",
-            "cam-single.txt",
-            "--bypass-optics",
-            "1",
-            "--atmprof",
-            "atmprof.dat",
-            "-o",
-            "lst.simtel",
-            "lst-trace.pst"
+            "obdeect", "stream", "to-simtel", "--camera-map", "cam-single.txt", "--bypass-optics",
+            "1", "--atmprof", "atmprof.dat", "-o", "lst.simtel", "lst-trace.pst"
           ]
         ]
       },
       "mirror-models": {
-        "depends_on": [
-          "compile",
-          "lst-chain"
-        ],
+        "depends_on": ["compile", "lst-chain"],
         "stages": [
           [
-            "obdeect",
-            "ray-tracing",
-            "trace-stream",
-            "--model",
-            "MSTN-01.json",
-            "--seed",
-            "7",
-            "--threads",
-            "1",
-            "--pointing-zenith-deg",
-            "20",
-            "--pointing-azimuth-deg",
-            "180",
-            "-i",
-            "prop.pst",
-            "-o",
-            "mstn-trace.pst"
+            "obdeect", "ray-tracing", "trace-stream", "--model", "MSTN-01.json", "--seed", "7",
+            "--threads", "1", "--pointing-zenith-deg", "20", "--pointing-azimuth-deg", "180", "-i",
+            "prop.pst", "-o", "mstn-trace.pst"
           ],
           [
-            "obdeect",
-            "stream",
-            "to-simtel",
-            "--camera-map",
-            "cam-single.txt",
-            "--bypass-optics",
-            "1",
-            "--atmprof",
-            "atmprof.dat",
-            "-o",
-            "mstn.simtel",
-            "mstn-trace.pst"
+            "obdeect", "stream", "to-simtel", "--camera-map", "cam-single.txt", "--bypass-optics",
+            "1", "--atmprof", "atmprof.dat", "-o", "mstn.simtel", "mstn-trace.pst"
           ],
           [
-            "obdeect",
-            "ray-tracing",
-            "trace-stream",
-            "--model",
-            "SSTS-01.json",
-            "--seed",
-            "7",
-            "--threads",
-            "1",
-            "--pointing-zenith-deg",
-            "20",
-            "--pointing-azimuth-deg",
-            "180",
-            "-i",
-            "prop.pst",
-            "-o",
-            "ssts-trace.pst"
+            "obdeect", "ray-tracing", "trace-stream", "--model", "SSTS-01.json", "--seed", "7",
+            "--threads", "1", "--pointing-zenith-deg", "20", "--pointing-azimuth-deg", "180", "-i",
+            "prop.pst", "-o", "ssts-trace.pst"
           ],
           [
-            "obdeect",
-            "stream",
-            "to-simtel",
-            "--camera-map",
-            "cam-dual.txt",
-            "--bypass-optics",
-            "2",
-            "--atmprof",
-            "atmprof.dat",
-            "-o",
-            "ssts.simtel",
-            "ssts-trace.pst"
+            "obdeect", "stream", "to-simtel", "--camera-map", "cam-dual.txt", "--bypass-optics",
+            "2", "--atmprof", "atmprof.dat", "-o", "ssts.simtel", "ssts-trace.pst"
           ]
         ]
       }

@@ -338,12 +338,10 @@ def emission_metrics(element, params, data, angular, pulse_info, n_photons):
     wl = data["wavelength"]
     wl_mean_dev = float(wl.mean()) - params["wavelength_nm"]
     wl_std = float(wl.std(ddof=1)) if wl.size > 1 else 0.0
-    if kind == "filled_cone":
+    if kind in ("filled_cone", "lambertian"):
         mean_u_an = u0 / 2.0
-        mean_u_dev = (float(u.mean()) - mean_u_an) / u0
-        mean_u_se = float(u.std(ddof=1) / math.sqrt(u.size) / u0)
-    elif kind == "lambertian":
-        mean_u_an = (u0**2 / 2.0 - u0**3 / 3.0) / (u0 - u0**2 / 2.0)
+        if kind == "lambertian":
+            mean_u_an = (u0**2 / 2.0 - u0**3 / 3.0) / (u0 - u0**2 / 2.0)
         mean_u_dev = (float(u.mean()) - mean_u_an) / u0
         mean_u_se = float(u.std(ddof=1) / math.sqrt(u.size) / u0)
     else:

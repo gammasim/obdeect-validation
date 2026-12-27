@@ -4,55 +4,27 @@
     "name": "{{name}}",
     "tier": "study",
     "reference": "sim_telarray",
-    "requires": [
-      "obdeect",
-      "simtools-generate-array-config",
-      "/opt/mode3/sim_telarray"
-    ],
+    "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
     "timeout": 21600,
     "commands": [
       {
         "name": "generate-sim_telarray-config",
         "timeout": 900,
         "argv": [
-          "simtools-generate-array-config",
-          "--site",
-          "{{site}}",
-          "--array_element_list",
-          "{{telescope}}",
-          "--model_version",
-          "8.0.0",
-          "--simulation_models_path",
-          "/models",
-          "--output_path",
-          "cfg"
+          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
+          "{{telescope}}", "--model_version", "8.0.0", "--simulation_models_path", "/models",
+          "--output_path", "cfg"
         ]
       },
       {
         "name": "group-turnon",
         "timeout": 86400,
         "argv": [
-          "{python}",
-          "-m",
-          "obdeect_validation.adapters.trigger_group_turnon",
-          "--telescope",
-          "{{telescope}}",
-          "--site",
-          "{{site}}",
-          "--config",
-          "cfg/model/8.0.0/CTAO.cfg",
-          "--focal-length",
-          "{{focal_length}}",
-          "--candidate-binary",
-          "/opt/mode3/sim_telarray",
-          "--model-version",
-          "8.0.0",
-          "--levels",
-          "3,3.4,3.8,4.1,4.3,4.5,4.7,5,5.5,6",
-          "--events",
-          "2000",
-          "--block",
-          "2000"
+          "{python}", "-m", "obdeect_validation.adapters.trigger_group_turnon", "--telescope",
+          "{{telescope}}", "--site", "{{site}}", "--config", "cfg/model/8.0.0/CTAO.cfg",
+          "--focal-length", "{{focal_length}}", "--candidate-binary", "/opt/mode3/sim_telarray",
+          "--model-version", "8.0.0", "--levels", "3,3.4,3.8,4.1,4.3,4.5,4.7,5,5.5,6", "--events",
+          "2000", "--block", "2000"
         ]
       }
     ],
@@ -77,11 +49,7 @@
         "record": true,
         "reason": "50 % point of obdeect, p.e. per flashed pixel"
       },
-      {
-        "metric": "turnon_transition_points",
-        "record": true,
-        "reason": "levels in the turn-on"
-      }
+      {"metric": "turnon_transition_points", "record": true, "reason": "levels in the turn-on"}
     ]
   },
   "matrix": [

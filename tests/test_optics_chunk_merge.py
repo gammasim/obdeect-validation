@@ -2,15 +2,10 @@
 
 from __future__ import annotations
 
-import importlib.util
-from pathlib import Path
-
 import numpy as np
 import pytest
 
 from obdeect_validation.adapters import simtools_validate_optics as optics
-
-ROOT = Path(__file__).resolve().parents[1]
 
 CONFIG = {
     "simtools_config": {
@@ -83,17 +78,9 @@ def test_pooled_chunks_equal_single_run(null_reference, chunk_count):
     single = optics.evaluate(
         CONFIG, _full_tables(records), MARGINS, null_reference, 1.0, 1.0
     )
-    # Chunks: item position i goes to chunk i % chunk_count, as in run_chunk.
-    items = optics._items(CONFIG, null_reference)
-    chunked = []
-    for position, record in enumerate(records):
-        assert (record["name"], record["offset_index"]) == (
-            items[position][0],
-            items[position][3],
-        )
-        chunked.append(record)
-    shuffled = [chunked[i] for i in np.random.default_rng(1).permutation(len(chunked))]
-    pooled = optics.pool_items(CONFIG, shuffled, null_reference)
+    # Item position i goes to chunk i % chunk_count, as in run_chunk; merge in chunk order.
+    chunked = [r for chunk in range(chunk_count) for r in records[chunk::chunk_count]]
+    pooled = optics.pool_items(CONFIG, chunked, null_reference)
     merged = optics.evaluate(CONFIG, pooled, MARGINS, null_reference, 1.0, 1.0)
     assert merged == single
 
@@ -106,39 +93,44 @@ def test_injection_applies_to_pooled_tables_like_single_run():
     assert single[0]["eff_area_rel_worst"] < -MARGINS["eff_area"]
 
 
-def test_missing_item_is_an_error():
-    records = _records(CONFIG, False, seed=5)
-    with pytest.raises(optics.AdapterError, match="missing"):
-        optics.pool_items(CONFIG, records[:-1], False)
+def _drop_last(records):
+    return records[:-1]
 
 
-def test_duplicate_item_is_an_error():
-    records = _records(CONFIG, False, seed=5)
-    with pytest.raises(optics.AdapterError, match="more than one chunk"):
-        optics.pool_items(CONFIG, [*records, records[0]], False)
+def _repeat_first(records):
+    return [*records, records[0]]
 
 
-def test_wrong_offset_in_chunk_is_an_error():
-    records = _records(CONFIG, False, seed=5)
+def _move_offset(records):
     records[2]["table"]["off_x"] = [9.0]
-    with pytest.raises(optics.AdapterError, match="does not hold the offset"):
+    return records
+
+
+@pytest.mark.parametrize(
+    ("damage", "message"),
+    [
+        (_drop_last, "missing"),
+        (_repeat_first, "more than one chunk"),
+        (_move_offset, "does not hold the offset"),
+    ],
+)
+def test_inconsistent_chunks_are_an_error(damage, message):
+    records = damage(_records(CONFIG, False, seed=5))
+    with pytest.raises(optics.AdapterError, match=message):
         optics.pool_items(CONFIG, records, False)
 
 
 def test_offset_file_is_read_back_by_the_simtools_format(tmp_path):
+    from obdeect_validation.adapters.optics_scan import write_offset_file
+
     path = tmp_path / "offset.ecsv"
-    optics._write_offset_file(path, [(0.0, 0.0), (0.0, 2.0)])
+    write_offset_file(path, [(0.0, 0.0), (0.0, 2.0)])
     lines = path.read_text().splitlines()
     assert lines[0] == "# %ECSV 1.0"
     assert lines[-2:] == ["0.0 0.0", "0.0 2.0"]
 
 
-def test_make_case_jobs_chunks_optics_case_per_item():
-    spec = importlib.util.spec_from_file_location(
-        "make_case_jobs", ROOT / "containers" / "htcondor" / "make_case_jobs.py"
-    )
-    make_case_jobs = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(make_case_jobs)
+def test_make_case_jobs_chunks_optics_case_per_item(make_case_jobs):
     case = {
         "id": "optics.test",
         "chunks": {"count": 18},

@@ -49,7 +49,6 @@ NULL_SEED = 2
 CHUNKS = 10  # subsamples for the standard error of containment radii
 C_M_PER_NS = 0.299792458
 CAMERA_OBSCURERS = ("camera-back", "camera-side-wall", "secondary-baffle")
-BUILD_DEFINES = "-DCTA_PROD6 -DMAXIMUM_TELESCOPES=99"
 
 
 # ---------------------------------------------------------------- photons and the two tracers
@@ -312,25 +311,25 @@ def shower_offsets(path: Path, root: Path, count: int) -> list[tuple[float, floa
     ]
 
 
+def _pair(args, root: Path, model, tag: str, offset, count: int, i: int):
+    """Focal positions [cm] of star i: sim_telarray and obdeect (or the null sim_telarray seed)."""
+    sim = sim_xy_cm(sim_star(args, root, f"{tag}{i}", offset, count, seed=SEED + i))
+    if args.null_reference:
+        rows = sim_star(
+            args, root, f"{tag}{i}n", offset, count, seed=1000 * NULL_SEED + i
+        )
+        return sim, sim_xy_cm(rows)
+    return sim, cand_xy_cm(obdeect_star(model, offset, count, seed=SEED + i))
+
+
 def _pooled(args, root: Path, tag: str, offsets, per_star: int):
     """Both sides summed over several stars; returns (sim xy, candidate xy, thrown per side)."""
     model = obdeect_model(optical_document(args, root))
-    sims, cands = [], []
-    for i, offset in enumerate(offsets):
-        sims.append(
-            sim_xy_cm(
-                sim_star(args, root, f"{tag}{i}", offset, per_star, seed=SEED + i)
-            )
-        )
-        if args.null_reference:
-            rows = sim_star(
-                args, root, f"{tag}{i}n", offset, per_star, seed=1000 * NULL_SEED + i
-            )
-            cands.append(sim_xy_cm(rows))
-        else:
-            cands.append(
-                cand_xy_cm(obdeect_star(model, offset, per_star, seed=SEED + i))
-            )
+    pairs = [
+        _pair(args, root, model, tag, offset, per_star, i)
+        for i, offset in enumerate(offsets)
+    ]
+    sims, cands = zip(*pairs, strict=True)
     return np.concatenate(sims), np.concatenate(cands), per_star * len(offsets)
 
 
@@ -340,7 +339,6 @@ def _shower_directions(args, root: Path):
         args, root, "shower", offsets, args.photons // args.stars
     )
     row = compare_images(sim, cand, thrown, args.inject_scale)
-    metrics = {k: row[k] for k in row}
     details = {
         "input": str(args.input),
         "stars": args.stars,
@@ -350,7 +348,7 @@ def _shower_directions(args, root: Path):
         ),
         "comparison": row,
     }
-    return metrics, details
+    return dict(row), details
 
 
 def _point_source(args, root: Path):
@@ -394,22 +392,7 @@ def _area_rows(args, root: Path, offsets, document=None) -> tuple[list[dict], fl
     model = obdeect_model(document or optical_document(args, root))
     rows = []
     for i, (name, x, y) in enumerate(offsets):
-        sim = sim_xy_cm(
-            sim_star(args, root, f"m{i}", (x, y), args.photons, seed=SEED + i)
-        )
-        if args.null_reference:
-            cand = sim_xy_cm(
-                sim_star(
-                    args,
-                    root,
-                    f"m{i}n",
-                    (x, y),
-                    args.photons,
-                    seed=1000 * NULL_SEED + i,
-                )
-            )
-        else:
-            cand = cand_xy_cm(obdeect_star(model, (x, y), args.photons, seed=SEED + i))
+        sim, cand = _pair(args, root, model, "m", (x, y), args.photons, i)
         row = compare_images(sim, cand, args.photons, args.inject_scale)
         area = disc_area_m2(model) / args.photons
         rows.append(
@@ -480,34 +463,15 @@ def _obscurers(args, root: Path):
 
 def build_camera_front(root: Path) -> Path:
     """sim_telarray of the image's reference source with RAYTRACING_CAMERA_FRONT_AFTER_PRIMARY."""
-    source = root / "build"
-    shutil.copytree("/opt/mode3-src", source, symlinks=True)
-    for pattern in ("common", "corsika", "hess"):
-        for obj in (source / pattern).glob("*.o"):
-            obj.unlink()
-    (source / "sim_telarray").unlink(missing_ok=True)
-    common.command(
-        [
-            "make",
-            "-C",
-            str(source),
-            "-j8",
-            "sim_telarray",
-            "HESSIO_PATH=/opt/hessio-src/hessioxxx",
-            (
-                f"EXTRA_DEFINES={BUILD_DEFINES} -DWITH_GSL -DWITH_GSL_RNG "
-                "-DRAYTRACING_CAMERA_FRONT_AFTER_PRIMARY"
-            ),
-            "EXTRA_CFLAGS=-I/opt/gsl-include",
-            "CDEBUGFLAGS=-O2",
-        ],
+    binary = common.build_sim_telarray(
+        root / "build",
         root / "build.log",
+        "RAYTRACING_CAMERA_FRONT_AFTER_PRIMARY",
     )
-    shutil.copy2("/opt/mode3/pfp", source / "pfp")  # the configuration preprocessor
     wrapper = root / "sim_telarray_front"
     wrapper.write_text(
         "#!/bin/sh\nLD_LIBRARY_PATH=/opt/mode3/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH} "
-        f'exec {source / "sim_telarray"} "$@"\n',
+        f'exec {binary} "$@"\n',
         encoding="utf-8",
     )
     wrapper.chmod(0o755)

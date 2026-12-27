@@ -101,6 +101,10 @@ whole JSON string keeps the type of its value. A suite entry `file.json#case-id`
 of a template. Format new case files with `python3 scripts/format_json.py FILE...` (one line per
 item that fits; runner defaults omitted).
 
+Checks or commands repeated for seeds, NSB levels or distances are written once, inside a list:
+`{"for": {"nsb": ["1", "3", "10"]}, "do": [items with {{nsb}}]}` repeats the items in order for
+each value (see `cases/sources/illuminator.json`).
+
 - On every merge to obdeect `main`: `obdeect-validate run --suite suites/fast.json --output
   results/fast --environment environments/host.json` (host, minutes).
 - Weekly and before a review: `bash obdeect-validation/containers/run-validation.sh acceptance

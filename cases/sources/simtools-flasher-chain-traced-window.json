@@ -2,81 +2,35 @@
   "template": {
     "id": "{{id}}",
     "name": "{{name}}",
-    "requires": [
-      "obdeect",
-      "simtools-simulate-flasher",
-      "sim_telarray"
-    ],
+    "requires": ["obdeect", "simtools-simulate-flasher", "sim_telarray"],
     "commands": [
       {
         "name": "simtools-flasher-reference",
         "argv": [
-          "simtools-simulate-flasher",
-          "--run_mode",
-          "full_simulation",
-          "--light_source",
-          "{{light_source}}",
-          "--telescopes",
-          "{{telescope}}",
-          "--site",
-          "{{site}}",
-          "--model_version",
-          "{{version}}",
-          "--number_of_events",
-          "40",
-          "--instrument_seed",
-          "1",
-          "--flasher_photons",
-          "1000000",
-          "--simulation_models_path",
-          "/models",
-          "--log_level",
-          "INFO",
-          "--output_path",
-          "/results/reference"
+          "simtools-simulate-flasher", "--run_mode", "full_simulation", "--light_source",
+          "{{light_source}}", "--telescopes", "{{telescope}}", "--site", "{{site}}",
+          "--model_version", "{{version}}", "--number_of_events", "40", "--instrument_seed", "1",
+          "--flasher_photons", "1000000", "--simulation_models_path", "/models", "--log_level",
+          "INFO", "--output_path", "/results/reference"
         ],
         "timeout": 1800
       },
       {
         "name": "simtools-flasher-candidate",
         "argv": [
-          "simtools-simulate-flasher",
-          "--run_mode",
-          "full_simulation",
-          "--light_source",
-          "{{light_source}}",
-          "--telescopes",
-          "{{telescope}}",
-          "--site",
-          "{{site}}",
-          "--model_version",
-          "{{version}}",
-          "--number_of_events",
-          "40",
-          "--instrument_seed",
-          "1",
-          "--flasher_photons",
-          "1000000",
-          "--simulation_models_path",
-          "/models",
-          "--log_level",
-          "INFO",
-          "--output_path",
-          "/results/candidate",
-          "--simulation_software",
-          "obdeect_flasher",
-          "stream_to_simtel",
-          "sim_telarray:bypass_optics=camera_entrance"
+          "simtools-simulate-flasher", "--run_mode", "full_simulation", "--light_source",
+          "{{light_source}}", "--telescopes", "{{telescope}}", "--site", "{{site}}",
+          "--model_version", "{{version}}", "--number_of_events", "40", "--instrument_seed", "1",
+          "--flasher_photons", "1000000", "--simulation_models_path", "/models", "--log_level",
+          "INFO", "--output_path", "/results/candidate", "--simulation_software", "obdeect_flasher",
+          "stream_to_simtel", "sim_telarray:bypass_optics=camera_entrance"
         ],
         "timeout": 1800
       },
       {
         "name": "compare-flasher-chain",
         "argv": [
-          "{python}",
-          "-m",
-          "obdeect_validation.adapters.simtools_flasher_chain",
-          "--reference",
+          "{python}", "-m", "obdeect_validation.adapters.simtools_flasher_chain", "--reference",
           "/results/reference/sim_telarray/full_simulation_run000001_{{site}}_{{version}}_simulate_flasher_{{telescope}}.simtel.zst",
           "--candidate",
           "/results/candidate/sim_telarray/full_simulation_run000001_{{site}}_{{version}}_simulate_flasher_{{telescope}}.simtel.zst"
@@ -87,12 +41,8 @@
     "metrics": [
       {
         "metric": "pe_ratio",
-        "equivalence": {
-          "margin": 0.01,
-          "reference": 1,
-          "se_metric": "pe_ratio_se"
-        },
-        "basis": "validation plan \u00a72 (2026-12-06): photoelectrons per telescope event 1 %"
+        "equivalence": {"margin": 0.01, "reference": 1, "se_metric": "pe_ratio_se"},
+        "basis": "validation plan §2 (2026-12-06): photoelectrons per telescope event 1 %"
       },
       {
         "metric": "image_reduced_chi2",
@@ -102,7 +52,7 @@
       {
         "metric": "image_chi2_p_value",
         "min": 0.001,
-        "basis": "chi2 p-value of the per-pixel share differences (ndf = tested pixels - 1, simtools_flasher_chain.pixel_comparison), G-DIST rule p >= 0.001 (validation plan \u00a72); one chi2 test per case"
+        "basis": "chi2 p-value of the per-pixel share differences (ndf = tested pixels - 1, simtools_flasher_chain.pixel_comparison), G-DIST rule p >= 0.001 (validation plan §2); one chi2 test per case"
       },
       {
         "metric": "pixel_max_significance",
@@ -120,25 +70,13 @@
     "reference": "lightemission",
     "variants": {
       "null": {
-        "append_argv": {
-          "compare-flasher-chain": [
-            "--inject-metric",
-            "pe_ratio*=1"
-          ]
-        },
+        "append_argv": {"compare-flasher-chain": ["--inject-metric", "pe_ratio*=1"]},
         "description": "pe_ratio scaled by 1: the gates must PASS (checks the metric hook)"
       },
       "injection": {
-        "append_argv": {
-          "compare-flasher-chain": [
-            "--inject-metric",
-            "pe_ratio+=1"
-          ]
-        },
+        "append_argv": {"compare-flasher-chain": ["--inject-metric", "pe_ratio+=1"]},
         "expect": "FAIL",
-        "detect": [
-          "pe_ratio"
-        ],
+        "detect": ["pe_ratio"],
         "description": "pe_ratio set to +=1: must be detected (metric-level injection, checks the gate)"
       }
     }

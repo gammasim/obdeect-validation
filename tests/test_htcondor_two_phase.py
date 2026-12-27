@@ -14,7 +14,7 @@ run_all = importlib.util.module_from_spec(spec)
 sys.modules["run_all"] = run_all  # needed by the dataclass in run_all.py
 spec.loader.exec_module(run_all)
 
-from test_htcondor_run_all import FakeClock, write_result
+from test_htcondor_run_all import collect, write_result, write_suite
 
 CHUNKS = ("orig-c0", "orig-c1")
 MERGE_SUB = (
@@ -30,21 +30,7 @@ MERGE_SUB = (
 
 
 def make_two_phase(tmp_path: Path, merge_sub: bool = True) -> Path:
-    suite = tmp_path / "suite.json"
-    suite.write_text(
-        json.dumps(
-            {
-                "id": "demo",
-                "cases": [
-                    {
-                        "id": "orig",
-                        "commands": [{"name": "x", "argv": ["true"]}],
-                        "metrics": [],
-                    }
-                ],
-            }
-        )
-    )
+    suite = write_suite(tmp_path, ["orig"])
     out = tmp_path / "out"
     (out / "cases").mkdir(parents=True)
     merge_case = {
@@ -93,29 +79,13 @@ def fake_condor(monkeypatch, out: Path, calls: list[list[str]], merge_result=Tru
     monkeypatch.setattr(run_all.subprocess, "run", fake_run)
 
 
-def collect(out: Path, query, deadline_minutes: float = 60):
-    clock = FakeClock()
-    return run_all.wait_and_collect(
-        out,
-        deadline_minutes=deadline_minutes,
-        poll_seconds=30,
-        start=0.0,
-        query=query,
-        history=lambda cluster: {},
-        clock=clock,
-        sleep=clock.sleep,
-        log=lambda msg: None,
-        report_runner=lambda argv: 0,
-    )
-
-
 def test_chunks_done_then_merge_submitted(tmp_path: Path, monkeypatch) -> None:
     out = make_two_phase(tmp_path)
     for chunk in CHUNKS:
         write_result(out, "gate", chunk, [10.0])
     calls: list[list[str]] = []
     fake_condor(monkeypatch, out, calls)
-    rows, report_ok = collect(out, query=lambda clusters: {})
+    _, rows, report_ok = collect(out, query=lambda clusters: {})
     assert report_ok
     # only the merge subset of merge.sub is submitted, after the chunk phase
     assert len(calls) == 1
@@ -139,7 +109,7 @@ def test_chunk_failure_skips_merge_and_reports_error(
     write_result(out, "gate", "orig-c1", [10.0], status="ERROR")
     calls: list[list[str]] = []
     fake_condor(monkeypatch, out, calls, merge_result=False)
-    rows, _ = collect(out, query=lambda clusters: {})
+    _, rows, _ = collect(out, query=lambda clusters: {})
     assert calls == []  # no merge job submitted
     (row,) = rows
     assert (row.case, row.verdict, row.missing) == ("orig", "ERROR", True)
@@ -163,7 +133,7 @@ def test_chunk_still_queued_at_deadline_skips_merge(
     calls: list[list[str]] = []
     fake_condor(monkeypatch, out, calls, merge_result=False)
     running = {(7, 0): (2, ""), (7, 1): (1, "")}
-    rows, _ = collect(out, query=lambda clusters: running, deadline_minutes=2)
+    _, rows, _ = collect(out, query=lambda clusters: running, deadline_minutes=2)
     assert calls == []
     assert rows[0].verdict == "ERROR"
     assert (
@@ -177,7 +147,7 @@ def test_no_merge_sub_is_single_phase(tmp_path: Path, monkeypatch) -> None:
         write_result(out, "gate", chunk, [10.0])
     calls: list[list[str]] = []
     fake_condor(monkeypatch, out, calls)
-    rows, _ = collect(out, query=lambda clusters: {})
+    _, rows, _ = collect(out, query=lambda clusters: {})
     assert calls == []  # nothing else is submitted
     state = json.loads((out / "submitted.json").read_text())
     assert state["phase"] == "merge"
@@ -202,7 +172,7 @@ def test_wait_submits_the_deferred_merge_once(tmp_path: Path, monkeypatch) -> No
     collect(out, query=lambda clusters: running, deadline_minutes=1)
     assert calls == []
     write_result(out, "gate", "orig-c1", [30.0])
-    rows, _ = collect(out, query=lambda clusters: {})
+    _, rows, _ = collect(out, query=lambda clusters: {})
     assert len(calls) == 1
     (row,) = rows
     assert (row.verdict, row.wall_seconds) == ("PASS", 35.0)  # slowest chunk + merge
@@ -219,10 +189,10 @@ def test_merge_deferred_by_the_deadline_only(tmp_path: Path, monkeypatch) -> Non
         write_result(out, "gate", chunk, [10.0])
     calls: list[list[str]] = []
     fake_condor(monkeypatch, out, calls)
-    rows, _ = collect(out, query=lambda clusters: {}, deadline_minutes=0)
+    _, rows, _ = collect(out, query=lambda clusters: {}, deadline_minutes=0)
     assert calls == []
     assert rows[0].note == "deadline reached before the merge job was submitted"
-    rows, _ = collect(out, query=lambda clusters: {})
+    _, rows, _ = collect(out, query=lambda clusters: {})
     assert len(calls) == 1 and rows[0].verdict == "PASS"
 
 
@@ -230,7 +200,7 @@ def test_truncated_summary_gives_error_row_and_report(tmp_path: Path) -> None:
     out = make_two_phase(tmp_path, merge_sub=False)
     (out / "gate" / "orig").mkdir(parents=True)
     (out / "gate" / "orig" / "summary.json").write_text('{"cases": [')
-    rows, report_ok = collect(out, query=lambda clusters: {})
+    _, rows, report_ok = collect(out, query=lambda clusters: {})
     assert report_ok and rows[0].verdict == "ERROR"
     assert (out / "verdicts.csv").is_file()
 
@@ -242,7 +212,7 @@ def test_blocked_chunk_is_not_merged(tmp_path: Path, monkeypatch) -> None:
     write_result(out, "gate", "orig-c1", [30.0])
     calls: list[list[str]] = []
     fake_condor(monkeypatch, out, calls)
-    rows, _ = collect(out, query=lambda clusters: {})
+    _, rows, _ = collect(out, query=lambda clusters: {})
     assert calls == []
     assert rows[0].verdict == "ERROR" and rows[0].missing
     assert rows[0].note == (
@@ -259,7 +229,7 @@ def test_camera_chunk_without_data_is_not_merged(tmp_path: Path, monkeypatch) ->
     write_result(out, "gate", "orig-c1", [30.0])
     calls: list[list[str]] = []
     fake_condor(monkeypatch, out, calls)
-    rows, _ = collect(out, query=lambda clusters: {})
+    _, rows, _ = collect(out, query=lambda clusters: {})
     assert calls == []
     assert rows[0].note == (
         "chunk jobs not usable, merge not submitted: "

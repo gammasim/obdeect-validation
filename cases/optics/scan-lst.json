@@ -64,11 +64,7 @@
         "record": true,
         "reason": "LST-OPT-03: the plan gives a shadow of 21.7 m2 without an uncertainty or reference area; on-axis effective area recorded"
       },
-      {
-        "metric": "area_on_axis_sim_m2",
-        "record": true,
-        "reason": "same quantity for sim_telarray"
-      },
+      {"metric": "area_on_axis_sim_m2", "record": true, "reason": "same quantity for sim_telarray"},
       {
         "metric": "theta80_rel",
         "record": true,
