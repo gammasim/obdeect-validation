@@ -303,7 +303,15 @@ class SimtelStar:
             seeds=(1, 2),
             number_of_photons=1000,
         )
-        sv.run_simtools(scan.APPLICATION, options, "sim_telarray", work / "setup")
+        # Not on the scratch disk: the command line taken from the log names the configuration
+        # files of this run, which must still exist for the star runs.
+        sv.run_simtools(
+            scan.APPLICATION,
+            options,
+            "sim_telarray",
+            work / "setup",
+            use_scratch=False,
+        )
         logs = sorted((work / "setup").glob("ray_tracing_log_*.log"))
         if not logs:
             raise ValueError(f"no sim_telarray log in {work / 'setup'}")

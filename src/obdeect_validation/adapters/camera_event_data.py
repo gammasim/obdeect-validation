@@ -176,11 +176,11 @@ def pulse_fwhm(samples, pedestal) -> np.ndarray:
     samples: (events, gains, pixels, samples) or (events, pixels, samples). Half-maximum crossings are
     interpolated linearly; a pixel without both crossings inside the trace is left out.
     """
-    samples = np.asarray(samples)
-    traces = samples[:, 0] if samples.ndim == 4 else samples
-    out = np.full(len(traces), np.nan)
-    for i, event in enumerate(traces):
-        x = event.astype(float)
+    samples = cc.as_samples(samples)
+    out = np.full(len(samples), np.nan)
+    for i in range(len(samples)):
+        x = samples[i]
+        x = (x[0] if samples.ndim == 4 else x).astype(float)
         x -= x[:, pedestal].mean(axis=1, keepdims=True)
         peak = x.argmax(axis=1)
         half = x[np.arange(len(x)), peak] / 2.0

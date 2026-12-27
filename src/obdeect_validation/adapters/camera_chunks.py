@@ -60,7 +60,7 @@ def pedestal_event_data(
     """Per-event pedestal data of one NSB setting. Raises ValueError without events."""
     out: dict[str, np.ndarray] = {}
     for side in ("sim", "native"):
-        arr = np.asarray(aligned[f"{side}_samples"])
+        arr = cc.as_samples(aligned[f"{side}_samples"])
         if arr.ndim != 4 or arr.shape[0] == 0:
             raise ValueError(
                 f"{tag} {side}: no events to summarise (events {arr.shape[0] if arr.ndim else 0}); "

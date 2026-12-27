@@ -740,6 +740,47 @@ def compact_samples(samples) -> np.ndarray:
     return narrow if np.array_equal(narrow, arr) else arr
 
 
+#: npz key of the injected error: per-pixel factor of the stored (unscaled) samples.
+SAMPLES_FACTOR = "samples_factor"
+
+
+class ScaledSamples:
+    """ADC samples times a per-pixel factor, scaled only when a part is read.
+
+    A float64 copy of all samples of an LST run needs 12 GB. The base array (events, gains, pixels,
+    samples) keeps its integer dtype; indexing returns the selected part as float64 base * factor.
+    """
+
+    dtype = np.dtype(float)
+
+    def __init__(self, base, factor):
+        self.base = np.asarray(base)
+        self.factor = np.asarray(factor, dtype=float)
+
+    shape = property(lambda self: self.base.shape)
+    ndim = property(lambda self: self.base.ndim)
+    size = property(lambda self: self.base.size)
+
+    def __len__(self) -> int:
+        return len(self.base)
+
+    def __getitem__(self, key):
+        factor = np.broadcast_to(self.factor[:, None], self.base.shape)
+        return np.multiply(self.base[key], factor[key], dtype=float)
+
+    def __array__(self, dtype=None, copy=None):
+        return np.asarray(self[...], dtype=dtype)
+
+    def events(self, rows) -> ScaledSamples:
+        """The samples of the events in rows (the base is copied, not scaled)."""
+        return ScaledSamples(self.base[rows], self.factor)
+
+
+def as_samples(samples):
+    """samples as an array; ScaledSamples are kept (np.asarray would scale all of them at once)."""
+    return samples if isinstance(samples, ScaledSamples) else np.asarray(samples)
+
+
 #: Size (bytes) of the float64 copy made at once by the metric functions (block over events / pixels).
 FLOAT_BLOCK_BYTES = 64 * 2**20
 
@@ -771,7 +812,18 @@ def telescope_events(
 
 def read_camera_npz(path: Path) -> dict:
     with np.load(path) as data:
-        return {key: data[key] for key in data.files}
+        out = {key: data[key] for key in data.files}
+    if SAMPLES_FACTOR in out:
+        out["samples"] = ScaledSamples(out["samples"], out.pop(SAMPLES_FACTOR))
+    return out
+
+
+def read_native_samples(path: Path):
+    """The samples of a native npz (ScaledSamples when it holds an injected error)."""
+    with np.load(path) as data:
+        if SAMPLES_FACTOR in data.files:
+            return ScaledSamples(data["samples"], data[SAMPLES_FACTOR])
+        return data["samples"]
 
 
 def telescope_index(telescope_ids, telescope_id: int) -> int:
@@ -792,7 +844,8 @@ def telescope_index(telescope_ids, telescope_id: int) -> int:
 def read_native_columns(path: Path) -> dict:
     """The native npz without its (large) samples array: the event table only."""
     with np.load(path) as data:
-        return {key: data[key] for key in data.files if key != "samples"}
+        skip = ("samples", SAMPLES_FACTOR)
+        return {key: data[key] for key in data.files if key not in skip}
 
 
 def sim_photoelectrons(path: Path, telescope_id: int) -> dict[int, np.ndarray]:
@@ -955,13 +1008,20 @@ def simtel_as_native(
     return out
 
 
+def _save_injected(data: dict, factor: np.ndarray, out: Path) -> Path:
+    """Write the npz with unscaled samples and their per-pixel factor (see ScaledSamples)."""
+    if np.ndim(data["samples"]) == 4:
+        data[SAMPLES_FACTOR] = factor
+    np.savez(out, **data)
+    return out
+
+
 def injection_scale_native(native_path: Path, scale: float, out: Path) -> Path:
     """Candidate npz with detected photoelectrons and ADC amplitudes multiplied by scale (injected error)."""
     data = read_camera_npz(native_path)
     data["pe_pixel"] = np.asarray(data["pe_pixel"], dtype=float) * scale
-    data["samples"] = np.asarray(data["samples"], dtype=float) * scale
-    np.savez(out, **data)
-    return out
+    factor = np.full(data["pe_pixel"].shape[-1], float(scale))
+    return _save_injected(data, factor, out)
 
 
 def injection_pixel_split_native(native_path: Path, scale: float, out: Path) -> Path:
@@ -974,12 +1034,9 @@ def injection_pixel_split_native(native_path: Path, scale: float, out: Path) -> 
     pe = np.asarray(data["pe_pixel"], dtype=float)
     pe[..., ::2] *= scale
     data["pe_pixel"] = pe
-    samples = np.asarray(data["samples"], dtype=float)
-    if samples.size:
-        samples[..., ::2, :] *= scale
-    data["samples"] = samples
-    np.savez(out, **data)
-    return out
+    factor = np.ones(pe.shape[-1])
+    factor[::2] = scale
+    return _save_injected(data, factor, out)
 
 
 #: Photon-frame trigger time lines of a sim_telarray log (local trigger and time offset).
@@ -1036,12 +1093,15 @@ def aligned_events(chain: dict, telescope_id: int) -> dict:
         del sim_samples, first
         s_pe = np.array([sim_pe[event_id] for event_id, _ in matched], dtype=float)
         n_pe = native["pe_pixel"][rows].astype(float)
-        with np.load(chain["native"]) as data:
-            native_samples = data["samples"]
+        native_samples = read_native_samples(chain["native"])
         read_rows = native["readout_index"][rows].astype(np.intp)
         if not np.array_equal(read_rows, np.arange(len(native_samples))):
             # Not every read-out row is matched in order: copy the matched rows only.
-            native_samples = native_samples[read_rows]
+            native_samples = (
+                native_samples.events(read_rows)
+                if isinstance(native_samples, ScaledSamples)
+                else native_samples[read_rows]
+            )
     # Native events that sim_telarray did not write (not triggered in sim).
     native_only = [
         int(number)
@@ -1125,7 +1185,7 @@ def gain_charge_array(samples, gain: int, pedestal, window) -> np.ndarray:
 
     The samples stay in their integer dtype; a float64 copy is made per block of events only.
     """
-    samples = np.asarray(samples)
+    samples = as_samples(samples)
     if samples.ndim != 4:
         raise ValueError(
             f"no read-out events: samples of shape {samples.shape}, expected "
@@ -1145,7 +1205,7 @@ def pedestal_moments(samples, pedestal) -> tuple[np.ndarray, np.ndarray]:
 
     samples: (events, gains, pixels, samples). The sums of ADC integers are exact in float64.
     """
-    arr = np.asarray(samples)
+    arr = as_samples(samples)
     sums = np.empty((arr.shape[0], arr.shape[2]))
     squares = np.empty((arr.shape[0], arr.shape[2]))
     for start, stop in event_blocks(arr):

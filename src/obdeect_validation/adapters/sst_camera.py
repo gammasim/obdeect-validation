@@ -76,8 +76,8 @@ def traces(setup, work, tag, photons, events, scale) -> dict:
     )
     aligned = cc.aligned_events(chain, setup.telescope_id)
     return {
-        "cand": np.asarray(aligned["native_samples"])[:, 0],
-        "sim": np.asarray(aligned["sim_samples"])[:, 0],
+        "cand": aligned["native_samples"][:, 0],
+        "sim": aligned["sim_samples"][:, 0],
     }
 
 

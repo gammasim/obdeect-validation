@@ -5,6 +5,7 @@ import pytest
 
 from obdeect_validation.adapters import camera_event_data as ced
 from obdeect_validation.adapters import optics_scan as scan
+from obdeect_validation.adapters import simtools_validate_optics as sv
 from obdeect_validation.adapters import structure_checks as sc
 
 ROWS = [
@@ -121,3 +122,12 @@ def test_area_summary_change_inside_the_angle():
         "area_on_axis_m2": 10.0,
         "area_offaxis_change_m2": 0.5,
     }
+
+
+def test_on_scratch_can_be_switched_off(tmp_path, monkeypatch):
+    """The command line of a setup run names its directory: it must stay after the run."""
+    monkeypatch.setenv("SCRATCH_DIR", str(tmp_path))
+    run = sv._on_scratch(lambda application, options, backend, output: output)
+    output = tmp_path / "setup"
+    assert run("app", {}, "sim_telarray", output) != output
+    assert run("app", {}, "sim_telarray", output, use_scratch=False) == output

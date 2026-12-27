@@ -314,8 +314,8 @@ def _on_scratch(run):
     """
 
     @functools.wraps(run)
-    def wrapper(application, options, backend, output, **kwargs):
-        scratch = os.environ.get("SCRATCH_DIR")
+    def wrapper(application, options, backend, output, *, use_scratch=True, **kwargs):
+        scratch = os.environ.get("SCRATCH_DIR") if use_scratch else None
         if not scratch:
             return run(application, options, backend, output, **kwargs)
         with tempfile.TemporaryDirectory(dir=scratch) as local:

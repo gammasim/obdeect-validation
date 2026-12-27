@@ -14,6 +14,7 @@ import pytest
 
 from obdeect_validation.adapters import camera_chunks as chunks
 from obdeect_validation.adapters import camera_common as cc
+from obdeect_validation.adapters import camera_event_data as ced
 from obdeect_validation.adapters import camera_stimuli as cs
 
 EVENTS, PIXELS, SAMPLES, GAINS = 2000, 500, 40, 2
@@ -145,3 +146,32 @@ def test_sample_memory_is_far_below_float64_copies(synthetic_chain):
     # An implementation with float64 copies holds the samples at least twice (list and array);
     # the peak must be at least 3x below that.
     assert peak * 3 <= 2 * float64_bytes, f"peak {peak / 1e9:.3f} GB"
+
+
+@pytest.mark.parametrize(
+    "inject", [cc.injection_scale_native, cc.injection_pixel_split_native]
+)
+def test_injected_samples_are_scaled_on_read(synthetic_chain, tmp_path, inject):
+    """The injected npz keeps uint16 samples; metrics equal those of float64 scaled copies."""
+    data = synthetic_chain
+    injected = inject(data.chain["native"], 0.98, tmp_path / "injected.npz")
+    with np.load(injected) as npz:
+        assert npz["samples"].dtype == np.uint16
+    factor = np.full(PIXELS, 0.98)
+    if inject is cc.injection_pixel_split_native:
+        factor[1::2] = 1.0
+    scaled = data.native["samples"].astype(float) * factor[:, None]
+    np.testing.assert_array_equal(
+        np.asarray(cc.read_camera_npz(injected)["samples"]), scaled
+    )
+    aligned = cc.aligned_events({**data.chain, "native": injected}, TELESCOPE)
+    rows = data.native["readout_index"][np.array(data.matched) - 1]
+    floats = {**aligned, "native_samples": scaled[rows]}
+    np.testing.assert_equal(
+        cs.single_pe_metrics(aligned, SETUP, N_BOOT),
+        cs.single_pe_metrics(floats, SETUP, N_BOOT),
+    )
+    np.testing.assert_equal(
+        ced.pulse_fwhm(aligned["native_samples"], PED),
+        ced.pulse_fwhm(floats["native_samples"], PED),
+    )
