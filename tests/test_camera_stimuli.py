@@ -330,6 +330,46 @@ def test_native_run_without_explicit_scale_keeps_zenith(
     assert ("--nsb" in argv) is nsb
 
 
+def test_native_run_forced_reads_every_event_at_the_forced_time(monkeypatch, tmp_path):
+    # obdeect reads a triggered event at its own trigger time: a forced run must not trigger.
+    seen = []
+    monkeypatch.setattr(cs.common, "command", lambda argv, log: seen.extend(argv))
+    monkeypatch.setattr(cs.cc, "check_enabled_pixels", lambda log, side: None)
+    model = tmp_path / "model.json"
+    model.write_text(json.dumps({"trigger": {"threshold": 55, "kind": "digital_sum"}}))
+    setup = _setup(seed=1, zenith_deg=20.0)
+    cs.native_run(setup, model, "s.pst", tmp_path / "o.npz", 0.0, True, 57.3)
+    argv = [str(a) for a in seen]
+    used = next(a for a in argv if a.endswith("model.json"))
+    trigger = json.loads(Path(used).read_text())["trigger"]
+    assert trigger == {"threshold": cs.UNREACHABLE_THRESHOLD, "kind": "digital_sum"}
+    assert argv[argv.index("--forced-readout-time") + 1] == "57.3"
+    assert json.loads(model.read_text())["trigger"]["threshold"] == 55
+
+
+def test_run_level_null_reference_compares_two_sim_telarray_seeds(
+    monkeypatch, tmp_path
+):
+    (tmp_path / "model.json").write_text("{}")
+    monkeypatch.setattr(cs.cc, "make_photons", lambda *a: ("p.pst", "p.iact", 3))
+    monkeypatch.setattr(cs.cc, "require_same_stimulus", lambda *a: None)
+    monkeypatch.setattr(cs.cc, "simtel_argv", lambda *a, **k: [])
+    monkeypatch.setattr(cs.cc, "simtel_seed", lambda setup: 10)
+    monkeypatch.setattr(cs, "native_argv", lambda *a: [])
+    monkeypatch.setattr(cs, "native_run", lambda *a: tmp_path / "native.npz")
+    monkeypatch.setattr(cs, "remove_inputs", lambda *a: None)
+    seeds = iter([tmp_path / "a" / "sim.simtel", tmp_path / "b" / "sim.simtel"])
+    monkeypatch.setattr(cs, "simtel_run", lambda *a: next(seeds))
+    monkeypatch.setattr(
+        cs.cc, "null_candidate", lambda setup, native, second, work, tag: second
+    )
+    setup = _setup()
+    setup.null_reference = True
+    chain = cs.run_level(setup, tmp_path, "t", 1, 1, 0.0)
+    assert chain["simtel"] == tmp_path / "a" / "sim.simtel"
+    assert chain["native"] == tmp_path / "b" / "sim.simtel"
+
+
 def test_simtel_as_native_empty_null_is_an_untriggered_sample(monkeypatch, tmp_path):
     # Low-light point: sim_telarray logs no trigger, so the null sample is empty, not an error.
     native = tmp_path / "native.npz"

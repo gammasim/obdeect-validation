@@ -7,13 +7,14 @@ Cherenkov light of simulated air showers through MSTS telescopes (MSTx-FlashCam)
 - These tests cover the obdeect optics only; the camera is simulated by sim_telarray.
 - **Image width (mean) of shower images differs:** +1.9 % (gamma rays, 20°), +2.9 % (protons, 20°).
 - obdeect images are wider (+1.4 to +2.9 %) and longer (+1.1 to +1.5 %) than sim_telarray images in all 3 data sets (90 % intervals above zero). Cause not investigated.
-- **Too few showers:** 1356 images in the smallest data set (validation plan: at least 1600); the image parameters are not decided.
+- **Data sets below the planned minimum of 1600 images:** protons, 20° (1356). 3 of their 4 image quantities are inconclusive.
 - **sim_telarray compared with itself differs** in: Image size (mean), gamma rays, 40°.
+- Photo-electrons per gamma-ray image (MSTS-01): -0.08 % (-0.21 to +0.04, accepted ±1 %).
 - 26 results: 2 differ, 7 inconclusive, 10 agree, 6 reported without limit, 1 not run or not possible.
 
 ## Image parameters of air showers
 
-Simulated showers through MSTS-02: photons traced by obdeect or by sim_telarray, camera simulated by sim_telarray in both. Same image cleaning (8 and 4 photo-electrons) and Hillas analysis. Showers per data set: gamma rays, 20°: 2988 images, gamma rays, 40°: 1998 images, protons, 20°: 1356 images.
+Simulated showers through MSTS-02: photons traced by obdeect or by sim_telarray, camera simulated by sim_telarray in both. Same image cleaning (8 and 4 photo-electrons) and Hillas analysis. Images per data set: gamma rays, 20°: 2988, gamma rays, 40°: 1998, protons, 20°: 1356.
 Table: obdeect − sim_telarray (90 % interval).
 
 | Quantity | Accepted | Gamma rays, 20° | Gamma rays, 40° | Protons, 20° |
@@ -45,6 +46,8 @@ Gamma rays at 20°, MSTS-01: obdeect optics followed by the sim_telarray camera,
 | Camera trigger probability | 0.0000 (+0.0000 to +0.0000) | ±0.02 | agrees |
 | Pixel-by-pixel image difference (reduced χ²) | 1.1495 | ≤ 2 | agrees |
 
+The limit of the pixel-by-pixel χ² is a provisional upper bound; it was not derived from a comparison of sim_telarray with itself.
+
 ![Photo-electrons per image in both tools](figures/chain-photoelectrons.png)
 
 2988 images. The right panel omits the 2 % largest differences.
@@ -59,4 +62,4 @@ Gamma rays at 20°, MSTS-01: obdeect optics followed by the sim_telarray camera,
 ## Source files
 
 - [hillas-8.0.0.json](../../cases/mst/hillas-8.0.0.json), [shower_chain_params.py](../../src/obdeect_validation/adapters/shower_chain_params.py), [optics-bypass1.json](../../cases/chain/optics-bypass1.json), [chain_optics.py](../../src/obdeect_validation/adapters/chain_optics.py)
-- Run directories: `/lustre/fs24/group/cta/users/maierg/tmp/full14-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full14-dev`
+- Run directories: `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full15-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-release`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix17-release`

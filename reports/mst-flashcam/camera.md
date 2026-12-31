@@ -5,9 +5,8 @@ Camera of MSTS-02 (MSTx-FlashCam), simulation models 8.0.0. obdeect camera simul
 ## Principal findings
 
 - **Pedestal test did not run:** sim_telarray had no pixel enabled for trigger at 30 × nominal night-sky background; no pedestal result at any level.
-- **Integrated charge differs:** +1.6 % (obdeect relative to sim_telarray) at 10 photo-electrons.
+- **Integrated charge differs:** +1.6 % (obdeect relative to sim_telarray) at 10 photo-electrons. Levels beyond ±1 %: 10 (+1.6 %), 100 (+1.3 %), 1000 (+1.1 %) photo-electrons.
 - **Intensity resolution (relative) differs:** -29.1 % (obdeect relative to sim_telarray) at 1000 photo-electrons.
-- Trigger times in the flat-field runs differ by 5.9–10.8 ns (reported without limit).
 - **Charge response to flat-field calibration light differs:** +1.80 % (accepted ± 1 %).
 - 27 results: 3 differ, 1 did not run, 1 inconclusive, 20 agree, 1 reported without limit, 1 not run or not possible.
 
@@ -25,17 +24,17 @@ Uniform light of 0.31 photo-electrons per pixel, 10000 events, high gain.
 
 ![Charge spectrum of the single photo-electron run](figures/single-pe.png)
 
-Limits of the test: the charge integrated over the readout window shows one broad distribution without a separate single photo-electron peak, so the two-Gaussian gain fit is weakly constrained. Lower panel: bins with more than 200 entries, approximate counting errors.
+Lower panel: bins with more than 200 entries, approximate counting errors.
 
 ## Pedestals under night-sky background
 
-Forced readout of the camera without light and with night-sky background at 1, 3 and 10 times the nominal rate, 1000 events per level.
+Forced readout of the camera without light and with night-sky background at multiples of the nominal rate.
 
 | Quantity | Difference or value | Accepted | Result |
 |---|---|---|---|
 | Pedestal mean and rms, all night-sky levels | no result | ±0.5 ADC, ±2 % | **did not run (error)** |
 
-**The test produced no result.** In both parts of the run, sim_telarray stopped at the 30 × nominal level. Its log states:
+**The test produced no result.** All 2 parts of the run stopped in sim_telarray at the 30 × nominal level. Its log states:
 
     No pixels enabled for trigger in telescope 1.
     Check the nightsky backgrounds and current limits.
@@ -44,7 +43,7 @@ No level of this test, including those below 30 ×, was evaluated. The DC-couple
 
 ## Linearity, gain channels and intensity resolution
 
-Flat-field flashes of 1, 10, 100 and 1000 photo-electrons per pixel, 504 events each. Intensity resolution: rms over mean of the summed camera charge per event. Each row gives the level with the worst result.
+Flat-field flashes of 1, 10, 100 and 1000 photo-electrons per pixel, 504 events each, read out with a forced trigger. Intensity resolution: rms over mean of the summed camera charge per event. Each row gives the level with the worst result.
 
 | Quantity | Difference or value | Accepted | Result |
 |---|---|---|---|
@@ -53,14 +52,14 @@ Flat-field flashes of 1, 10, 100 and 1000 photo-electrons per pixel, 504 events 
 | Deviation of the transfer function from a straight line | -0.06 % (-0.19 to +0.08) | ±3 % | agrees |
 | Clipping at the 16-bit limit (65535 counts) | not reached and not compared | exact | not run |
 
-![Charge difference, intensity resolution and trigger time](figures/linearity.png)
+![Charge difference and intensity resolution](figures/linearity.png)
 
-- **Trigger times of the flat-field runs differ by 5.9–10.8 ns, depending on intensity.** No limit is applied here; the dedicated trigger-time test (trigger page) uses a different time definition and does not show this difference. Cause not investigated.
-- The obdeect intensity resolution is smaller than that of sim_telarray by up to 29 %. The self-comparison uses identical seeds, so the difference between two independent sim_telarray runs is not known. Cause not investigated.
+- No trigger time is tested here. The readout reference times recorded for the forced readout differ by 5.9–10.8 ns between the tools. Whether both readout windows cover the same part of the pulse was not checked.
+- The obdeect intensity resolution differs from that of sim_telarray by -29 to -1 % over the four intensities. The self-comparison of this test compares one sim_telarray run with itself, so the difference between two independent sim_telarray runs is not known. Cause not investigated.
 
 ## Flasher and flat-field response
 
-Same photons on the camera in both tools: a flasher run of 200 events, and the response to the flat-field calibration light at 1 to 100 photo-electrons.
+Same photons on the camera in both tools: a flasher run of 200 events, and the response to the flat-field calibration light.
 
 | Quantity | Difference or value | Accepted | Result |
 |---|---|---|---|
@@ -88,6 +87,8 @@ Same photons on the camera in both tools: a flasher run of 200 events, and the r
 | Peak time of the highest sample: rms | -0.55 % (-1.48 to +0.39) | ±3 % | agrees |
 | Pulse-fit time: mean | -0.036 ns (-0.074 to +0.002) | ±0.1 ns | agrees |
 | Pulse-fit time: rms | -0.95 % (-1.73 to -0.16) | ±3 % | agrees |
+
+The distribution tests report no p-value above 0.25.
 
 ![Arrival-time spread and mean difference](figures/peak-time.png)
 
@@ -117,4 +118,4 @@ Sources: [nsb-spectral-folding.json](../../cases/site/nsb-spectral-folding.json)
 ## Source files
 
 - [single-pe-8.0.0.json](../../cases/camera/single-pe-8.0.0.json), [camera_methods.py](../../src/obdeect_validation/adapters/camera_methods.py), [pedestal-nsb-8.0.0.json](../../cases/camera/pedestal-nsb-8.0.0.json), [camera_stimuli.py](../../src/obdeect_validation/adapters/camera_stimuli.py), [linearity-8.0.0.json](../../cases/camera/linearity-8.0.0.json), [camera_event_data.py](../../src/obdeect_validation/adapters/camera_event_data.py), [flasher-8.0.0.json](../../cases/camera/flasher-8.0.0.json), [flasher-response.json](../../cases/cal/flasher-response.json), [pulse-sampling-8.0.0.json](../../cases/camera/pulse-sampling-8.0.0.json), [time-offsets-8.0.0.json](../../cases/camera/time-offsets-8.0.0.json), [transit-compensation-8.0.0.json](../../cases/camera/transit-compensation-8.0.0.json), [peak-time-8.0.0.json](../../cases/camera/peak-time-8.0.0.json)
-- Run directories: `/lustre/fs24/group/cta/users/maierg/tmp/full14-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full14-dev`
+- Run directories: `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full15-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-release`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix17-release`

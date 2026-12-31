@@ -7,7 +7,7 @@ Scope: light emission of the telescope flashers (LST CaliBox, NectarCAM and Flas
 | Test | Reference | Result | Outcome | Test definition |
 |---|---|---|---|---|
 | Emission time, pulse shape, angles, wavelength (FL-01), limit 0.1 % | analytic | largest moment difference 0.026 % | agrees (4 of 4) | [cal.flasher.emission-lsfn](../../cases/cal/flasher-emission.json), [cal.flasher.emission-nectarcam](../../cases/cal/flasher-emission.json), [cal.flasher.emission-flashcam](../../cases/cal/flasher-emission.json), [cal.flasher.emission-ssfs](../../cases/cal/flasher-emission.json) |
-| Photon density and time at the camera plane (FL-02/03/09), limits 0.5 %, 0.05 ns | LightEmission | density 0.80 %, time 0.027 ns | inconclusive (statistics) (5 of 5) | [cal.flasher.map-element-lsfn](../../cases/cal/flasher-map.json), [cal.flasher.map-element-msfn](../../cases/cal/flasher-map.json), [cal.flasher.map-element-msff](../../cases/cal/flasher-map.json), [cal.flasher.map-ssfs](../../cases/cal/flasher-map.json), [cal.flasher.map-dish](../../cases/cal/flasher-map.json) |
+| Photon density and time at the camera plane (FL-02/03/09), limits 0.5 %, 0.05 ns | LightEmission | density 0.91 %, time 0.027 ns | inconclusive (statistics) (5 of 5) | [cal.flasher.map-element-lsfn](../../cases/cal/flasher-map.json), [cal.flasher.map-element-msfn](../../cases/cal/flasher-map.json), [cal.flasher.map-element-msff](../../cases/cal/flasher-map.json), [cal.flasher.map-ssfs](../../cases/cal/flasher-map.json), [cal.flasher.map-dish](../../cases/cal/flasher-map.json) |
 | Camera p.e., charge, pulse width, 200 flashes (FL-04/06/11) | sim_telarray | p.e. 0.65 %, charge 0.48 %, width 0.14 % | agrees (6 of 6) | [camera.flasher-lstn01-8.0.0](../../cases/camera/flasher-8.0.0.json), [camera.flasher-lstn02-8.0.0](../../cases/camera/flasher-8.0.0.json), [camera.flasher-lsts01-8.0.0](../../cases/camera/flasher-8.0.0.json), [camera.flasher-mstn02-8.0.0](../../cases/camera/flasher-8.0.0.json), [camera.flasher-msts02-8.0.0](../../cases/camera/flasher-8.0.0.json), [camera.flasher-ssts01-8.0.0](../../cases/camera/flasher-8.0.0.json) |
 | Same, model 7.0.0 (regression) | sim_telarray | p.e. 0.17 % | agrees | [camera.flasher-lstn01-7.0.0](../../cases/camera/flasher-8.0.0.json) |
 | Camera response at 1–100 p.e. (FL-04), limit 1 % | sim_telarray | largest p.e. 0.71 %, charge 1.80 % | agrees (2), **differs** (2) | [cal.flasher.response-lstn01](../../cases/cal/flasher-response.json), [cal.flasher.response-mstn02](../../cases/cal/flasher-response.json), [cal.flasher.response-msts02](../../cases/cal/flasher-response.json), [cal.flasher.response-ssts01](../../cases/cal/flasher-response.json) |
@@ -16,8 +16,8 @@ Scope: light emission of the telescope flashers (LST CaliBox, NectarCAM and Flas
 | NectarCAM light front, 2-D Gaussian fit (FL-12) | measurement | σ = 10.94°, χ²/ndf 0.99 | agrees | [cal.flasher.lightfront-nectarcam](../../cases/cal/flasher-lightfront-nectarcam.json) |
 | SST M2 flasher beam fit (FL-13) | none | σ = 8.2°, χ²/ndf 685 | reported, no limit | [cal.flasher.beamfit-ssfs](../../cases/cal/flasher-beamfit-ssfs.json) |
 | Flasher light blocked by telescope structure (FL-08/14) | none | LST 11 %; NectarCam 94 %; FlashCam 53 % | reported, no limit (3 of 3) | [cal.flasher.blocked-lst](../../cases/cal/flasher-blocked-lst.json), [cal.flasher.blocked-nectarcam](../../cases/cal/flasher-blocked-nectarcam.json), [cal.flasher.blocked-flashcam](../../cases/cal/flasher-blocked-flashcam.json) |
-| Flasher chain through simtools, total p.e. and pixel shares | LightEmission chain | largest p.e. difference 0.09 % | agrees (7 of 7) | [sources.simtools-flasher-chain](../../cases/sources/simtools-flasher-chain.json), [sources.simtools-flasher-chain-lsfn](../../cases/sources/simtools-flasher-chain.json), [sources.simtools-flasher-chain-nectarcam](../../cases/sources/simtools-flasher-chain.json), [sources.simtools-flasher-chain-flashcam](../../cases/sources/simtools-flasher-chain.json), [sources.simtools-flasher-chain-sst](../../cases/sources/simtools-flasher-chain-sst.json), [sources.simtools-flasher-chain-traced-window-lsfn](../../cases/sources/simtools-flasher-chain.json), [sources.simtools-flasher-chain-traced-window-lsfs](../../cases/sources/simtools-flasher-chain.json) |
-| Generic dish flasher, emission and camera | LightEmission ff-1m | p.e. -0.08 ± 0.23 %; time RMS -3.4 ± 0.3 % | **differs** | [sources.flasher-dish](../../cases/sources/emission-camera.json) |
+| Flasher chain through simtools, total p.e. and pixel shares | LightEmission chain | largest p.e. difference 0.14 % | agrees (7 of 7) | [sources.simtools-flasher-chain](../../cases/sources/simtools-flasher-chain.json), [sources.simtools-flasher-chain-lsfn](../../cases/sources/simtools-flasher-chain.json), [sources.simtools-flasher-chain-nectarcam](../../cases/sources/simtools-flasher-chain.json), [sources.simtools-flasher-chain-flashcam](../../cases/sources/simtools-flasher-chain.json), [sources.simtools-flasher-chain-sst](../../cases/sources/simtools-flasher-chain-sst.json), [sources.simtools-flasher-chain-traced-window-lsfn](../../cases/sources/simtools-flasher-chain.json), [sources.simtools-flasher-chain-traced-window-lsfs](../../cases/sources/simtools-flasher-chain.json) |
+| Generic dish flasher, emission and camera | LightEmission ff-1m | p.e. +0.04 ± 0.22 %; time RMS -3.9 ± 0.3 % | **differs** | [sources.flasher-dish](../../cases/sources/emission-camera.json) |
 | Generic flasher via secondary mirror, emission only | LightEmission ff-gct | photons +0.00 ± 0.22 % | agrees | [sources.flasher-secondary](../../cases/sources/emission-stage1.json) |
 | LED light file: event, photon numbers, positions | independent reading | count differences: 0 | agrees | [sources.led-reference](../../cases/sources/led-reference.json) |
 
@@ -40,7 +40,7 @@ The FlashCam values in the run differ from the test title and the validation pla
 
 ![Radial density and time](figures/flasher_maps.png)
 
-Error bars: 90 % interval. Shaded: accepted range. Density is inconclusive for LST, NectarCam, FlashCam, SST (via M2), generic dish: the statistical error of the inner or worst bin is too large. LightEmission stores times in steps of 1/32 ns.
+Error bars: 90 % interval. Shaded: accepted range. Density is inconclusive for LST, NectarCam, FlashCam, SST (via M2), generic dish: the statistical error of the radial bin with the largest difference is too large for the 0.5 % limit. LightEmission stores times in steps of 1/32 ns.
 
 ## Camera response
 
@@ -70,18 +70,20 @@ The pixel differences between the tools are of the same size (within 10 %) as th
 
 ![p.e. per flash](figures/flasher_chains.png)
 
-Flasher simulated with simtools: obdeect emission up to the camera entrance against LightEmission, both followed by the sim_telarray camera. Pixel shares agree (reduced χ² 0.54–1.08).
+Flasher simulated with simtools: obdeect emission up to the camera entrance against LightEmission, both followed by the sim_telarray camera. Pixel shares agree (reduced χ² 0.54–1.07).
+
+A repeat of the SSTS SSFS comparison with unchanged settings does not agree: pixel-share p-value 0.0007, limit 0.001 (first run 0.02).
 
 ## Generic dish flasher: arrival-time width
 
 ![Arrival times](figures/flasher_dish_time.png)
 
-ff-1m times take 6 values spaced 1/32 ns. Time RMS: ff-1m 0.0452 ns, obdeect 0.0437 ns, obdeect rounded to 1/32 ns 0.0448 ns. The -3.4 % difference reduces to -0.8 % after rounding (limit 3 %): within the limit once the time step of the reference file is applied. A known, unfixed sim_telarray LightEmission bug in the bunch times produces such a step.
+ff-1m times take 6 values spaced 1/32 ns. Time RMS: ff-1m 0.0454 ns, obdeect 0.0437 ns, obdeect rounded to 1/32 ns 0.0448 ns. The -3.9 % difference reduces to -1.4 % after rounding (limit 3 %): within the limit once the time step of the reference file is applied. A known, unfixed sim_telarray LightEmission bug in the bunch times produces such a step.
 
 ## Limits of the tests
 
 - Photon-number fluctuation: the model value is 0, so the RMS is 0 by construction.
-- Blocked fractions have no reference. The NectarCam value is large; cause not investigated. The FlashCam request uses 400 nm and a 5.5° Lambertian profile.
+- Blocked fractions have no reference; a comparison with the projected area of the obstructions is open. The NectarCam value is large; cause not investigated. The FlashCam request uses 400 nm and a 5.5° Lambertian profile.
 - SST beam fit: a Gaussian does not describe a filled cone, hence the large χ²/ndf.
 - Measured NectarCAM light front: σ = 0.1928 rad (11.05°). The light-front test compares with this measurement, not with sim_telarray.
 - Flasher via secondary: the camera stage did not run; the outcome "agrees" covers the emission stage only.
@@ -95,4 +97,4 @@ ff-1m times take 6 values spaced 1/32 ns. Time RMS: ff-1m 0.0452 ns, obdeect 0.0
 
 ## Source files
 
-Test definitions are linked in the summary table. Numbers and figures are read from the run directories `/lustre/fs24/group/cta/users/maierg/tmp/full14-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full14-dev` (per test: `summary.json` with limits, `<identifier>/details.json` and work files). Page generator: `scripts/review/` and `scripts/review_reports.py`.
+Test definitions are linked in the summary table. Numbers and figures are read from the run directories `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full15-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-release`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix17-release` (per test: `summary.json` with limits, `<identifier>/details.json` and work files). Page generator: `scripts/review/` and `scripts/review_reports.py`.

@@ -4,8 +4,8 @@ Camera trigger of MSTN-02 (MSTx-NectarCam), simulation models 8.0.0, majority tr
 
 ## Principal findings
 
-- Trigger logic, groups, turn-on and timing: 8 results agree.
-- The accidental trigger rate is inconclusive and no safe threshold was obtained.
+- Trigger logic, groups, turn-on and timing: 8 of 10 results agree. Others: Spread of discriminator thresholds and amplitudes between pixels (trigger logic): not run; Triggered fraction, worst intensity (turn-on of the whole camera): inconclusive (statistics).
+- The accidental trigger rate is inconclusive (+8 %, 90 % interval -63 to +80 %) and no safe threshold was obtained.
 - 12 results: 2 inconclusive, 8 agree, 2 not run or not possible.
 
 ## Trigger logic
@@ -61,7 +61,7 @@ Trigger rate without signal photons against threshold, nominal background, 2000 
 ![Accidental trigger rate against threshold](figures/bias-curve.png)
 
 - At threshold 10 every event triggered in both tools; these points carry no information.
-- At the highest threshold (20) only 13 (obdeect) and 12 (sim_telarray) events triggered. The exposure is too short to compare rates near the operating point.
+- At the highest threshold (20) only 13 (obdeect) and 12 (sim_telarray) events triggered. This is below the model threshold (28.6 mV); rates at the operating point were not simulated.
 
 ## Trigger time
 
@@ -75,7 +75,6 @@ Flashes of fixed intensity, 200 events. Time of the camera trigger relative to t
 ![Distribution of the trigger time](figures/trigger-time.png)
 
 - rms: 0.100 ns (sim_telarray), 0.113 ns (obdeect).
-- Trigger times of the flat-field linearity runs differ by several ns between the tools (camera page).
 
 ## Test reliability
 
@@ -85,4 +84,4 @@ Flashes of fixed intensity, 200 events. Time of the camera trigger relative to t
 ## Source files
 
 - [nectarcam.trg.variations-mstn02.json](../../cases/nectarcam/nectarcam.trg.variations-mstn02.json), [trigger-kernels.json](../../cases/camera/trigger-kernels.json), [trigger-topology-8.0.0.json](../../cases/camera/trigger-topology-8.0.0.json), [trigger_kernels.py](../../src/obdeect_validation/adapters/trigger_kernels.py), [turnon-group-8.0.0.json](../../cases/camera/turnon-group-8.0.0.json), [trigger_group_turnon.py](../../src/obdeect_validation/adapters/trigger_group_turnon.py), [trigger-8.0.0.json](../../cases/camera/trigger-8.0.0.json), [camera_trigger.py](../../src/obdeect_validation/adapters/camera_trigger.py), [nectarcam.trg.bias-curve-mstn02.json](../../cases/nectarcam/nectarcam.trg.bias-curve-mstn02.json), [timing-8.0.0.json](../../cases/camera/timing-8.0.0.json), [camera_timing.py](../../src/obdeect_validation/adapters/camera_timing.py)
-- Run directories: `/lustre/fs24/group/cta/users/maierg/tmp/full14-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full14-dev`
+- Run directories: `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full15-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-release`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix17-release`

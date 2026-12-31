@@ -21,11 +21,11 @@ CORSIKA gamma rays, 0.1–3 TeV, zenith 20°: obdeect ray tracing followed by th
 
 ![photoelectrons per image, both chains](figures/showers-pe.png)
 
-- p.e. per image: -0.72 % ± 0.29 % (accepted ±1 %), inconclusive: the error exceeds a quarter of the range.
+- p.e. per image: -0.72 % ± 0.29 % (accepted ±1 %): inconclusive (statistics); the error exceeds a quarter of the range.
 - Mean arrival time: -0.005 ± 0.009 ns (accepted ±0.1). Pixel image χ²/ndf 1.054 (loose limit 2, not derived from a self-comparison).
-- Trigger probability: +0.4 ± 0.7 points (3000 events, 1465 trigger in both; accepted ±2), inconclusive.
+- Trigger probability: +0.4 ± 0.7 points (3000 events, 1465 trigger in both; accepted ±2): inconclusive (statistics).
 - 1465 paired images from 442 distinct showers (showers are reused at several core positions). The plan asks for at least 3000 showers.
-- The reference self-test is also inconclusive: the sample is too small for these ranges.
+- Reference self-test: inconclusive.
 
 ## Image parameters
 
@@ -33,15 +33,16 @@ The same two chains; Hillas parameters of images after tail-cut cleaning (8 / 4 
 
 ![image parameter differences](figures/showers-hillas.png)
 
-Points: obdeect − sim_telarray with 90 % interval; green: accepted range; orange squares: interval reaches beyond the range.
+Points: obdeect − sim_telarray with 90 % interval; green: accepted range; orange squares: interval reaches beyond the range. No band: no accepted range.
 
 Time gradient, mean difference in ns/deg (provisional range ±0.12): gamma, zenith 20° +0.03 ± 0.03; gamma, zenith 40° +0.14 ± 0.13; proton, zenith 20° -0.03 ± 0.07.
 
 ![Hillas distributions, gamma rays at 20 degrees](figures/showers-distributions.png)
 
-- **Gamma rays at 20°: size differs by +2.12 % and length by +2.84 %** (accepted ±1 %). Cause not investigated.
-- The photoelectron test above, on the same shower file, gives -0.72 %: the opposite sign. It counts simulated p.e. per image; this test sums the cleaned pixel signal. The two have not been reconciled.
-- The other two samples are inconclusive, as is the reference self-test of all three.
+- **Gamma rays at 20°:** size +2.12 % ± 0.66 %, differs; width +1.36 % ± 0.66 %, inconclusive (statistics); length +2.84 % ± 0.71 %, differs; distance +0.86 % ± 0.29 %, no accepted range (accepted ±1 % where a range applies). Cause not investigated.
+- The photoelectron test above, on the same shower file, gives -0.72 %, the opposite sign to the size difference. It counts simulated p.e. per image; this test sums the cleaned pixel signal. The two have not been reconciled.
+- Other samples: gamma, zenith 40°: inconclusive (statistics); proton, zenith 20°: inconclusive (statistics).
+- Reference self-test of the three samples: inconclusive.
 
 ## Efficiency factors in the combined chain
 
@@ -63,4 +64,4 @@ A value of 1.000 in the combined chain means sim_telarray ignores its own settin
 | Image parameters | [hillas-8.0.0.json](../../cases/sst/hillas-8.0.0.json) | [shower_chain_params.py](../../src/obdeect_validation/adapters/shower_chain_params.py) | `sst.shw.hillas-ssts01-gamma20-8.0.0`, `sst.shw.hillas-ssts01-gamma40-8.0.0`, `sst.shw.hillas-ssts01-proton20-8.0.0` |
 | Efficiency factors | [dbg-bookkeeping-ssts01.json](../../cases/sst/dbg-bookkeeping-ssts01.json) | [sst_bookkeeping.py](../../src/obdeect_validation/adapters/sst_bookkeeping.py) | `sst.dbg.bookkeeping-ssts01` |
 
-Run output: `/lustre/fs24/group/cta/users/maierg/tmp/full14-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full14-dev` (a later run replaces an earlier one per test).
+Run output: `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full15-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-release`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix17-release` (a later run replaces an earlier one per test).

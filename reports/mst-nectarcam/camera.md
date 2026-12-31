@@ -6,8 +6,7 @@ Camera of MSTN-02 (MSTx-NectarCam), simulation models 8.0.0. obdeect camera simu
 
 - **Single photo-electron charge differs:** obdeect is +1.47 % from sim_telarray (accepted ± 1 %). Cause not investigated.
 - **Intensity resolution (relative) differs:** -9.5 % (obdeect relative to sim_telarray) at 100 photo-electrons.
-- Trigger times in the flat-field runs differ by 3.3–8.9 ns (reported without limit).
-- 37 results: 2 differ, 1 inconclusive, 27 agree, 4 reported without limit, 3 not run or not possible.
+- 38 results: 2 differ, 1 inconclusive, 27 agree, 5 reported without limit, 3 not run or not possible.
 
 ## Single photo-electron response
 
@@ -23,11 +22,11 @@ Uniform light of 0.3 photo-electrons per pixel, 10000 events, high gain.
 
 ![Charge spectrum of the single photo-electron run](figures/single-pe.png)
 
-Limits of the test: the charge integrated over the readout window shows one broad distribution without a separate single photo-electron peak, so the two-Gaussian gain fit is weakly constrained. Lower panel: bins with more than 200 entries, approximate counting errors.
+Limits of the test: the charge integrated over the readout window shows one broad distribution without a separate single photo-electron peak. The two-Gaussian gain fit is weakly constrained and its gains are not a measurement. Lower panel: bins with more than 200 entries, approximate counting errors.
 
 ## Pedestals under night-sky background
 
-Forced readout of the camera without light and with night-sky background at 1, 3 and 10 times the nominal rate, 1000 events per level.
+Forced readout of the camera without light and with night-sky background at multiples of the nominal rate, 1000 events per level.
 
 | Quantity | Difference or value | Accepted | Result |
 |---|---|---|---|
@@ -49,7 +48,7 @@ Forced readout of the camera without light and with night-sky background at 1, 3
 
 ## Linearity, gain channels and intensity resolution
 
-Flat-field flashes of 1, 10, 100 and 1000 photo-electrons per pixel, 504 events each. Intensity resolution: rms over mean of the summed camera charge per event. Each row gives the level with the worst result.
+Flat-field flashes of 1, 10, 100 and 1000 photo-electrons per pixel, 504 events each, read out with a forced trigger. Intensity resolution: rms over mean of the summed camera charge per event. Each row gives the level with the worst result.
 
 | Quantity | Difference or value | Accepted | Result |
 |---|---|---|---|
@@ -59,19 +58,20 @@ Flat-field flashes of 1, 10, 100 and 1000 photo-electrons per pixel, 504 events 
 | Deviation of the transfer function from a straight line | -0.01 % (-0.14 to +0.13) | ±3 % | agrees |
 | High-gain to low-gain charge ratio | +0.01 % (-0.08 to +0.10) | ±0.5 % | agrees |
 | High-gain to low-gain ratio, sim_telarray and obdeect (measured 13.1) | 13.98 and 13.98 | no limit | reported, no limit |
-| Samples clipped at 4095 counts in one tool only (100 and 1000 photo-electrons) | 524442 and 3791653 | no limit applied (plan: exact) | reported, no limit |
+| High-gain samples at 4095 counts in one tool only (100 and 1000 photo-electrons) | 524442 and 3791653 | no limit applied (plan: exact) | reported, no limit |
+| Pixel events with clipped high gain, sim_telarray / obdeect (100 and 1000 photo-electrons) | 14.1 % / 13.9 % and 58.8 % / 58.8 % | no limit | reported, no limit |
 | Linearity and timing against front-end board measurements | not implemented |  | not run |
 | Linearity ranges of the requirement (high gain 0.04–400, low gain 20–3000 p.e.) | not implemented |  | not run |
 | Single-pixel time resolution against intensity (requirement < 1 ns) | not implemented |  | not run |
 
-![Charge difference, intensity resolution and trigger time](figures/linearity.png)
+![Charge difference and intensity resolution](figures/linearity.png)
 
-- **Trigger times of the flat-field runs differ by 3.3–8.9 ns, depending on intensity.** No limit is applied here; the dedicated trigger-time test (trigger page) uses a different time definition and does not show this difference. Cause not investigated.
-- The obdeect intensity resolution is smaller than that of sim_telarray by up to 10 %. The self-comparison uses identical seeds, so the difference between two independent sim_telarray runs is not known. Cause not investigated.
+- No trigger time is tested here. The readout reference times recorded for the forced readout differ by 3.3–8.9 ns between the tools. Whether both readout windows cover the same part of the pulse was not checked.
+- The obdeect intensity resolution differs from that of sim_telarray by -10 to +4 % over the four intensities. The self-comparison of this test compares one sim_telarray run with itself, so the difference between two independent sim_telarray runs is not known. Cause not investigated.
 
 ## Flasher and flat-field response
 
-Same photons on the camera in both tools: a flasher run of 200 events, and the response to the flat-field calibration light at 1 to 100 photo-electrons.
+Same photons on the camera in both tools: a flasher run of 200 events, and the response to the flat-field calibration light.
 
 | Quantity | Difference or value | Accepted | Result |
 |---|---|---|---|
@@ -87,7 +87,7 @@ Same photons on the camera in both tools: a flasher run of 200 events, and the r
 | Pixel-to-pixel charge spread | +0.68 % (-0.45 to +1.80) | ±5 % | agrees |
 | Pixel-to-pixel spread, sim_telarray and obdeect (measured coefficient spread 2 %) | 2.01 % and 2.02 % | no limit | reported, no limit |
 
-The distribution test reports p-values up to 0.25.
+The implementation of the distribution test reports no p-value above 0.25.
 
 ## Night-sky and calibration-source inputs
 
@@ -110,9 +110,9 @@ Sources: [nsb-spectral-folding.json](../../cases/site/nsb-spectral-folding.json)
 ## Test reliability
 
 - Self-comparison of sim_telarray gives exactly zero, so it carries no information on random scatter: Mean integrated charge; Gain from a two-Gaussian fit of the spectrum; Gain from photon statistics; pedestal mean; pedestal rms; integrated charge; intensity resolution (relative); fraction of pixels switched to low gain; Deviation of the transfer function from a straight line; Flat-field light: integrated charge, worst intensity; Pixel-to-pixel charge spread.
-- **Introduced error not detected**: Mean integrated charge; Gain from a two-Gaussian fit of the spectrum; Deviation of the transfer function from a straight line; High-gain to low-gain charge ratio; flasher response; Flat-field coefficients: mean.
+- **Introduced error not detected**: Mean integrated charge; Gain from a two-Gaussian fit of the spectrum; Deviation of the transfer function from a straight line; flasher response; Flat-field coefficients: mean.
 
 ## Source files
 
 - [single-pe-8.0.0.json](../../cases/camera/single-pe-8.0.0.json), [camera_methods.py](../../src/obdeect_validation/adapters/camera_methods.py), [pedestal-nsb-8.0.0.json](../../cases/camera/pedestal-nsb-8.0.0.json), [camera_stimuli.py](../../src/obdeect_validation/adapters/camera_stimuli.py), [linearity-8.0.0.json](../../cases/camera/linearity-8.0.0.json), [camera_event_data.py](../../src/obdeect_validation/adapters/camera_event_data.py), [flatfield-coefficients-8.0.0.json](../../cases/camera/flatfield-coefficients-8.0.0.json), [pixel-flat-8.0.0.json](../../cases/camera/pixel-flat-8.0.0.json), [flasher-8.0.0.json](../../cases/camera/flasher-8.0.0.json), [flasher-response.json](../../cases/cal/flasher-response.json)
-- Run directories: `/lustre/fs24/group/cta/users/maierg/tmp/full14-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full14-dev`
+- Run directories: `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full15-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-release`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix17-release`

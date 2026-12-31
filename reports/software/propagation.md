@@ -31,13 +31,13 @@ Tests with exact counts only, or without a residual, are not in the figure.
 
 ![Refraction error against zenith angle](figures/prop-refraction.png)
 
-**The position error exceeds the accepted maximum at 70°, 75°, 80°, 82°, 85°, 87°.** Largest excess: 387 µm at 87° (accepted 4 µm). The time error is within its maximum at all angles. Reference: Snell ray integration. CORSIKA deviates from the same reference by 26 m at 87°. Cause of the obdeect excess not investigated.
+**The position error exceeds the accepted maximum at 70°, 75°, 80°, 82°, 85°, 87°.** Largest error relative to the maximum: 387 µm at 87° (accepted 4 µm). The time error is within its maximum at all angles. Reference: Snell ray integration. CORSIKA deviates from the same reference by 26 m at 87°. Cause of the obdeect excess not investigated.
 
 ## Upward laser light
 
 ![Arrival-time distribution of scattered laser light](figures/prop-lidar.png)
 
-Collected fraction per arrival-time bin. Total yield deviations in standard deviations: -1.0 (100 m), -1.5 (1 km), +0.2 (downward); accepted ± 4.
+Collected fraction per arrival-time bin. Total yield deviations in standard deviations: -1.0 (100 m), -1.5 (1 km), +0.2 (downward). Largest deviation of a single time bin: 2.1 standard deviations. Accepted: ± 4.
 
 ## Extinction of curved CORSIKA showers
 
@@ -46,7 +46,7 @@ Collected fraction per arrival-time bin. Total yield deviations in standard devi
 | 65° | 0.4452 | 0.4436 | 0.4430 | +0.0016 |
 | 75° | 0.3359 | 0.3352 | 0.3333 | +0.0007 |
 
-Result: inconclusive (statistics); worst difference +0.0016 [+0.0009, +0.0022] against ± 0.001.
+Result: inconclusive (statistics); worst difference +0.0016 [+0.0009, +0.0022] against ± 0.001. The central value lies outside the accepted range.
 
 ## Bookkeeping on a real shower
 
@@ -65,4 +65,4 @@ Definitions: [propagation](../../cases/propagation).
 
 Analysis code: [refraction_high_zenith.py](../../src/obdeect_validation/adapters/refraction_high_zenith.py), [upward_lidar.py](../../src/obdeect_validation/adapters/upward_lidar.py), [sphere_geometry.py](../../src/obdeect_validation/adapters/sphere_geometry.py), [curvature_corsika_extinction.py](../../src/obdeect_validation/adapters/curvature_corsika_extinction.py), [refraction_curved_reference.py](../../src/obdeect_validation/adapters/refraction_curved_reference.py).
 
-Raw output (`<run>/gate/<test name>/`): `/lustre/fs24/group/cta/users/maierg/tmp/full14-release`.
+Raw output (`<run>/gate/<test name>/`): `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`.

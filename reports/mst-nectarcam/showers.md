@@ -5,12 +5,13 @@ Cherenkov light of simulated air showers through MSTN telescopes (MSTx-NectarCam
 ## Principal findings
 
 - These tests cover the obdeect optics only; the camera is simulated by sim_telarray.
-- **Too few showers:** 99 images in the smallest data set (validation plan: at least 1600); the image parameters are not decided.
+- **Data sets below the planned minimum of 1600 images:** gamma rays, 20° (99). 4 of their 4 image quantities are inconclusive.
+- Photo-electrons per gamma-ray image (MSTN-01): +0.09 % (-0.51 to +0.69, accepted ±1 %).
 - 14 results: 6 inconclusive, 3 agree, 2 reported without limit, 3 not run or not possible.
 
 ## Image parameters of air showers
 
-Simulated showers through MSTN-02: photons traced by obdeect or by sim_telarray, camera simulated by sim_telarray in both. Same image cleaning (8 and 4 photo-electrons) and Hillas analysis. Showers per data set: gamma rays, 20°: 99 images.
+Simulated showers through MSTN-02: photons traced by obdeect or by sim_telarray, camera simulated by sim_telarray in both. Same image cleaning (8 and 4 photo-electrons) and Hillas analysis. Images per data set: gamma rays, 20°: 99.
 Table: obdeect − sim_telarray (90 % interval).
 
 | Quantity | Accepted | Gamma rays, 20° |
@@ -44,6 +45,8 @@ Gamma rays at 20°, MSTN-01: obdeect optics followed by the sim_telarray camera,
 | Camera trigger probability | 0.0000 (-0.0233 to +0.0233) | ±0.02 | inconclusive (statistics) |
 | Pixel-by-pixel image difference (reduced χ²) | 1.1714 | ≤ 2 | agrees |
 
+The limit of the pixel-by-pixel χ² is a provisional upper bound; it was not derived from a comparison of sim_telarray with itself.
+
 ![Photo-electrons per image in both tools](figures/chain-photoelectrons.png)
 
 98 images. The right panel omits the 2 % largest differences.
@@ -56,4 +59,4 @@ Gamma rays at 20°, MSTN-01: obdeect optics followed by the sim_telarray camera,
 ## Source files
 
 - [hillas-8.0.0.json](../../cases/mst/hillas-8.0.0.json), [shower_chain_params.py](../../src/obdeect_validation/adapters/shower_chain_params.py), [optics-bypass1.json](../../cases/chain/optics-bypass1.json), [chain_optics.py](../../src/obdeect_validation/adapters/chain_optics.py)
-- Run directories: `/lustre/fs24/group/cta/users/maierg/tmp/full14-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full14-dev`
+- Run directories: `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full15-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-release`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix17-release`

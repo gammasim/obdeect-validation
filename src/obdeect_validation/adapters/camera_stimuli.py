@@ -13,8 +13,8 @@ Modes (--mode):
   gain and photostatistics gain per tool with paired-bootstrap relative difference (NC-REQ-05/06).
 - linearity: one run per level (pe per pixel levels, photons = level x --photons-per-pe). Charge bias per
   level, worst level; HG->LG switch fraction (two-gain cameras); clipping; SiPM saturation scale (--cells);
-  trigger time per level (camera_timing.timing_metrics; LST-CAM-06, NC-CAM-04, SST-CAM-06); intensity
-  resolution per level (B-TEL-1010); transfer-function deviation (B-TEL-1390).
+  intensity resolution per level (B-TEL-1010); transfer-function deviation (B-TEL-1390). No trigger times:
+  every event is read out by force (camera_timing compares trigger times).
 - pedestal-nsb: pedestal per NSB multiplier (0 = off, then --levels such as 1,3,10), pedestal_metrics of
   camera_pedestal per level, AC residual (zero analytically), DC baseline rise linearity, NSB photoelectron tail
   fraction >= 4 pe in the NSB x1 events (LST-CAM-09; LED light is 1 photon per LED here).
@@ -74,6 +74,18 @@ def native_argv(
     )
 
 
+#: Trigger threshold no signal reaches (in the units of every trigger kind).
+UNREACHABLE_THRESHOLD = 1_000_000_000
+
+
+def untriggerable_model(model: Path, out: Path) -> Path:
+    """Copy of the native model with a trigger threshold that is never reached."""
+    data = json.loads(Path(model).read_text(encoding="utf-8"))
+    data["trigger"]["threshold"] = UNREACHABLE_THRESHOLD
+    out.write_text(json.dumps(data), encoding="utf-8")
+    return out
+
+
 def native_run(
     setup,
     model: Path,
@@ -88,8 +100,15 @@ def native_run(
     forced_trigger: read out every event (--readout-all), as sim_telarray's forced fake trigger.
     forced_time_ns: its readout time (trigger-time equivalent); sim_telarray's fake trigger fires at
     the median photoelectron time, the native default (trace start) would miss the pulse.
+
+    obdeect reads an event it triggers itself at its own trigger time and applies the forced time
+    only to the others, so a forced run uses a model that cannot trigger (untriggerable_model):
+    every event is then read out at forced_time_ns, as sim_telarray reads every event at the fake
+    trigger time. The native trigger flags of a forced run are therefore all False.
     """
     out.unlink(missing_ok=True)
+    if forced_trigger:
+        model = untriggerable_model(model, out.with_suffix(".model.json"))
     argv = native_argv(
         setup, model, pst, out, nsb_scale, forced_trigger, forced_time_ns
     )
@@ -220,7 +239,7 @@ def run_level(
         forced_time,
     )
     if setup.null_reference:
-        simtel = simtel_run(
+        second = simtel_run(
             setup,
             iact,
             work / f"{tag}-sim-null",
@@ -228,7 +247,7 @@ def run_level(
             cc.simtel_seed(setup) + cc.NULL_SEED_OFFSET,
             forced_trigger,
         )
-        native = cc.null_candidate(setup, native, simtel, work, tag)
+        native = cc.null_candidate(setup, native, second, work, tag)
     if setup.inject_scale != 1.0:
         inject = (
             cc.injection_pixel_split_native
@@ -250,7 +269,11 @@ gain_charge = cc.gain_charge_array
 
 
 def level_timing_pairs(chain: dict, setup):
-    """(sim, native) matched trigger times of one level, or None when it has too few triggers."""
+    """(sim, native) matched trigger times of one level, or None when it has too few triggers.
+
+    A forced run has none: sim_telarray's time there is the fake trigger (median photoelectron
+    time) and the native model cannot trigger. Trigger times are compared by camera_timing.
+    """
     try:
         sim, native, _ = timing.timing_pairs(chain, setup)
     except RuntimeError:
@@ -432,6 +455,7 @@ def main(argv=None) -> int:
         default=cm.BOOTSTRAP_REPLICAS,
         help="bootstrap replicas",
     )
+    common.add_injection_argument(parser)
     args = parser.parse_args(argv)
     setup = cc.setup_from_args(args)
     root = Path.cwd().resolve()

@@ -27,7 +27,7 @@ SSTS-01, simulation models 8.0.0: dual-mirror optics, curved focal surface. Refe
 | REQ-08 | D68 and D80 definitions | reported, no limit | none | none |
 | OPT-04 | Incidence angles | reported, no limit | none | none |
 | OPT-06 | Photon loss reasons | reported, no limit | none | none |
-| OPT-07 | Secondary-mirror flasher, camera entrance (SSTS-12) | agrees | passed | detected |
+| OPT-07 | Secondary-mirror flasher, camera entrance (SSTS-12) | agrees | failed | detected |
 | OPT-08 | Arrival-time spread | reported, no limit | none | none |
 | OPT-09 | Segment misalignment | reported, no limit | none | none |
 
@@ -52,7 +52,7 @@ The obdeect model and camera export are compared with the model parameter files 
 
 ## PSF, effective area and focal length
 
-Ray-tracing scan to 5° off axis in x, y and diagonal directions, 5 seeds, both tools analysed by simtools. The camera field ends at 4.4°.
+Ray-tracing scan to 5° off axis in x, y and diagonal directions, 5 seeds, both tools analysed by simtools. The camera field ends at 4.4° off axis.
 
 Effective focal length at 5° ranges from 2.056 to 2.238 m between directions, in both tools (diagonals differ most); the figure shows the mean.
 
@@ -71,7 +71,7 @@ Largest difference obdeect − sim_telarray (accepted range):
 | infinity | +0.11 % at 3.75° (±2 %) | -0.08 % at 4.75° (±0.5 %) | -0.007 % at 0.25° (±0.05 %) |
 | 10 km | -0.09 % at 3.25° (±2 %) | -0.08 % at 4.75° (±0.5 %) | -0.006 % at 0.25° (±0.05 %) |
 
-- Focal length: the result is inconclusive because the statistical error of the worst position (0.017 %) exceeds a quarter of the accepted range; the difference there is -0.007 %. D80 and effective area agree.
+- Source at infinity: PSF D80 agrees, effective area agrees, focal length inconclusive (statistics): difference -0.007 ± 0.017 % at the deciding position; the error exceeds a quarter of the accepted range.
 - Both tools differ from the model focal length by -0.11 % (sim_telarray) and -0.11 % (obdeect). Cause not investigated.
 - Prototype measurement R80 = 0.090 ± 0.004° is shown as 2×R80; the simulated quantity is D80, which is not exactly 2×R80.
 - The sensitivity test scales the obdeect area and D80 results; it checks the comparison, not the ray tracing.
@@ -84,7 +84,7 @@ Point sources on the axis and at five radii in x, y and diagonal directions; are
 
 - Smallest area over the field: 6.88 m² (sim_telarray), 6.88 m² (obdeect); requirement > 5 m².
 - Largest difference +0.19 % ± 0.10 % (accepted ±0.5 %).
-- On-axis effective area of the ray-tracing scan: 7.49 m²; the plan quotes 7.913 m² from design documents. The two definitions were not reconciled.
+- On axis: geometric area 7.79 m² (sim_telarray), 7.80 m² (obdeect); effective area of the ray-tracing scan 7.49 m² (obdeect). The validation plan quotes 7.913 m² from design documents (with transmission 0.912). The definitions were not reconciled.
 - Comparison with the ROBAST area map: not done (map not available as data).
 
 ## Ray-tracing cross-checks
@@ -95,9 +95,9 @@ Identical photon sampling in both tools, no camera: point sources, flat field, s
 
 Points: obdeect − sim_telarray with 90 % interval; green: accepted range; orange squares: interval reaches beyond the range.
 
-Size of the obscurers between the two mirrors in obdeect (camera back and side wall, baffle): -0.18 % of the area on axis, up to -5.3 % at 2° or 4°. Explicit structure (masts, full geometry) was not tested: the model has none.
+Size of the obscurers between the two mirrors in obdeect (camera back and side wall, baffle): -0.18 % of the area on axis, up to -5.3 % at the largest of 0°, 2° and 4°. Explicit structure (masts, full geometry) was not tested: the model has none.
 
-Secondary-mirror flasher (10 events): p.e. ratio obdeect/sim_telarray 0.9991 ± 0.0007, pixel image χ²/ndf 1.04. Its self-test and sensitivity test act on the result numbers only. Emission and beam tests: calibration report.
+Secondary-mirror flasher (10 events): p.e. ratio obdeect/sim_telarray 1.0000 ± 0.0008, pixel image χ²/ndf 1.07. Its self-test and sensitivity test act on the result numbers only; the self-test failed (sim_telarray against itself differs in the pixel image). Emission and beam tests: calibration report.
 
 ## Shadows absent from the reference configuration
 
@@ -106,7 +106,7 @@ Two effects neither compared configuration includes, quantified separately (no l
 ![area change by camera front and window frame](figures/optics-shadows.png)
 
 - Camera front: up to -2.7 % of the geometric area.
-- Window frame at the field edge: 11 to 32 % loss for the three assumed heights (on axis at most 0.5 %).
+- Window frame at the field edge, largest over the directions: 11 to 32 % loss for the three assumed heights (on axis at most 0.5 %).
 
 ## Spectral and angular response
 
@@ -114,8 +114,9 @@ Mirror reflectivity and camera filter are tables in wavelength and incidence ang
 
 ![transmission, detected fraction, reflectivity envelope](figures/optics-spectral.png)
 
+- Detected light: 46 % of the light reaches the focal surface at 400 nm, optical responses only (middle panel). The design value includes the photon detection efficiency and is not directly comparable.
 - Transmission against off-axis angle: obdeect equals the sim_telarray formula (largest difference 0.0e+00; the formula is re-implemented in the test, the compiled kernel is not called).
-- Right panel: size of the known sim_telarray error in the upper envelope of the 2-D reflectivity table. An envelope below the table (negative values) is wrong. The validation plan requires a reference build with the fix; the run output was not checked for it.
+- Right panel: upper envelope of the 2-D reflectivity table without and with the correction of a known sim_telarray error, relative to the table. An envelope below the table (negative values) is wrong. The sim_telarray build of the runs (commit 86c5792b) uses the corrected envelope.
 - 2-D table lookup (reflectivity, filter) against bilinear interpolation: largest difference 3.3e-16. The per-photon C++ lookup is not exercised.
 - Muon images, fraction of p.e. from below 290 nm (requirement < 5 %): 3.97 % sim_telarray, 3.86 % obdeect, difference -0.11 ± 0.04 points (accepted ±0.5).
 
@@ -148,4 +149,4 @@ obdeect and estimate agree within 1.5 %. The model's single Gaussian scatter ang
 | Area, cross-checks, shadows | [req-area-map-ssts01.json](../../cases/sst/req-area-map-ssts01.json) | [sst_optics.py](../../src/obdeect_validation/adapters/sst_optics.py) | `sst.req.area-map-ssts01`, `sst.dbg.optics-point-flat-ssts01`, `sst.dbg.obscurers-ssts01`, `sst.dbg.camera-front-ssts01` |
 | Spectral, recorded values | [optics-analytic-envelope.json](../../cases/sst/optics-analytic-envelope.json) | [optics_details.py](../../src/obdeect_validation/adapters/optics_details.py) | `sst.optics.incidence-ssts-01`, `sst.req.detected-ssts-01` |
 
-Run output: `/lustre/fs24/group/cta/users/maierg/tmp/full14-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full14-dev` (a later run replaces an earlier one per test).
+Run output: `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full15-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-release`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix17-release` (a later run replaces an earlier one per test).

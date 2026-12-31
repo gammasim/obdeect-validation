@@ -49,45 +49,64 @@ Subject of the review: whether obdeect can replace sim_telarray for CTAO simulat
 """
 
 
-# typed summary; the numbers behind each statement are on the linked pages
+# typed summary without numbers; the numbers behind each statement are on the linked pages
 FINDINGS = """## Principal differences
 
-- **LST effective focal length** of obdeect differs from sim_telarray
+obdeect compared with sim_telarray, unless stated otherwise.
+
+- **LST optics:** the effective focal length and the light-guide angular response differ
   ([LST optics](lst/optics.md)).
+- **MST optics:** the spot size with the measured number of facets and the effective area with the
+  cylinder structure differ
+  ([NectarCam](mst-nectarcam/optics.md), [FlashCam](mst-flashcam/optics.md)).
+- **SST camera geometry:** the obdeect export places the modules flat, sim_telarray inclines them;
+  a large fraction of traced photons is assigned to a different pixel
+  ([SST optics and model import](sst/optics.md)).
 - **Single photo-electron charge** differs for LST, NectarCam and SST
   ([LST](lst/camera.md), [NectarCam](mst-nectarcam/camera.md), [SST](sst/camera.md)).
-- **Shower images** are wider or longer in obdeect ([LST](lst/showers.md),
-  [FlashCam](mst-flashcam/showers.md), [SST](sst/showers.md)).
-- **SST camera geometry:** the obdeect export places the modules flat, sim_telarray inclines them
-  ([SST optics and model import](sst/optics.md)).
-- **Intensity resolution** differs for both MST cameras
-  ([NectarCam](mst-nectarcam/camera.md), [FlashCam](mst-flashcam/camera.md)).
-- **Night-sky light traced through the optics** gives a lower rate than the model value, and the
-  simtools SST rate differs from testeff ([night sky](atmosphere/night-sky.md)).
-- **Refraction** above 70 deg zenith: lateral shift outside its limit
-  ([propagation](software/propagation.md)).
+- **Intensity resolution** differs for the LST and both MST cameras
+  ([LST](lst/camera.md), [NectarCam](mst-nectarcam/camera.md),
+  [FlashCam](mst-flashcam/camera.md)).
+- **Shower images** are wider or longer in obdeect in several data sets
+  ([LST](lst/showers.md), [FlashCam](mst-flashcam/showers.md), [SST](sst/showers.md)).
+- **Trigger probability** of the LST (model 7.0.0) is higher in both chains run through simtools
+  ([end-to-end comparisons](software/chain.md)).
+- **Night-sky light:** traced through the obdeect optics it gives a lower pixel rate than the
+  model value. The simtools SST rate differs from sim_telarray `testeff`
+  ([night sky](atmosphere/night-sky.md)).
+- **Refraction** at 70 deg zenith and above: the position error of obdeect against an analytic
+  reference exceeds its limit ([propagation](software/propagation.md)).
 - **Both tools miss model or requirement values:** LST and MST focal length, MST PSF size
-  ([LST](lst/optics.md), [NectarCam](mst-nectarcam/optics.md)).
+  ([LST](lst/optics.md), [NectarCam](mst-nectarcam/optics.md),
+  [FlashCam](mst-flashcam/optics.md)).
 
 ## Limitations of the tests
 
-- Many reference self-tests reuse the same seeds or repeat the nominal numbers and carry no
+- **Unconfirmed:** the readout time forced on obdeect may be in the wrong time frame. Until this is
+  checked, the MST camera charge and intensity-resolution differences are provisional.
+- Many reference self-tests reuse the same seeds or compare a run with itself. They carry no
   information on statistical scatter.
-- The sim_telarray self-comparison of the LST full chain at 60 deg zenith differs: the errors of the
-  chain comparisons are probably too small ([chain](software/chain.md)).
+- sim_telarray compared with itself with a second seed differs for some LST shower and trigger
+  quantities at large zenith angle or for the whole camera: the errors of these comparisons are
+  probably too small ([chain](software/chain.md), [LST trigger](lst/trigger.md),
+  [LST showers](lst/showers.md)).
 - Many sensitivity tests change only the result numbers, not the simulation.
-- Several telescopes share identical results (for example MSTN-01/02/03 ray tracing); they are not
-  independent tests.
+- Telescopes of one type often share identical results (for example the MST ray tracing); they are
+  not independent tests.
 - Shower comparisons use the sim_telarray camera in both chains: they test the obdeect optics only.
+- Several shower, trigger and accidental-rate comparisons are inconclusive for lack of statistics.
+- Among the tests that did not run: SCT against sim_telarray, SST saturation and linearity,
+  FlashCam pedestals and the camera-window studies.
 """
+
 
 # column of the index table -> words of the module status lines
 COLUMNS = {
     "Agree": r"agrees?",
     "Differ": r"differs?",
-    "Inconclusive": r"inconclusive(?: \(statistics\))?",
+    "Inconclusive": r"(?:inconclusive|agreement not established)",
     "No limit": r"(?:reported(?: without limit|, no limit)|without limit)",
-    "Not run": r"(?:did not run(?: \(error\))?|not run(?: or not possible)?|not possible|no test)",
+    "Not run": r"(?:did not run(?: \(error\))?|not run(?: or not possible)?|not possible|not derived|no test)",
 }
 
 
@@ -96,7 +115,7 @@ def index_table(rows):
     groups = {}
     for title, path, status in rows:
         counts = {
-            column: sum(int(n) for n in re.findall(rf"\b(\d+) {words}", status))
+            column: sum(int(n) for n in re.findall(rf"\b(\d+) {words}\b", status))
             for column, words in COLUMNS.items()
         }
         groups.setdefault(path.split("/")[0], []).append(

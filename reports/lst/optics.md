@@ -5,11 +5,11 @@ telescope model. Differences are obdeect relative to sim_telarray. Import checks
 
 ## Summary
 
-- **The effective focal length differs** in all six point-source comparisons (accepted range ± 0.05 %).
-- PSF size and effective area agree at all field angles.
-- **Neither tool reproduces the model focal length** within 0.1 %: sim_telarray +0.20 %, obdeect +0.15 % (LSTN-01, 10 km).
-- **Effective-area variation up to 2.5 deg** (expectation below 1 m²): sim_telarray 1.12 m², obdeect 2.02 m². Both exceed it.
-- **The optics studies with a camera window did not run**: two of three ended with an error.
+- **The effective focal length differs** in 6 of 6 point-source comparisons: obdeect − sim_telarray -0.070 to -0.064 % (accepted ± 0.05 %).
+- PSF D80 and effective area agree at all field angles in all comparisons.
+- **Neither tool reproduces the model focal length** within 0.1 %: sim_telarray +0.20 to +0.24 %, obdeect +0.15 to +0.19 %.
+- **Effective-area variation up to 2.5 deg** (expectation below 1 m²): sim_telarray 1.12 to 1.16 m², obdeect 1.76 to 2.05 m². Both exceed it.
+- **Camera window not studied**: 2 of 3 studies ended with an error; the third has the window off.
 
 ## Point-source imaging
 
@@ -41,19 +41,20 @@ All telescopes and source distances (points: mean over directions; bars: range o
 
 Findings (LSTN-01, 10 km):
 
-- Focal length: obdeect is shorter by 0.048 to 0.064 % inside the camera (2.17 deg). Beyond 2.4 deg the difference is at most 0.003 %. Cause not investigated.
-- PSF D80: largest difference +1.60 % at 0.00 deg. At infinity the least favourable difference has the opposite sign (table). Cause not investigated.
+- Focal length: obdeect is shorter by 0.048 to 0.064 % inside the camera (2.17 deg). The difference persists to 2.25 deg; further out it is at most 0.003 %. Cause not investigated.
+- PSF D80: largest difference +1.60 % at 0.00 deg. Least favourable of all telescopes: +1.62 % with the source at 10 km, -1.80 % at infinity. Cause not investigated.
 - Effective area: largest difference -0.33 % at 2.50 deg, outside the camera. The obdeect area variation is larger by 0.89 m². Cause not investigated.
 
 Limits of the test:
 
 - Reference self-test: exactly zero (identical runs): no information. The seed change did not alter the sim_telarray result.
-- Sensitivity test: obdeect area multiplied by 0.98 and D80 by 1.1 after the simulation; detected. It checks the comparison, not the ray tracing.
+- Sensitivity test: obdeect area multiplied by 0.98 and D80 by 1.1 after the simulation; detected in all comparisons. It checks the comparison, not the ray tracing.
 - D95 containment (planned) is not computed.
 
 ## Cumulative PSF and incidence angles
 
-Same model, on axis, three seeds; the incidence angles are compared for SSTS-01 at 1 deg.
+Same model, on axis, 3 seeds. The incidence angles are compared for the small-sized telescope SSTS-01
+(two mirrors) at 1 deg; they do not test the LSTs.
 
 | Quantity | sim_telarray | obdeect | Outcome |
 |---|---|---|---|
@@ -84,7 +85,8 @@ length. sim_telarray was not run for either, so there is no tool comparison.
 
 ![Arrival-time spread and single-facet spot size](figures/optics-time-facets.png)
 
-The model facet spots are larger than the measured ranges. The ranges refer to other facets and another
+The simulated facet spots (median D80 36 mm) are larger than the measured ranges (up to 18.7 mm).
+The ranges refer to other facets and another
 surface roughness (run record).
 
 ## Analytic and regression checks
@@ -117,7 +119,7 @@ Geometry compiled by obdeect against the model files. Measured projected mirror 
 
 ## Source files
 
-Run output under `/lustre/fs24/group/cta/users/maierg/tmp/full14-release` and `/lustre/fs24/group/cta/users/maierg/tmp/full14-dev`: `gate/<test>/<test>/` (comparison), `null/` (reference self-test),
+Run output under `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full15-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-release`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix17-release`: `gate/<test>/<test>/` (comparison), `null/` (reference self-test),
 `injection/` (sensitivity test). Figures and tables are built by [lst.py](../../scripts/review/lst.py).
 
 Analysis code: [optics_scan.py](../../src/obdeect_validation/adapters/optics_scan.py), [optics_psf_angles.py](../../src/obdeect_validation/adapters/optics_psf_angles.py), [optics_details.py](../../src/obdeect_validation/adapters/optics_details.py), [optics_analytic.py](../../src/obdeect_validation/adapters/optics_analytic.py), [import_checks.py](../../src/obdeect_validation/adapters/import_checks.py).

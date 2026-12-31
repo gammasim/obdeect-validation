@@ -16,6 +16,9 @@ Subcommands, all for one MST telescope of model 8.0.0:
 - timespread (MST-REQ-03): rms photon arrival time in the focal plane vs off-axis, obdeect vs
   sim_telarray.
 
+facets and timespread use the obdeect model without telescope_structure (sim_telarray traces no
+structure elements) and apply telescope_transmission on neither side.
+
 rods, facets and timespread trace a star in both tools with the same pointing, distance and number of
 photons and analyse both with simtools' PSFImage (D80 about the centroid, area = detected / thrown x
 sampled area). The sim_telarray command line is the one simtools uses (taken from its log).
@@ -179,15 +182,26 @@ def _records(telescope: str):
 
 
 def obdeect_model(
-    telescope: str, seed: int, zenith: float = ZENITH_DEG, files: dict | None = None
+    telescope: str,
+    seed: int,
+    zenith: float = ZENITH_DEG,
+    files: dict | None = None,
+    structure: bool = True,
 ):
-    """obdeect optical model; files replaces the text of named parameter files."""
+    """obdeect optical model; files replaces the text of named parameter files.
+
+    structure=False leaves out telescope_structure: the geometry of sim_telarray, which traces no
+    structure elements (camera body only) and accounts for them with telescope_transmission.
+    """
     from obdeect.ray_tracing import optical_model_from_records
 
     loaded = _records(telescope)
     replaced = files or {}
+    records = dict(loaded.records)
+    if not structure:
+        records.pop("telescope_structure", None)
     return optical_model_from_records(
-        loaded.records,
+        records,
         lambda name: replaced.get(name) or loaded.read_file(name),
         configuration_seed=seed,
         zenith_deg=zenith,
@@ -651,7 +665,10 @@ def check_facets(args) -> tuple[dict, dict]:
             offsets,
             simtel,
             lambda seed, text=text: obdeect_model(
-                args.telescope, 1000 + seed, files={"mirror_list": text}
+                args.telescope,
+                1000 + seed,
+                files={"mirror_list": text},
+                structure=False,
             ),
             tag=f"facets{count}",
             extra=(f"mirror_list={dat.resolve()}",),
@@ -682,7 +699,7 @@ def check_timespread(args) -> tuple[dict, dict]:
         args,
         _grid(3.0, 1.5),
         simtel,
-        lambda seed: obdeect_model(args.telescope, 1000 + seed),
+        lambda seed: obdeect_model(args.telescope, 1000 + seed, structure=False),
         tag="time",
     )
     metrics: dict = {}

@@ -4,9 +4,9 @@ Camera trigger of MSTS-02 (MSTx-FlashCam), simulation models 8.0.0, digital-sum 
 
 ## Principal findings
 
-- Trigger logic, groups, turn-on and timing: 8 results agree.
-- **The pixel current-limit test (FC-TRG-07) does not test obdeect**, although its stored status is positive.
-- The accidental trigger rate is inconclusive and no safe threshold was obtained.
+- Trigger logic, groups, turn-on and timing: 8 of 12 results agree. Others: Pixel current limit under bright starlight (trigger logic): not run; Trigger efficiency against the prototype measurement (< 5 %) (turn-on of one trigger group): reported, no limit; Triggered fraction, worst intensity (turn-on of the whole camera): inconclusive (statistics); Mean trigger time (trigger time): inconclusive (statistics).
+- **The pixel current limit (FC-TRG-07) is not tested for obdeect**; the run status of the analytic rule is “agrees”.
+- The accidental trigger rate is inconclusive (+30 %, 90 % interval -29 to +90 %) and no safe threshold was obtained.
 - 14 results: 3 inconclusive, 8 agree, 1 reported without limit, 2 not run or not possible.
 
 ## Trigger logic
@@ -63,7 +63,7 @@ Trigger rate without signal photons against threshold, nominal background, 2000 
 
 ![Accidental trigger rate against threshold](figures/bias-curve.png)
 
-- At the highest threshold (45) only 6 (obdeect) and 5 (sim_telarray) events triggered. The exposure is too short to compare rates near the operating point.
+- At the highest threshold (45) only 6 (obdeect) and 5 (sim_telarray) events triggered. This is below the model threshold (55 counts); rates at the operating point were not simulated.
 
 ## Trigger time
 
@@ -78,7 +78,6 @@ Flashes of fixed intensity, 4040 events. Time of the camera trigger relative to 
 ![Distribution of the trigger time](figures/trigger-time.png)
 
 - rms: 1.155 ns (sim_telarray), 1.151 ns (obdeect).
-- Trigger times of the flat-field linearity runs differ by several ns between the tools (camera page).
 
 ## Test reliability
 
@@ -88,4 +87,4 @@ Flashes of fixed intensity, 4040 events. Time of the camera trigger relative to 
 ## Source files
 
 - [flashcam.trg.current-limit.json](../../cases/flashcam/flashcam.trg.current-limit.json), [trigger-kernels.json](../../cases/camera/trigger-kernels.json), [trigger-topology-8.0.0.json](../../cases/camera/trigger-topology-8.0.0.json), [trigger_kernels.py](../../src/obdeect_validation/adapters/trigger_kernels.py), [turnon-measured-flashcam-8.0.0.json](../../cases/camera/turnon-measured-flashcam-8.0.0.json), [turnon-group-8.0.0.json](../../cases/camera/turnon-group-8.0.0.json), [trigger_group_turnon.py](../../src/obdeect_validation/adapters/trigger_group_turnon.py), [trigger-8.0.0.json](../../cases/camera/trigger-8.0.0.json), [camera_trigger.py](../../src/obdeect_validation/adapters/camera_trigger.py), [flashcam.trg.bias-curve-msts02.json](../../cases/flashcam/flashcam.trg.bias-curve-msts02.json), [timing-8.0.0.json](../../cases/camera/timing-8.0.0.json), [camera_timing.py](../../src/obdeect_validation/adapters/camera_timing.py)
-- Run directories: `/lustre/fs24/group/cta/users/maierg/tmp/full14-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full14-dev`
+- Run directories: `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full15-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-release`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix17-release`

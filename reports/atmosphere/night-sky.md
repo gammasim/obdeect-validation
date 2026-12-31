@@ -14,7 +14,7 @@ Scope: pixel rates from night-sky light (NSB) in the obdeect camera, the spectra
 | Moonlit to dark ratio (NSB-08), limit 1 % | sim_telarray testeff | largest difference 4.28 % | agrees (3), **differs** (1) | [site.nsb.dark-moon-lstn01](../../cases/site/nsb-dark-moon.json), [site.nsb.dark-moon-mstn02](../../cases/site/nsb-dark-moon.json), [site.nsb.dark-moon-msts02](../../cases/site/nsb-dark-moon.json), [site.nsb.dark-moon-ssts01](../../cases/site/nsb-dark-moon.json) |
 | Night-sky source preset through obdeect optics (NSB-04), limit 2 % | model pixel rate | rate -12.8 ± 0.3 % | **differs** | [site.nsb.source-preset-lstn01](../../cases/site/nsb-source-preset.json) |
 | Dark-sky level of the model spectrum (NSB-07) | LONS measurement | model / LONS 1.10 | reported, no limit | [site.nsb.dark-sky](../../cases/site/nsb-dark-sky.json) |
-| Night-sky photon generator: rate, directions, times | analytic, nsbls | yield ratio − 1 = 0 | agrees | [sources.night-sky](../../cases/sources/night-sky.json) |
+| Night-sky photon generator: rate, directions, impact parameters, times | analytic; rate and directions also nsbls | photon yield obdeect / nsbls − 1 = +0.00 ± 0.08 % | agrees | [sources.night-sky](../../cases/sources/night-sky.json) |
 | Night-sky photons to camera p.e. | analytic | p.e. / expectation 1.010 | agrees | [sources.night-sky-camera](../../cases/sources/night-sky-camera.json) |
 
 ## Pixel rates and pedestals
@@ -25,7 +25,7 @@ Camera-only comparison: both cameras receive the model pixel rate; the p.e. rate
 
 Error bars: 90 % interval. Shaded: accepted range. Left: pixel rate. Right: pedestal RMS at moonlight levels.
 
-Accidental trigger rates at ×5 and ×20: worst relative difference 300 % ± 316 % (×5) and 1.5 % ± 4.0 % (×20), against a 10 % limit. The statistical errors are too large; no statement on the accidental trigger rate is possible.
+Accidental trigger rates at ×5 and ×20: largest relative difference 300 % ± 316 % (×5) and 1.5 % ± 4.0 % (×20) (standard errors), limit 10 %. The statistics do not suffice: no statement on the accidental trigger rate is possible.
 
 ## Spectral folding
 
@@ -38,7 +38,8 @@ Shaded: ±1 %. Outside the limit: SST (dark rate), SST (moonlit ratio). Cause no
 ## Night-sky photon sources
 
 - The source preset traced through obdeect optics gives 0.204 GHz per pixel; the LST model value is 0.234 GHz. Outcome against the 2 % limit: **differs**. Cause not investigated. The pixel-rate tests above use the model pixel rate, not this preset.
-- The generator comparison with `nsbls` covers yield, directions, times and spectrum at one wavelength (400 nm); `nsbls` has no seed option, so its sample is not reproducible.
+- The generator test uses one wavelength (400 nm). Photon yield and arrival directions of obdeect and `nsbls` agree.
+- Impact parameters and arrival times differ between obdeect and `nsbls` (reported, no limit): mean arrival time difference 1.37 ns, arrival time standard deviation 0.29 ns (obdeect) and 3.62 ns (`nsbls`). The obdeect distributions agree with the analytic expectation; those of `nsbls` do not. The test record attributes this to two geometry sampling errors in `nsbls` (listed in the run's `details.json`); they are not verified independently here.
 
 ## Reliability of the tests
 
@@ -49,4 +50,4 @@ Shaded: ±1 %. Outside the limit: SST (dark rate), SST (moonlit ratio). Cause no
 
 ## Source files
 
-Test definitions are linked in the summary table. Numbers and figures are read from the run directories `/lustre/fs24/group/cta/users/maierg/tmp/full14-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full14-dev` (per test: `summary.json` with limits, `<identifier>/details.json` and work files). Page generator: `scripts/review/` and `scripts/review_reports.py`.
+Test definitions are linked in the summary table. Numbers and figures are read from the run directories `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full15-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-release`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix17-release` (per test: `summary.json` with limits, `<identifier>/details.json` and work files). Page generator: `scripts/review/` and `scripts/review_reports.py`.

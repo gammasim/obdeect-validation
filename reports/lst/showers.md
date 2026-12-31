@@ -6,12 +6,13 @@ The obdeect camera is tested separately ([camera page](camera.md)).
 
 ## Summary
 
-- **Images are wider and longer in obdeect.** LSTS-01 γ 20°: width +1.18 %, length +0.87 %; both intervals cross the 1 % limit.
-- Width also differs for LSTN-01 γ 20° (+3.4 %), LSTN-01 diffuse γ (+3.6 %) and LSTS-01 protons (+2.3 %).
-- **Muon rings in the LSTN-01 camera differ**: photo-electrons -1.79 %, **differs**.
-- **The full chain with the obdeect atmosphere differs in trigger probability** (interval crosses the limit).
-- Most LSTN samples hold about 100 images and are inconclusive. The plan asks for at least 3000 showers.
-- Shower image size, telescope triggers and array multiplicity agree where statistics suffice.
+- **Images are wider and longer in obdeect** in the largest sample, LSTS-01 γ 20° (2989 images): width +1.18 %, length +0.87 % (accepted ± 1 %).
+- Width also differs for LSTN-01 γ 20° (+3.4 %), LSTN-01 γ diffuse 20° (+3.6 %) and LSTS-01 p 20° (+2.3 %).
+- **Muon rings in the LSTN-01 camera differ**: photo-electrons per arc -1.79 %, ring width -0.85 %.
+- **With the obdeect atmosphere the trigger probability differs** by up to +0.017; 244 and 240 camera events against 227 in sim_telarray. These tests have no independent self-comparison.
+- 6 of 10 image-parameter samples have an inconclusive width. The plan asks for at least 3000 showers.
+- Image size agrees for LSTS-01 γ 20°, LSTS-01 γ 40° and LSTS-01 p 20°. With optics-only differences, telescope trigger probability and multiplicity of four LSTs agree.
+- The sim_telarray self-comparison differs for LSTN-01 γ 60° (image parameters) and the LSTN-01 γ 60° chain (photo-electrons).
 
 ## Image parameters
 
@@ -28,7 +29,7 @@ Points: difference of the sample means with 90 % interval; green: accepted range
 | LSTN-01 p 20° | 216 | -0.37 %, inconclusive (statistics) | +1.55 %, inconclusive (statistics) | +1.13 %, inconclusive (statistics) | -0.06 ns/deg, inconclusive (statistics) | -0.004 | inconclusive (statistics) |
 | LSTN-01 γ diffuse 20° | 355 | +1.03 %, inconclusive (statistics) | +3.57 %, **differs** | +0.32 %, inconclusive (statistics) | +0.01 ns/deg, inconclusive (statistics) | -0.053 | inconclusive (statistics) |
 | LSTN-02 γ 20° | 100 | -0.61 %, inconclusive (statistics) | +1.95 %, inconclusive (statistics) | +1.85 %, inconclusive (statistics) | +0.03 ns/deg, inconclusive (statistics) | +0.055 | inconclusive (statistics) |
-| LSTS-01 γ 20° | 2989 | +0.26 %, agrees | +1.18 %, **differs** (interval crosses the limit) | +0.87 %, **differs** (interval crosses the limit) | +0.03 ns/deg, agrees | +0.025 | agrees |
+| LSTS-01 γ 20° | 2989 | +0.26 %, agrees | +1.18 %, **differs** (interval crosses the limit) | +0.87 %, **differs** (value inside the limit, interval crosses it) | +0.03 ns/deg, agrees | +0.025 | agrees |
 | LSTS-01 γ 40° | 2000 | +0.52 %, agrees | +0.60 %, inconclusive (statistics) | +0.88 %, inconclusive (statistics) | +0.04 ns/deg, agrees | +0.024 | inconclusive (statistics) |
 | LSTS-01 p 20° | 1443 | +0.35 %, agrees | +2.30 %, **differs** | +1.23 %, inconclusive (statistics) | +0.06 ns/deg, inconclusive (statistics) | -0.006 | inconclusive (statistics) |
 
@@ -36,9 +37,10 @@ Width and length against image size (the parameter closest to energy in the stor
 
 ![Width and length differences against image size](figures/showers-size.png)
 
-- LSTS-01 protons: the width excess grows towards small images: +12 % at 200–400 p.e. and +4 % at 400–800 p.e.
-  (binned in sim_telarray size, not a predefined test). Above 1000 p.e. both LSTS-01 samples stay below 2 %.
-- Cause of the width excess not investigated. The point-source PSF agrees within 2 % ([optics page](optics.md)).
+- LSTS-01 protons: the width excess is larger for small images: +12 ± 7 % at 200–400 p.e. and +4 ± 2 % at 400–800 p.e. (90 % intervals;
+  binned in sim_telarray size, not a predefined test). Above 800 p.e. the width difference of both LSTS-01 samples is at most 1.6 % per bin.
+- Cause of the width excess not investigated. The point-source PSF D80 differs by at most 1.8 % ([optics page](optics.md)).
+- The 3–10 TeV sample in the figure has no limit on image parameters.
 - Sensitivity test (obdeect photo-electrons × 0.98 after the simulation): detected in all runs. It tests the size limit only; no error in width or length is introduced.
 
 Off-axis images (diffuse γ, LSTN-01) in bins of 0.5 deg. No per-bin limit was set before the run;
@@ -73,8 +75,8 @@ LSTN-01, model 7.0.0, γ 100 to 3000 GeV.
 
 | Set-up | Camera events sim / obdeect | Photo-electrons (± 1 %) | Trigger probability (± 0.02) | Reference self-test |
 |---|---|---|---|---|
-| obdeect atmosphere and optics, sim_telarray camera and trigger (optics bypassed) | 227 / 244 | +0.44 %, inconclusive (statistics) | +0.017, **differs** (interval crosses the limit) | repeats the obdeect numbers: not a self-comparison |
-| obdeect atmosphere and optics, sim_telarray camera only | 227 / 240 | +0.17 %, inconclusive (statistics) | +0.013, **differs** (interval crosses the limit) | repeats the obdeect numbers: not a self-comparison |
+| obdeect atmosphere and optics, sim_telarray camera and trigger (optics bypassed) | 227 / 244 | +0.44 %, inconclusive (statistics) | +0.017, **differs** (value inside the limit, interval crosses it) | repeats the obdeect numbers: not a self-comparison |
+| obdeect atmosphere and optics, sim_telarray camera only | 227 / 240 | +0.17 %, inconclusive (statistics) | +0.013, **differs** (value inside the limit, interval crosses it) | repeats the obdeect numbers: not a self-comparison |
 | Production set-up with photon thinning | 100 / 100 | +0.35 %, inconclusive (statistics) | 0 mismatches, no limit | repeats the obdeect numbers: not a self-comparison |
 
 The atmosphere alone, replaced inside sim_telarray (all telescope events: 300): photo-electrons +0.05 %, agrees.
@@ -85,7 +87,7 @@ Camera: 2880 arcs of CORSIKA muons (LSTN-01). Dish: obdeect muon source against 
 
 ![Muon ring intensity per arc](figures/showers-muon.png)
 
-- Camera: obdeect has fewer photo-electrons in every sector. Ring width -0.85 %, **differs** (interval crosses the limit). Cause not investigated. Reference self-test: agrees.
+- Camera: obdeect has fewer photo-electrons in 8 of 8 sectors. Ring width -0.85 %, **differs** (value inside the limit, interval crosses it). Cause not investigated. Reference self-test: agrees.
 - Dish: largest deviation from the analytic value -0.56 %, agrees.
 
 ## Saturation and response to changed conditions
@@ -99,7 +101,7 @@ Camera: 2880 arcs of CORSIKA muons (LSTN-01). Dish: obdeect muon source against 
 
 ## Source files
 
-Run output under `/lustre/fs24/group/cta/users/maierg/tmp/full14-release` and `/lustre/fs24/group/cta/users/maierg/tmp/full14-dev`: `gate/<test>/<test>/` (comparison), `null/` (reference self-test),
+Run output under `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full15-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-release`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix17-release`: `gate/<test>/<test>/` (comparison), `null/` (reference self-test),
 `injection/` (sensitivity test). Figures and tables are built by [lst.py](../../scripts/review/lst.py).
 
 Analysis code: [shower_camera.py](../../src/obdeect_validation/adapters/shower_camera.py), [shower_chain_params.py](../../src/obdeect_validation/adapters/shower_chain_params.py), [chain_optics.py](../../src/obdeect_validation/adapters/chain_optics.py), [shower_array_trigger.py](../../src/obdeect_validation/adapters/shower_array_trigger.py), [shower_muon_ring.py](../../src/obdeect_validation/adapters/shower_muon_ring.py), [shower_differential.py](../../src/obdeect_validation/adapters/shower_differential.py), [simtools_chain.py](../../src/obdeect_validation/adapters/simtools_chain.py).

@@ -13,7 +13,7 @@ Scope: light scattered from laser beams (Raman lidar, upward and satellite laser
 | Satellite laser geometry and timing | analytic | time error 0.066 ns | agrees | [sources.satellite-laser](../../cases/sources/satellite-laser.json) |
 | Beam scan, emission only | LightEmission xyls | photon ratio − 1 = 0 | agrees | [sources.beam-scan](../../cases/sources/emission-stage1.json) |
 | Muon Cherenkov yield on the telescope (MU-01), limit 2 % | analytic Frank–Tamm | yield -0.01 ± 0.06 % | agrees | [cal.muon.ring-yield](../../cases/cal/muon-ring-yield.json) |
-| Muon track: yield, angle, spectrum, time, camera p.e. | analytic, fake-muon | camera p.e. +0.3 ± 1.1 % | inconclusive (statistics) | [sources.muon-track](../../cases/sources/muon-track.json) |
+| Muon track: yield, angle, spectrum, time, camera p.e. | analytic, fake-muon | camera p.e. +0.2 ± 1.1 % | inconclusive (statistics) | [sources.muon-track](../../cases/sources/muon-track.json) |
 | Line and point sources near the telescope | analytic | largest statistical deviation 0.7 σ | agrees | [sources.ground-muon](../../cases/sources/ground-muon.json) |
 
 ## Time profile of scattered laser light
@@ -36,4 +36,4 @@ Shaded: accepted range of ±4 standard errors per bin. The reference is a numeri
 
 ## Source files
 
-Test definitions are linked in the summary table. Numbers and figures are read from the run directories `/lustre/fs24/group/cta/users/maierg/tmp/full14-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full14-dev` (per test: `summary.json` with limits, `<identifier>/details.json` and work files). Page generator: `scripts/review/` and `scripts/review_reports.py`.
+Test definitions are linked in the summary table. Numbers and figures are read from the run directories `/lustre/fs24/group/cta/users/maierg/tmp/full15-release`, `/lustre/fs24/group/cta/users/maierg/tmp/full15-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-release`, `/lustre/fs24/group/cta/users/maierg/tmp/fix16-dev`, `/lustre/fs24/group/cta/users/maierg/tmp/fix17-release` (per test: `summary.json` with limits, `<identifier>/details.json` and work files). Page generator: `scripts/review/` and `scripts/review_reports.py`.
