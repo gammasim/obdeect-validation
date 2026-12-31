@@ -1,6 +1,6 @@
 {
   "id": "propagation.extinction-analytic",
-  "name": "Beer-Lambert constant optical depth (analytic reference)",
+  "name": "SITE-ATM-01: Beer-Lambert constant optical depth (analytic reference)",
   "requires": ["obdeect"],
   "commands": [
     {

@@ -75,9 +75,14 @@ def test_compile_model_and_trace_stream():
         1,
         "--zenith-deg",
         20,
+        "--camera-window",
+        "flat",
         "--output",
         "m.json",
     ]
+    assert "--camera-window" not in cli.compile_model(
+        "m.json", camera_window=None, simulation_models="/models"
+    )
     assert cli.trace_stream("m.json", "-", "-", seed=5, threads=1) == [
         "obdeect",
         "ray-tracing",

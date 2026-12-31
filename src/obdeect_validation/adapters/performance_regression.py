@@ -445,7 +445,7 @@ def flasher_argv(output: Path) -> tuple[str, ...]:
             observation_level=str(int(OBSERVATION_LEVEL_M)),
             seed="1",
             atmosphere_id="1",
-            position="0,0,16",
+            position="0,0,-16",
             camera_radius=str(FLASHER_CAMERA_RADIUS_M),
             spectrum="fixed:wavelength_nm=400",
             angular="isotropic",

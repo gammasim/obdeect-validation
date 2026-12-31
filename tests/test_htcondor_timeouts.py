@@ -1,4 +1,4 @@
-"""Step-timeout floor applied to the per-case copies of the HTCondor job generator."""
+"""HTCondor job generator: step-timeout floor of the per-case copies and the memory ceiling."""
 
 import importlib.util
 from pathlib import Path
@@ -42,3 +42,9 @@ def test_threshold_is_inclusive_and_short_stream_steps_unchanged() -> None:
     assert make_case_jobs.raise_long_timeouts(case, floor=16200, threshold=1200) == 1
     assert case["commands"][0]["timeout"] == 16200
     assert case["commands"][1]["timeout"] == 300
+
+
+def test_no_memory_rule_exceeds_16_gb() -> None:
+    for rule in make_case_jobs.MEMORY_RULES:
+        memory = rule.partition("=")[2]
+        assert memory.endswith("GB") and int(memory[:-2]) <= 16, rule

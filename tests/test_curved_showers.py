@@ -153,7 +153,7 @@ def test_legacy_flat_card_is_unchanged():
     assert text == (
         "RUNNR 1\nEVTNR 1\nNSHOW 20\nPRMPAR 1\nERANGE 100 3000\nESLOPE -2.0\n"
         "THETAP 20 20\nPHIP 0.0 0.0\nSEED 17 0 0\nSEED 29 0 0\nSEED 43 0 0\nSEED 61 0 0\n"
-        "OBSLEV 215600.0\nATMOSPHERE 1 Y\nMAGNET 20.0 40.0\nARRANG 0.0\n"
+        "OBSLEV 215600.0\nCWAVLG 240. 1000.\nATMOSPHERE 1 Y\nMAGNET 20.0 40.0\nARRANG 0.0\n"
         "HADFLG 0 0 0 0 0 2\nECUTS 0.3 0.3 0.02 0.02\nELMFLG F F\nCSCAT 5 10000.0 0.0\n"
         "DATDIR /x/root/data/\nDIRECT /x/root/\n"
         "TELESCOPE 0.0 0.0 0.0 1200.0\nTELESCOPE 5000.0 0.0 0.0 1200.0\n"

@@ -1,0 +1,48 @@
+{
+  "template": {
+    "id": "site.nsb.spectral-folding-{{tag}}",
+    "name": "SITE-NSB-02 ({{type}}, {{telescope}} 8.0.0): B&E NSB spectrum folded with reflectivity, filter, light guide and QE, simtools calculator vs testeff",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": [
+      "simtools-generate-array-config", "/workdir/simulation_software/sim_telarray/bin/testeff"
+    ],
+    "timeout": 3600,
+    "commands": [
+      {"sim_telarray_config": "{{telescope}}", "site": "{{site}}"},
+      {
+        "name": "folding",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.site_nsb_spectrum", "--check", "folding",
+          "--telescope", "{{telescope}}", "--site", "{{site}}", "--config-dir", "cfg/model/8.0.0"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "nsb_reference_relative_difference",
+        "expected": 0,
+        "atol": 0.01,
+        "basis": "validation plan SITE-NSB-02: G-EQ 1 % per telescope type (deterministic)"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"folding": ["--inject-metric", "nsb_reference_relative_difference*=1"]},
+        "description": "metric hook with factor 1: the unmodified result must pass"
+      },
+      "injection": {
+        "append_argv": {"folding": ["--inject-metric", "nsb_reference_relative_difference+=0.05"]},
+        "expect": "FAIL",
+        "detect": ["nsb_reference_relative_difference"],
+        "description": "difference shifted by 5 %: must be detected (metric-level injection)"
+      }
+    }
+  },
+  "matrix": [
+    {"tag": "lstn01", "telescope": "LSTN-01", "site": "North", "type": "LST, PMT"},
+    {"tag": "mstn02", "telescope": "MSTN-02", "site": "North", "type": "MST-NectarCam, PMT"},
+    {"tag": "msts02", "telescope": "MSTS-02", "site": "South", "type": "MST-FlashCam, PMT"},
+    {"tag": "ssts01", "telescope": "SSTS-01", "site": "South", "type": "SST, SiPM"}
+  ]
+}

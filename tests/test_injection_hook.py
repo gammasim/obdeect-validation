@@ -57,3 +57,20 @@ def test_every_injection_names_a_gated_metric() -> None:
                         argv[i + 1].replace("+=", "=").replace("*=", "=").split("=")[0]
                     )
                     assert name in spec.get("detect", []), (case["id"], name)
+
+
+def test_results_main_takes_injection_after_subparser_arguments(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    # the parsed specs are process-wide: keep them out of the other tests
+    monkeypatch.setattr(common, "_PARSED_INJECTION", [])
+
+    def add_arguments(parser):
+        parser.add_subparsers(dest="part", required=True).add_parser("one")
+
+    common.results_main(
+        lambda root, args: ({"x": 1.0}, {}),
+        "d",
+        add_arguments,
+        argv=["one", "--inject-metric", "x+=2"],
+    )
+    assert json.loads((tmp_path / "metrics.json").read_text())["x"] == 3.0

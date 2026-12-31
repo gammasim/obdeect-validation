@@ -1,0 +1,68 @@
+{
+  "id": "lst.shw.array-trigger-lstn-8.0.0",
+  "name": "LST-SHW-03: paired triggers and telescope multiplicity of LSTN-01 to 04: obdeect chain vs direct sim_telarray",
+  "tier": "acceptance",
+  "reference": "sim_telarray",
+  "requires": ["obdeect", "simtools-generate-array-config"],
+  "inputs": ["{validation}/inputs/gamma-20deg-30-1000GeV-4lst.iact"],
+  "timeout": 86400,
+  "commands": [
+    {
+      "name": "generate-sim_telarray-config",
+      "timeout": 900,
+      "argv": [
+        "simtools-generate-array-config", "--site", "North", "--array_element_list", "LSTN-01",
+        "LSTN-02", "LSTN-03", "LSTN-04", "--model_version", "8.0.0", "--simulation_models_path",
+        "/models", "--output_path", "cfg"
+      ]
+    },
+    {
+      "name": "array-trigger",
+      "timeout": 86400,
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.shower_array_trigger", "--config",
+        "cfg/model/8.0.0/CTAO.cfg", "--telescopes", "LSTN-01", "LSTN-02", "LSTN-03", "LSTN-04",
+        "--input", "{validation}/inputs/gamma-20deg-30-1000GeV-4lst.iact", "--azimuth", "180",
+        "--zenith", "20"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "trigger_prob_diff_energy_worst",
+      "equivalence": {"margin": 0.02, "se_metric": "trigger_prob_diff_energy_worst_se"},
+      "basis": "validation plan lst.md LST-SHW-03: trigger probability G-EQ 0.02 per energy and impact bin, paired triggers"
+    },
+    {
+      "metric": "trigger_prob_diff_impact_worst",
+      "equivalence": {"margin": 0.02, "se_metric": "trigger_prob_diff_impact_worst_se"},
+      "basis": "validation plan lst.md LST-SHW-03: trigger probability G-EQ 0.02 per energy and impact bin, paired triggers"
+    },
+    {
+      "metric": "multiplicity_2plus_diff",
+      "equivalence": {"margin": 0.02, "se_metric": "multiplicity_2plus_diff_se"},
+      "basis": "validation plan lst.md LST-SHW-03: telescope multiplicity; the trigger margin 0.02 on the fraction of showers with two or more telescopes"
+    },
+    {
+      "records": {
+        "multiplicity_mean_diff": "no plan margin for the mean multiplicity",
+        "trigger_mcnemar_p_min": "McNemar p of the bins; the gate is the equivalence",
+        "camera_events_thrown": "size of the sample",
+        "telescope_triggers_reference": "size of the sample",
+        "telescope_triggers_candidate": "size of the sample"
+      }
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"array-trigger": ["--null-reference"]},
+      "description": "second sim_telarray seed replaces the candidate"
+    },
+    "injection": {
+      "append_argv": {"array-trigger": ["--inject-loss", "0.1"]},
+      "expect": "FAIL",
+      "detect": ["trigger_prob_diff_energy_worst"],
+      "description": "10 % of the candidate telescope triggers removed (analysis level)"
+    }
+  }
+}

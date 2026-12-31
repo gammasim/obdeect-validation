@@ -1,0 +1,44 @@
+{
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "tier": "study",
+    "reference": "sim_telarray",
+    "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
+    "timeout": 21600,
+    "commands": [
+      {"sim_telarray_config": "{{telescope}}", "site": "{{site}}"},
+      {
+        "name": "group-turnon",
+        "timeout": 86400,
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.trigger_group_turnon", "--telescope",
+          "{{telescope}}", "--site", "{{site}}", "--config", "cfg/model/8.0.0/CTAO.cfg",
+          "--focal-length", "{{focal_length}}", "--candidate-binary", "/opt/mode3/sim_telarray",
+          "--model-version", "8.0.0", "--levels", "3,3.4,3.8,4.1,4.3,4.5,4.7,5,5.5,6", "--events",
+          "2000", "--block", "2000"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "records": {
+          "trigger_fraction_diff_worst": "measured trigger efficiency: the prototype data of the comparison (data vs MC < 5 %) are not in the project folder",
+          "turnon_half_point_rel_diff": "50 % point, obdeect vs sim_telarray",
+          "turnon_half_point_pe_sim": "50 % point of sim_telarray, p.e. per flashed pixel",
+          "turnon_half_point_pe_native": "50 % point of obdeect, p.e. per flashed pixel",
+          "turnon_transition_points": "levels in the turn-on"
+        }
+      }
+    ]
+  },
+  "matrix": [
+    {
+      "id": "flashcam.trg.measured-efficiency-msts02-8.0.0",
+      "name": "FC-TRG-06, FC-TRG-09: MSTS-02 patch turn-on of both tools, record only (prototype measurement not in the project folder)",
+      "telescope": "MSTS-02",
+      "site": "South",
+      "focal_length": "16"
+    }
+  ]
+}

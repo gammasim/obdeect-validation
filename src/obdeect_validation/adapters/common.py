@@ -344,10 +344,11 @@ def results_main(analyse, description: str, add_arguments=None, argv=None) -> No
     if add_arguments is not None:
         add_arguments(parser)
     add_injection_argument(parser)
-    args = parser.parse_args(argv)
+    # taken out first: the harness appends it after the arguments, where a subparser rejects it
+    args = parser.parse_args(consume_injection(argv))
     root = Path.cwd()
     metrics, details = analyse(root) if add_arguments is None else analyse(root, args)
-    write_results(metrics, details, root, inject=args.inject_metric)
+    write_results(metrics, details, root)
 
 
 _INJECTION = re.compile(r"^([^=+*]+)(=|\+=|\*=)(.+)$")
@@ -479,3 +480,45 @@ def check_atmosphere(text, expected):
 def check_atmosphere_log(path, expected):
     """check_atmosphere on the text of a log file."""
     return check_atmosphere(Path(path).read_text(errors="replace"), expected)
+
+
+def put_worst(metrics: dict, name: str, rows, margin: float, dof=None) -> None:
+    """Metrics <name> and <name>_se of the row with the worst verdict (gates.worst_by_verdict)."""
+    from obdeect_validation import (
+        gates,  # needs numpy, which common imports only on use
+    )
+
+    worst = gates.worst_by_verdict(rows, margin, dof=dof)
+    metrics[name], metrics[f"{name}_se"] = worst["value"], worst["se"]
+
+
+def build_sim_telarray(source: Path, log: Path, define: str) -> Path:
+    """Copy the image's reference sim_telarray source to source and build it with -D<define>.
+
+    Needs the validation image (/opt/mode3-src, hessio, GSL). Running the binary also needs
+    /opt/mode3/lib on LD_LIBRARY_PATH.
+    """
+    shutil.copytree("/opt/mode3-src", source, symlinks=True, dirs_exist_ok=True)
+    for directory in ("common", "corsika", "hess"):
+        for obj in (source / directory).glob("*.o"):
+            obj.unlink()
+    (source / "sim_telarray").unlink(missing_ok=True)
+    defines = (
+        f"-DCTA_PROD6 -DMAXIMUM_TELESCOPES=99 -DWITH_GSL -DWITH_GSL_RNG -D{define}"
+    )
+    command(
+        [
+            "make",
+            "-j8",
+            "sim_telarray",
+            "HESSIO_PATH=/opt/hessio-src/hessioxxx",
+            f"EXTRA_DEFINES={defines}",
+            "EXTRA_CFLAGS=-I/opt/gsl-include",
+            "CDEBUGFLAGS=-O2",
+        ],
+        log,
+        cwd=source,
+    )
+    # sim_telarray runs the configuration preprocessor found beside the binary
+    shutil.copy2("/opt/mode3/pfp", source / "pfp")
+    return source / "sim_telarray"

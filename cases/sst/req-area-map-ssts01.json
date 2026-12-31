@@ -1,0 +1,54 @@
+{
+  "id": "sst.req.area-map-ssts01",
+  "name": "SST-REQ-01: geometric effective area over the FoV (axis, edge and corner directions; no reflectivity, no PDE), SSTS-01 8.0.0, obdeect vs sim_telarray",
+  "tier": "acceptance",
+  "reference": "sim_telarray",
+  "requires": ["obdeect", "simtools-generate-array-config"],
+  "timeout": 7200,
+  "commands": [
+    {"sim_telarray_config": "SSTS-01", "site": "South"},
+    {
+      "name": "optics",
+      "timeout": 7200,
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.sst_optics", "--check", "area-map",
+        "--config", "cfg/model/8.0.0/CTAO.cfg", "--photons", "4000000"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "area_rel_worst",
+      "equivalence": {"margin": 0.005, "se_metric": "area_rel_worst_se"},
+      "basis": "validation plan sst.md SST-REQ-01: G-EQ 0.5 % between tools (equivalent geometry)"
+    },
+    {
+      "metric": "area_min_sim_m2",
+      "min": 5.0,
+      "basis": "validation plan sst.md SST-REQ-01: > 5 m2 everywhere (ROBAST Prod6)"
+    },
+    {
+      "metric": "area_min_cand_m2",
+      "min": 5.0,
+      "basis": "validation plan sst.md SST-REQ-01: > 5 m2 everywhere"
+    },
+    {
+      "records": {
+        "area_axis_sim_m2": "document 7.913 m2 includes transmission 0.912",
+        "area_axis_cand_m2": "geometric only"
+      }
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"optics": ["--null-reference"]},
+      "description": "sim_telarray second seed replaces the obdeect candidate"
+    },
+    "injection": {
+      "append_argv": {"optics": ["--inject-scale", "0.98"]},
+      "expect": "FAIL",
+      "detect": ["area_rel_worst"],
+      "description": "obdeect detected photons x 0.98"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "sst.camera.pixel-assignment-ssts01",
+  "name": "SST-CAM-07: pixel of every photon on the curved focal surface, obdeect PixelIndex vs sim_telarray for over 10^6 photons over the FoV, SSTS-01 8.0.0",
+  "tier": "acceptance",
+  "reference": "sim_telarray",
+  "requires": ["obdeect", "simtools-generate-array-config"],
+  "timeout": 7200,
+  "commands": [
+    {"sim_telarray_config": "SSTS-01", "site": "South"},
+    {
+      "name": "optics",
+      "timeout": 7200,
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.sst_optics", "--check", "pixel-assignment",
+        "--config", "cfg/model/8.0.0/CTAO.cfg", "--stars", "100", "--photons", "4000000"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "pixel_mismatch_fraction",
+      "max": 1e-05,
+      "basis": "validation plan sst.md SST-CAM-07: G-EXACT, at most 1e-5 boundary cases, listed"
+    },
+    {
+      "metric": "photons_compared",
+      "min": 1000000,
+      "basis": "validation plan sst.md SST-CAM-07: 10^6 photons"
+    },
+    {
+      "metric": "not_traced_by_obdeect_fraction",
+      "max": 1e-05,
+      "basis": "same 1e-5 allowance: photons sim_telarray brings to the focal surface and obdeect does not"
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"optics": ["--null-reference"]},
+      "description": "sim_telarray second seed replaces the obdeect candidate"
+    },
+    "injection": {
+      "append_argv": {"optics": ["--inject-scale", "1.1"]},
+      "expect": "FAIL",
+      "detect": ["pixel_mismatch_fraction"],
+      "description": "obdeect hit points shifted by 1 mm along x"
+    }
+  }
+}

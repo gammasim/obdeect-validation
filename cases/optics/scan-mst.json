@@ -45,8 +45,18 @@
       },
       {
         "metric": "theta80_rel",
+        "equivalence": {"margin": 0.02, "se_metric": "theta80_rel_se", "dof_metric": "theta80_rel_dof"},
+        "basis": "validation plan mst-structure.md MST-REQ-02: theta80 over 80 % of the FoV diameter, G-EQ 2 %"
+      },
+      {
+        "metric": "theta80_deg_sim",
         "record": true,
-        "reason": "requirement B-MST-0130 (theta80 < 0.18 deg) is an MST requirement; relative difference of the seed means recorded for both tools"
+        "reason": "MST-REQ-02 requirement status (B-MST-0130 theta80 < 0.18 deg), sim_telarray"
+      },
+      {
+        "metric": "theta80_deg_obd",
+        "record": true,
+        "reason": "MST-REQ-02 requirement status (B-MST-0130 theta80 < 0.18 deg), obdeect"
       },
       {
         "metric": "area_min_fov_rel",
@@ -60,8 +70,9 @@
       },
       {
         "metric": "f_eff_model_rel_obd",
-        "record": true,
-        "reason": "effective focal length vs the 8.0.0 model value, obdeect; recorded"
+        "expected": 0,
+        "atol": 0.001,
+        "basis": "validation plan mst-structure.md MST-OPT-02: G-ANA f_eff vs 1644.51 cm, 0.1 %"
       }
     ],
     "variants": {
@@ -83,7 +94,7 @@
       "telescope": "MSTN-01",
       "site": "North",
       "id": "optics.scan-mstn-01-10km",
-      "name": "MST-OPT-01/02/03, MST-REQ-01/02/05: optics scan MSTN-01 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
+      "name": "MST-OPT-01, MST-OPT-02, MST-OPT-03, MST-REQ-01, MST-REQ-02: optics scan MSTN-01 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
       "fov_diameter": "7.703",
       "source_distance_km": "10.0"
     },
@@ -91,7 +102,7 @@
       "telescope": "MSTN-01",
       "site": "North",
       "id": "optics.scan-mstn-01-inf",
-      "name": "MST-OPT-01/02/03, MST-REQ-01/02/05: optics scan MSTN-01 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
+      "name": "MST-OPT-01, MST-OPT-02, MST-OPT-03, MST-REQ-01, MST-REQ-02: optics scan MSTN-01 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
       "fov_diameter": "7.703",
       "source_distance_km": "10000000.0"
     },
@@ -99,7 +110,7 @@
       "telescope": "MSTN-02",
       "site": "North",
       "id": "optics.scan-mstn-02-10km",
-      "name": "MST-OPT-01/02/03, MST-REQ-01/02/05: optics scan MSTN-02 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
+      "name": "MST-OPT-01, MST-OPT-02, MST-OPT-03, MST-REQ-01, MST-REQ-02: optics scan MSTN-02 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
       "fov_diameter": "7.703",
       "source_distance_km": "10.0"
     },
@@ -107,7 +118,7 @@
       "telescope": "MSTN-02",
       "site": "North",
       "id": "optics.scan-mstn-02-inf",
-      "name": "MST-OPT-01/02/03, MST-REQ-01/02/05: optics scan MSTN-02 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
+      "name": "MST-OPT-01, MST-OPT-02, MST-OPT-03, MST-REQ-01, MST-REQ-02: optics scan MSTN-02 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
       "fov_diameter": "7.703",
       "source_distance_km": "10000000.0"
     },
@@ -115,7 +126,7 @@
       "telescope": "MSTN-03",
       "site": "North",
       "id": "optics.scan-mstn-03-10km",
-      "name": "MST-OPT-01/02/03, MST-REQ-01/02/05: optics scan MSTN-03 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
+      "name": "MST-OPT-01, MST-OPT-02, MST-OPT-03, MST-REQ-01, MST-REQ-02: optics scan MSTN-03 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
       "fov_diameter": "7.703",
       "source_distance_km": "10.0"
     },
@@ -123,7 +134,7 @@
       "telescope": "MSTN-03",
       "site": "North",
       "id": "optics.scan-mstn-03-inf",
-      "name": "MST-OPT-01/02/03, MST-REQ-01/02/05: optics scan MSTN-03 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
+      "name": "MST-OPT-01, MST-OPT-02, MST-OPT-03, MST-REQ-01, MST-REQ-02: optics scan MSTN-03 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
       "fov_diameter": "7.703",
       "source_distance_km": "10000000.0"
     },
@@ -131,7 +142,7 @@
       "telescope": "MSTS-02",
       "site": "South",
       "id": "optics.scan-msts-02-10km",
-      "name": "MST-OPT-01/02/03, MST-REQ-01/02/05: optics scan MSTS-02 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
+      "name": "MST-OPT-01, MST-OPT-02, MST-OPT-03, MST-REQ-01, MST-REQ-02: optics scan MSTS-02 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
       "fov_diameter": "7.501",
       "source_distance_km": "10.0"
     },
@@ -139,7 +150,7 @@
       "telescope": "MSTS-02",
       "site": "South",
       "id": "optics.scan-msts-02-inf",
-      "name": "MST-OPT-01/02/03, MST-REQ-01/02/05: optics scan MSTS-02 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
+      "name": "MST-OPT-01, MST-OPT-02, MST-OPT-03, MST-REQ-01, MST-REQ-02: optics scan MSTS-02 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
       "fov_diameter": "7.501",
       "source_distance_km": "10000000.0"
     },
@@ -147,7 +158,7 @@
       "telescope": "MSTS-03",
       "site": "South",
       "id": "optics.scan-msts-03-10km",
-      "name": "MST-OPT-01/02/03, MST-REQ-01/02/05: optics scan MSTS-03 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
+      "name": "MST-OPT-01, MST-OPT-02, MST-OPT-03, MST-REQ-01, MST-REQ-02: optics scan MSTS-03 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
       "fov_diameter": "7.501",
       "source_distance_km": "10.0"
     },
@@ -155,7 +166,7 @@
       "telescope": "MSTS-03",
       "site": "South",
       "id": "optics.scan-msts-03-inf",
-      "name": "MST-OPT-01/02/03, MST-REQ-01/02/05: optics scan MSTS-03 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
+      "name": "MST-OPT-01, MST-OPT-02, MST-OPT-03, MST-REQ-01, MST-REQ-02: optics scan MSTS-03 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
       "fov_diameter": "7.501",
       "source_distance_km": "10000000.0"
     }

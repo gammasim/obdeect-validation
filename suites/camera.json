@@ -2,14 +2,22 @@
   "id": "camera",
   "cases": [
     "../cases/camera/flasher-8.0.0.json",
+    "../cases/camera/flatfield-coefficients-8.0.0.json",
+    "../cases/camera/light-guide-angle-8.0.0.json",
     "../cases/camera/linearity-8.0.0.json",
+    "../cases/camera/peak-time-8.0.0.json",
     "../cases/camera/pedestal-nsb-8.0.0.json",
     "../cases/camera/pixel-flat-8.0.0.json",
+    "../cases/camera/pulse-sampling-8.0.0.json",
+    "../cases/camera/qe-groups-8.0.0.json",
     "../cases/camera/shower-lsts-release.json",
     "../cases/camera/single-pe-8.0.0.json",
+    "../cases/camera/time-offsets-8.0.0.json",
     "../cases/camera/timing-8.0.0.json",
+    "../cases/camera/transit-compensation-8.0.0.json",
     "../cases/camera/trigger-8.0.0.json",
     "../cases/camera/trigger-kernels.json",
-    "../cases/camera/trigger-topology-8.0.0.json"
+    "../cases/camera/trigger-topology-8.0.0.json",
+    "../cases/camera/turnon-group-8.0.0.json"
   ]
 }

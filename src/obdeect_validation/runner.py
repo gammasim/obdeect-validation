@@ -77,6 +77,26 @@ def _string(value: Any, where: str) -> str:
     return value
 
 
+def _chunks(value: Any, where: str) -> None:
+    """Chunk definition of a case: ``count`` independent runs of ``events`` events each.
+
+    Optics cases (simtools_validate_optics) have no events: their chunks are the offset items of
+    the comparison (count only; see make_case_jobs._expand_optics_chunks).
+    """
+    if not isinstance(value, dict):
+        raise ConfigError(f"{where}: expected an object")
+    _keys(value, {"count"}, {"count", "events"}, where)
+    for key in ("count", "events"):
+        if key in value and (
+            isinstance(value[key], bool)
+            or not isinstance(value[key], int)
+            or value[key] < 1
+        ):
+            raise ConfigError(f"{where}.{key}: expected a positive integer")
+    if value["count"] < 2:
+        raise ConfigError(f"{where}.count: a chunked case needs at least two chunks")
+
+
 def validate_case(case: dict[str, Any], where: str = "case") -> dict[str, Any]:
     _keys(
         case,
@@ -92,6 +112,7 @@ def validate_case(case: dict[str, Any], where: str = "case") -> dict[str, Any]:
             "commands",
             "metrics",
             "variants",
+            "chunks",
         },
         where,
     )
@@ -100,6 +121,8 @@ def validate_case(case: dict[str, Any], where: str = "case") -> dict[str, Any]:
         raise ConfigError(f"{where}.tier: expected one of {', '.join(TIERS)}")
     if "reference" in case and case["reference"] not in REFERENCES:
         raise ConfigError(f"{where}.reference: expected one of {', '.join(REFERENCES)}")
+    if "chunks" in case:
+        _chunks(case["chunks"], f"{where}.chunks")
     if not isinstance(case["commands"], list) or not case["commands"]:
         raise ConfigError(f"{where}.commands: expected a non-empty list")
     if "name" in case:
@@ -162,9 +185,14 @@ def _validate_check(check: Any, label: str) -> None:
         _string(check["basis"], f"{label}.basis")
     if "equivalence" in check:
         _keys(
-            check, {"metric", "equivalence"}, {"metric", "equivalence", "basis"}, label
+            check,
+            {"metric", "equivalence"},
+            {"metric", "equivalence", "basis", "reason"},
+            label,
         )
         _string(check["metric"], f"{label}.metric")
+        if "reason" in check:
+            _string(check["reason"], f"{label}.reason")
         eq = check["equivalence"]
         where = f"{label}.equivalence"
         if not isinstance(eq, dict):
@@ -313,26 +341,108 @@ def _input_list(value: Any, where: str) -> list[str]:
 _PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")
 
 
-def _substitute(value: Any, row: dict[str, Any], where: str) -> Any:
-    """Replace ``{{name}}`` by ``row[name]``; a string that is only a placeholder keeps the type."""
+def _substitute(
+    value: Any, row: dict[str, Any], where: str, partial: bool = False
+) -> Any:
+    """Replace ``{{name}}`` by ``row[name]``; a string that is only a placeholder keeps the type.
+
+    partial: leave placeholders without a value in place (loops inside a template).
+    A list element that is only a placeholder of a list value is spliced into the list
+    (optional arguments of one matrix row).
+    """
     if isinstance(value, str):
         whole = _PLACEHOLDER.fullmatch(value)
         if whole:
             if whole.group(1) not in row:
+                if partial:
+                    return value
                 raise ConfigError(f"{where}: no matrix value for {value}")
             return row[whole.group(1)]
 
         def one(match: re.Match[str]) -> str:
             if match.group(1) not in row:
+                if partial:
+                    return match.group(0)
                 raise ConfigError(f"{where}: no matrix value for {match.group(0)}")
             return str(row[match.group(1)])
 
         return _PLACEHOLDER.sub(one, value)
     if isinstance(value, list):
-        return [_substitute(item, row, where) for item in value]
+        items: list[Any] = []
+        for item in value:
+            new = _substitute(item, row, where, partial)
+            splice = isinstance(item, str) and isinstance(new, list)
+            items.extend(new if splice else [new])
+        return items
     if isinstance(value, dict):
-        return {key: _substitute(item, row, where) for key, item in value.items()}
+        return {
+            _substitute(key, row, where, partial): _substitute(
+                item, row, where, partial
+            )
+            for key, item in value.items()
+        }
     return value
+
+
+def _config_command(item: dict[str, Any], where: str) -> dict[str, Any]:
+    """``{"sim_telarray_config": telescope, "site": site[, "model": version]}``: the command
+    that writes the sim_telarray configuration to ``cfg/model/<version>/CTAO.cfg``."""
+    keys = {"sim_telarray_config", "site"}
+    _keys(item, keys, keys | {"model"}, f"{where} sim_telarray_config")
+    return {
+        "name": "generate-sim_telarray-config",
+        "timeout": 900,
+        "argv": [
+            "simtools-generate-array-config",
+            "--site",
+            item["site"],
+            "--array_element_list",
+            item["sim_telarray_config"],
+            "--model_version",
+            item.get("model", "8.0.0"),
+            "--simulation_models_path",
+            "/models",
+            "--output_path",
+            "cfg",
+        ],
+    }
+
+
+def _loops(value: Any, where: str) -> Any:
+    """Expand the shorthand entries inside lists.
+
+    ``{"for": {name: [values]}, "do": [items]}``: the items are repeated, in order, once per
+    value with ``{{name}}`` replaced; several names step together (seeds, NSB levels, ...).
+    ``{"records": {metric: reason}}``: one record-only check per metric.
+    ``{"sim_telarray_config": ...}``: see _config_command.
+    """
+    if isinstance(value, dict):
+        return {key: _loops(item, where) for key, item in value.items()}
+    if not isinstance(value, list):
+        return value
+    items: list[Any] = []
+    for item in value:
+        if isinstance(item, dict) and "sim_telarray_config" in item:
+            items.append(_config_command(item, where))
+            continue
+        if isinstance(item, dict) and "records" in item:
+            _keys(item, {"records"}, {"records"}, f"{where} records")
+            items.extend(
+                {"metric": metric, "record": True, "reason": reason}
+                for metric, reason in item["records"].items()
+            )
+            continue
+        if not (isinstance(item, dict) and "for" in item):
+            items.append(_loops(item, where))
+            continue
+        _keys(item, {"for", "do"}, {"for", "do"}, f"{where} loop")
+        names = item["for"]
+        if len({len(values) for values in names.values()}) != 1:
+            raise ConfigError(f"{where}: loop lists must have one common length")
+        for row in zip(*names.values()):
+            known = dict(zip(names, row))
+            items.extend(_substitute(_loops(item["do"], where), known, where, True))
+    return items
 
 
 def expand_cases(value: dict[str, Any], where: str) -> list[dict[str, Any]]:
@@ -341,6 +451,7 @@ def expand_cases(value: dict[str, Any], where: str) -> list[dict[str, Any]]:
     A template file is ``{"template": <case with {{name}} placeholders>, "matrix": [rows]}``;
     each row maps placeholder names to values (telescope, site, file names, margins, ...).
     """
+    value = _loops(value, where)
     if "template" not in value:
         return [validate_case(value, where)]
     _keys(value, {"template", "matrix"}, {"template", "matrix"}, where)
@@ -355,6 +466,8 @@ def expand_cases(value: dict[str, Any], where: str) -> list[dict[str, Any]]:
     for i, row in enumerate(rows):
         spot = f"{where}.matrix[{i}]"
         case = _substitute(value["template"], row, spot)
+        if "chunks" in row:  # a chunk definition belongs to the matrix row (one case)
+            case["chunks"] = row["chunks"]
         # Optional per-row gate differences, explicit in the row: ``drop_metrics`` (metric names
         # removed from the template) and ``extra_metrics`` (checks appended).
         dropped = row.get("drop_metrics", [])
@@ -379,6 +492,7 @@ def load_case_file(path: Path) -> list[dict[str, Any]]:
 
 
 def load_suite(path: Path) -> dict[str, Any]:
+    """A suite; an entry may name a case or template file, one of its cases or another suite."""
     suite = _read_json(path)
     _keys(suite, {"id", "cases"}, {"id", "cases"}, str(path))
     _string(suite["id"], f"{path}.id")
@@ -390,7 +504,10 @@ def load_suite(path: Path) -> dict[str, Any]:
             # "file.json" (all cases of the file) or "file.json#case-id" (one of a template).
             file_part, _, case_id = entry.partition("#")
             case_path = (path.parent / file_part).resolve()
-            loaded = load_case_file(case_path)
+            if "cases" in _read_json(case_path):
+                loaded = load_suite(case_path)["cases"]
+            else:
+                loaded = load_case_file(case_path)
             if case_id:
                 loaded = [case for case in loaded if case["id"] == case_id]
                 if not loaded:
@@ -787,6 +904,8 @@ INTERMEDIATE_SUFFIXES = (
     ".eventio",
 )
 INTERMEDIATE_MIN_BYTES = 5 * 1024 * 1024
+# Per-event data of chunk runs: the merge step of a chunked case reads it (camera_chunks).
+KEPT_FILE_NAMES = ("chunk_data.npz",)
 
 
 def remove_intermediate(case_dir: Path) -> dict[str, Any]:
@@ -798,6 +917,7 @@ def remove_intermediate(case_dir: Path) -> dict[str, Any]:
         if (
             path.is_file()
             and not path.is_symlink()
+            and path.name not in KEPT_FILE_NAMES
             and path.name.endswith(INTERMEDIATE_SUFFIXES)
             and path.stat().st_size >= INTERMEDIATE_MIN_BYTES
         ):
@@ -842,6 +962,8 @@ def _run_case(
     case_dir.mkdir(parents=True, exist_ok=True)
     base_env = os.environ.copy()
     base_env.update(environment["env"])
+    values: dict[str, Any] = {}
+    metric_error = None
     for command in case["commands"]:
         step_dir = case_dir / command.get("cwd", ".")
         step_dir.mkdir(parents=True, exist_ok=True)
@@ -905,44 +1027,52 @@ def _run_case(
             step.update({"returncode": None, "status": "ERROR", "error": str(exc)})
         step["duration_seconds"] = round(time.monotonic() - started, 6)
         result["steps"].append(step)
+        # Read now: a later command with the same cwd replaces the file.
+        if step["status"] == "PASS" and metrics_file.exists():
+            try:
+                loaded = json.loads(metrics_file.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                metric_error = metric_error or f"invalid {metrics_file}: {exc}"
+            else:
+                if isinstance(loaded, dict):
+                    values.update(loaded)
+                else:
+                    metric_error = (
+                        metric_error or f"{metrics_file} must contain an object"
+                    )
         if step["status"] != "PASS":
             result["status"] = "ERROR"
             break
-    if result["status"] == "PASS" and not case.get("metrics"):
-        # No checks: the commands ran, but nothing was compared, so this is not a pass.
-        result["status"] = "RECORDED"
-    if result["status"] == "PASS" and case.get("metrics"):
+    if result["status"] == "PASS":
+        # Also without checks (chunk jobs of a chunked case): a blocked candidate run must not be
+        # recorded as a result, since its chunk would be merged.
         metric_files = list(
             dict.fromkeys(
                 case_dir / command.get("cwd", ".") / "metrics.json"
                 for command in case["commands"]
             )
         )
-        values: dict[str, Any] = {}
-        for metric_file in metric_files:
-            if metric_file.exists():
-                try:
-                    loaded = json.loads(metric_file.read_text(encoding="utf-8"))
-                except (OSError, json.JSONDecodeError) as exc:
-                    result["status"] = "ERROR"
-                    result["metric_error"] = f"invalid {metric_file}: {exc}"
-                    break
-                if not isinstance(loaded, dict):
-                    result["status"] = "ERROR"
-                    result["metric_error"] = f"{metric_file} must contain an object"
-                    break
-                values.update(loaded)
+        if metric_error:
+            result["status"] = "ERROR"
+            result["metric_error"] = metric_error
         if (
             result["status"] == "PASS"
             and values.get("candidate_pipeline_complete") == 0
         ):
             # The adapter wrote only the blocked marker (no other metric): report why it
-            # was blocked, not the first metric it did not write.
-            result["status"] = "ERROR"
-            result["metric_error"] = (
-                "candidate pipeline incomplete: " + _blocked_reason(metric_files)
-            )
-        if result["status"] == "PASS":
+            # was blocked, not the first metric it did not write. A details.json verdict of
+            # BLOCKED (the setup cannot run, e.g. no enabled pixels) gives BLOCKED, not ERROR.
+            blocked = _blocked_details(metric_files)
+            reason = str(blocked.get("blocked")) if blocked else None
+            if blocked and blocked.get("verdict") == "BLOCKED":
+                result["status"] = "BLOCKED"
+                result["reason"] = reason
+            else:
+                result["status"] = "ERROR"
+                result["metric_error"] = "candidate pipeline incomplete: " + (
+                    reason or "no reason recorded in details.json"
+                )
+        if result["status"] == "PASS" and case.get("metrics"):
             for check in case["metrics"]:
                 try:
                     result["metrics"].append(_check_metric(check, values))
@@ -952,11 +1082,14 @@ def _run_case(
                     break
             if result["status"] == "PASS":
                 result["status"] = _checks_status(result["metrics"])
+        elif result["status"] == "PASS":
+            # No checks: the commands ran, but nothing was compared, so this is not a pass.
+            result["status"] = "RECORDED"
     return result
 
 
-def _blocked_reason(metric_files: list[Path]) -> str:
-    """The 'blocked' reason the adapter recorded in details.json next to its metrics.json."""
+def _blocked_details(metric_files: list[Path]) -> dict[str, Any] | None:
+    """The details.json (next to a metrics.json) that records a 'blocked' reason, if any."""
     for metric_file in metric_files:
         details = metric_file.parent / "details.json"
         if not details.is_file():
@@ -966,8 +1099,8 @@ def _blocked_reason(metric_files: list[Path]) -> str:
         except OSError, json.JSONDecodeError:
             continue
         if isinstance(loaded, dict) and loaded.get("blocked"):
-            return str(loaded["blocked"])
-    return "no reason recorded in details.json"
+            return loaded
+    return None
 
 
 class _MetricError(ValueError):
@@ -1259,7 +1392,8 @@ def run(
                         "steps": [],
                         "metrics": [],
                     }
-                if variant == "injection":
+                if variant == "injection" and case.get("metrics"):
+                    # A chunk job (no checks) is not judged: its merge job judges the injection.
                     spec = case["variants"]["injection"]
                     _judge_injection(case_result, spec["expect"], spec.get("detect"))
                 removed = remove_intermediate(output / _safe_id(case["id"]))

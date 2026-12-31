@@ -1,0 +1,96 @@
+{
+  "template": {
+    "id": "site.nsb.zenith-{{tag}}",
+    "name": "SITE-NSB-09 ({{type}}, {{telescope}} 8.0.0): NSB pixel p.e. rate at zenith 20, 40, 60 deg (airglow airmass scaling), obdeect camera vs sim_telarray",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
+    "timeout": 14400,
+    "commands": [
+      {"sim_telarray_config": "{{telescope}}", "site": "{{site}}"},
+      {
+        "name": "nsb-rate",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.site_nsb_rate", "--telescope",
+          "{{telescope}}", "--site", "{{site}}", "--config", "cfg/model/8.0.0/CTAO.cfg",
+          "--focal-length", "{{focal_length}}", "--events", "{{events}}", "--photons", "1",
+          "--pedestal-samples", "{{pedestal_samples}}", "--window", "{{window}}",
+          "--candidate-binary", "/opt/mode3/sim_telarray", "--model-version", "8.0.0",
+          "--nsb-levels", "1", "--zeniths", "20,40,60"
+        ],
+        "timeout": 7200
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "nsb1_z20_rate_ratio_minus_one",
+        "equivalence": {"margin": 0.01, "se_metric": "nsb1_z20_rate_ratio_minus_one_se"},
+        "basis": "validation plan SITE-NSB-09: G-EQ 1 % between tools at 20 deg"
+      },
+      {
+        "metric": "nsb1_z40_rate_ratio_minus_one",
+        "equivalence": {"margin": 0.01, "se_metric": "nsb1_z40_rate_ratio_minus_one_se"},
+        "basis": "validation plan SITE-NSB-09: G-EQ 1 % between tools at 40 deg"
+      },
+      {
+        "metric": "nsb1_z60_rate_ratio_minus_one",
+        "equivalence": {"margin": 0.01, "se_metric": "nsb1_z60_rate_ratio_minus_one_se"},
+        "basis": "validation plan SITE-NSB-09: G-EQ 1 % between tools at 60 deg"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"nsb-rate": ["--null-reference"]},
+        "description": "sim_telarray second seed replaces the native camera"
+      },
+      "injection": {
+        "append_argv": {"nsb-rate": ["--inject-scale", "0.97"]},
+        "expect": "FAIL",
+        "detect": ["nsb1_z20_rate_ratio_minus_one"],
+        "description": "injected error: native ADC x 0.97 (variance -6 %)"
+      }
+    }
+  },
+  "matrix": [
+    {
+      "tag": "lstn01",
+      "telescope": "LSTN-01",
+      "site": "North",
+      "focal_length": "28",
+      "pedestal_samples": "0:7",
+      "window": "0:40",
+      "type": "LST",
+      "events": "1000"
+    },
+    {
+      "tag": "mstn02",
+      "telescope": "MSTN-02",
+      "site": "North",
+      "focal_length": "16",
+      "pedestal_samples": "0:7",
+      "window": "0:60",
+      "type": "MST-NectarCam",
+      "events": "1000"
+    },
+    {
+      "tag": "msts02",
+      "telescope": "MSTS-02",
+      "site": "South",
+      "focal_length": "16",
+      "pedestal_samples": "0:4",
+      "window": "0:24",
+      "type": "MST-FlashCam",
+      "events": "1000"
+    },
+    {
+      "tag": "ssts01",
+      "telescope": "SSTS-01",
+      "site": "South",
+      "focal_length": "2.15",
+      "pedestal_samples": "0:7",
+      "window": "24:152",
+      "type": "SST",
+      "events": "1600"
+    }
+  ]
+}

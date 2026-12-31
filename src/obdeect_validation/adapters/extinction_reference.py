@@ -48,7 +48,9 @@ def fractional_wavelength_metrics(path, site_m, depth):
     from obdeect.propagation import TransmissionTable, apply_extinction
 
     wavelength = np.array([300.25, 350.5, 400.75], dtype=np.float32)
-    height = np.array([site_m + 2.0, 6000.0, 12000.0], dtype=np.float32)
+    # lowest point in the first table bin, above the telescope: a downward photon emitted below
+    # the telescope moves away from it (obdeect gives p = 0)
+    height = np.array([site_m + 30.0, 6000.0, 12000.0], dtype=np.float32)
     cx = np.array([0.0, 0.5, 0.75], dtype=np.float32)
     zeros = np.zeros_like(cx)
     columns = {

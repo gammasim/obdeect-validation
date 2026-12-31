@@ -1,6 +1,6 @@
 {
   "id": "sources.laser-beam-scattered",
-  "name": "Laser beam scattered light: obdeect single scattering versus analytic integral (ls-beam recorded)",
+  "name": "CAL-LAS-01: Laser beam scattered light: obdeect single scattering versus analytic integral (ls-beam recorded)",
   "requires": ["obdeect", "ls-beam", "python3"],
   "commands": [
     {

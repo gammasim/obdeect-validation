@@ -1,0 +1,47 @@
+{
+  "id": "sst.req.intensity-resolution-ssts01",
+  "name": "SST-REQ-04: intensity resolution (B-TEL-1010) from 20 to 4000 photons at NSB 40 and 750 MHz, native vs sim_telarray mode 3, SSTS-01 8.0.0",
+  "tier": "acceptance",
+  "reference": "sim_telarray",
+  "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
+  "timeout": 15300,
+  "commands": [
+    {"sim_telarray_config": "SSTS-01", "site": "South"},
+    {
+      "name": "camera",
+      "timeout": 14400,
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.sst_camera", "--telescope", "SSTS-01",
+        "--site", "South", "--model-version", "8.0.0", "--config", "cfg/model/8.0.0/CTAO.cfg",
+        "--focal-length", "2.15", "--pedestal-samples", "0:7", "--window", "24:152",
+        "--candidate-binary", "/opt/mode3/sim_telarray", "--check", "resolution", "--events", "40",
+        "--levels", "20,100,400,1600,4000", "--nsb", "40MHz,750MHz"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "resolution_rel_worst",
+      "equivalence": {"margin": 0.03, "se_metric": "resolution_rel_worst_se"},
+      "basis": "validation plan sst.md SST-REQ-04: G-EQ 3 %"
+    },
+    {
+      "metric": "charge_bias_worst",
+      "equivalence": {"margin": 0.01, "se_metric": "charge_bias_worst_se"},
+      "basis": "validation plan sst.md SST-REQ-04 charge, framework §2 p.e. 1 %"
+    },
+    {"records": {"resolution_cand_top_level_worst": "requirement curve not in the plan"}}
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"camera": ["--null-reference"]},
+      "description": "second sim_telarray seed replaces the native camera"
+    },
+    "injection": {
+      "append_argv": {"camera": ["--inject-smear", "0.1"]},
+      "expect": "FAIL",
+      "detect": ["resolution_rel_worst"],
+      "description": "10 % charge smearing on the candidate"
+    }
+  }
+}

@@ -57,6 +57,16 @@ def test_time_gradient_recovered_from_linear_arrival_times():
     assert result["time_gradient"] == pytest.approx(5.0, rel=1e-3)
 
 
+def test_hillas_width_of_collinear_pixels_is_zero():
+    # a straight line of pixels off the axes: rounding must not leave a width of ~1e-17
+    x = 0.1 + 0.17 * np.arange(4)
+    # pixel positions given to 1e-4 deg are not exactly on the line
+    y = np.round(0.3 * x + 0.7, 4)
+    result = si.hillas(x, y, [11.3, 9.1, 8.7, 13.9])
+    assert result["width"] == 0.0
+    assert result["length"] > 0.1
+
+
 def test_hillas_none_for_too_few_pixels():
     assert si.hillas([0.0, 1.0], [0.0, 0.0], [5.0, 5.0]) is None
 
@@ -113,7 +123,7 @@ def test_paired_comparison_detects_one_percent_size_shift():
         ref.append(base)
         cand.append({**base, "size": size * 1.01})
     out = si.paired_comparison(ref, cand)
-    assert out["size"]["value"] == pytest.approx(0.01, abs=1e-9)
+    assert out["size"]["value"] == pytest.approx(2 * 0.01 / 2.01, abs=1e-9)
     assert out["size"]["se"] == pytest.approx(0.0, abs=1e-12)
     assert out["_dist"]["rejected"] == []  # identical shapes except the size scaling
 
@@ -171,3 +181,28 @@ def test_paired_comparison_records_ad_pvalue_and_floor():
     assert out["width"]["ad_p"] == pytest.approx(0.001)
     assert out["width"]["ad_p_floored"] is True
     assert "ks_p" not in out["width"]
+
+
+def test_paired_hillas_difference_is_zero_for_exchanged_samples():
+    rng = np.random.default_rng(3)
+    a = rng.lognormal(0.0, 0.3, 20000)
+    b = rng.lognormal(0.0, 0.3, 20000)
+    forward, se = gates.paired_symmetric_difference(a, b)
+    backward, _ = gates.paired_symmetric_difference(b, a)
+    assert forward == pytest.approx(-backward)
+    assert abs(forward) < 4 * se
+    # c / r - 1 is biased for the same two samples: the reason it is not used for Hillas values
+    assert gates.paired_relative_difference(a, b)[0] > 0.05
+    # first order equal to the relative difference; zero values are left out on both sides
+    shifted, _ = gates.paired_symmetric_difference([1.01, 0.0, 1.0], [1.0, 1.0, 0.0])
+    assert shifted == pytest.approx(0.01, rel=0.01)
+
+
+def test_clustered_error_counts_reused_showers_once():
+    values = [0.01, 0.01, -0.01, -0.01, 0.02, 0.02]
+    showers = [1, 1, 2, 2, 3, 3]
+    mean, se = gates.clustered_mean_se(values, showers)
+    _, independent = gates.clustered_mean_se(values, range(len(values)))
+    assert mean == pytest.approx(np.mean(values))
+    assert independent == pytest.approx(gates.cluster_mean_se(values)[1])
+    assert se > independent

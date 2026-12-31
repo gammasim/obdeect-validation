@@ -6,8 +6,8 @@ nsb_rate, sim_telarray nsb_scaling_factor) and each threshold of the scan, the s
 is simulated by both sides and the triggered events are counted:
 
 - native: obdeect camera run on a copy of the exported model with trigger.threshold = threshold and
-  pixels.nsb_rate multiplied by the NSB level (the zenith auto-scale of the model is kept, so the
-  native and sim_telarray NSB levels are both the nominal level times the multiplier);
+  pixels.nsb_rate multiplied by the NSB level (the zenith auto-scale of the model is kept at level 1
+  only, as sim_telarray applies it for nsb_scaling_factor 1 only);
 - reference: sim_telarray, Bypass_Optics = 3, the trigger threshold set with -C <kind threshold key>
   and nsb_scaling_factor = level.
 
@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import copy
 import json
+import math
+import subprocess
 from pathlib import Path
 
 import numpy as np
@@ -37,13 +39,27 @@ THRESHOLD_KEY = {
 }
 
 
+def injected_threshold(kind: str, threshold: float, scale: float) -> float:
+    """Trigger threshold times the injected scale; whole FADC counts for the digital sum."""
+    scaled = threshold * scale
+    if kind != "digital_sum" or scale == 1.0:
+        return scaled
+    # away from the unscaled value, so that the injected error cannot round away
+    return float(math.ceil(scaled) if scale > 1.0 else math.floor(scaled))
+
+
 def scaled_model(model: dict, threshold: float, nsb_level: float) -> dict:
-    """Copy of the model with the trigger threshold and the per-pixel NSB rate scaled."""
+    """Copy of the model with the trigger threshold and the per-pixel NSB rate scaled.
+
+    As sim_telarray (sim_config.c), the zenith NSB auto-scale applies at level 1 only.
+    """
     out = copy.deepcopy(model)
     out["trigger"]["threshold"] = float(threshold)
     out["pixels"]["nsb_rate"] = [
         float(x) * nsb_level for x in model["pixels"]["nsb_rate"]
     ]
+    if nsb_level != 1.0 and "electronics" in out:
+        out["electronics"].pop("nsb_autoscale_airmass", None)
     return out
 
 
@@ -60,21 +76,60 @@ def sim_argv(
 
     seed_offset: added to the random seed (the null variant runs a second sim_telarray seed).
     """
-    # random_seed follows --seed (default 1 keeps SIMTEL_RANDOM_SEED), so chunks of one run differ.
     argv = cc.simtel_argv(
         setup,
         iact,
         out_dir,
         nsb_level,
-        seed=cc.SIMTEL_RANDOM_SEED + setup.seed - 1 + seed_offset,
+        seed=cc.simtel_seed(setup) + seed_offset,
     )
     # sim_telarray takes options before the input file (the last element of simtel_argv).
     return argv[:-1] + ["-C", f"{key}={threshold:g}", argv[-1]]
 
 
+def sim_trigger_ids(path: Path, telescope_id: int) -> set[int]:
+    """Ids of the events with ADC samples of one telescope, read one event at a time.
+
+    cc.read_eventio holds the waveforms of all events (several GB per run of this camera).
+    """
+    from eventio import SimTelFile
+
+    with SimTelFile(str(path)) as stream:
+        return {
+            int(event["event_id"])
+            for event in stream
+            if "adc_samples" in event["telescope_events"].get(telescope_id, {})
+        }
+
+
 def count_sim_triggers(path: Path, telescope_id: int) -> int:
     """Telescope events written by sim_telarray (only triggered events carry ADC samples)."""
-    return len(cc.telescope_events(cc.read_eventio(path), telescope_id))
+    return len(sim_trigger_ids(path, telescope_id))
+
+
+#: Flag of ``obdeect camera run`` that this adapter needs (obdeect >= commit ff09bed).
+TRIGGER_ONLY_FLAG = "--trigger-only"
+
+
+def preflight_obdeect(executable: str = "obdeect") -> None:
+    """Raise if the obdeect on PATH has no ``camera run --trigger-only`` (too old for this adapter)."""
+    try:
+        process = subprocess.run(
+            [executable, "camera", "run", "--help"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError as exc:
+        raise RuntimeError(
+            f"cannot run {executable!r} for the preflight: {exc}"
+        ) from exc
+    help_text = process.stdout + process.stderr
+    if TRIGGER_ONLY_FLAG not in help_text:
+        raise RuntimeError(
+            "obdeect too old: camera run has no --trigger-only (needs obdeect >= ff09bed); "
+            "rebuild the image"
+        )
 
 
 def native_run(setup, model_path: Path, pst: Path, out: Path, workers: int) -> Path:
@@ -95,7 +150,7 @@ def native_run(setup, model_path: Path, pst: Path, out: Path, workers: int) -> P
         "--zenith-deg",
         f"{setup.zenith_deg:g}",
         "--nsb",
-        "--trigger-only",  # only the trigger decisions are counted: no waveforms in memory
+        TRIGGER_ONLY_FLAG,  # only the trigger decisions are counted: no waveforms in memory
         "--workers",
         workers,
     ]
@@ -139,7 +194,9 @@ def run_point(
         )
     else:
         model_path = root / f"{tag}-model.json"
-        native_threshold = threshold * setup.inject_scale
+        native_threshold = injected_threshold(
+            model["trigger"].get("kind"), threshold, setup.inject_scale
+        )
         model_path.write_text(
             json.dumps(scaled_model(model, native_threshold, nsb_level)),
             encoding="utf-8",
@@ -249,6 +306,7 @@ def add_arguments(parser) -> None:
 
 
 def analyse(root: Path, args) -> tuple[dict, dict]:
+    preflight_obdeect()
     setup = cc.setup_from_args(args)
     thresholds = [float(v) for v in args.thresholds.split(",") if v.strip()]
     levels = [float(v) for v in args.nsb_levels.split(",") if v.strip()]

@@ -1,0 +1,24 @@
+{
+  "id": "cal.flasher.blocked-nectarcam",
+  "name": "CAL-FL-14: MSFx-NectarCam flasher light blocked by telescope obscurers from its model position (simtools flasher stage, MSTN-02 8.0.0) (record; projected-area reference open)",
+  "tier": "study",
+  "requires": ["obdeect"],
+  "timeout": 1800,
+  "commands": [
+    {
+      "name": "blocked",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.cal_flasher", "blocked", "MSFx-NectarCam",
+        "--photons", "200000"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "records": {
+        "blocked_fraction": "CAL-FL-14: measured blocked fraction; G-ANA vs projected obscurer area not computed (obscurer geometry not exported by the flasher stage).",
+        "written_fraction": "photons written at the camera plane / emitted"
+      }
+    }
+  ]
+}

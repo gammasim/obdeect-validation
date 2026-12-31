@@ -1,0 +1,48 @@
+{
+  "id": "nectarcam.cam.hg-lg-ratio-mstn02",
+  "name": "NC-REQ-02: HG/LG charge ratio in the overlap 20-400 pe, MSTN-02 flat field (30, 100, 300 pe), native vs sim_telarray mode 3; recorded vs measured 13.1",
+  "tier": "acceptance",
+  "reference": "sim_telarray",
+  "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
+  "timeout": 8100,
+  "commands": [
+    {"sim_telarray_config": "MSTN-02", "site": "North"},
+    {
+      "name": "camera-linearity",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.camera_stimuli", "--mode", "linearity",
+        "--telescope", "MSTN-02", "--site", "North", "--config", "cfg/model/8.0.0/CTAO.cfg",
+        "--focal-length", "16", "--events", "100", "--pedestal-samples", "0:7", "--window", "0:60",
+        "--candidate-binary", "/opt/mode3/sim_telarray", "--model-version", "8.0.0", "--levels",
+        "30,100,300", "--photons-per-pe", "4.0", "--fadc-max", "4095", "--cells", "0", "--margins",
+        "{\"charge\": 0.01, \"resolution\": 0.03, \"switch\": 0.02}"
+      ],
+      "timeout": 7200
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "hg_lg_ratio_rel_diff",
+      "equivalence": {"margin": 0.005, "se_metric": "hg_lg_ratio_rel_diff_se"},
+      "basis": "validation plan mst-nectarcam.md NC-REQ-02: HG/LG charge ratio G-EQ 0.5 % between tools; event-cluster se"
+    },
+    {
+      "records": {
+        "hg_lg_ratio_native": "NC-REQ-02: measured 13.1 (integral) vs model amplitudes 19.56 / 1.4 = 13.97 (peak); 6 % difference reported to the model team",
+        "hg_lg_ratio_sim": "same ratio for sim_telarray"
+      }
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"camera-linearity": ["--null-reference"]},
+      "description": "sim_telarray second seed replaces the candidate"
+    },
+    "injection": {
+      "append_argv": {"camera-linearity": ["--inject-metric", "hg_lg_ratio_rel_diff+=0.05"]},
+      "expect": "FAIL",
+      "detect": ["hg_lg_ratio_rel_diff"],
+      "description": "hg_lg_ratio_rel_diff += 0.05 (margin 0.005): metric-level injection, checks the gate (a global charge scale leaves a ratio unchanged)"
+    }
+  }
+}

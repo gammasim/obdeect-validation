@@ -1,0 +1,63 @@
+{
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
+    "timeout": 3600,
+    "commands": [
+      {"sim_telarray_config": "{{telescope}}", "site": "{{site}}"},
+      {
+        "name": "time-offsets",
+        "timeout": 3600,
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.camera_time_offsets", "--mode", "offsets",
+          "--telescope", "{{telescope}}", "--site", "{{site}}", "--config",
+          "cfg/model/8.0.0/CTAO.cfg", "--focal-length", "{{focal_length}}", "--candidate-binary",
+          "/opt/mode3/sim_telarray", "--model-version", "8.0.0", "--against", "sim",
+          "--realisations", "40"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "offset_ad_p",
+        "min": 0.001,
+        "basis": "G-DIST: Anderson-Darling p of the per-pixel time offsets, native vs sim_telarray's draws (0 when SciPy floors it)"
+      },
+      {
+        "metric": "offset_mean_diff_ns",
+        "equivalence": {"margin": 0.1, "se_metric": "offset_mean_diff_ns_se"},
+        "basis": "effect-size bound of G-DIST (README section 2): mean time 0.1 ns"
+      },
+      {
+        "metric": "offset_rms_rel",
+        "equivalence": {"margin": 0.03, "se_metric": "offset_rms_rel_se"},
+        "basis": "effect-size bound of G-DIST (README section 2): time RMS 3 %"
+      },
+      {"records": {"offset_rms_native_ns": "spread", "offset_rms_reference_ns": "spread"}}
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"time-offsets": ["--null-reference"]},
+        "description": "sim_telarray second seeds replace the native offsets"
+      },
+      "injection": {
+        "append_argv": {"time-offsets": ["--inject"]},
+        "expect": "FAIL",
+        "detect": ["offset_rms_rel"],
+        "description": "native compensation error + 0.3 ns"
+      }
+    }
+  },
+  "matrix": [
+    {
+      "id": "flashcam.cam.time-offsets-msts02-8.0.0",
+      "name": "FC-CAM-06: MSTS-02 per-pixel PMT time offsets, native vs sim_telarray draws (10 instrument realisations)",
+      "telescope": "MSTS-02",
+      "site": "South",
+      "focal_length": "16"
+    }
+  ]
+}

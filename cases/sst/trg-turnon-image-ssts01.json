@@ -1,0 +1,57 @@
+{
+  "id": "sst.trg.turnon-image-ssts01",
+  "name": "SST-TRG-02, SST-REQ-03: trigger turn-on of a compact image (flash, NSB off) and image amplitude at 50 % efficiency (design < 200 photons), native vs sim_telarray mode 3, SSTS-01 8.0.0",
+  "tier": "acceptance",
+  "reference": "sim_telarray",
+  "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
+  "timeout": 15300,
+  "commands": [
+    {"sim_telarray_config": "SSTS-01", "site": "South"},
+    {
+      "name": "camera",
+      "timeout": 14400,
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.sst_camera", "--telescope", "SSTS-01",
+        "--site", "South", "--model-version", "8.0.0", "--config", "cfg/model/8.0.0/CTAO.cfg",
+        "--focal-length", "2.15", "--pedestal-samples", "0:7", "--window", "24:152",
+        "--candidate-binary", "/opt/mode3/sim_telarray", "--check", "turnon", "--events", "32000",
+        "--levels", "7,8,9,10"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "trigger_fraction_diff_worst",
+      "equivalence": {"margin": 0.02, "se_metric": "trigger_fraction_diff_worst_se"},
+      "basis": "validation plan sst.md SST-TRG-02: G-EQ 0.02"
+    },
+    {
+      "metric": "half_point_rel",
+      "equivalence": {"margin": 0.01, "se_metric": "half_point_rel_se"},
+      "basis": "validation plan sst.md SST-TRG-02 and SST-REQ-03: 50 % point G-EQ 1 %"
+    },
+    {
+      "metric": "turnon_transition_points",
+      "min": 1,
+      "basis": "scan points with a reference fraction between 2 % and 98 %"
+    },
+    {
+      "records": {
+        "half_point_sim_photons": "photons in the image at 50 %; requirement status (< 200)",
+        "half_point_cand_photons": "photons in the image at 50 %; requirement status (< 200)"
+      }
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"camera": ["--null-reference"]},
+      "description": "second sim_telarray seed replaces the native camera"
+    },
+    "injection": {
+      "append_argv": {"camera": ["--inject-scale", "1.15"]},
+      "expect": "FAIL",
+      "detect": ["half_point_rel"],
+      "description": "candidate photons x 1.15"
+    }
+  }
+}

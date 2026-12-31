@@ -1,6 +1,6 @@
 {
   "id": "propagation.curvature-chapman",
-  "name": "Spherical slant depth against the Chapman integral (exponential atmosphere)",
+  "name": "SITE-ATM-04: Spherical slant depth against the Chapman integral (exponential atmosphere)",
   "requires": ["obdeect"],
   "commands": [
     {

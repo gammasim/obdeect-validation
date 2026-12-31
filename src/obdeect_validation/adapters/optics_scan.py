@@ -49,6 +49,8 @@ GATE_NAMES = {
     "eff_area": "eff_area_rel",
     "eff_flen": "eff_flen_rel",
 }
+#: LST-OPT-03: "off-axis change < 1 m^2" over the off-axis range of the PSF scan (lst.md, 0..2.5 deg).
+AREA_CHANGE_ANGLE_DEG = 2.5
 #: Requirement-level observables (records).
 THETA80_DEFINITION = "max D80 (deg) over offsets <= 0.4 FoV diameter (0.8 FoV radius)"
 SITE_FOR_FAMILY = {"LST": "North", "MST": "North", "SST": "South"}
@@ -204,6 +206,26 @@ def requirement_deltas(
             relative_difference(o["area_min_fov_m2"], s["area_min_fov_m2"])
             for s, o in zip(sim_req, obd_req, strict=True)
         ],
+    }
+
+
+def area_summary(
+    tables: list[dict[str, list]], max_angle_deg: float
+) -> dict[str, float]:
+    """Seed-mean effective area on axis and its largest change within max_angle_deg [m^2]."""
+    angles = [
+        math.hypot(x, y)
+        for x, y in zip(tables[0]["off_x"], tables[0]["off_y"], strict=True)
+    ]
+    means = [
+        sum(t["eff_area"][i] for t in tables) / len(tables) for i in range(len(angles))
+    ]
+    inside = [
+        m for a, m in zip(angles, means, strict=True) if a <= max_angle_deg + 1e-9
+    ]
+    return {
+        "area_on_axis_m2": means[min(range(len(angles)), key=angles.__getitem__)],
+        "area_offaxis_change_m2": max(inside) - min(inside),
     }
 
 
@@ -492,6 +514,16 @@ def _analyse(
     obd_req = [requirement_values(t, fov_radius) for t in cand_tables]
     req_deltas = requirement_deltas(sim_req, obd_req)
     metrics["theta80_rel"] = mean_of(req_deltas["theta80"])
+    theta80_stats = seed_statistics([[v] for v in req_deltas["theta80"]])[0]
+    metrics["theta80_rel_se"] = theta80_stats["se"]
+    metrics["theta80_rel_dof"] = theta80_stats["k"] - 1
+    metrics["theta80_deg_sim"] = mean_of([r["theta80_deg"] for r in sim_req])
+    metrics["theta80_deg_obd"] = mean_of([r["theta80_deg"] for r in obd_req])
+
+    # Effective area of each tool (LST-OPT-03: change within the scanned PSF field).
+    for tool, tables in (("sim", sim_tables), ("obd", cand_tables)):
+        for name, value in area_summary(tables, AREA_CHANGE_ANGLE_DEG).items():
+            metrics[f"{name.removesuffix('_m2')}_{tool}_m2"] = value
     metrics["area_min_fov_rel"] = mean_of(req_deltas["area_min_fov"])
     flen_sim = mean_of([r["flen_mean_cm"] for r in sim_req])
     flen_obd = mean_of([r["flen_mean_cm"] for r in obd_req])

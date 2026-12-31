@@ -1,0 +1,53 @@
+{
+  "id": "lst.shw.saturation-lstn01-8.0.0",
+  "name": "LST-SHW-04: saturation and gain switching, 3-10 TeV gammas within 100 m: LSTN-01 obdeect chain vs direct sim_telarray",
+  "tier": "acceptance",
+  "reference": "sim_telarray",
+  "requires": ["obdeect", "simtools-generate-array-config"],
+  "inputs": ["{validation}/inputs/gamma-20deg-3-10TeV-r100.iact"],
+  "timeout": 86400,
+  "commands": [
+    {"sim_telarray_config": "LSTN-01", "site": "North"},
+    {
+      "name": "shower-chain-params",
+      "timeout": 86400,
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.shower_chain_params", "--config",
+        "cfg/model/8.0.0/CTAO.cfg", "--telescope", "LSTN-01", "--site", "North", "--model-version",
+        "8.0.0", "--camera", "LST", "--input", "{validation}/inputs/gamma-20deg-3-10TeV-r100.iact",
+        "--azimuth", "180", "--zenith", "20"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "lg_fraction_diff",
+      "equivalence": {"margin": 0.01, "se_metric": "lg_fraction_diff_se"},
+      "basis": "validation plan lst.md LST-SHW-04 (3-10 TeV, impact < 100 m): fraction of low-gain pixels and charge of saturated pixels G-EQ 1 %"
+    },
+    {
+      "metric": "saturated_charge_rel",
+      "equivalence": {"margin": 0.01, "se_metric": "saturated_charge_rel_se"},
+      "basis": "validation plan lst.md LST-SHW-04 (3-10 TeV, impact < 100 m): fraction of low-gain pixels and charge of saturated pixels G-EQ 1 %"
+    },
+    {
+      "records": {
+        "lg_fraction_n": "events in the comparison",
+        "saturated_charge_n": "events with saturated pixels on both sides",
+        "hillas_size_rel": "gated by LST-SHW-02"
+      }
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"shower-chain-params": ["--null-reference"]},
+      "description": "second sim_telarray seed replaces the candidate"
+    },
+    "injection": {
+      "append_argv": {"shower-chain-params": ["--inject-adc-scale", "1.03"]},
+      "expect": "FAIL",
+      "detect": ["saturated_charge_rel"],
+      "description": "candidate low-gain signal above pedestal x 1.03 (charge +3 % > 1 % margin)"
+    }
+  }
+}

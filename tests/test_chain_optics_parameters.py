@@ -54,6 +54,7 @@ def _header(**overrides):
         "zenith_min_deg": 20.0,
         "zenith_max_deg": 20.0,
         "zenith_mean_deg": 20.0,
+        "zenith_limits_deg": [20.0, 20.0],
         "n_showers": 3,
         "azimuth_fixed": True,
         "azimuth_min_deg": 0.0,
@@ -81,7 +82,14 @@ class _DirectionStream:
                 type(
                     "Event",
                     (),
-                    {"header": {"zenith": np.radians(z), "azimuth": np.radians(a)}},
+                    {
+                        "header": {
+                            "zenith": np.radians(z),
+                            "azimuth": np.radians(a),
+                            "theta_min": 14.0,
+                            "theta_max": 26.0,
+                        }
+                    },
                 )()
                 for z, a in self.rows
             ]
@@ -137,16 +145,20 @@ def test_pointing_azimuth_follows_header_plus_180(monkeypatch):
         chain_optics.pointing("x.iact", azimuth=180.0)
 
 
-def test_pointing_zenith_must_lie_in_the_shower_range(monkeypatch):
+def test_pointing_zenith_must_lie_in_the_card_limits(monkeypatch):
     monkeypatch.setattr(
         chain_optics,
         "header_pointing",
         lambda source: _header(
-            zenith_min_deg=19.2, zenith_max_deg=21.0, zenith_mean_deg=20.11
+            # one shower above the pointing, THETAP 19..21
+            zenith_min_deg=20.9,
+            zenith_max_deg=20.9,
+            zenith_mean_deg=20.9,
+            zenith_limits_deg=[19.0, 21.0],
         ),
     )
     assert chain_optics.pointing("x.iact", zenith=20.0)[0] == "20"
-    with pytest.raises(ValueError, match="outside the shower zenith range"):
+    with pytest.raises(ValueError, match="outside the shower zenith limits"):
         chain_optics.pointing("x.iact", zenith=40.0)
 
 

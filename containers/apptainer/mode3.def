@@ -38,6 +38,10 @@ From: {{ BASE }}
       if [ -e "$le/$program" ]; then mv "$le/$program" "$le/$program.base"; fi
       cp "$path" "$le/$program" && chmod 755 "$le/$program"
     done
+    # simtools checks the recorded build tag (it rejects mode 3 for the replaced base build).
+    sed -i -e "s/v2025-11-30-rc/mode3-$(cut -c1-12 /opt/mode3/REFERENCE_COMMIT)/g" \
+      -e "s/^simtel_revision: .*/simtel_revision: \"$(cat /opt/mode3/REFERENCE_COMMIT)\"/" \
+      /workdir/simulation_software/sim_telarray/build_opts.yml
     chmod -R a+rX /opt
 
 %environment

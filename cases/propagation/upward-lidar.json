@@ -1,6 +1,6 @@
 {
   "id": "propagation.upward-lidar",
-  "name": "Upward laser light, single scattering into off-axis telescopes (100 m and 1 km, 20 deg tilt) and a vertical downward control, against the numerical lidar equation (total and per arrival-time bin); scattered photons through the sky to G keep the sign of cz",
+  "name": "CAL-LAS-01: Upward laser light, single scattering into off-axis telescopes (100 m and 1 km, 20 deg tilt) and a vertical downward control, against the numerical lidar equation (total and per arrival-time bin); scattered photons through the sky to G keep the sign of cz",
   "requires": ["obdeect"],
   "commands": [
     {

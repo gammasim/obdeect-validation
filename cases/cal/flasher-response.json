@@ -1,0 +1,96 @@
+{
+  "template": {
+    "id": "cal.flasher.response-{{tag}}",
+    "name": "CAL-FL-04 ({{flasher}} type, {{telescope}}): camera response (p.e. and charge) to flat-field light at 5 intensities (1, 3, 10, 30, 100 p.e./pixel), 600 events each (plan: 200; 600 to reach se <= margin/4 at 1 p.e.), native camera vs sim_telarray mode 3",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
+    "timeout": 8100,
+    "commands": [
+      {
+        "name": "generate-sim_telarray-config",
+        "argv": [
+          "simtools-generate-array-config", "--site", "{{site}}", "--array_element_list",
+          "{{telescope}}", "--model_version", "8.0.0", "--simulation_models_path", "/models",
+          "--output_path", "cfg"
+        ],
+        "timeout": 900
+      },
+      {
+        "name": "camera-response",
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.camera_stimuli", "--mode", "linearity",
+          "--telescope", "{{telescope}}", "--site", "{{site}}", "--config",
+          "cfg/model/8.0.0/CTAO.cfg", "--focal-length", "{{focal_length}}", "--events", "600",
+          "--pedestal-samples", "{{pedestal_samples}}", "--window", "{{window}}",
+          "--candidate-binary", "/opt/mode3/sim_telarray", "--model-version", "8.0.0", "--levels",
+          "1,3,10,30,100", "--photons-per-pe", "4.0", "--fadc-max", "{{fadc_max}}", "--cells",
+          "{{cells}}", "--margins", "{\"charge\": 0.01, \"resolution\": 0.03, \"switch\": 0.02}"
+        ],
+        "timeout": 7200
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "lin_charge_bias_worst",
+        "equivalence": {"margin": 0.01, "se_metric": "lin_charge_bias_worst_se"},
+        "basis": "validation plan calibration-devices.md CAL-FL-04: G-EQ 1 %; charge above pedestal summed over pixels, worst of the 5 intensities by verdict"
+      },
+      {
+        "metric": "lin1_pe_bias",
+        "equivalence": {"margin": 0.01, "se_metric": "lin1_pe_bias_se"},
+        "basis": "validation plan calibration-devices.md CAL-FL-04: p.e. per event G-EQ 1 % (1 p.e./pixel)"
+      },
+      {
+        "metric": "lin3_pe_bias",
+        "equivalence": {"margin": 0.01, "se_metric": "lin3_pe_bias_se"},
+        "basis": "validation plan calibration-devices.md CAL-FL-04: p.e. per event G-EQ 1 % (3 p.e./pixel)"
+      },
+      {
+        "metric": "lin10_pe_bias",
+        "equivalence": {"margin": 0.01, "se_metric": "lin10_pe_bias_se"},
+        "basis": "validation plan calibration-devices.md CAL-FL-04: p.e. per event G-EQ 1 % (10 p.e./pixel)"
+      },
+      {
+        "metric": "lin30_pe_bias",
+        "equivalence": {"margin": 0.01, "se_metric": "lin30_pe_bias_se"},
+        "basis": "validation plan calibration-devices.md CAL-FL-04: p.e. per event G-EQ 1 % (30 p.e./pixel)"
+      },
+      {
+        "metric": "lin100_pe_bias",
+        "equivalence": {"margin": 0.01, "se_metric": "lin100_pe_bias_se"},
+        "basis": "validation plan calibration-devices.md CAL-FL-04: p.e. per event G-EQ 1 % (100 p.e./pixel)"
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"camera-response": ["--null-reference"]},
+        "description": "sim_telarray second seed replaces the candidate"
+      },
+      "injection": {
+        "append_argv": {"camera-response": ["--inject-scale", "0.98"]},
+        "expect": "FAIL",
+        "detect": ["lin_charge_bias_worst"],
+        "description": "injected error on the candidate: charge x 0.98"
+      }
+    }
+  },
+  "matrix": [
+    {
+      "tag": "lstn01", "flasher": "LSF", "telescope": "LSTN-01", "site": "North",
+      "focal_length": "28", "pedestal_samples": "0:7", "window": "0:40", "fadc_max": "4249", "cells": "0"
+    },
+    {
+      "tag": "mstn02", "flasher": "MSF-NC", "telescope": "MSTN-02", "site": "North",
+      "focal_length": "16", "pedestal_samples": "0:7", "window": "0:60", "fadc_max": "4095", "cells": "0"
+    },
+    {
+      "tag": "msts02", "flasher": "MSF-FC", "telescope": "MSTS-02", "site": "South",
+      "focal_length": "16", "pedestal_samples": "0:4", "window": "0:24", "fadc_max": "65535", "cells": "0"
+    },
+    {
+      "tag": "ssts01", "flasher": "SSF", "telescope": "SSTS-01", "site": "South",
+      "focal_length": "2.15", "pedestal_samples": "0:7", "window": "24:152", "fadc_max": "65535", "cells": "14400"
+    }
+  ]
+}

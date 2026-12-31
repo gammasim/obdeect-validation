@@ -1,0 +1,29 @@
+{
+  "id": "sst.optics.misalignment-ssts01",
+  "name": "SST-OPT-09: D80 growth with primary segment tilt (obdeect native positions and orientations) vs the small-angle estimate, and the tilt equivalent of mirror_reflection_random_angle, SSTS-01 8.0.0 (record)",
+  "tier": "study",
+  "reference": "analytic",
+  "requires": ["obdeect", "simtools-generate-array-config"],
+  "timeout": 3600,
+  "commands": [
+    {
+      "name": "optics",
+      "timeout": 3600,
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.sst_optics", "--check", "misalignment",
+        "--photons", "1000000"
+      ]
+    }
+  ],
+  "metrics": [
+    {"metric": "d80_nominal_cm", "record": true, "reason": "no scatter, no tilt"},
+    {
+      "metric": "d80_rel_estimate_worst",
+      "record": true,
+      "reason": "D80 / small-angle estimate - 1; the plan gives no tolerance for this G-ANA"
+    },
+    {"metric": "d80_growth_cm_max_tilt", "record": true, "reason": "D80 growth at the largest tilt"},
+    {"metric": "d80_random_angle_cm", "record": true, "reason": "D80 with the model's random angle"},
+    {"metric": "tilt_sigma_equivalent_deg", "record": true, "reason": "what 0.0255 deg stands for"}
+  ]
+}

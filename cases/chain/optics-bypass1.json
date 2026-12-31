@@ -87,6 +87,7 @@
       "input": "{validation}/inputs/gamma-60deg-300-5000GeV.iact"
     },
     {
+      "chunks": {"count": 3},
       "id": "chain.optics-bypass1-mstn01-8.0.0",
       "name": "MST-SHW-01 MSTN-01 (model 8.0.0), 20 deg: obdeect optics chain vs direct sim_telarray",
       "telescope": "MSTN-01",
@@ -95,6 +96,7 @@
       "input": "{validation}/inputs/gamma-20deg-100-3000GeV.iact"
     },
     {
+      "chunks": {"count": 14},
       "id": "chain.optics-bypass1-msts01-8.0.0",
       "name": "MST-SHW-01 MSTS-01 (model 8.0.0), South 20 deg: obdeect optics chain vs direct sim_telarray",
       "telescope": "MSTS-01",
@@ -103,6 +105,7 @@
       "input": "{validation}/inputs/gamma-20deg-South-100-3000GeV-n3000.iact"
     },
     {
+      "chunks": {"count": 14},
       "id": "chain.optics-bypass1-ssts01-8.0.0",
       "name": "SST-SHW-01 SSTS-01 (model 8.0.0), South 20 deg: obdeect optics chain vs direct sim_telarray",
       "telescope": "SSTS-01",

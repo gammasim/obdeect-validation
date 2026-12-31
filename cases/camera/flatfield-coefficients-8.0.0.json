@@ -1,0 +1,69 @@
+{
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
+    "timeout": 21600,
+    "commands": [
+      {"sim_telarray_config": "{{telescope}}", "site": "{{site}}"},
+      {
+        "name": "pixel-test",
+        "timeout": 20000,
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.camera_pixel_tests", "--mode", "flatfield",
+          "--telescope", "{{telescope}}", "--site", "{{site}}", "--config",
+          "cfg/model/8.0.0/CTAO.cfg", "--focal-length", "{{focal_length}}", "--candidate-binary",
+          "/opt/mode3/sim_telarray", "--model-version", "8.0.0", "--element", "MSFx-NectarCam",
+          "--events", "40", "--photons", "10000000", "--realisations", "5", "--pedestal-samples",
+          "0:7", "--window", "0:60"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "ff_coefficient_ad_p",
+        "min": 0.001,
+        "basis": "validation plan mst-nectarcam.md NC-CAM-05 (G-DIST): Anderson-Darling p of the per-pixel coefficients (0 when SciPy floors it)"
+      },
+      {
+        "metric": "ff_coefficient_mean_diff",
+        "equivalence": {"margin": 0.01, "se_metric": "ff_coefficient_mean_diff_se"},
+        "basis": "effect-size bound of G-DIST (README section 2): mean coefficient, 1 %"
+      },
+      {
+        "metric": "ff_coefficient_rms_rel",
+        "equivalence": {"margin": 0.05, "se_metric": "ff_coefficient_rms_rel_se"},
+        "basis": "effect-size bound: spread of the coefficients, NC-REQ-08 margin G-EQ 5 %"
+      },
+      {
+        "records": {
+          "ff_coefficient_rms_native": "spread of the coefficients",
+          "ff_coefficient_rms_sim": "spread of the coefficients"
+        }
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"pixel-test": ["--null-reference"]},
+        "description": "sim_telarray second seed replaces the candidate"
+      },
+      "injection": {
+        "append_argv": {"pixel-test": ["--inject"]},
+        "expect": "FAIL",
+        "detect": ["ff_coefficient_rms_rel"],
+        "description": "native pixel gain spread x 3"
+      }
+    }
+  },
+  "matrix": [
+    {
+      "id": "nectarcam.cam.flatfield-coefficients-mstn02-8.0.0",
+      "name": "NC-CAM-05: MSTN-02 flat-field coefficients with the MSFx-NectarCam flasher, five pixel realisations",
+      "telescope": "MSTN-02",
+      "site": "North",
+      "focal_length": "16"
+    }
+  ]
+}

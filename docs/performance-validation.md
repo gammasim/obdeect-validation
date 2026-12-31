@@ -26,8 +26,8 @@ CORSIKA_DATA=/path/to/corsika7-interaction-tables/interaction-tables \
 
 CORSIKA reproduces the showers (same bunches and energies on other machines), but the file header
 carries a date, so the SHA-256 of a regenerated file differs; compare the `.corsika.log` instead.
-The hashes in `fixtures/inputs.json` are those of the files in `inputs/` regenerated on 2026-11-23 and
-2026-11-24 (per-file `generated` date); the earlier hashes are kept as `previous_sha256`.
+The hashes in `fixtures/inputs.json` are those of the files in `inputs/` (mostly regenerated on
+2026-12-08; per-file `generated` date); the earlier hashes are kept as `previous_sha256`.
 `generate-input.sh` mounts sim_telarray at `/reference` and the CORSIKA interaction tables at
 `/corsika-data`; CORSIKA reads its tables from there (`DATDIR /corsika-data/`), so the tables keep
 their original names. (`generate-input.sh` has not been run on Linux.)

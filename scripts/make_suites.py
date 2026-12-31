@@ -5,16 +5,17 @@ generated suites. ``smoke.json`` and ``regression.json`` (obdeect-only cases for
 ``environments/host.json``) are hand-written.
 
 - ``acceptance.json``: the validation verdict, every ``tier: acceptance`` case except the model 7.0.0
-  regression rows. It is split, each case in exactly one part, into
-  ``fast.json`` (needs only obdeect, python and the model files; run on every merge to obdeect
-  ``main``), ``acceptance-optics-scan.json`` (multi-seed optics scans, hours per case) and
-  ``acceptance-container.json`` (the rest).
+  regression rows. Two subsets for cheaper runs: ``fast.json`` (needs only obdeect, python and the
+  model files; run on every merge to obdeect ``main``) and ``acceptance-optics-scan.json``
+  (multi-seed optics scans, hours per case).
 - ``contracts.json``: ``tier: contract`` (software behaviour), ``studies.json``: ``tier: study``
   (record-only values), ``performance.json``: ``tier: performance`` (timing on a quiet host).
 - ``model-7.0.0.json``: the model 7.0.0 regression rows (id ends ``-7.0.0``, name says
   "regression"): copies of 8.0.0 cases kept to see model-version changes. Cases that exist only at
   7.0.0 (SCT) are acceptance cases.
-- ``full.json``: acceptance, contracts and the 7.0.0 rows: every case with gates except performance.
+- ``full.json``: every case of every tier, as the list of the tier suites.
+  ``acceptance-container.json``, the suite of a container (HTCondor) run, is the same list. Timings
+  of performance cases from a shared node are not comparable with a quiet host.
 - ``camera.json`` (``cases/camera``) and ``shower.json`` (``cases/shower``): gated cases of one
   directory; the launcher selects their environments by suite name.
 """
@@ -35,13 +36,11 @@ CONTAINER_PATHS = ("{reference}", "{validation}/inputs", "/validation/")
 GENERATED = (
     "acceptance",
     "fast",
-    "acceptance-container",
     "acceptance-optics-scan",
     "contracts",
     "studies",
     "performance",
     "model-7.0.0",
-    "full",
     "camera",
     "shower",
 )
@@ -68,6 +67,7 @@ def suites_of(path: Path, case: dict) -> list[str]:
     tier = case.get("tier", "acceptance")
     regression = case["id"].endswith("-7.0.0") and "regression" in case["name"]
     names = []
+    directory = path.relative_to(ROOT / "cases").parts[0]
     if tier == "study":
         return ["studies"]
     if tier == "performance":
@@ -82,13 +82,13 @@ def suites_of(path: Path, case: dict) -> list[str]:
             names.append("acceptance-optics-scan")
         elif is_host_only(case):
             names.append("fast")
-        else:
-            names.append("acceptance-container")
-    names.append("full")
-    directory = path.relative_to(ROOT / "cases").parts[0]
     if directory in ("camera", "shower"):
         names.append(directory)
     return names
+
+
+#: Disjoint suites that together hold every case.
+TIER_SUITES = ("acceptance", "contracts", "studies", "performance", "model-7.0.0")
 
 
 def build() -> dict[str, list[str]]:
@@ -108,6 +108,8 @@ def build() -> dict[str, list[str]]:
                 entries.append(relative)
             else:
                 entries.extend(f"{relative}#{case_id}" for case_id in ids)
+    for name in ("full", "acceptance-container"):
+        suites[name] = [f"{tier}.json" for tier in TIER_SUITES]
     return suites
 
 

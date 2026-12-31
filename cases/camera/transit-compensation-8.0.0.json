@@ -1,0 +1,69 @@
+{
+  "template": {
+    "id": "{{id}}",
+    "name": "{{name}}",
+    "tier": "acceptance",
+    "reference": "sim_telarray",
+    "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
+    "timeout": 3600,
+    "commands": [
+      {"sim_telarray_config": "{{telescope}}", "site": "{{site}}"},
+      {
+        "name": "time-offsets",
+        "timeout": 3600,
+        "argv": [
+          "{python}", "-m", "obdeect_validation.adapters.camera_time_offsets", "--mode", "offsets",
+          "--telescope", "{{telescope}}", "--site", "{{site}}", "--config",
+          "cfg/model/8.0.0/CTAO.cfg", "--focal-length", "{{focal_length}}", "--candidate-binary",
+          "/opt/mode3/sim_telarray", "--model-version", "8.0.0", "--against", "analytic",
+          "--realisations", "40"
+        ]
+      }
+    ],
+    "metrics": [
+      {
+        "metric": "offset_ad_p",
+        "min": 0.001,
+        "basis": "G-DIST: Anderson-Darling p of the per-pixel time offsets, native vs an independent Monte Carlo of the transit-time and compensation formula (0 when SciPy floors it)"
+      },
+      {
+        "metric": "offset_mean_diff_ns",
+        "equivalence": {"margin": 0.1, "se_metric": "offset_mean_diff_ns_se"},
+        "basis": "effect-size bound of G-DIST (README section 2): mean time 0.1 ns"
+      },
+      {
+        "metric": "offset_rms_rel",
+        "equivalence": {"margin": 0.03, "se_metric": "offset_rms_rel_se"},
+        "basis": "effect-size bound of G-DIST (README section 2): time RMS 3 %"
+      },
+      {
+        "records": {
+          "offset_rms_native_ns": "spread",
+          "offset_rms_reference_ns": "spread",
+          "offset_sim_vs_analytic_ad_p": "the same test for sim_telarray's draws"
+        }
+      }
+    ],
+    "variants": {
+      "null": {
+        "append_argv": {"time-offsets": ["--null-reference"]},
+        "description": "sim_telarray draws replace the native offsets"
+      },
+      "injection": {
+        "append_argv": {"time-offsets": ["--inject"]},
+        "expect": "FAIL",
+        "detect": ["offset_rms_rel"],
+        "description": "native compensation error + 0.3 ns"
+      }
+    }
+  },
+  "matrix": [
+    {
+      "id": "flashcam.cam.transit-compensation-msts02-8.0.0",
+      "name": "FC-CAM-07: MSTS-02 residual time offsets after compensation (step 1 ns, error 0.2 ns) against the analytic residual distribution",
+      "telescope": "MSTS-02",
+      "site": "South",
+      "focal_length": "16"
+    }
+  ]
+}

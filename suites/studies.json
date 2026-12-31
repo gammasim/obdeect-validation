@@ -2,7 +2,10 @@
   "id": "studies",
   "cases": [
     "../cases/cal/flasher-beamfit-ssfs.json",
+    "../cases/cal/flasher-blocked-flashcam.json",
     "../cases/cal/flasher-blocked-lst.json",
+    "../cases/cal/flasher-blocked-nectarcam.json",
+    "../cases/camera/turnon-measured-flashcam-8.0.0.json",
     "../cases/elements/arrival-time.json",
     "../cases/elements/efficiency.json",
     "../cases/elements/single-facet-2f.json",
@@ -16,11 +19,15 @@
     "../cases/optics/optics-lst-window-reference.json",
     "../cases/site/atm-aerosol-pair.json",
     "../cases/site/atm-patat-south.json",
+    "../cases/site/geo-geomagnetic-field.json",
     "../cases/site/nsb-dark-sky.json",
     "../cases/sst/d68-ssts-01.json",
+    "../cases/sst/dbg-camera-front-ssts01.json",
     "../cases/sst/detected-ssts-01.json",
     "../cases/sst/incidence-ssts-01.json",
     "../cases/sst/loss-reasons-ssts-01.json",
-    "../cases/sst/optics-analytic-envelope.json"
+    "../cases/sst/optics-analytic-envelope.json",
+    "../cases/sst/optics-misalignment-ssts01.json",
+    "../cases/sst/optics-window-frame-ssts01.json"
   ]
 }

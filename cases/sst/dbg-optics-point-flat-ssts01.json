@@ -1,0 +1,48 @@
+{
+  "id": "sst.dbg.optics-point-flat-ssts01",
+  "name": "SST-DBG-04: detected photons for a point source at 0, 2, 4 deg and a flat field over the FoV, SSTS-01 8.0.0, obdeect vs sim_telarray ray tracing (no shower)",
+  "tier": "acceptance",
+  "reference": "sim_telarray",
+  "requires": ["obdeect", "simtools-generate-array-config"],
+  "timeout": 3600,
+  "commands": [
+    {"sim_telarray_config": "SSTS-01", "site": "South"},
+    {
+      "name": "optics",
+      "timeout": 3600,
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.sst_optics", "--check", "point-source",
+        "--config", "cfg/model/8.0.0/CTAO.cfg", "--stars", "100", "--photons", "4000000"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "area_rel_worst",
+      "equivalence": {"margin": 0.005, "se_metric": "area_rel_worst_se"},
+      "basis": "validation plan sst.md SST-DBG-04: detected photons (effective area) G-EQ 0.5 % (framework §2 optical effective area)"
+    },
+    {
+      "metric": "centroid_deg_worst",
+      "equivalence": {"margin": 0.002, "se_metric": "centroid_deg_worst_se"},
+      "basis": "validation plan sst.md SST-DBG-04: centroid G-EQ 0.002 deg (framework §2 PSF centroid)"
+    },
+    {
+      "metric": "d80_rel_worst",
+      "equivalence": {"margin": 0.02, "se_metric": "d80_rel_worst_se"},
+      "basis": "validation plan sst.md SST-DBG-04: D80 G-EQ 2 % (framework §2 PSF D80)"
+    }
+  ],
+  "variants": {
+    "null": {
+      "append_argv": {"optics": ["--null-reference"]},
+      "description": "sim_telarray second seed replaces the obdeect candidate"
+    },
+    "injection": {
+      "append_argv": {"optics": ["--inject-scale", "0.98"]},
+      "expect": "FAIL",
+      "detect": ["area_rel_worst"],
+      "description": "obdeect detected photons x 0.98"
+    }
+  }
+}

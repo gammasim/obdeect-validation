@@ -277,12 +277,23 @@ def volcanic_tau_550_from_mag(delta_v_mag: float) -> float:
     return delta_v_mag / MAG_PER_NEPER
 
 
+#: Scale height of the added aerosol + volcanic optical depth [m].
+AEROSOL_SCALE_HEIGHT_M = 2000.0
+
+
 def make_aerosol_pair(
-    base: dict, out_dir: Path, delta_v_mag: float = 0.065, aerosol_tau_550: float = 0.02
+    base: dict,
+    out_dir: Path,
+    delta_v_mag: float = 0.065,
+    aerosol_tau_550: float = 0.02,
+    scale_height_m: float = AEROSOL_SCALE_HEIGHT_M,
 ):
     """Write the reference table (A) and the table with the aerosol + volcanic term (B).
 
-    The added optical depth is applied to all levels above H2 (vertical column term). Both
+    The column of the added optical depth is distributed exponentially with height above H2 with
+    scale_height_m (a stress profile, not a site model). Added in full at every level, it would
+    all ramp up between H2 and the first level, 50 m above, and the telescope height would decide
+    the response. Both
     tables are written in the sim_telarray .dat format with integer wavelengths.
     """
     out_dir = Path(out_dir)
@@ -296,7 +307,9 @@ def make_aerosol_pair(
     ) + aerosol_optical_depth(
         base_a["wavelength_nm"], volcanic_tau_550_from_mag(delta_v_mag)
     )
-    perturbed = {**base_a, "tau": base_a["tau"] + added[:, None]}
+    height = np.clip(base_a["altitude_m"] - base_a["h2_m"], 0.0, None)
+    profile = -np.expm1(-height / scale_height_m)
+    perturbed = {**base_a, "tau": base_a["tau"] + added[:, None] * profile[None, :]}
     path_a = write_dat(base_a, out_dir / "table-a-reference.dat")
     path_b = write_dat(perturbed, out_dir / "table-b-aerosol-volcanic.dat")
     return (
@@ -305,6 +318,7 @@ def make_aerosol_pair(
         {
             "delta_v_mag": delta_v_mag,
             "aerosol_tau_550": aerosol_tau_550,
+            "scale_height_m": scale_height_m,
             "added_tau_min": float(added.min()),
             "added_tau_max": float(added.max()),
         },
@@ -519,6 +533,8 @@ def _analyse_platform(root: Path):
             [
                 table["altitude_m"],
                 0.5 * (table["altitude_m"][1:] + table["altitude_m"][:-1]),
+                # SITE-ATM-16: emission at the illuminator positions of the site
+                [v for k, v in heights.items() if k.startswith("ILL")],
             ]
         )
         result = platform_altitude_metrics(

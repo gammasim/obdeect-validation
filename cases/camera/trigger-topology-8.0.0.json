@@ -87,13 +87,13 @@
       "id": "camera.trigger-topology-mstn02-8.0.0",
       "telescope": "MSTN-02",
       "site": "North",
-      "name": "MSTN-02 trigger topology: camera model groups vs sim_telarray camera file (model 8.0.0)"
+      "name": "NC-TRG-02: MSTN-02 trigger topology: camera model groups vs sim_telarray camera file (model 8.0.0)"
     },
     {
       "id": "camera.trigger-topology-msts02-8.0.0",
       "telescope": "MSTS-02",
       "site": "South",
-      "name": "MSTS-02 trigger topology: camera model groups vs sim_telarray camera file (model 8.0.0)"
+      "name": "FC-TRG-02: MSTS-02 trigger topology: camera model groups vs sim_telarray camera file (model 8.0.0)"
     },
     {
       "id": "camera.trigger-topology-ssts01-8.0.0",

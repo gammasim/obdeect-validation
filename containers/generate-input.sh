@@ -26,6 +26,7 @@ rt_run "$image" bash -c '
     sed -e "s|^DATDIR .*|DATDIR ./data/|" -e "s|^TELFIL .*|TELFIL ${tel_prefix}$card.iact|" -e "s|^DIRECT .*|DIRECT ./|" \
         -e "/^EXIT/d" /validation/fixtures/corsika/$card.card > run.card
     echo EXIT >> run.card
+    if grep -q "^ATMOSPHERE 99 " run.card; then cp /reference/cfg/CTA/atmprof_ecmwf_south_winter_fixed.dat atmprof99.dat; fi
     if ! /workdir/simulation_software/corsika7/corsika_qgs2_urqmd_flat < run.card > $card.corsika.log 2>&1; then
       cp $card.corsika.log /out/
       cat $card.corsika.log >&2

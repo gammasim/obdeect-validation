@@ -1,7 +1,7 @@
 {
   "template": {
     "id": "{{family}}.import.fov-{{tag}}",
-    "name": "{{family}} camera FoV by the simtools edge-pixel rule: obdeect camera model vs simtools ({{telescope}})",
+    "name": "{{plan}}{{family}} camera FoV by the simtools edge-pixel rule: obdeect camera model vs simtools ({{telescope}})",
     "tier": "contract",
     "requires": ["obdeect"],
     "timeout": 1800,
@@ -20,19 +20,99 @@
         "expected": 0.0,
         "atol": 0.01,
         "basis": "validation plan lst.md LST-REQ-02, mst-flashcam.md FC-REQ-02, mst-nectarcam.md NC-REQ-01: G-ANA 0.01 deg"
+      },
+      {
+        "metric": "fov_obdeect_minus_documented_deg",
+        "expected": 0.0,
+        "atol": 0.01,
+        "basis": "validation plan LST-REQ-02 (4.327 deg), FC-REQ-02 (7.501 deg), NC-REQ-01 (7.703 deg): G-ANA 0.01 deg, obdeect pixel table at the documented focal length"
+      },
+      {
+        "metric": "edge_radius_obdeect_minus_documented_cm",
+        "expected": 0.0,
+        "atol": 0.1,
+        "basis": "validation plan mst-nectarcam.md NC-REQ-01: edge radius 110.719 cm, G-ANA 1 mm"
       }
     ]
   },
   "matrix": [
-    {"family": "lst", "tag": "lstn01", "telescope": "LSTN-01"},
-    {"family": "lst", "tag": "lstn02", "telescope": "LSTN-02"},
-    {"family": "lst", "tag": "lstn03", "telescope": "LSTN-03"},
-    {"family": "lst", "tag": "lstn04", "telescope": "LSTN-04"},
-    {"family": "lst", "tag": "lsts01", "telescope": "LSTS-01"},
-    {"family": "mst", "tag": "mstn02", "telescope": "MSTN-02"},
-    {"family": "mst", "tag": "mstn03", "telescope": "MSTN-03"},
-    {"family": "mst", "tag": "msts02", "telescope": "MSTS-02"},
-    {"family": "mst", "tag": "msts03", "telescope": "MSTS-03"},
-    {"family": "sst", "tag": "ssts01", "telescope": "SSTS-01"}
+    {
+      "plan": "LST-REQ-02: ",
+      "family": "lst",
+      "tag": "lstn01",
+      "telescope": "LSTN-01",
+      "drop_metrics": ["edge_radius_obdeect_minus_documented_cm"]
+    },
+    {
+      "plan": "",
+      "family": "lst",
+      "tag": "lstn02",
+      "telescope": "LSTN-02",
+      "drop_metrics": [
+        "fov_obdeect_minus_documented_deg", "edge_radius_obdeect_minus_documented_cm"
+      ]
+    },
+    {
+      "plan": "",
+      "family": "lst",
+      "tag": "lstn03",
+      "telescope": "LSTN-03",
+      "drop_metrics": [
+        "fov_obdeect_minus_documented_deg", "edge_radius_obdeect_minus_documented_cm"
+      ]
+    },
+    {
+      "plan": "",
+      "family": "lst",
+      "tag": "lstn04",
+      "telescope": "LSTN-04",
+      "drop_metrics": [
+        "fov_obdeect_minus_documented_deg", "edge_radius_obdeect_minus_documented_cm"
+      ]
+    },
+    {
+      "plan": "",
+      "family": "lst",
+      "tag": "lsts01",
+      "telescope": "LSTS-01",
+      "drop_metrics": [
+        "fov_obdeect_minus_documented_deg", "edge_radius_obdeect_minus_documented_cm"
+      ]
+    },
+    {"plan": "NC-REQ-01: ", "family": "mst", "tag": "mstn02", "telescope": "MSTN-02"},
+    {
+      "plan": "",
+      "family": "mst",
+      "tag": "mstn03",
+      "telescope": "MSTN-03",
+      "drop_metrics": [
+        "fov_obdeect_minus_documented_deg", "edge_radius_obdeect_minus_documented_cm"
+      ]
+    },
+    {
+      "plan": "FC-REQ-02: ",
+      "family": "mst",
+      "tag": "msts02",
+      "telescope": "MSTS-02",
+      "drop_metrics": ["edge_radius_obdeect_minus_documented_cm"]
+    },
+    {
+      "plan": "",
+      "family": "mst",
+      "tag": "msts03",
+      "telescope": "MSTS-03",
+      "drop_metrics": [
+        "fov_obdeect_minus_documented_deg", "edge_radius_obdeect_minus_documented_cm"
+      ]
+    },
+    {
+      "plan": "",
+      "family": "sst",
+      "tag": "ssts01",
+      "telescope": "SSTS-01",
+      "drop_metrics": [
+        "fov_obdeect_minus_documented_deg", "edge_radius_obdeect_minus_documented_cm"
+      ]
+    }
   ]
 }

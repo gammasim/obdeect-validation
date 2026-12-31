@@ -1,9 +1,10 @@
 {
   "id": "chain.simtools-bypass1",
-  "name": "simtools simulation chain: obdeect atmosphere + optics + sim_telarray Bypass_Optics=1 (zero-depth table) vs simtools direct chain, LSTN-01 7.0.0, 50 gamma showers 100-3000 GeV",
-  "requires": [
-    "obdeect", "simtools-simulate-prod", "corsika-interaction-tables",
-    "sim_telarray-bypass-optics-1"
+  "name": "simtools simulation chain: obdeect atmosphere + optics + sim_telarray Bypass_Optics=1 (zero-depth table) vs simtools direct chain, LSTN-01 7.0.0, 200 gamma showers 100-3000 GeV",
+  "requires": ["obdeect", "simtools-simulate-prod", "sim_telarray"],
+  "inputs": [
+    "{validation}/inputs/corsika-interaction-tables/QGSDAT01",
+    "{validation}/inputs/corsika-interaction-tables/EGSDAT6_.05"
   ],
   "commands": [
     {
@@ -12,10 +13,10 @@
         "simtools-simulate-prod", "--site", "North", "--model_version", "7.0.0",
         "--array_layout_name", "LSTN-01", "--primary", "gamma", "--zenith_angle", "20",
         "--azimuth_angle", "180", "--energy_range", "100", "GeV", "3000", "GeV", "--core_scatter",
-        "5 700 m", "--showers_per_run", "50", "--corsika_seeds", "1", "2", "3", "4",
+        "5 700 m", "--showers_per_run", "200", "--corsika_seeds", "1", "2", "3", "4",
         "--simulation_seed", "1", "2", "--instrument_seed", "1", "--corsika_interaction_table_path",
         "{validation}/inputs/corsika-interaction-tables", "--simulation_models_path", "/models",
-        "--log_level", "DEBUG", "--output_path", "/results/chainA", "--label", "chainA",
+        "--log_level", "DEBUG", "--output_path", "chainA", "--label", "chainA",
         "--simulation_software", "corsika", "sim_telarray"
       ],
       "timeout": 2400
@@ -26,12 +27,12 @@
         "simtools-simulate-prod", "--site", "North", "--model_version", "7.0.0",
         "--array_layout_name", "LSTN-01", "--primary", "gamma", "--zenith_angle", "20",
         "--azimuth_angle", "180", "--energy_range", "100", "GeV", "3000", "GeV", "--core_scatter",
-        "5 700 m", "--showers_per_run", "50", "--corsika_seeds", "1", "2", "3", "4",
+        "5 700 m", "--showers_per_run", "200", "--corsika_seeds", "1", "2", "3", "4",
         "--simulation_seed", "1", "2", "--instrument_seed", "1", "--corsika_interaction_table_path",
         "{validation}/inputs/corsika-interaction-tables", "--simulation_models_path", "/models",
-        "--log_level", "DEBUG", "--output_path", "/results/chainB", "--label", "chainB",
+        "--log_level", "DEBUG", "--output_path", "chainB", "--label", "chainB",
         "--simulation_software", "corsika", "corsika_to_stream", "obdeect_atmosphere",
-        "obdeect_optics", "stream_to_simtel", "sim_telarray:bypass_optics=1"
+        "obdeect_optics", "stream_to_simtel", "sim_telarray:bypass_optics=camera_entrance"
       ],
       "timeout": 2400
     },

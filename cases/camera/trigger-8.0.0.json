@@ -34,6 +34,11 @@
         "basis": "validation plan §2 (2026-12-06): trigger efficiency at fixed light level 0.02 absolute; paired per-event fraction difference, cluster se, every intensity equivalent"
       },
       {
+        "metric": "turnon_transition_points",
+        "min": 1,
+        "basis": "intensities with a reference trigger fraction between 2 % and 98 %; without one the turn-on is not tested"
+      },
+      {
         "metric": "trigger_fraction_events_required",
         "record": true,
         "reason": "events per intensity for power at every point at the measured discordance (2000 events assume at most 5 % discordant events: required = (4 sqrt(0.05) / 0.02)^2)"
@@ -67,7 +72,7 @@
       "focal_length": "28",
       "pedestal_samples": "0:7",
       "window": "0:40",
-      "intensities": "1,2,4,8,16",
+      "intensities": "1,2,3,4,8",
       "id": "camera.trigger-lstn01-8.0.0",
       "model_version": "8.0.0",
       "events": "2000",
@@ -81,7 +86,7 @@
       "focal_length": "28",
       "pedestal_samples": "0:7",
       "window": "0:40",
-      "intensities": "1,2,4,8,16",
+      "intensities": "1,2,3,4,8",
       "id": "camera.trigger-lstn02-8.0.0",
       "model_version": "8.0.0",
       "events": "2000",
@@ -89,6 +94,7 @@
       "timeout_2": 144000
     },
     {
+      "chunks": {"count": 4, "events": 500},
       "telescope": "LSTS-01",
       "site": "South",
       "name": "LSTS-01 trigger turn-on, native vs sim_telarray, 2000 events per intensity (model 8.0.0)",
@@ -103,6 +109,7 @@
       "timeout_2": 144000
     },
     {
+      "chunks": {"count": 4, "events": 500},
       "telescope": "MSTN-02",
       "site": "North",
       "name": "MSTN-02 trigger turn-on, native vs sim_telarray, 2000 events per intensity (model 8.0.0)",
@@ -117,6 +124,7 @@
       "timeout_2": 144000
     },
     {
+      "chunks": {"count": 4, "events": 500},
       "telescope": "MSTS-02",
       "site": "South",
       "name": "MSTS-02 trigger turn-on, native vs sim_telarray, 2000 events per intensity (model 8.0.0)",
@@ -131,13 +139,14 @@
       "timeout_2": 144000
     },
     {
+      "chunks": {"count": 4, "events": 500},
       "telescope": "SSTS-01",
       "site": "South",
       "name": "SSTS-01 (dual mirror) trigger turn-on, native vs sim_telarray, 2000 events per intensity (model 8.0.0)",
       "focal_length": "2.15",
       "pedestal_samples": "0:7",
       "window": "24:152",
-      "intensities": "5,6,7,8,10",
+      "intensities": "1,2,3,4,5",
       "id": "camera.trigger-ssts01-8.0.0",
       "model_version": "8.0.0",
       "events": "2000",
@@ -152,7 +161,7 @@
       "focal_length": "28",
       "pedestal_samples": "0:7",
       "window": "0:40",
-      "intensities": "1,2,4,8,16",
+      "intensities": "1,2,3,4,8",
       "model_version": "7.0.0",
       "events": "200",
       "timeout": 15300,

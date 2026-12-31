@@ -11,8 +11,8 @@
         "name": "map",
         "argv": [
           "{python}", "-m", "obdeect_validation.adapters.cal_flasher", "map", "{{element}}",
-          "--map-radius-m", "1.0", "--bins", "10", "--radial-margin", "0.005", "--time-margin",
-          "0.05"
+          "{{geometry}}", "--map-radius-m", "1.0", "--bins", "10", "--radial-margin", "0.005",
+          "--time-margin", "0.05", "--photons={{photons}}"
         ]
       }
     ],
@@ -43,17 +43,48 @@
   },
   "matrix": [
     {
+      "photons": "2000000000",
       "id": "cal.flasher.map-dish",
       "name": "CAL-FL-02 / CAL-FL-03 (LSFN dish): photon density and arrival-time maps at the camera plane vs LightEmission ff-1m",
       "element": "LSFN-design",
+      "geometry": "--bins=10",
       "reference_tool": "ff-1m",
       "timeout": 3600
     },
     {
+      "photons": "5400000",
       "id": "cal.flasher.map-ssfs",
-      "name": "CAL-FL-09 (SSFS-design): SST M2 flasher (secondary) photon density and arrival-time maps vs LightEmission ff-gct",
+      "name": "CAL-FL-09, SST-OPT-07 (SSFS-design): SST M2 flasher (secondary) photon density and arrival-time maps vs LightEmission ff-gct",
       "element": "SSFS-design",
+      "geometry": "--bins=10",
       "reference_tool": "ff-gct",
+      "timeout": 3600
+    },
+    {
+      "photons": "4900000",
+      "id": "cal.flasher.map-element-lsfn",
+      "name": "CAL-FL-02 / CAL-FL-03 (LSFN-design): LST CaliBox at its model position, wavelength and angular distribution, photon density and arrival-time maps vs LightEmission ff-1m",
+      "element": "LSFN-design",
+      "geometry": "--element-geometry",
+      "reference_tool": "ff-1m",
+      "timeout": 3600
+    },
+    {
+      "photons": "5000000",
+      "id": "cal.flasher.map-element-msfn",
+      "name": "CAL-FL-02 / CAL-FL-03 (MSFx-NectarCam): NectarCAM flasher at its model position, wavelength and angular distribution, photon density and arrival-time maps vs LightEmission ff-1m",
+      "element": "MSFx-NectarCam",
+      "geometry": "--element-geometry",
+      "reference_tool": "ff-1m",
+      "timeout": 3600
+    },
+    {
+      "photons": "5000000",
+      "id": "cal.flasher.map-element-msff",
+      "name": "CAL-FL-02 / CAL-FL-03 (MSFx-FlashCam): FlashCam flasher at its model position, wavelength and angular distribution, photon density and arrival-time maps vs LightEmission ff-1m",
+      "element": "MSFx-FlashCam",
+      "geometry": "--element-geometry",
+      "reference_tool": "ff-1m",
       "timeout": 3600
     }
   ]

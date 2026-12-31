@@ -1,0 +1,27 @@
+{
+  "id": "sst.dbg.camera-front-ssts01",
+  "name": "SST-DBG-06: size of the camera-front shadow, sim_telarray rebuilt with RAYTRACING_CAMERA_FRONT_AFTER_PRIMARY vs the reference build, SSTS-01 8.0.0 (record)",
+  "tier": "study",
+  "reference": "sim_telarray",
+  "requires": ["obdeect", "simtools-generate-array-config"],
+  "timeout": 3600,
+  "commands": [
+    {"sim_telarray_config": "SSTS-01", "site": "South"},
+    {
+      "name": "optics",
+      "timeout": 3600,
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.sst_optics", "--check", "camera-front",
+        "--config", "cfg/model/8.0.0/CTAO.cfg", "--photons", "4000000"
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "records": {
+        "front_area_rel_axis": "plan asks to quantify the effect, no gate",
+        "front_area_rel_worst": "largest of 0-4 deg"
+      }
+    }
+  ]
+}

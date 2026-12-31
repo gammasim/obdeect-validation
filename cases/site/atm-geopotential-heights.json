@@ -1,0 +1,54 @@
+{
+  "id": "site.atmosphere.geopotential-heights",
+  "name": "SITE-ATM-15: geometric to geopotential height, normal-gravity closed form vs EGM2008 integration (geopot.cc), both sites 0-100 km (no conversion exists in obdeect/simtools)",
+  "commands": [
+    {
+      "name": "geopotential",
+      "argv": ["{python}", "-m", "obdeect_validation.adapters.site_geopotential"]
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "north_closed_form_max_abs_difference_m",
+      "max": 5.0,
+      "basis": "validation plan SITE-ATM-15: G-ANA 5 m at 0-100 km against the EGM2008 integration (geopot.cc)"
+    },
+    {"metric": "north_heights", "min": 100, "basis": "reference must cover 0-100 km in 1 km steps"},
+    {
+      "records": {
+        "north_geopot_cc_fit_max_abs_difference_m": "closed-form fit inside geopot.cc (plan: fails above ~10 km)",
+        "north_geometric_minus_geopotential_max_m": "size of the correction (context)"
+      }
+    },
+    {
+      "metric": "south_closed_form_max_abs_difference_m",
+      "max": 5.0,
+      "basis": "validation plan SITE-ATM-15: G-ANA 5 m at 0-100 km against the EGM2008 integration (geopot.cc)"
+    },
+    {"metric": "south_heights", "min": 100, "basis": "reference must cover 0-100 km in 1 km steps"},
+    {
+      "records": {
+        "south_geopot_cc_fit_max_abs_difference_m": "closed-form fit inside geopot.cc (plan: fails above ~10 km)",
+        "south_geometric_minus_geopotential_max_m": "size of the correction (context)"
+      }
+    }
+  ],
+  "tier": "contract",
+  "reference": "independent",
+  "variants": {
+    "null": {
+      "append_argv": {
+        "geopotential": ["--inject-metric", "north_closed_form_max_abs_difference_m*=1"]
+      },
+      "description": "metric hook with factor 1: the unmodified result must pass"
+    },
+    "injection": {
+      "append_argv": {
+        "geopotential": ["--inject-metric", "north_closed_form_max_abs_difference_m+=100"]
+      },
+      "expect": "FAIL",
+      "detect": ["north_closed_form_max_abs_difference_m"],
+      "description": "conversion off by 100 m: must be detected (metric-level injection)"
+    }
+  }
+}

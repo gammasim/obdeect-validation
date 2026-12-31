@@ -377,7 +377,7 @@ def export_model(setup: Setup, out: Path) -> dict:
 
 
 def uniform_led_file(
-    camera_file: Path, out: Path, fraction: float
+    camera_file: Path, out: Path, fraction: float, positions_cm=None
 ) -> tuple[int, float]:
     """Write one LED per pixel at uniform random positions in a disk of fraction x max pixel radius.
 
@@ -396,6 +396,10 @@ def uniform_led_file(
     r = radius * np.sqrt(rng.uniform(0, 1, n))
     phi = rng.uniform(0, 2 * np.pi, n)
     x, y = r * np.cos(phi), r * np.sin(phi)
+    if positions_cm is not None:  # one LED on each pixel (flat field)
+        if len(positions_cm) != n:
+            raise ValueError(f"{len(positions_cm)} pixel positions for {n} pixels")
+        x, y = np.asarray(positions_cm, dtype=float).T
     rows = [
         f"# uniform random LED positions (camera frame, cm), {n} points in r < {radius:.3f} cm"
     ]
@@ -430,13 +434,13 @@ def led_bunch_size(photons: int, n_pixels: int, events: int) -> int:
 
 
 def make_photons(
-    setup: Setup, work: Path, tag: str, photons: int, events: int
+    setup: Setup, work: Path, tag: str, photons: int, events: int, positions_cm=None
 ) -> tuple[Path, Path, int]:
     """LED stream (.pst) and its sim_telarray EventIO form (.iact); returns (pst, iact, n_pixels)."""
     work.mkdir(parents=True, exist_ok=True)
     leds = work / f"{tag}-leds.dat"
     n_pixels, camera_radius_m = uniform_led_file(
-        setup.camera_file, leds, setup.leds_fraction
+        setup.camera_file, leds, setup.leds_fraction, positions_cm
     )
     parameters, _missing = resolve_parameters(
         setup.models_dir, setup.telescope, setup.model_version
@@ -616,6 +620,12 @@ def require_same_stimulus(setup: Setup, native: list, simtel: list) -> dict:
     return expected
 
 
+def simtel_seed(setup: Setup) -> int:
+    """sim_telarray random_seed of a run: follows --seed (default 1 gives SIMTEL_RANDOM_SEED), so
+    the reference runs of the chunks of one case are independent."""
+    return SIMTEL_RANDOM_SEED + setup.seed - 1
+
+
 def simtel_argv(
     setup: Setup,
     iact: Path,
@@ -678,6 +688,26 @@ def simtel_argv(
     ]
 
 
+def simtel_output(argv: list, out_dir: Path, check=None) -> Path:
+    """Run a sim_telarray command line; return its EventIO output (raises if none, or if input
+    was dropped). check(log path) may raise for adapter-specific log messages."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    # sim_telarray appends to an existing output (a second run header), so it is removed first.
+    for stale in (out_dir / "sim.simtel", out_dir / "sim.hdata"):
+        stale.unlink(missing_ok=True)
+    log = out_dir / "sim_telarray.log"
+    common.command(argv, log, cwd=out_dir)
+    if check is not None:
+        check(log)
+    output = out_dir / "sim.simtel"
+    if not output.is_file():
+        raise RuntimeError(f"no sim_telarray output: {log}")
+    dropped = common.simtel_dropped_input(log.read_text(errors="replace"))
+    if dropped:
+        raise RuntimeError(f"sim_telarray dropped input ({dropped[0]})")
+    return output
+
+
 def run_simtel(
     setup: Setup,
     iact: Path,
@@ -685,22 +715,9 @@ def run_simtel(
     nsb: bool = False,
     seed: int = SIMTEL_RANDOM_SEED,
 ) -> Path:
-    """Run the sim_telarray reference (random_seed = seed); return its EventIO output (raises if none)."""
-    out_dir.mkdir(parents=True, exist_ok=True)
-    # sim_telarray appends to an existing output (a second run header), so it is removed first.
-    for stale in (out_dir / "sim.simtel", out_dir / "sim.hdata"):
-        stale.unlink(missing_ok=True)
+    """Run the sim_telarray reference (random_seed = seed); return its EventIO output."""
     argv = simtel_argv(setup, iact, out_dir, 1.0 if nsb else 0.0, seed=seed)
-    common.command(argv, out_dir / "sim_telarray.log", cwd=out_dir)
-    output = out_dir / "sim.simtel"
-    if not output.is_file():
-        raise RuntimeError(f"no sim_telarray output: {out_dir / 'sim_telarray.log'}")
-    dropped = common.simtel_dropped_input(
-        (out_dir / "sim_telarray.log").read_text(errors="replace")
-    )
-    if dropped:
-        raise RuntimeError(f"sim_telarray dropped input ({dropped[0]})")
-    return output
+    return simtel_output(argv, out_dir)
 
 
 # --------------------------------------------------------------------------------------------
@@ -715,10 +732,72 @@ def read_eventio(path: Path) -> dict:
     return eventio.read(str(path), skip_unsupported=True)
 
 
+def compact_samples(samples) -> np.ndarray:
+    """ADC samples as uint16 when that holds every value exactly, else unchanged."""
+    arr = np.asarray(samples)
+    with np.errstate(invalid="ignore"):
+        narrow = arr.astype(np.uint16, copy=False)
+    return narrow if np.array_equal(narrow, arr) else arr
+
+
+#: npz key of the injected error: per-pixel factor of the stored (unscaled) samples.
+SAMPLES_FACTOR = "samples_factor"
+
+
+class ScaledSamples:
+    """ADC samples times a per-pixel factor, scaled only when a part is read.
+
+    A float64 copy of all samples of an LST run needs 12 GB. The base array (events, gains, pixels,
+    samples) keeps its integer dtype; indexing returns the selected part as float64 base * factor.
+    """
+
+    dtype = np.dtype(float)
+
+    def __init__(self, base, factor):
+        self.base = np.asarray(base)
+        self.factor = np.asarray(factor, dtype=float)
+
+    shape = property(lambda self: self.base.shape)
+    ndim = property(lambda self: self.base.ndim)
+    size = property(lambda self: self.base.size)
+
+    def __len__(self) -> int:
+        return len(self.base)
+
+    def __getitem__(self, key):
+        factor = np.broadcast_to(self.factor[:, None], self.base.shape)
+        return np.multiply(self.base[key], factor[key], dtype=float)
+
+    def __array__(self, dtype=None, copy=None):
+        return np.asarray(self[...], dtype=dtype)
+
+    def events(self, rows) -> ScaledSamples:
+        """The samples of the events in rows (the base is copied, not scaled)."""
+        return ScaledSamples(self.base[rows], self.factor)
+
+
+def as_samples(samples):
+    """samples as an array; ScaledSamples are kept (np.asarray would scale all of them at once)."""
+    return samples if isinstance(samples, ScaledSamples) else np.asarray(samples)
+
+
+#: Size (bytes) of the float64 copy made at once by the metric functions (block over events / pixels).
+FLOAT_BLOCK_BYTES = 64 * 2**20
+
+
+def event_blocks(samples, block_bytes: int = FLOAT_BLOCK_BYTES):
+    """(start, stop) of blocks of events whose float64 copy is at most block_bytes."""
+    n = len(samples)
+    per_event = max(1, int(np.prod(np.shape(samples)[1:], dtype=np.int64)) * 8)
+    step = max(1, block_bytes // per_event)
+    for start in range(0, n, step):
+        yield start, min(n, start + step)
+
+
 def telescope_events(
     data: dict, telescope_id: int
 ) -> dict[int, tuple[dict, np.ndarray]]:
-    """{event_id: (header, samples)} of one telescope; samples (gains, pixels, samples) as float."""
+    """{event_id: (header, samples)} of one telescope; samples (gains, pixels, samples), exact integers."""
     out = {}
     for event in data["events"]:
         tel = event["telescopes"].get(telescope_id)
@@ -726,14 +805,25 @@ def telescope_events(
             continue
         out[int(event["event_id"])] = (
             tel["header"],
-            np.asarray(tel["adc_samples"]["samples"], dtype=float),
+            compact_samples(tel["adc_samples"]["samples"]),
         )
     return out
 
 
 def read_camera_npz(path: Path) -> dict:
     with np.load(path) as data:
-        return {key: data[key] for key in data.files}
+        out = {key: data[key] for key in data.files}
+    if SAMPLES_FACTOR in out:
+        out["samples"] = ScaledSamples(out["samples"], out.pop(SAMPLES_FACTOR))
+    return out
+
+
+def read_native_samples(path: Path):
+    """The samples of a native npz (ScaledSamples when it holds an injected error)."""
+    with np.load(path) as data:
+        if SAMPLES_FACTOR in data.files:
+            return ScaledSamples(data["samples"], data[SAMPLES_FACTOR])
+        return data["samples"]
 
 
 def telescope_index(telescope_ids, telescope_id: int) -> int:
@@ -749,6 +839,13 @@ def telescope_index(telescope_ids, telescope_id: int) -> int:
             f"telescope id {telescope_id} not in the file's telescopes {ids}"
         )
     return ids.index(telescope_id)
+
+
+def read_native_columns(path: Path) -> dict:
+    """The native npz without its (large) samples array: the event table only."""
+    with np.load(path) as data:
+        skip = ("samples", SAMPLES_FACTOR)
+        return {key: data[key] for key in data.files if key not in skip}
 
 
 def sim_photoelectrons(path: Path, telescope_id: int) -> dict[int, np.ndarray]:
@@ -820,23 +917,16 @@ def run_chain(
         setup, model, native_photons, work / f"{tag}-native.npz", nsb=nsb
     )
     simtel_dir = work / f"{tag}-sim"
-    simtel = run_simtel(setup, iact, simtel_dir, nsb=nsb)
+    simtel = run_simtel(setup, iact, simtel_dir, nsb=nsb, seed=simtel_seed(setup))
     if setup.null_reference:
-        null_dir = work / f"{tag}-sim-null"
         second = run_simtel(
             setup,
             iact,
-            null_dir,
+            work / f"{tag}-sim-null",
             nsb=nsb,
-            seed=SIMTEL_RANDOM_SEED + NULL_SEED_OFFSET,
+            seed=simtel_seed(setup) + NULL_SEED_OFFSET,
         )
-        native = simtel_as_native(
-            native,
-            second,
-            null_dir / "sim_telarray.log",
-            setup.telescope_id,
-            work / f"{tag}-null-as-native.npz",
-        )
+        native = null_candidate(setup, native, second, work, tag)
     if not photon_injection and setup.inject_scale != 1.0:
         native = injection_scale_native(
             native, setup.inject_scale, work / f"{tag}-injected-native.npz"
@@ -848,6 +938,17 @@ def run_chain(
         "simtel_log": simtel_dir / "sim_telarray.log",
         "model": model,
     }
+
+
+def null_candidate(setup, native: Path, second: Path, work: Path, tag: str) -> Path:
+    """Null test: the second sim_telarray run of one photon set in the native npz layout."""
+    return simtel_as_native(
+        native,
+        second,
+        second.parent / "sim_telarray.log",
+        setup.telescope_id,
+        work / f"{tag}-null-as-native.npz",
+    )
 
 
 def simtel_as_native(
@@ -881,7 +982,7 @@ def simtel_as_native(
             continue
         triggered[row] = True
         readout[row] = len(samples)
-        samples.append(np.asarray(samples_map[event_id][1], dtype=float))
+        samples.append(samples_map[event_id][1])
         pe[row] = pe_map[event_id]
         trigger_time[row] = time
     if times and not samples:
@@ -891,12 +992,15 @@ def simtel_as_native(
             "sim_telarray trigger times, but no triggered event matches the candidate events"
         )
     trace_shape = np.shape(template.get("samples", []))[1:]
+    trace_dtype = template["samples"].dtype if "samples" in template else float
     np.savez(
         out,
         event=numbers,
         triggered=triggered,
         readout_index=readout,
-        samples=np.array(samples) if samples else np.zeros((0, *trace_shape)),
+        samples=np.array(samples)
+        if samples
+        else np.zeros((0, *trace_shape), trace_dtype),
         pe_pixel=pe,
         trigger_time=trigger_time,
         time_origin=np.zeros(n),
@@ -904,13 +1008,20 @@ def simtel_as_native(
     return out
 
 
+def _save_injected(data: dict, factor: np.ndarray, out: Path) -> Path:
+    """Write the npz with unscaled samples and their per-pixel factor (see ScaledSamples)."""
+    if np.ndim(data["samples"]) == 4:
+        data[SAMPLES_FACTOR] = factor
+    np.savez(out, **data)
+    return out
+
+
 def injection_scale_native(native_path: Path, scale: float, out: Path) -> Path:
     """Candidate npz with detected photoelectrons and ADC amplitudes multiplied by scale (injected error)."""
     data = read_camera_npz(native_path)
     data["pe_pixel"] = np.asarray(data["pe_pixel"], dtype=float) * scale
-    data["samples"] = np.asarray(data["samples"], dtype=float) * scale
-    np.savez(out, **data)
-    return out
+    factor = np.full(data["pe_pixel"].shape[-1], float(scale))
+    return _save_injected(data, factor, out)
 
 
 def injection_pixel_split_native(native_path: Path, scale: float, out: Path) -> Path:
@@ -923,23 +1034,22 @@ def injection_pixel_split_native(native_path: Path, scale: float, out: Path) -> 
     pe = np.asarray(data["pe_pixel"], dtype=float)
     pe[..., ::2] *= scale
     data["pe_pixel"] = pe
-    samples = np.asarray(data["samples"], dtype=float)
-    if samples.size:
-        samples[..., ::2, :] *= scale
-    data["samples"] = samples
-    np.savez(out, **data)
-    return out
+    factor = np.ones(pe.shape[-1])
+    factor[::2] = scale
+    return _save_injected(data, factor, out)
 
 
 #: Photon-frame trigger time lines of a sim_telarray log (local trigger and time offset).
 LOCAL_TRIGGER = re.compile(r"trigger \(local\) time=\s*([-\d.]+)")
 TIME_OFFSET = re.compile(r"time_offset=\s*([-\d.]+)")
+STDERR_WARNING = re.compile(r"Requested raw data of \d+ bins .*?available \d+ bins\.\n")
 
 
 def sim_photon_frame_times(log_text: str) -> list[float]:
     """Local trigger + time_offset of every triggered event, in the order of the log."""
     local, offset = [], []
-    for line in log_text.splitlines():
+    # sim_telarray warnings go to stderr and can split a stdout line of the combined log
+    for line in STDERR_WARNING.sub("", log_text).splitlines():
         match = LOCAL_TRIGGER.search(line)
         if match:
             local.append(float(match.group(1)))
@@ -960,24 +1070,38 @@ def aligned_events(chain: dict, telescope_id: int) -> dict:
     sim_telarray writes the events it triggers (EventIO); the native run covers every event of the
     stream. Returns the aligned arrays and the counts of events on one side only.
     """
-    native = read_camera_npz(chain["native"])
+    # Memory: the samples keep their integer dtype (uint16 ADC counts) and are copied once into an
+    # array allocated for the matched events; each sim_telarray event is released as it is copied.
+    native = read_native_columns(chain["native"])
     sim_samples = telescope_events(read_eventio(chain["simtel"]), telescope_id)
     sim_pe = sim_photoelectrons(chain["simtel"], telescope_id)
     native_row = {int(number): i for i, number in enumerate(native["event"])}
-    numbers, s_samp, n_samp, s_pe, n_pe, s_trig, n_trig = [], [], [], [], [], [], []
     sim_numbers = {sim_event_number(event_id) for event_id in sim_samples}
+    n_sim = len(sim_samples)
+    matched = []  # (event_id, native row) in the order of the sim_telarray event ids
     for event_id in sorted(sim_samples):
-        number = sim_event_number(event_id)
-        row = native_row.get(number)
-        if row is None or native["readout_index"][row] < 0 or event_id not in sim_pe:
-            continue
-        numbers.append(number)
-        s_samp.append(sim_samples[event_id][1])
-        n_samp.append(native["samples"][native["readout_index"][row]].astype(float))
-        s_pe.append(sim_pe[event_id].astype(float))
-        n_pe.append(native["pe_pixel"][row].astype(float))
-        s_trig.append(True)
-        n_trig.append(bool(native["triggered"][row]))
+        row = native_row.get(sim_event_number(event_id))
+        if row is not None and native["readout_index"][row] >= 0 and event_id in sim_pe:
+            matched.append((event_id, row))
+    rows = np.asarray([row for _, row in matched], dtype=np.intp)
+    s_samp = s_pe = n_pe = native_samples = np.empty(0)
+    if matched:
+        first = sim_samples[matched[0][0]][1]
+        s_samp = np.empty((len(matched), *first.shape), dtype=first.dtype)
+        for i, (event_id, _) in enumerate(matched):
+            s_samp[i] = sim_samples.pop(event_id)[1]
+        del sim_samples, first
+        s_pe = np.array([sim_pe[event_id] for event_id, _ in matched], dtype=float)
+        n_pe = native["pe_pixel"][rows].astype(float)
+        native_samples = read_native_samples(chain["native"])
+        read_rows = native["readout_index"][rows].astype(np.intp)
+        if not np.array_equal(read_rows, np.arange(len(native_samples))):
+            # Not every read-out row is matched in order: copy the matched rows only.
+            native_samples = (
+                native_samples.events(read_rows)
+                if isinstance(native_samples, ScaledSamples)
+                else native_samples[read_rows]
+            )
     # Native events that sim_telarray did not write (not triggered in sim).
     native_only = [
         int(number)
@@ -986,15 +1110,15 @@ def aligned_events(chain: dict, telescope_id: int) -> dict:
     ]
     sim_only = sorted(sim_numbers - {int(n) for n in native["event"]})
     return {
-        "numbers": np.array(numbers, dtype=int),
-        "sim_samples": np.array(s_samp),
-        "native_samples": np.array(n_samp),
-        "sim_pe": np.array(s_pe),
-        "native_pe": np.array(n_pe),
-        "sim_triggered": np.array(s_trig, dtype=bool),
-        "native_triggered": np.array(n_trig, dtype=bool),
+        "numbers": np.asarray(native["event"], dtype=int)[rows],
+        "sim_samples": s_samp,
+        "native_samples": native_samples,
+        "sim_pe": s_pe,
+        "native_pe": n_pe,
+        "sim_triggered": np.ones(len(matched), dtype=bool),
+        "native_triggered": np.asarray(native["triggered"], dtype=bool)[rows],
         "native_events": len(native["event"]),
-        "sim_events": len(sim_samples),
+        "sim_events": n_sim,
         "native_only_triggered": native_only,
         "sim_only": sim_only,
     }
@@ -1056,6 +1180,47 @@ def binomial_z(k_ref: int, n_ref: int, k_cand: int, n_cand: int) -> float:
     return (fc - fr) / sigma
 
 
+def gain_charge_array(samples, gain: int, pedestal, window) -> np.ndarray:
+    """Charge above the pedestal per event and pixel for one gain: (events, pixels).
+
+    The samples stay in their integer dtype; a float64 copy is made per block of events only.
+    """
+    samples = as_samples(samples)
+    if samples.ndim != 4:
+        raise ValueError(
+            f"no read-out events: samples of shape {samples.shape}, expected "
+            "(events, gains, pixels, samples)"
+        )
+    out = np.empty((samples.shape[0], samples.shape[2]))
+    width = len(range(*window.indices(samples.shape[-1])))
+    for start, stop in event_blocks(samples):
+        trace = np.asarray(samples[start:stop, gain], dtype=float)
+        ped = trace[..., pedestal].mean(axis=-1)
+        out[start:stop] = trace[..., window].sum(axis=-1) - width * ped
+    return out
+
+
+def pedestal_moments(samples, pedestal) -> tuple[np.ndarray, np.ndarray]:
+    """Per event and pixel: sum and sum of squares of the high-gain pedestal samples.
+
+    samples: (events, gains, pixels, samples). The sums of ADC integers are exact in float64.
+    """
+    arr = as_samples(samples)
+    sums = np.empty((arr.shape[0], arr.shape[2]))
+    squares = np.empty((arr.shape[0], arr.shape[2]))
+    for start, stop in event_blocks(arr):
+        high = np.asarray(arr[start:stop, 0][..., pedestal], dtype=float)
+        sums[start:stop] = high.sum(axis=2)
+        squares[start:stop] = (high**2).sum(axis=2)
+    return sums, squares
+
+
+def paired_difference(reference, candidate) -> tuple[float, float, float]:
+    """Mean of candidate - reference over events, its standard deviation and its standard error."""
+    diff = np.asarray(candidate, dtype=float) - np.asarray(reference, dtype=float)
+    return mean_se(diff)
+
+
 def pedestal_summary(samples, pedestal: slice) -> dict:
     """Pedestal of one simulator from (events, gains, pixels, samples), high gain (gain 0).
 
@@ -1074,12 +1239,6 @@ def pedestal_summary(samples, pedestal: slice) -> dict:
     }
 
 
-def paired_difference(reference, candidate) -> tuple[float, float, float]:
-    """Mean of candidate - reference over events, its standard deviation and its standard error."""
-    diff = np.asarray(candidate, dtype=float) - np.asarray(reference, dtype=float)
-    return mean_se(diff)
-
-
 def jackknife_se(n_events: int, statistic) -> float:
     """Event-cluster jackknife standard error of statistic(index_array) over n_events events."""
     if n_events < 2:
@@ -1092,11 +1251,38 @@ def jackknife_se(n_events: int, statistic) -> float:
     return float(math.sqrt((n_events - 1) / n_events * np.sum(centred**2)))
 
 
+NO_ENABLED_PIXELS = "No pixels enabled for trigger"
+
+
+class NoEnabledPixels(RuntimeError):
+    """The reference or the candidate reports that no pixel is enabled for the trigger."""
+
+
+def check_enabled_pixels(log: Path, side: str) -> None:
+    """Raise NoEnabledPixels when a run log says no pixel is enabled (the case is blocked, not failed)."""
+    if not log.is_file():
+        return
+    for line in log.read_text(errors="replace").splitlines():
+        if NO_ENABLED_PIXELS in line:
+            raise NoEnabledPixels(
+                f"{side} reports no enabled pixels: {line.strip()} ({log})"
+            )
+
+
 def write_blocked(
-    root: Path, metrics: dict, details: dict, error: BaseException
+    root: Path,
+    metrics: dict,
+    details: dict,
+    error: BaseException,
+    verdict: str | None = None,
 ) -> None:
-    """Record a blocked or failed case: metrics so far, and the reason (never a silent pass)."""
+    """Record a blocked or failed case: metrics so far, and the reason (never a silent pass).
+
+    verdict "BLOCKED" asks the runner to report the case as BLOCKED instead of ERROR.
+    """
     details["blocked"] = str(error)[:800]
+    if verdict is not None:
+        details["verdict"] = verdict
     common.write_results(metrics, details, root)
 
 
@@ -1147,6 +1333,7 @@ def collect_details(setup: Setup, extra: dict | None = None) -> dict:
 
 
 __all__ = [
+    "NoEnabledPixels",
     "Setup",
     "add_variant_arguments",
     "aligned_events",
@@ -1154,6 +1341,7 @@ __all__ = [
     "base_parser",
     "binomial_z",
     "camera_config_path",
+    "check_enabled_pixels",
     "clustered_ratio_bias",
     "collect_details",
     "export_model",
@@ -1163,6 +1351,7 @@ __all__ = [
     "make_photons",
     "mean_se",
     "paired_difference",
+    "pedestal_moments",
     "pedestal_summary",
     "pixel_ratio_stats",
     "read_camera_npz",

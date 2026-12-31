@@ -2,7 +2,7 @@
 
 Reference: ``simtools-simulate-flasher`` with the default chain (LightEmission program of
 sim_telarray, then sim_telarray). Candidate: the same flasher with the obdeect chain
-(``obdeect_flasher stream_to_simtel sim_telarray:bypass_optics=1``). Both use the light source
+(``obdeect_flasher stream_to_simtel sim_telarray:bypass_optics=camera_entrance``). Both use the light source
 LSFS-design, telescope LSTS-01, South, model 7.0.0, and the same flasher photon yield per event.
 The two samples are independent (different random seeds), so events are not paired.
 
@@ -149,8 +149,17 @@ def mm_to_deg(value_mm: float, focal_length_mm: float) -> float:
     return float(np.degrees(value_mm / focal_length_mm))
 
 
+def containment_diameter(pe, radius, fraction=0.8):
+    """Diameter of the circle containing fraction of the p.e., from the pixel distances radius to
+    the centre; linear interpolation of the cumulative p.e. between pixel radii."""
+    order = np.argsort(radius)
+    cumulative = np.concatenate([[0.0], np.cumsum(pe[order])])
+    distances = np.concatenate([[0.0], radius[order]])
+    return 2.0 * float(np.interp(fraction * cumulative[-1], cumulative, distances))
+
+
 def event_moments(images, x, y):
-    """Per event: total p.e., centroid x, y, length, width [mm] (rows of the array)."""
+    """Per event: total p.e., centroid x, y, length, width, D80 [mm] (rows of the array)."""
     rows = []
     for pe in images:
         total = pe.sum()
@@ -163,7 +172,10 @@ def event_moments(images, x, y):
         syy = (pe * dy * dy).sum() / total
         sxy = (pe * dx * dy).sum() / total
         eigenvalues = np.linalg.eigvalsh(np.array([[sxx, sxy], [sxy, syy]]))
-        rows.append((total, cx, cy, np.sqrt(eigenvalues[1]), np.sqrt(eigenvalues[0])))
+        d80 = containment_diameter(pe, np.hypot(dx, dy))
+        rows.append(
+            (total, cx, cy, np.sqrt(eigenvalues[1]), np.sqrt(eigenvalues[0]), d80)
+        )
     if len(rows) < 2:
         raise ValueError(
             "moment comparison needs at least two triggered events per sample"
@@ -205,6 +217,8 @@ def moment_comparison(reference_path, candidate_path):
         "centroid_y_difference_pitch_se": float(error[2] / nearest),
         "length_relative_difference": float(difference[3] / ref_mean[3]),
         "width_relative_difference": float(difference[4] / ref_mean[4]),
+        "d80_relative_difference": float(difference[5] / ref_mean[5]),
+        "d80_relative_difference_se": float(error[5] / ref_mean[5]),
         "centroid_pitch_mm": nearest,
         "mean_reference": dict(zip(MOMENT_NAMES, ref_mean.tolist(), strict=True)),
         "mean_candidate": dict(zip(MOMENT_NAMES, cand_mean.tolist(), strict=True)),
@@ -213,7 +227,14 @@ def moment_comparison(reference_path, candidate_path):
     }
 
 
-MOMENT_NAMES = ("pe_total", "centroid_x_mm", "centroid_y_mm", "length_mm", "width_mm")
+MOMENT_NAMES = (
+    "pe_total",
+    "centroid_x_mm",
+    "centroid_y_mm",
+    "length_mm",
+    "width_mm",
+    "d80_mm",
+)
 
 
 def _nearest_pitch_mm(x, y):
@@ -281,6 +302,8 @@ def moment_camera_comparison(reference_path, candidate_path):
         "centroid_y_difference_pitch_se": moments["centroid_y_difference_pitch_se"],
         "length_relative_difference": moments["length_relative_difference"],
         "width_relative_difference": moments["width_relative_difference"],
+        "d80_relative_difference": moments["d80_relative_difference"],
+        "d80_relative_difference_se": moments["d80_relative_difference_se"],
     }
     details = {
         "camera": camera,
@@ -292,23 +315,61 @@ def moment_camera_comparison(reference_path, candidate_path):
     return metrics, details
 
 
+#: Moment values averaged over instrument seeds, with the standard error from their scatter.
+SEED_GATED = (
+    "pe_ratio",
+    "centroid_x_difference_deg",
+    "centroid_y_difference_deg",
+    "centroid_x_difference_pitch",
+    "centroid_y_difference_pitch",
+    "length_relative_difference",
+    "width_relative_difference",
+    "d80_relative_difference",
+)
+
+
+def seed_average(per_seed):
+    """Metrics of several instrument seeds: mean of each value of SEED_GATED, its standard error
+    from the scatter between seeds (ddof 1) and the degrees of freedom. The scatter holds the
+    mirror realisation, which the event statistics of one seed do not."""
+    n = len(per_seed)
+    metrics = {}
+    for name in SEED_GATED:
+        values = np.array([m[name] for m in per_seed], dtype=float)
+        metrics[name] = float(values.mean())
+        metrics[f"{name}_se"] = float(values.std(ddof=1) / np.sqrt(n))
+    for name in ("reference_event_count", "candidate_event_count"):
+        metrics[name] = int(sum(m[name] for m in per_seed))
+    metrics["event_count_delta"] = int(
+        sum(abs(m["event_count_delta"]) for m in per_seed)
+    )
+    metrics["seed_dof"] = n - 1
+    return metrics
+
+
 def _add_arguments(parser):
-    parser.add_argument("--reference", type=Path, required=True)
-    parser.add_argument("--candidate", type=Path, required=True)
+    parser.add_argument("--reference", type=Path, nargs="+", required=True)
+    parser.add_argument("--candidate", type=Path, nargs="+", required=True)
     parser.add_argument("--gate", choices=("pixels", "moments"), default="pixels")
 
 
 def analyse(root, args):
     """Metrics and details of the comparison; a candidate that did not produce output is blocked."""
-    if not args.candidate.exists():
-        raise FileNotFoundError(
-            f"candidate sim_telarray output missing: {args.candidate}"
-        )
-    if args.gate == "moments":
-        return moment_camera_comparison(
-            args.reference.resolve(), args.candidate.resolve()
-        )
-    return camera_comparison(args.reference.resolve(), args.candidate.resolve())
+    if len(args.reference) != len(args.candidate):
+        raise ValueError("one candidate file per reference file (instrument seed)")
+    for path in args.candidate:
+        if not path.exists():
+            raise FileNotFoundError(f"candidate sim_telarray output missing: {path}")
+    compare = moment_camera_comparison if args.gate == "moments" else camera_comparison
+    results = [
+        compare(r.resolve(), c.resolve())
+        for r, c in zip(args.reference, args.candidate, strict=True)
+    ]
+    if len(results) == 1:
+        return results[0]
+    if args.gate != "moments":
+        raise ValueError("several instrument seeds need --gate moments")
+    return seed_average([m for m, _ in results]), {"seeds": [d for _, d in results]}
 
 
 def main():

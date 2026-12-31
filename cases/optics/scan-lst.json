@@ -41,8 +41,30 @@
           "se_metric": "eff_flen_rel_worst_se",
           "dof_metric": "eff_flen_rel_dof"
         },
-        "basis": "validation plan §2 (2026-12-06): effective focal length 0.05 % (0.001 deg at 2 deg off axis); seed mean, K-1 dof"
+        "basis": "validation plan §2 (2026-12-06): effective focal length 0.05 % (0.001 deg at 2 deg off axis); seed mean, K-1 dof. LST-OPT-02 centroid G-EQ 0.002 deg: f_eff = r_centroid / tan(theta), so 0.05 % is at most 0.0014 deg at 2.75 deg"
       },
+      {
+        "metric": "f_eff_model_rel_obd",
+        "expected": 0,
+        "atol": 0.001,
+        "basis": "validation plan lst.md LST-OPT-02 / LST-REQ-03: G-ANA f_eff from the obdeect PSF centroids vs model 2923.7 cm, 0.1 %"
+      },
+      {
+        "metric": "area_offaxis_change_obd_m2",
+        "max": 1.0,
+        "basis": "validation plan lst.md LST-OPT-03: G-MEAS off-axis change of the effective area < 1 m2 (0 to 2.5 deg)"
+      },
+      {
+        "metric": "area_offaxis_change_sim_m2",
+        "record": true,
+        "reason": "same quantity for sim_telarray"
+      },
+      {
+        "metric": "area_on_axis_obd_m2",
+        "record": true,
+        "reason": "LST-OPT-03: the plan gives a shadow of 21.7 m2 without an uncertainty or reference area; on-axis effective area recorded"
+      },
+      {"metric": "area_on_axis_sim_m2", "record": true, "reason": "same quantity for sim_telarray"},
       {
         "metric": "theta80_rel",
         "record": true,
@@ -57,11 +79,6 @@
         "metric": "f_eff_model_rel_sim",
         "record": true,
         "reason": "effective focal length vs the 8.0.0 model value, sim_telarray; recorded"
-      },
-      {
-        "metric": "f_eff_model_rel_obd",
-        "record": true,
-        "reason": "effective focal length vs the 8.0.0 model value, obdeect; recorded"
       }
     ],
     "variants": {
@@ -83,42 +100,42 @@
       "telescope": "LSTN-01",
       "site": "North",
       "id": "optics.scan-lstn-01-10km",
-      "name": "LST-OPT-01/02/03 (LSTN-01): optics scan LSTN-01 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
+      "name": "LST-OPT-01, LST-OPT-02, LST-OPT-03, LST-REQ-03 (LSTN-01): optics scan LSTN-01 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
       "source_distance_km": "10.0"
     },
     {
       "telescope": "LSTN-01",
       "site": "North",
       "id": "optics.scan-lstn-01-inf",
-      "name": "LST-OPT-01/02/03 (LSTN-01): optics scan LSTN-01 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
+      "name": "LST-OPT-01, LST-OPT-02, LST-OPT-03, LST-REQ-03 (LSTN-01): optics scan LSTN-01 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
       "source_distance_km": "10000000.0"
     },
     {
       "telescope": "LSTN-02",
       "site": "North",
       "id": "optics.scan-lstn-02-10km",
-      "name": "LST-OPT-01/02/03 (LSTN-02): optics scan LSTN-02 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
+      "name": "LST-OPT-01, LST-OPT-02, LST-OPT-03, LST-REQ-03 (LSTN-02): optics scan LSTN-02 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
       "source_distance_km": "10.0"
     },
     {
       "telescope": "LSTN-02",
       "site": "North",
       "id": "optics.scan-lstn-02-inf",
-      "name": "LST-OPT-01/02/03 (LSTN-02): optics scan LSTN-02 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
+      "name": "LST-OPT-01, LST-OPT-02, LST-OPT-03, LST-REQ-03 (LSTN-02): optics scan LSTN-02 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
       "source_distance_km": "10000000.0"
     },
     {
       "telescope": "LSTS-01",
       "site": "South",
       "id": "optics.scan-lsts-01-10km",
-      "name": "LST-OPT-01/02/03 (LSTS-01): optics scan LSTS-01 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
+      "name": "LST-OPT-01, LST-OPT-02, LST-OPT-03, LST-REQ-03 (LSTS-01): optics scan LSTS-01 (model 8.0.0), source 10 km, obdeect vs sim_telarray, K=5 seeds",
       "source_distance_km": "10.0"
     },
     {
       "telescope": "LSTS-01",
       "site": "South",
       "id": "optics.scan-lsts-01-inf",
-      "name": "LST-OPT-01/02/03 (LSTS-01): optics scan LSTS-01 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
+      "name": "LST-OPT-01, LST-OPT-02, LST-OPT-03, LST-REQ-03 (LSTS-01): optics scan LSTS-01 (model 8.0.0), source infinity (1e7 km), obdeect vs sim_telarray, K=5 seeds",
       "source_distance_km": "10000000.0"
     }
   ]

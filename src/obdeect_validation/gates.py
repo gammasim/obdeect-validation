@@ -227,7 +227,7 @@ def mcnemar_exact_p(first_only: int, second_only: int) -> float:
     if n == 0:
         return 1.0
     k = min(first_only, second_only)
-    tail = sum(math.comb(n, i) for i in range(k + 1)) / 2.0**n
+    tail = sum(math.comb(n, i) for i in range(k + 1)) / (1 << n)  # exact integers
     return min(1.0, 2.0 * tail)
 
 
@@ -262,6 +262,41 @@ def paired_relative_difference(
         raise ValueError("candidate and reference must have the same length")
     pairs = [(c, r) for c, r in zip(candidate, reference) if r > 0]
     return cluster_mean_se(c / r - 1.0 for c, r in pairs)
+
+
+def clustered_mean_se(values, clusters) -> tuple[float, float]:
+    """Mean and its cluster-robust standard error: values of one cluster (a shower seen by
+    several telescopes or reused core positions) are correlated. Equal to cluster_mean_se when
+    every value is its own cluster; se is inf for fewer than 2 clusters."""
+    values = np.asarray(list(values), dtype=float)
+    _, index = np.unique(np.asarray(list(clusters)), return_inverse=True)
+    n, groups = values.size, int(index.max()) + 1 if values.size else 0
+    if groups < 2:
+        return (float(values.mean()) if n else 0.0), math.inf
+    mean = float(values.mean())
+    sums = np.bincount(index, weights=values - mean)
+    return mean, float(math.sqrt(groups / (groups - 1) * np.sum(sums**2)) / n)
+
+
+def paired_symmetric_difference(
+    candidate: Sequence[float], reference: Sequence[float], clusters=None
+) -> tuple[float, float]:
+    """Mean and standard error of the per-event difference ``2 (c - r) / (c + r)``.
+
+    Unlike ``c / r - 1``, whose mean is positive when candidate and reference only scatter around
+    the same value (mean of a ratio), this changes sign when the two samples are exchanged, so two
+    equivalent samples give zero. Equal to the relative difference to first order. Only events
+    with both values positive contribute.
+    """
+    if len(candidate) != len(reference):
+        raise ValueError("candidate and reference must have the same length")
+    groups = range(len(candidate)) if clusters is None else clusters
+    used = [
+        (c, r, g) for c, r, g in zip(candidate, reference, groups) if c > 0 and r > 0
+    ]
+    return clustered_mean_se(
+        [2.0 * (c - r) / (c + r) for c, r, _ in used], [g for *_, g in used]
+    )
 
 
 #: SciPy clamps the Anderson-Darling p-value to [0.001, 0.25]; a value at the floor means "below 0.001".

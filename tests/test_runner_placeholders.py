@@ -157,3 +157,21 @@ def test_run_blocks_when_placeholder_input_is_missing(
     assert case_result["missing_inputs"] == [
         str(tmp_path / "none" / "inputs" / "absent.iact")
     ]
+
+
+def test_loop_repeats_items_and_keeps_matrix_placeholders():
+    case = {
+        "id": "loop-{{tag}}",
+        "commands": [{"name": "run", "argv": ["x", "{{tag}}"]}],
+        "metrics": [
+            {
+                "for": {"nsb": ["1", "3"]},
+                "do": [{"metric": "m{{nsb}}_{{tag}}", "record": True, "reason": "r"}],
+            }
+        ],
+    }
+    (only,) = runner.expand_cases({"template": case, "matrix": [{"tag": "a"}]}, "t")
+    assert [check["metric"] for check in only["metrics"]] == ["m1_a", "m3_a"]
+    case["metrics"][0]["for"]["level"] = ["only one"]
+    with pytest.raises(runner.ConfigError, match="common length"):
+        runner.expand_cases({"template": case, "matrix": [{"tag": "a"}]}, "t")

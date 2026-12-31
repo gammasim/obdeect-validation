@@ -24,6 +24,7 @@ import argparse
 import math
 import os
 import re
+import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -267,23 +268,27 @@ def default_obdeect_include() -> Path:
     """
     relative = Path("src/camera/cpp/include")
     repo = Path(__file__).resolve().parents[3]
-    candidates = [repo.parent / "obdeect", repo / "obdeect"]
+    # /opt/obdeect: the sources in the validation image
+    candidates = [repo.parent / "obdeect", repo / "obdeect", Path("/opt/obdeect")]
     if os.environ.get("OBDEECT_SOURCE"):
         candidates.insert(0, Path(os.environ["OBDEECT_SOURCE"]))
     for root in candidates:
         if (root / relative / "obdeect/camera/trigger.hpp").is_file():
             return root / relative
-    return candidates[-2] / relative
+    return repo.parent / "obdeect" / relative
 
 
 def build_driver(
-    out_dir: Path, include_dir: Path | None = None, compiler: str = "clang++"
+    out_dir: Path, include_dir: Path | None = None, compiler: str | None = None
 ) -> Path:
     """Compile trigger_kernel_driver.cpp against obdeect's trigger.hpp into out_dir.
+
+    compiler None: clang++ if installed, else g++ (the validation image has only g++).
 
     The camera headers include headers of other obdeect components (e.g. obdeect/stream), so
     the include directories of all components next to include_dir (src/*/cpp/include) are added.
     """
+    compiler = compiler or shutil.which("clang++") or "g++"
     include_dir = include_dir or default_obdeect_include()
     component_includes = sorted(include_dir.parents[2].glob("*/cpp/include"))
     includes = [include_dir, *(d for d in component_includes if d != include_dir)]

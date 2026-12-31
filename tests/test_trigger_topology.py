@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from obdeect_validation.adapters import trigger_topology as topo
 
 
@@ -47,3 +49,13 @@ def test_variant_null_matches_and_injection_is_detected():
     assert topo.compare(config, injected)["topology_unmatched_groups"] == 1
     same = topo.variant_side(config, obdeect, False, False)
     assert topo.compare(config, same)["topology_unmatched_groups"] == 0
+
+
+def test_star_multiplicity_is_trigger_pixels(tmp_path):
+    config = tmp_path / "tel.cfg"
+    config.write_text("trigger_pixels = 3\n")
+    default = topo.default_multiplicity(config)
+    parsed = topo.parse_camera_triggers("AnalogSumTrigger * of 1 2 3\n", default)
+    assert parsed["groups"][0]["multiplicity"] == "3"
+    with pytest.raises(ValueError, match="without trigger_pixels"):
+        topo.parse_camera_triggers("AnalogSumTrigger * of 1 2 3\n")

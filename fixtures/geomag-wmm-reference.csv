@@ -1,0 +1,35 @@
+# Geomagnetic field of the World Magnetic Model at the site reference points (GeographicLib 2.4 MagneticModel).
+# coefficient files from https://sourceforge.net/projects/geographiclib/files/magnetic-distrib/ :
+# wmm2020.tar.bz2 sha256 0a33e726b88f9aac390d5a64ba2b4e5aa4533dd98699955bc9f23278df3b5a52
+# wmm2025.tar.bz2 sha256 89ae7a34e38c9d7ef741a60ec78922eac3a4daa1ec2862e4f95165c1e7fd0089
+# North: 28.7621661, -17.8920302, 2177 m; South: -24.683429, -70.316345, 2150 m.
+# H horizontal [uT], V vertical, positive downwards [uT], D declination [deg, east positive].
+model,site,epoch,H_uT,V_uT,D_deg
+wmm2020,North,2018.0,30.6578,23.6511,-5.4891
+wmm2020,North,2019.0,30.6949,23.6136,-5.3197
+wmm2020,North,2020.0,30.7322,23.5760,-5.1507
+wmm2020,North,2021.0,30.7699,23.5385,-4.9822
+wmm2020,North,2022.0,30.8077,23.5010,-4.8140
+wmm2020,North,2023.0,30.8459,23.4634,-4.6463
+wmm2020,North,2024.0,30.8843,23.4259,-4.4790
+wmm2020,North,2025.0,30.9229,23.3884,-4.3121
+wmm2020,South,2018.0,21.0802,-9.0650,-3.1051
+wmm2020,South,2019.0,21.0038,-9.1082,-3.3152
+wmm2020,South,2020.0,20.9276,-9.1515,-3.5268
+wmm2020,South,2021.0,20.8518,-9.1947,-3.7400
+wmm2020,South,2022.0,20.7762,-9.2379,-3.9548
+wmm2020,South,2023.0,20.7009,-9.2811,-4.1711
+wmm2020,South,2024.0,20.6259,-9.3244,-4.3890
+wmm2020,South,2025.0,20.5513,-9.3676,-4.6084
+wmm2025,North,2025.0,30.8634,23.4110,-4.3444
+wmm2025,North,2026.0,30.8860,23.3800,-4.1830
+wmm2025,North,2027.0,30.9090,23.3490,-4.0219
+wmm2025,North,2028.0,30.9321,23.3181,-3.8610
+wmm2025,North,2029.0,30.9556,23.2871,-3.7003
+wmm2025,North,2030.0,30.9792,23.2562,-3.5399
+wmm2025,South,2025.0,20.5602,-9.3222,-4.5843
+wmm2025,South,2026.0,20.4889,-9.3574,-4.7981
+wmm2025,South,2027.0,20.4178,-9.3926,-5.0135
+wmm2025,South,2028.0,20.3470,-9.4277,-5.2304
+wmm2025,South,2029.0,20.2765,-9.4629,-5.4488
+wmm2025,South,2030.0,20.2063,-9.4981,-5.6687

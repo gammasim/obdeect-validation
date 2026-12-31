@@ -1,0 +1,67 @@
+{
+  "id": "site.nsb.moon-levels-ssts01",
+  "name": "SITE-NSB-06: moonlight NSB x5 and x20 (SiPM, SSTS-01): pedestal RMS and accidental trigger rate, obdeect camera vs sim_telarray",
+  "requires": ["obdeect", "simtools-generate-array-config", "/opt/mode3/sim_telarray"],
+  "timeout": 36000,
+  "commands": [
+    {"sim_telarray_config": "SSTS-01", "site": "South"},
+    {
+      "name": "bias-curve",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.trigger_bias_run", "--telescope", "SSTS-01",
+        "--site", "South", "--model-version", "8.0.0", "--config", "cfg/model/8.0.0/CTAO.cfg",
+        "--focal-length", "2.15", "--candidate-binary", "/opt/mode3/sim_telarray", "--events",
+        "2000", "--thresholds", "8,9,10,11,12,13,14,16", "--nsb-levels", "5,20", "--workers", "4",
+        "--rate-margin", "0.1", "--min-rate-hz", "100"
+      ],
+      "timeout": 27000
+    },
+    {
+      "name": "pedestals",
+      "argv": [
+        "{python}", "-m", "obdeect_validation.adapters.site_nsb_rate", "--telescope", "SSTS-01",
+        "--site", "South", "--model-version", "8.0.0", "--config", "cfg/model/8.0.0/CTAO.cfg",
+        "--focal-length", "2.15", "--candidate-binary", "/opt/mode3/sim_telarray", "--events",
+        "300", "--photons", "1", "--pedestal-samples", "0:7", "--window", "24:152", "--nsb-levels",
+        "5,20", "--zeniths", "20"
+      ],
+      "timeout": 7200
+    }
+  ],
+  "metrics": [
+    {
+      "metric": "nsb5_z20_mean_rms_ratio_minus_one",
+      "equivalence": {"margin": 0.02, "se_metric": "nsb5_z20_mean_rms_ratio_minus_one_se"},
+      "basis": "validation plan SITE-NSB-06 and §2: pedestal RMS G-EQ 2 %"
+    },
+    {
+      "metric": "bias_worst_ratio_minus_1_x5",
+      "equivalence": {"margin": 0.1, "se_metric": "bias_worst_se_x5"},
+      "basis": "validation plan SITE-NSB-06 and §2: trigger rate G-EQ 10 % at rates >= 100 Hz"
+    },
+    {
+      "metric": "nsb20_z20_mean_rms_ratio_minus_one",
+      "equivalence": {"margin": 0.02, "se_metric": "nsb20_z20_mean_rms_ratio_minus_one_se"},
+      "basis": "validation plan SITE-NSB-06 and §2: pedestal RMS G-EQ 2 %"
+    },
+    {
+      "metric": "bias_worst_ratio_minus_1_x20",
+      "equivalence": {"margin": 0.1, "se_metric": "bias_worst_se_x20"},
+      "basis": "validation plan SITE-NSB-06 and §2: trigger rate G-EQ 10 % at rates >= 100 Hz"
+    }
+  ],
+  "tier": "acceptance",
+  "reference": "sim_telarray",
+  "variants": {
+    "null": {
+      "append_argv": {"bias-curve": ["--null-reference"], "pedestals": ["--null-reference"]},
+      "description": "second sim_telarray seed replaces the native camera"
+    },
+    "injection": {
+      "append_argv": {"pedestals": ["--inject-scale", "0.95"]},
+      "expect": "FAIL",
+      "detect": ["nsb5_z20_mean_rms_ratio_minus_one"],
+      "description": "injected error: native ADC x 0.95"
+    }
+  }
+}

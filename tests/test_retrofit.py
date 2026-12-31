@@ -586,3 +586,13 @@ def test_led_bunch_size_keeps_rows_below_limit():
     assert 5000 * 1855 * 500 / size <= cc.MAX_LED_ROWS
     with pytest.raises(ValueError, match="reduce the events"):
         cc.led_bunch_size(10**6, 2048, 10**4)
+
+
+def test_sim_photon_frame_times_survives_a_warning_inside_a_line():
+    log = (
+        "Telescope 1: time_oRequested raw data of 40 bins starting at 35 extends beyond "
+        "available 75 bins.\n"
+        "ffset= -4.00 ns, nominal_delay=  0.00 ns\n"
+        "    trigger (local) time=42.00 ns\n"
+    )
+    assert cc.sim_photon_frame_times(log) == pytest.approx([38.0])

@@ -35,9 +35,11 @@ NEIGHBOUR_FACTOR = 1.5
 MIN_PIXELS = 3
 #: Holm-corrected significance level of the distribution test (G-DIST, plan README).
 DIST_ALPHA = 0.001
-#: Parameters compared with a relative (G-EQ) difference; skewness is compared as an absolute one.
-RELATIVE_PARAMETERS = ("size", "width", "length", "distance", "time_gradient")
-ABSOLUTE_PARAMETERS = ("skewness",)
+#: Parameters compared with a relative (G-EQ) difference. The time gradient is not one of them: it
+#: is zero-centred (mean-free slope in ns per position unit), so per-event ratios are heavy-tailed.
+RELATIVE_PARAMETERS = ("size", "width", "length", "distance")
+#: Parameters compared as absolute differences (candidate - reference, per event).
+ABSOLUTE_PARAMETERS = ("skewness", "time_gradient")
 HILLAS_PARAMETERS = RELATIVE_PARAMETERS + ABSOLUTE_PARAMETERS
 
 
@@ -100,7 +102,11 @@ def hillas(x, y, w, t=None) -> dict | None:
     evals, evecs = np.linalg.eigh(cov)
     if evals[1] <= 0:
         return None
-    length, width = math.sqrt(evals[1]), math.sqrt(max(evals[0], 0.0))
+    # pixels on a line have zero width: width below 1e-3 of the length is rounding or the pixel
+    # position accuracy (~1e-17 to 1e-4 deg); a zero reference is then excluded from the relative
+    # differences instead of blowing them up
+    minor = evals[0] if evals[0] > 1e-6 * evals[1] else 0.0
+    length, width = math.sqrt(evals[1]), math.sqrt(minor)
     vx, vy = evecs[0, 1], evecs[1, 1]
     if cx * vx + cy * vy < 0:  # point the major axis away from the camera centre
         vx, vy = -vx, -vy
@@ -159,8 +165,8 @@ def paired_comparison(
     """Paired per-event comparison of Hillas parameters (events = clusters).
 
     reference and candidate hold one Hillas dict per matched telescope event, in the same order.
-    Relative parameters: per-event candidate/reference - 1 with event-cluster standard error
-    (only reference > 0 contributes). Absolute parameters: per-event difference. Per parameter also
+    Relative parameters: per-event 2 (candidate - reference) / (candidate + reference) with
+    event-cluster standard error (only events with both values > 0 contribute). Absolute parameters: per-event difference. Per parameter also
     an unbinned k-sample Anderson-Darling p-value (ad_p, as SciPy reports it, clamped to
     [0.001, 0.25]) and ``ad_p_floored``; one value per event, so events are the samples. The
     Holm-corrected decision (G-DIST, alpha DIST_ALPHA) uses the AD test only, a floored p-value
@@ -168,6 +174,8 @@ def paired_comparison(
     """
     if len(reference) != len(candidate):
         raise ValueError("reference and candidate need the same number of events")
+    # rows of one shower (reused core positions, several telescopes) form one cluster
+    shower = np.array([row.get("shower", i) for i, row in enumerate(reference)])
     out: dict[str, dict[str, float]] = {}
     pvalues: dict[str, float] = {}
     for name in HILLAS_PARAMETERS:
@@ -176,9 +184,9 @@ def paired_comparison(
         ok = np.isfinite(r) & np.isfinite(c)
         r, c = r[ok], c[ok]
         if name in RELATIVE_PARAMETERS:
-            mean, se = gates.paired_relative_difference(c.tolist(), r.tolist())
+            mean, se = gates.paired_symmetric_difference(c, r, shower[ok])
         else:
-            mean, se = gates.cluster_mean_se(c - r)
+            mean, se = gates.clustered_mean_se(c - r, shower[ok])
         entry = {"value": float(mean), "se": float(se), "n": int(ok.sum())}
         if r.size >= 10 and np.unique(np.concatenate([r, c])).size > 1:
             result = gates.distribution_pvalue(r, c)

@@ -1,5 +1,6 @@
 {
   "id": "lst.trg.bias-curve-lstn01",
+  "chunks": {"count": 10, "events": 2000},
   "name": "LST-TRG-02 (20000 events, thresholds 150-250 mV): NSB-only accidental trigger rate vs threshold, LSTN-01 native vs sim_telarray mode 3 (zero signal photons)",
   "requires": ["obdeect", "simtools-generate-array-config", "sim_telarray", "python3"],
   "timeout": 172800,

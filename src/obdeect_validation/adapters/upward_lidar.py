@@ -370,6 +370,7 @@ def count_check(cfg: Config, rows: dict, root: Path) -> dict:
         ],
         wavelength_nm=(WAVELENGTH_NM, WAVELENGTH_NM),
         chunk_rows=CHUNK_ROWS,
+        plane_site_m=SITE_M,
     )
     out_path = root / f"{cfg.key}-plane.pst"
     summary = propagate(

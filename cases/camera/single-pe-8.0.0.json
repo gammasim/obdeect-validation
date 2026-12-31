@@ -76,6 +76,7 @@
   },
   "matrix": [
     {
+      "chunks": {"count": 4, "events": 2500},
       "tag": "lstn01",
       "telescope": "LSTN-01",
       "site": "North",
@@ -103,6 +104,7 @@
       "window": "0:40"
     },
     {
+      "chunks": {"count": 4, "events": 2500},
       "tag": "mstn02",
       "telescope": "MSTN-02",
       "site": "North",
@@ -121,6 +123,7 @@
       "window": "0:24"
     },
     {
+      "chunks": {"count": 8, "events": 1250},
       "tag": "ssts01",
       "telescope": "SSTS-01",
       "site": "South",

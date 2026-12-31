@@ -4,7 +4,7 @@ Usage (in an empty case directory):
     python -m obdeect_validation.adapters.cal_flasher MODE ELEMENT [options]
 
 MODE:
-  emission     CAL-FL-01: angular distribution (KS vs filled cone or Gauss), wavelength, pulse
+  emission     CAL-FL-01: angular distribution (KS vs filled cone, Lambertian or Gauss), wavelength, pulse
                shape (KS vs Gauss-Exponential or TopHat) and moments; per element.
   lightfront   CAL-FL-12 / NC-REQ-07: 2-D Gaussian fit to the angle map of the flat-field
                light (sigma with error), record-only comparison with the measured sigma; and
@@ -52,6 +52,8 @@ CAMERA_RADIUS_EMISSION_M = 20.0  # target sphere large enough for the full emiss
 MEASURED_SIGMA_RAD = 0.1928  # NectarCAM light front (ICRC2025 759), +- 0.0003
 MEASURED_SIGMA_ERR_RAD = 0.0003
 
+
+LAMBERTIAN_NODES = 64
 
 # ---------------------------------------------------------------- model parameters
 
@@ -118,12 +120,21 @@ def camera_frame_position(element, params):
     return np.array([x, y, -(FOCAL_LENGTH_M[element] - z)])
 
 
-def angular_spec(params, scale=1.0):
+def angular_spec(params, scale=1.0, directory=Path(".")):
+    """obdeect angular option and (kind, width in deg). A Lambertian cut off at the model width is
+    a tabulated profile (cos theta), written to directory."""
     width = params["angular_width_deg"] * scale
     if params["angular"].lower() == "filledcone":
         return f"filled_cone:angle_deg={width:.10g}", ("filled_cone", width)
     if params["angular"].lower() == "gauss":
         return f"gauss:sigma_deg={width:.10g}", ("gauss", width)
+    if params["angular"].lower() == "lambertian":
+        angles = np.linspace(0.0, width, LAMBERTIAN_NODES)
+        table = Path(directory).resolve() / f"lambertian-{width:.10g}deg.dat"
+        np.savetxt(
+            table, np.column_stack([angles, np.cos(np.radians(angles))]), fmt="%.12g"
+        )
+        return f"table:{table}", ("lambertian", width)
     raise ValueError(f"angular distribution {params['angular']} not supported")
 
 
@@ -283,6 +294,13 @@ def emission_metrics(element, params, data, angular, pulse_info, n_photons):
     if kind == "filled_cone":
         u0 = 1.0 - math.cos(math.radians(width))
         ks_angle = stats.kstest(u / u0, lambda x: np.clip(x, 0, 1))
+    elif kind == "lambertian":
+        u0 = 1.0 - math.cos(math.radians(width))
+        # Intensity cos theta = 1 - u per solid angle, up to u0.
+        norm = u0 - u0**2 / 2.0
+        ks_angle = stats.kstest(
+            u, lambda x: (np.clip(x, 0, u0) * (1 - np.clip(x, 0, u0) / 2)) / norm
+        )
     else:
         sigma = math.radians(width)
         ks_angle = stats.kstest(u, lambda x: cm.gauss_u_cdf(x, sigma))
@@ -320,8 +338,10 @@ def emission_metrics(element, params, data, angular, pulse_info, n_photons):
     wl = data["wavelength"]
     wl_mean_dev = float(wl.mean()) - params["wavelength_nm"]
     wl_std = float(wl.std(ddof=1)) if wl.size > 1 else 0.0
-    if kind == "filled_cone":
+    if kind in ("filled_cone", "lambertian"):
         mean_u_an = u0 / 2.0
+        if kind == "lambertian":
+            mean_u_an = (u0**2 / 2.0 - u0**3 / 3.0) / (u0 - u0**2 / 2.0)
         mean_u_dev = (float(u.mean()) - mean_u_an) / u0
         mean_u_se = float(u.std(ddof=1) / math.sqrt(u.size) / u0)
     else:
@@ -417,9 +437,9 @@ def _mode_emission(root, args):
     element = args.element
     params = element_parameters(element)
     # The injection changes what obdeect samples only; the analytic reference stays at the model values.
-    _, ang_info = angular_spec(params)
+    _, ang_info = angular_spec(params, directory=root)
     _, pulse_info = pulse_spec(params)
-    angular, _ = angular_spec(params, args.inject_cone_scale)
+    angular, _ = angular_spec(params, args.inject_cone_scale, root)
     pulse, _ = pulse_spec(params, args.inject_decay_scale)
     out = root / "emission.pst"
     log = root / "obdeect-emission.log"
@@ -466,7 +486,7 @@ def _mode_emission(root, args):
 def _mode_lightfront(root, args):
     element = args.element
     params = element_parameters(element)
-    angular, _ = angular_spec(params)
+    angular, _ = angular_spec(params, directory=root)
     pulse, _ = pulse_spec(params)
     out = root / "lightfront.pst"
     log = root / "obdeect-lightfront.log"
@@ -505,7 +525,7 @@ def _mode_lightfront(root, args):
 def _mode_photons(root, args):
     element = args.element
     params = element_parameters(element)
-    angular, _ = angular_spec(params)
+    angular, _ = angular_spec(params, directory=root)
     pulse, _ = pulse_spec(params)
     out = root / "photons.pst"
     log = root / "obdeect-photons.log"
@@ -550,7 +570,7 @@ def _mode_uniformity(root, args):
     <= 2 % are recorded (plan LST-CAL-01)."""
     element = args.element
     params = element_parameters(element)
-    angular, _ = angular_spec(params)
+    angular, _ = angular_spec(params, directory=root)
     pulse, _ = pulse_spec(params)
     out = root / "uniformity.pst"
     run_flasher(
@@ -610,32 +630,41 @@ def _mode_uniformity(root, args):
     return metrics, details
 
 
+#: Telescope and site that carry each dish flasher (CAL-FL-14).
+BLOCKED_TELESCOPES = {
+    "LSFN-design": ("LSTN-01", "North"),
+    "MSFx-NectarCam": ("MSTN-02", "North"),
+    "MSFx-FlashCam": ("MSTS-02", "South"),
+}
+
+
 def _mode_blocked(root, args):
-    """CAL-FL-14: fraction of the dish-centre flasher light removed by the telescope obscurers.
+    """CAL-FL-14: fraction of the flasher light removed by the telescope obscurers.
 
     Runs the simtools flasher stage (flasher_stream: light traced through the telescope obscurers, mirrors
-    bypassed) for the LST-1 CaliBox at the dish centre (telescope frame origin), 8.0.0 model, and compares the
-    photons written at the camera plane with the photons emitted into the 2.5 deg cone. The projected-area
-    reference (G-ANA) needs the obscurer geometry of the model, which the stage does not export: the value
-    is recorded, not gated."""
+    bypassed) for the dish flasher args.element at its model position, 8.0.0 model, and compares the photons
+    written at the camera plane with the photons emitted. The projected-area reference (G-ANA) needs the
+    obscurer geometry of the model, which the stage does not export: the value is recorded, not gated."""
     import subprocess
     import sys
 
-    from obdeect_validation.adapters import readers
-
-    telescope = "LSTN-01"
+    telescope, site = BLOCKED_TELESCOPES[args.element]
+    params = element_parameters(args.element)
     photons = args.photons
     request = {
-        "position_m": [0.0, 0.0, 0.0],
+        "position_m": [v / 100.0 for v in params["position_primary_cm"]],
         "camera_radius_m": 1.2,
         "events": [1],
         "photons": [photons],
-        "wavelength_nm": 355.0,
-        "angular": {"shape": "FilledCone", "width_deg": 2.5},
+        "wavelength_nm": params["wavelength_nm"],
+        "angular": {
+            "shape": params["angular"],
+            "width_deg": params["angular_width_deg"],
+        },
         "pulse": {"shape": "Gauss-Exponential", "width_ns": 0.4, "decay_ns": 1.59},
         "observation_level_m": 2150.0,
         "telescope": telescope,
-        "site": "North",
+        "site": site,
         "model_version": "8.0.0",
         "run_number": 1,
         "seed": SEED,
@@ -715,31 +744,39 @@ def _verdict_rows(values, se):
     return rows
 
 
-def map_comparison(
-    native, ref, t_native, native_ok, ref_ok, edges, margin=0.005, time_margin=0.05
-):
+def _ring_sums(chunks, edges):
+    """Photon count, weight and squared-weight sums per radial ring, and radius and time of the
+    selected photons. chunks: dicts of x, y (m), w, t (ns) and ok (photons of the time comparison);
+    one chunk is held at a time."""
+    total, counts, squares, radius, times = 0.0, 0.0, 0.0, [np.empty(0)], [np.empty(0)]
+    for chunk in chunks:
+        r = np.hypot(chunk["x"], chunk["y"])
+        w = np.asarray(chunk["w"], dtype=float)
+        total += float(np.sum(w))
+        counts += np.histogram(r, bins=edges, weights=w)[0]
+        squares += np.histogram(r, bins=edges, weights=w**2)[0]
+        keep = chunk["ok"] & (r >= edges[0]) & (r < edges[-1])
+        radius.append(r[keep])
+        times.append(np.asarray(chunk["t"], dtype=float)[keep])
+    area = math.pi * np.diff(edges**2)
+    mean, error = cm.time_vs_radius(
+        np.concatenate(radius), np.concatenate(times), edges
+    )
+    return total, counts / area, np.sqrt(squares) / area, mean, error
+
+
+def map_comparison(native, ref, edges, margin=0.005, time_margin=0.05):
     """Density and arrival-time maps per radial ring of native and reference photons (CAL-FL-02/03).
 
-    native, ref: dicts with x, y (m, camera plane), w (photon weight) and, for ref, t (arrival time, ns);
-    t_native: native arrival times aligned with native (ns); native_ok, ref_ok: masks of the photons compared
-    (source_camera.emission_times). Density per ring: Poisson errors; time per ring: standard error of the
-    mean. The gated values are the rings with the worst verdict (gates.worst_by_verdict) against the
-    margins of the case: 0.5 % for density, 0.05 ns for time. Underpowered rings are not dropped.
+    native, ref: photon chunks (see _ring_sums). Density per ring: Poisson errors; time per ring:
+    standard error of the mean. The gated values are the rings with the worst verdict
+    (gates.worst_by_verdict) against the margins of the case. Underpowered rings are not dropped.
     """
-    r_native = np.hypot(native["x"], native["y"])
-    r_ref = np.hypot(ref["x"], ref["y"])
-    rad_n, err_n, _ = cm.radial_azimuthal_density(
-        native["x"], native["y"], native["w"], edges
-    )
-    rad_r, err_r, _ = cm.radial_azimuthal_density(ref["x"], ref["y"], ref["w"], edges)
+    edges = np.asarray(edges, dtype=float)
+    n_total, rad_n, err_n, t_n, t_err_n = _ring_sums(native, edges)
+    r_total, rad_r, err_r, t_r, t_err_r = _ring_sums(ref, edges)
     diff, se = cm.ratio_equivalence_inputs(rad_n, rad_r, err_n, err_r)
-    t_mean_n, t_err_n = cm.time_vs_radius(
-        r_native[native_ok], np.asarray(t_native, dtype=float)[native_ok], edges
-    )
-    t_mean_r, t_err_r = cm.time_vs_radius(
-        r_ref[ref_ok], np.asarray(ref["t"], dtype=float)[ref_ok], edges
-    )
-    t_diff = t_mean_n - t_mean_r
+    t_diff = t_n - t_r
     t_se = np.sqrt(t_err_n**2 + t_err_r**2)
     radial_worst = gates.worst_by_verdict(_verdict_rows(diff, se), margin)
     time_worst = gates.worst_by_verdict(_verdict_rows(t_diff, t_se), time_margin)
@@ -751,15 +788,15 @@ def map_comparison(
         "time_worst_bin": int(time_worst["bin"]),
         "time_worst_difference_ns": time_worst["value"],
         "time_worst_difference_se_ns": time_worst["se"],
-        "native_photons": float(np.sum(native["w"])),
-        "reference_photons": float(np.sum(ref["w"])),
+        "native_photons": n_total,
+        "reference_photons": r_total,
     }
     details = {
         "reference_class": "lightemission (ff-1m or ff-gct)",
         "configuration": "source_camera flasher-dish or flasher-secondary (LightEmission defaults)",
         "margin": margin,
         "time_margin_ns": time_margin,
-        "edges_m": np.asarray(edges, dtype=float).tolist(),
+        "edges_m": edges.tolist(),
         "native_density": _jsonable(rad_n),
         "reference_density": _jsonable(rad_r),
         "relative_difference": _jsonable(diff),
@@ -768,6 +805,111 @@ def map_comparison(
         "time_difference_se_ns": _jsonable(t_se),
     }
     return metrics, details
+
+
+def _native_chunks(path):
+    """Photon records of an obdeect stream as float64 columns (as readers.read_native)."""
+    from obdeect.stream import Reader
+
+    events = 0
+    for record in Reader(str(path)):
+        events += record["type"] == "event"
+        if record["type"] != "photons":
+            continue
+        if not events:
+            raise ValueError("photon stream has photons before its first event")
+        columns = record["columns"]
+        chunk = {
+            key: np.asarray(columns[key], dtype=np.float64)
+            for key in ("x", "y", "z", "cx", "cy", "cz", "t", "w")
+            if key in columns
+        }
+        if "cz" not in chunk:
+            chunk["cz"] = readers.downward_cz(chunk["cx"], chunk["cy"])
+        chunk.setdefault("z", np.zeros(len(chunk["w"])))
+        yield chunk
+
+
+def _reference_chunks(path):
+    """Photon bunches of an EventIO IACT file, one array at a time (as readers.read_iact)."""
+    from eventio.iact import IACTFile
+
+    with IACTFile(str(path)) as stream:
+        for event in stream:
+            for bunches in event.photon_bunches.values():
+                x, y, cx, cy, t, w = (
+                    np.asarray(bunches[name], dtype=np.float64)
+                    for name in ("x", "y", "cx", "cy", "time", "photons")
+                )
+                x, y = x * 0.01, y * 0.01  # cm -> m
+                yield {
+                    "x": x,
+                    "y": y,
+                    "cz": readers.downward_cz(cx, cy),
+                    "t": t + float(event.time_offset),
+                    "w": w,
+                    # distance from the telescope axis [cm], for the camera acceptance cut
+                    "r": 100.0 * np.hypot(x, y),
+                }
+
+
+def _with_photons(argv, photons):
+    """argv with the value after --photons replaced (appended when the command has no --photons)."""
+    argv = list(argv)
+    if "--photons" in argv:
+        argv[argv.index("--photons") + 1] = str(photons)
+    else:
+        argv += ["--photons", str(photons)]
+    return argv
+
+
+def element_map_spec(element, photons, directory, events=20):
+    """Native and ff-1m commands of the flasher-dish comparison with the element's own geometry:
+    position, wavelength and angular distribution of model 8.0.0 (CAL-FL-02 / CAL-FL-03)."""
+    params = element_parameters(element)
+    x, y, z = camera_frame_position(element, params)
+    distance = -z
+    angular, (kind, width) = angular_spec(params, directory=directory)
+    if kind == "lambertian":
+        # both programs read the same cos(theta) table
+        distribution = angular.split(":", 1)[1]
+    else:
+        token = {"filled_cone": "filledcone", "gauss": "gauss"}[kind]
+        distribution = f"{token}:{width:g}"
+    return {
+        "native": cli.obdeect(
+            "sources",
+            "run",
+            "flasher",
+            type="dish",
+            observation_level="2150",
+            emission_altitude=f"{2150 + distance:.4f}",
+            seed="1",
+            atmosphere_id="1",
+            position=f"{x:.6f},{y:.6f},{z:.6f}",
+            camera_radius="1.2",
+            spectrum=f"fixed:wavelength_nm={params['wavelength_nm']:g}",
+            angular=angular,
+            photons=str(photons),
+            events=str(events),
+        ),
+        "reference": [
+            "ff-1m",
+            "--events",
+            str(events),
+            "--photons",
+            str(photons),
+            "--distance",
+            f"{100 * distance:.4f}",
+            "--xy",
+            f"{100 * x:.4f},{100 * y:.4f}",
+            "--spectrum",
+            f"{params['wavelength_nm']:g}",
+            "--angular-distribution",
+            distribution,
+        ],
+        "time_correction": "none",
+    }
 
 
 def _mode_map(root, args):
@@ -785,6 +927,15 @@ def _mode_map(root, args):
     spec = sc.CASES[
         "flasher-secondary" if args.element in SECONDARY_ELEMENTS else "flasher-dish"
     ]
+    if args.element_geometry:
+        spec = element_map_spec(args.element, args.photons, root)
+    elif args.photons is not None:
+        # --photons overrides the case photon count of both the native and the reference run.
+        spec = {
+            **spec,
+            "native": _with_photons(spec["native"], args.photons),
+            "reference": _with_photons(spec["reference"], args.photons),
+        }
     native_out = root / "native.gst"
     reference_out = root / "reference.dat.gz"
     common.command([*spec["native"], "-o", native_out], root / "native.log")
@@ -792,32 +943,34 @@ def _mode_map(root, args):
         [*sc._reference_argv(spec["reference"], root), "-o", reference_out],
         root / "reference.log",
     )
-    _, native = sc._read_native(native_out)
-    _, ref = sc._read_reference(reference_out)
-    if args.element in SECONDARY_ELEMENTS:
-        # The secondary stream stores emission points; ff-gct writes impacts on the plane z = 0. Project the
-        # native photons to z = 0 along their direction so that both maps are on the same plane.
-        with np.errstate(divide="ignore", invalid="ignore"):
-            step = -native["z"] / native["cz"]
-        native["x"] = native["x"] + step * native["cx"]
-        native["y"] = native["y"] + step * native["cy"]
-    # Times as the stage-1 metrics of the case compare them (source_camera.compared_times returns only the
-    # selected pairs, so the masks are taken here to keep the radius of each photon).
-    if "time_model" in spec:
-        t_all, native_ok, ref_ok, _ = sc.ff_gct_times(native, ref)
-    else:
-        t_all, native_ok, ref_ok, _ = sc.emission_times(
-            native, ref, spec["time_correction"]
-        )
-    t_native = np.asarray(t_all, dtype=float)
-    edges = np.linspace(0.0, args.map_radius_m, args.bins + 1)
+    empty = {k: np.empty(0) for k in ("x", "y", "z", "cx", "cy", "cz", "t", "w", "r")}
+
+    def times(native, ref):
+        """Times and photon selections as the stage-1 metrics of the case compare them."""
+        if "time_model" in spec:
+            return sc.ff_gct_times(native, ref)[:3]
+        return sc.emission_times(native, ref, spec["time_correction"])[:3]
+
+    def native_chunks():
+        for chunk in _native_chunks(native_out):
+            if args.element in SECONDARY_ELEMENTS:
+                # The secondary stream stores emission points; ff-gct writes impacts on the plane
+                # z = 0: project the native photons there along their direction.
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    step = -chunk["z"] / chunk["cz"]
+                chunk["x"] = chunk["x"] + step * chunk["cx"]
+                chunk["y"] = chunk["y"] + step * chunk["cy"]
+            t, ok, _ = times(chunk, empty)
+            yield {**chunk, "t": np.asarray(t, dtype=float), "ok": ok}
+
+    def reference_chunks():
+        for chunk in _reference_chunks(reference_out):
+            yield {**chunk, "ok": times(empty, chunk)[2]}
+
     return map_comparison(
-        native,
-        ref,
-        t_native,
-        native_ok,
-        ref_ok,
-        edges,
+        native_chunks(),
+        reference_chunks(),
+        np.linspace(0.0, args.map_radius_m, args.bins + 1),
         margin=args.radial_margin,
         time_margin=args.time_margin,
     )
@@ -831,7 +984,7 @@ def _mode_beamfit(root, args):
     the sim_telarray/RIX beam (container), not gated here."""
     element = "SSFS-design"
     params = element_parameters(element)
-    angular, _ = angular_spec(params)
+    angular, _ = angular_spec(params, directory=root)
     pulse, _ = pulse_spec(params)
     out = root / "beam.pst"
     run_flasher(
@@ -867,18 +1020,32 @@ MODES = {
 
 
 def analyse(root: Path, args):
+    # --photons has no default in the parser: map mode uses the case count when it is absent, the other
+    # modes use EVENT_PHOTONS.
+    if args.photons is None and args.mode != "map":
+        args.photons = EVENT_PHOTONS
     return MODES[args.mode](root, args)
 
 
 def _add_arguments(parser):
     parser.add_argument("mode", choices=sorted(MODES))
     parser.add_argument("element", nargs="?", default="LSFN-design", choices=ELEMENTS)
-    parser.add_argument("--photons", type=int, default=EVENT_PHOTONS)
+    parser.add_argument(
+        "--photons",
+        type=lambda text: int(text) if text else None,
+        default=None,
+        help=f"photons per run (default {EVENT_PHOTONS}; map: the case count)",
+    )
     parser.add_argument("--photons-per-event", type=int, default=2000)
     parser.add_argument("--events", type=int, default=1000)
     parser.add_argument("--inject-cone-scale", type=float, default=1.0)
     parser.add_argument("--inject-decay-scale", type=float, default=1.0)
     parser.add_argument("--inject-var-rel", type=float, default=0.0)
+    parser.add_argument(
+        "--element-geometry",
+        action="store_true",
+        help="map: flasher position, wavelength and angular distribution of the element",
+    )
     parser.add_argument("--map-radius-m", type=float, default=1.0)
     parser.add_argument("--bins", type=int, default=10)
     parser.add_argument("--radial-margin", type=float, default=0.005)
