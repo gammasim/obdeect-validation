@@ -103,7 +103,7 @@ item that fits; runner defaults omitted).
   results/fast --environment environments/host.json` (host, minutes).
 - Weekly and before a review: `bash obdeect-validation/containers/run-validation.sh acceptance
   results/acceptance`, then the same with `VARIANT=null` and `VARIANT=injection` (container,
-  hours), and the science tests of simtools-tests (`obdeect-parity`, HTCondor).
+  hours).
 
 ## Cases and gates
 

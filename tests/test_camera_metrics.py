@@ -1,4 +1,4 @@
-"""Metric functions of the camera science tests (synthetic arrays; no simulation is run)."""
+"""Metric functions of the camera validation cases (synthetic arrays; no simulation is run)."""
 
 import math
 from types import SimpleNamespace

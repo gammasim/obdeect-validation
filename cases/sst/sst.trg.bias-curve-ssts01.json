@@ -38,7 +38,7 @@
     {
       "metric": "safe_threshold",
       "record": true,
-      "reason": "safe threshold (NSB at 2x dark = 1.5x proton rate); proton rate table not available (science tests), so None"
+      "reason": "safe threshold (NSB at 2x dark = 1.5x proton rate); proton rate table not given, so None"
     }
   ],
   "tier": "acceptance",
