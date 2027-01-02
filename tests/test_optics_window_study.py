@@ -137,7 +137,7 @@ def test_study_config_rejects_other_telescopes(tmp_path: Path):
             {
                 "simtools_config": {
                     "application": "simtools-validate-optics",
-                    "configuration": {"telescope": "LSTS-01"},
+                    "configuration": {"telescope": "LSTS-02"},
                 },
                 "study": {"kind": "reference"},
             }

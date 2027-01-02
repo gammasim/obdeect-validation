@@ -131,11 +131,11 @@
       "levels": "1,3,10"
     },
     {
-      "tag": "lsts01",
+      "tag": "lsts02",
       "model": "8.0.0",
-      "telescope": "LSTS-01",
+      "telescope": "LSTS-02",
       "site": "South",
-      "name": "LST-CAM-03, LST-CAM-09: 8.0.0 LSTS-01 (South) pedestal with NSB levels 1, 3, 10, 1000 events, native vs sim_telarray mode 3",
+      "name": "LST-CAM-03, LST-CAM-09: 8.0.0 LSTS-02 (South) pedestal with NSB levels 1, 3, 10, 1000 events, native vs sim_telarray mode 3",
       "focal_length": "28",
       "pedestal_samples": "0:7",
       "window": "0:40",

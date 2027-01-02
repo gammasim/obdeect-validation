@@ -51,7 +51,7 @@ def test_acceptance_parts_partition_acceptance():
 
 
 def test_acceptance_covers_the_telescope_types_in_camera_and_optics():
-    expected = {"LSTN-01", "LSTS-01", "MSTN-02", "MSTS-02", "SSTS-01"}
+    expected = {"LSTN-01", "LSTS-02", "MSTN-02", "MSTS-02", "SSTS-01"}
     camera, optics = set(), set()
     for case in load_suite(ROOT / "suites/acceptance.json")["cases"]:
         text = json.dumps(case["commands"])

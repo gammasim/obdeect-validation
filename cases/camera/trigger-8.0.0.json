@@ -89,14 +89,14 @@
       "timeout_2": 144000
     },
     {
-      "telescope": "LSTS-01",
+      "telescope": "LSTS-02",
       "site": "South",
-      "name": "LSTS-01 trigger turn-on, native vs sim_telarray, 2000 events per intensity (model 8.0.0)",
+      "name": "LSTS-02 trigger turn-on, native vs sim_telarray, 2000 events per intensity (model 8.0.0)",
       "focal_length": "28",
       "pedestal_samples": "0:7",
       "window": "0:40",
       "intensities": "1,2,4,8,16",
-      "id": "camera.trigger-lsts01-8.0.0",
+      "id": "camera.trigger-lsts02-8.0.0",
       "model_version": "8.0.0",
       "events": "2000",
       "timeout": 153000,
