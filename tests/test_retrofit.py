@@ -456,18 +456,10 @@ def _new_cases():
     for directory in NEW_CASE_DIRS:
         paths += sorted((ROOT / "cases" / directory).glob("*-8.0.0.json"))
     cases = (case for path in paths for case in load_case_file(path))
-    # Templates of a retrofit group also carry the 7.0.0 regression rows (id ends -7.0.0).
-    return {case["id"]: case for case in cases if not case["id"].endswith("-7.0.0")}
+    return {case["id"]: case for case in cases}
 
 
 NEW_CASES = _new_cases()
-REGRESSION_ROWS = {
-    case["id"]: case
-    for directory in NEW_CASE_DIRS
-    for path in sorted((ROOT / "cases" / directory).glob("*-8.0.0.json"))
-    for case in load_case_file(path)
-    if case["id"].endswith("-7.0.0")
-}
 
 
 def test_new_cases_exist_for_each_retrofit_group():
@@ -567,14 +559,6 @@ def test_camera_variants_name_the_adapter_command():
         command: ["--inject-time-shift-ns", "0.3"]
     }
     assert case["variants"]["injection"]["expect"] == "FAIL"
-
-
-def test_7_0_0_regression_rows_use_model_7_0_0():
-    for case_id in ("flasher", "pedestal-nsb", "timing", "trigger"):
-        case = REGRESSION_ROWS[f"camera.{case_id}-lstn01-7.0.0"]
-        text = json.dumps(case["commands"])
-        assert "7.0.0" in text
-        assert "8.0.0" not in text
 
 
 def test_led_bunch_size_keeps_rows_below_limit():

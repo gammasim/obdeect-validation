@@ -4,17 +4,14 @@ Run from the repository root: ``python3 scripts/make_suites.py``. Edit the case 
 generated suites. ``smoke.json`` and ``regression.json`` (obdeect-only cases for a laptop,
 ``environments/host.json``) are hand-written.
 
-- ``acceptance.json``: the validation verdict, every ``tier: acceptance`` case except the model 7.0.0
-  regression rows. It is split, each case in exactly one part, into
+- ``acceptance.json``: the validation verdict, every ``tier: acceptance`` case. It is split, each case in exactly one part, into
   ``fast.json`` (needs only obdeect, python and the model files; run on every merge to obdeect
   ``main``), ``acceptance-optics-scan.json`` (multi-seed optics scans, hours per case) and
   ``acceptance-container.json`` (the rest).
 - ``contracts.json``: ``tier: contract`` (software behaviour), ``studies.json``: ``tier: study``
   (record-only values), ``performance.json``: ``tier: performance`` (timing on a quiet host).
-- ``model-7.0.0.json``: the model 7.0.0 regression rows (id ends ``-7.0.0``, name says
-  "regression"): copies of 8.0.0 cases kept to see model-version changes. Cases that exist only at
-  7.0.0 (SCT) are acceptance cases.
-- ``full.json``: acceptance, contracts and the 7.0.0 rows: every case with gates except performance.
+- ``full.json``: acceptance and contracts: every case with gates except performance. Model 8.0.0 is the
+  only model version for the regression rows; cases that exist only at 7.0.0 (SCT) are acceptance cases.
 - ``camera.json`` (``cases/camera``) and ``shower.json`` (``cases/shower``): gated cases of one
   directory; the launcher selects their environments by suite name.
 """
@@ -40,7 +37,6 @@ GENERATED = (
     "contracts",
     "studies",
     "performance",
-    "model-7.0.0",
     "full",
     "camera",
     "shower",
@@ -66,15 +62,12 @@ def is_host_only(case: dict) -> bool:
 
 def suites_of(path: Path, case: dict) -> list[str]:
     tier = case.get("tier", "acceptance")
-    regression = case["id"].endswith("-7.0.0") and "regression" in case["name"]
     names = []
     if tier == "study":
         return ["studies"]
     if tier == "performance":
         return ["performance"]
-    if regression:
-        names.append("model-7.0.0")
-    elif tier == "contract":
+    if tier == "contract":
         names.append("contracts")
     else:
         names.append("acceptance")

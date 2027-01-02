@@ -35,7 +35,6 @@
     "simtools.ray_tracing.backends.obdeect"
   ],
   "inputs": [
-    "../fixtures/optics-inputs/optics-lst.json",
     "../src/obdeect_validation/adapters/compare-led-camera.txt",
     "/reference/cfg/CTA/CTA-PROD6-LST.cfg",
     "/reference/cfg/common/atm_profile_model_1.dat",

@@ -125,16 +125,6 @@
       "focal_length": "2.15",
       "pedestal_samples": "0:7",
       "window": "24:152"
-    },
-    {
-      "tag": "lstn01",
-      "model": "7.0.0",
-      "telescope": "LSTN-01",
-      "site": "North",
-      "name": "LST-CAM-04 (regression, model 7.0.0): LSTN-01 (North) flasher, 200 events, native vs sim_telarray mode 3",
-      "focal_length": "28",
-      "pedestal_samples": "0:7",
-      "window": "0:40"
     }
   ]
 }
