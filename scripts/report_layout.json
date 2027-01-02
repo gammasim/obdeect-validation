@@ -2054,9 +2054,9 @@
       "title": "Illuminator ILLN-01 vs xyzls",
       "description": "Illuminator ILLN-01 against xyzls at three distances: emission (photon yield, directions, times, wavelengths) and camera stage in details.json."
     },
-    "sources.illuminator-ills-01": {
-      "title": "Illuminator ILLS-01 vs xyzls",
-      "description": "Illuminator ILLS-01 against xyzls at three distances: emission (photon yield, directions, times, wavelengths) and camera stage in details.json."
+    "sources.illuminator-ills-02": {
+      "title": "Illuminator ILLS-02 vs xyzls",
+      "description": "Illuminator ILLS-02 against xyzls at three distances: emission (photon yield, directions, times, wavelengths) and camera stage in details.json."
     },
     "sources.night-sky-camera": {
       "title": "Night-sky camera p.e. vs analytic expectation",

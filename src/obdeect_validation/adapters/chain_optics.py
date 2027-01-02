@@ -6,7 +6,7 @@ telescope). One telescope (sim_telarray index 1, at the array origin). Both runs
 atmosphere (optical depth 0). Factors and where they are applied are recorded in details.json.
 
 Parameters (defaults are the LSTN-01 7.0.0 North chain, zenith 20 deg, azimuth 180 deg):
-  --telescope      array element (LSTN-01, MSTN-01, SSTS-01, MSTS-01, LSTS-01, ...)
+  --telescope      array element (LSTN-01, MSTN-01, SSTS-01, MSTS-01, LSTS-02, ...)
   --site           observatory of the configuration (checked against the configuration)
   --model-version  production version used for the obdeect model compile
   --input          CORSIKA IACT input (shower file)

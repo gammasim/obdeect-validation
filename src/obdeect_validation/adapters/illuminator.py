@@ -1,4 +1,4 @@
-"""Illuminators ILLN-01 and ILLS-01 versus LightEmission xyzls: emission and camera stage.
+"""Illuminators ILLN-01 and ILLS-02 versus LightEmission xyzls: emission and camera stage.
 
 Usage (inside the container, in an empty case directory):
     python -m obdeect_validation.adapters.illuminator ILLN-01
@@ -54,7 +54,7 @@ from obdeect_validation.adapters import obdeect_cli as cli
 
 ILLUMINATORS = {
     "ILLN-01": {"site": "North", "telescope": "LSTN-01"},
-    "ILLS-01": {"site": "South", "telescope": "LSTS-01"},
+    "ILLS-02": {"site": "South", "telescope": "LSTS-02"},
 }
 DISTANCE_SCALES = {"nominal": 1.0, "x2": 2.0, "half": 0.5}
 # 200 events: at 2x distance the illuminator gives about 60 p.e. per event, and the trigger

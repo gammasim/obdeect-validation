@@ -37,7 +37,7 @@ def _write_config(directory: Path, telescope: str, camera_name: str) -> Path:
         # design names (simtools 7.0.0) and the telescope name
         ("MSTN-02", "camera-MSTx-NectarCam.dat"),
         ("MSTS-02", "camera-MSTx-FlashCam.dat"),
-        ("LSTS-01", "camera-LSTS-design.dat"),
+        ("LSTS-02", "camera-LSTS-design.dat"),
         ("LSTN-01", "camera-LSTN-01.dat"),
     ],
 )
@@ -103,7 +103,7 @@ def test_camera_config_path_rejects_other_telescope(tmp_path):
 def test_atmosphere_file_follows_generated_configuration(
     tmp_path, site_table, expected
 ):
-    config = _write_config(tmp_path, "LSTS-01", "camera-LSTS-design.dat")
+    config = _write_config(tmp_path, "LSTS-02", "camera-LSTS-design.dat")
     config.write_text(
         config.read_text(encoding="utf-8")
         + f"   atmospheric_transmission = {site_table}\n",
@@ -114,7 +114,7 @@ def test_atmosphere_file_follows_generated_configuration(
 
 
 def test_atmosphere_file_rejects_missing_table(tmp_path):
-    config = _write_config(tmp_path, "LSTS-01", "camera-LSTS-design.dat")
+    config = _write_config(tmp_path, "LSTS-02", "camera-LSTS-design.dat")
     config.write_text(
         config.read_text(encoding="utf-8")
         + "   atmospheric_transmission = atmospheric_transmission-2.0.0-OBS-South.dat\n",

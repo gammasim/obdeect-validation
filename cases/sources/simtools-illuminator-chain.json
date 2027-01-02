@@ -99,11 +99,11 @@
   "matrix": [
     {
       "id": "sources.simtools-illuminator-chain",
-      "name": "simtools illuminator: obdeect chain vs default LightEmission chain, ILLS-01 LSTS-01 South 7.0.0, 40 events, instrument seed 1",
-      "light_source": "ILLS-01",
-      "telescope": "LSTS-01",
+      "name": "simtools illuminator: obdeect chain vs default LightEmission chain, ILLS-02 LSTS-02 South 7.0.0, 40 events, instrument seed 1",
+      "light_source": "ILLS-02",
+      "telescope": "LSTS-02",
       "site": "South",
-      "simtel": "illuminator_South_ILLS-01_7.0.0_simulate_illuminator_LSTS-01_300nm.simtel.zst"
+      "simtel": "illuminator_South_ILLS-02_7.0.0_simulate_illuminator_LSTS-02_300nm.simtel.zst"
     },
     {
       "id": "sources.simtools-illuminator-chain-north",

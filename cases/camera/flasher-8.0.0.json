@@ -87,11 +87,11 @@
       "window": "0:40"
     },
     {
-      "tag": "lsts01",
+      "tag": "lsts02",
       "model": "8.0.0",
-      "telescope": "LSTS-01",
+      "telescope": "LSTS-02",
       "site": "South",
-      "name": "LST-CAM-04: model 8.0.0 LSTS-01 (South) LSTS-01 flasher, 200 events, native vs sim_telarray mode 3",
+      "name": "LST-CAM-04: model 8.0.0 LSTS-02 (South) LSTS-02 flasher, 200 events, native vs sim_telarray mode 3",
       "focal_length": "28",
       "pedestal_samples": "0:7",
       "window": "0:40"

@@ -1,7 +1,7 @@
 # Camera validation
 
 The camera suite compares the native camera with sim_telarray in mode 3, using the
-same focal-surface photons. It tests LSTN-01, LSTS-01, MSTN-02 (NectarCam) and
+same focal-surface photons. It tests LSTN-01, LSTS-02, MSTN-02 (NectarCam) and
 MSTS-02 (FlashCam) and SSTS-01 (dual-mirror SST), using simulation models 8.0.0 (the LSTN-01
 regression rows and the shower case use 7.0.0).
 The SST case compares flasher photoelectrons and integrated charge. Each
@@ -54,7 +54,7 @@ to shared focal-plane photons.
 | Telescope | Ray tracing | Camera |
 | --- | --- | --- |
 | LST North | [LSTN-01 optics](../cases/optics/optics-lst.json) | [LSTN-01 flasher](../cases/camera/flasher-8.0.0.json) |
-| LST South | [LSTS-01 optics](../cases/optics/optics-lsts.json) | [LSTS-01 flasher](../cases/camera/flasher-8.0.0.json) |
+| LST South | [LSTS-02 optics](../cases/optics/optics-lsts.json) | [LSTS-02 flasher](../cases/camera/flasher-8.0.0.json) |
 | MST with NectarCAM | [MSTN-02 optics](../cases/optics/optics-mstn02.json) | [MSTN-02 flasher](../cases/camera/flasher-8.0.0.json) |
 | MST with FlashCam | [MSTS-02 optics](../cases/optics/optics-msts02.json) | [MSTS-02 flasher](../cases/camera/flasher-8.0.0.json) |
 | SST | [SSTS-01 optics](../cases/optics/optics-sst.json) | [SSTS-01 flasher](../cases/camera/flasher-8.0.0.json) |

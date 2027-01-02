@@ -78,10 +78,10 @@
       "name": "LSTN-02 trigger topology: camera model groups vs sim_telarray camera file (model 8.0.0)"
     },
     {
-      "id": "camera.trigger-topology-lsts01-8.0.0",
-      "telescope": "LSTS-01",
+      "id": "camera.trigger-topology-lsts02-8.0.0",
+      "telescope": "LSTS-02",
       "site": "South",
-      "name": "LSTS-01 trigger topology: camera model groups vs sim_telarray camera file (model 8.0.0)"
+      "name": "LSTS-02 trigger topology: camera model groups vs sim_telarray camera file (model 8.0.0)"
     },
     {
       "id": "camera.trigger-topology-mstn02-8.0.0",

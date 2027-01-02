@@ -135,25 +135,25 @@
       "zenith": "20"
     },
     {
-      "id": "lst.shw.hillas-lsts01-gamma20-8.0.0",
-      "name": "LST-SHW-02: Hillas parameters (South): LSTS-01 obdeect chain vs direct sim_telarray, South gamma 20 deg",
-      "telescope": "LSTS-01",
+      "id": "lst.shw.hillas-lsts02-gamma20-8.0.0",
+      "name": "LST-SHW-02: Hillas parameters (South): LSTS-02 obdeect chain vs direct sim_telarray, South gamma 20 deg",
+      "telescope": "LSTS-02",
       "site": "South",
       "input": "{validation}/inputs/gamma-20deg-South-100-3000GeV-n3000.iact",
       "zenith": "20"
     },
     {
-      "id": "lst.shw.hillas-lsts01-gamma40-8.0.0",
-      "name": "LST-SHW-02: Hillas parameters (South): LSTS-01 obdeect chain vs direct sim_telarray, South gamma 40 deg",
-      "telescope": "LSTS-01",
+      "id": "lst.shw.hillas-lsts02-gamma40-8.0.0",
+      "name": "LST-SHW-02: Hillas parameters (South): LSTS-02 obdeect chain vs direct sim_telarray, South gamma 40 deg",
+      "telescope": "LSTS-02",
       "site": "South",
       "input": "{validation}/inputs/gamma-40deg-South-100-3000GeV.iact",
       "zenith": "40"
     },
     {
-      "id": "lst.shw.hillas-lsts01-proton20-8.0.0",
-      "name": "LST-SHW-02: Hillas parameters (South): LSTS-01 obdeect chain vs direct sim_telarray, South proton 20 deg",
-      "telescope": "LSTS-01",
+      "id": "lst.shw.hillas-lsts02-proton20-8.0.0",
+      "name": "LST-SHW-02: Hillas parameters (South): LSTS-02 obdeect chain vs direct sim_telarray, South proton 20 deg",
+      "telescope": "LSTS-02",
       "site": "South",
       "input": "{validation}/inputs/proton-20deg-South-300-10000GeV.iact",
       "zenith": "20"
