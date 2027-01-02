@@ -1,13 +1,13 @@
 {
   "id": "sources.simtools-flasher-chain",
-  "name": "simtools flasher: obdeect photon stream (obdeect_flasher stream_to_simtel sim_telarray Bypass_Optics=1) vs default LightEmission chain, LSFS-design, LSTS-01 South 7.0.0, 40 events, 1e6 photons per event, instrument seed 1",
+  "name": "simtools flasher: obdeect photon stream (obdeect_flasher stream_to_simtel sim_telarray Bypass_Optics=1) vs default LightEmission chain, LSFS-design, LSTS-02 South 7.0.0, 40 events, 1e6 photons per event, instrument seed 1",
   "requires": ["obdeect", "simtools-simulate-flasher", "sim_telarray"],
   "commands": [
     {
       "name": "simtools-flasher-reference",
       "argv": [
         "simtools-simulate-flasher", "--run_mode", "full_simulation", "--light_source",
-        "LSFS-design", "--telescopes", "LSTS-01", "--site", "South", "--model_version", "7.0.0",
+        "LSFS-design", "--telescopes", "LSTS-02", "--site", "South", "--model_version", "7.0.0",
         "--number_of_events", "40", "--instrument_seed", "1", "--flasher_photons", "1000000",
         "--simulation_models_path", "/models", "--log_level", "INFO", "--output_path",
         "/results/reference"
@@ -18,7 +18,7 @@
       "name": "simtools-flasher-candidate",
       "argv": [
         "simtools-simulate-flasher", "--run_mode", "full_simulation", "--light_source",
-        "LSFS-design", "--telescopes", "LSTS-01", "--site", "South", "--model_version", "7.0.0",
+        "LSFS-design", "--telescopes", "LSTS-02", "--site", "South", "--model_version", "7.0.0",
         "--number_of_events", "40", "--instrument_seed", "1", "--flasher_photons", "1000000",
         "--simulation_models_path", "/models", "--log_level", "INFO", "--output_path",
         "/results/candidate", "--simulation_software", "obdeect_flasher", "stream_to_simtel",
@@ -30,9 +30,9 @@
       "name": "compare-flasher-chain",
       "argv": [
         "{python}", "-m", "obdeect_validation.adapters.simtools_flasher_chain", "--reference",
-        "/results/reference/sim_telarray/full_simulation_run000001_South_7.0.0_simulate_flasher_LSTS-01.simtel.zst",
+        "/results/reference/sim_telarray/full_simulation_run000001_South_7.0.0_simulate_flasher_LSTS-02.simtel.zst",
         "--candidate",
-        "/results/candidate/sim_telarray/full_simulation_run000001_South_7.0.0_simulate_flasher_LSTS-01.simtel.zst"
+        "/results/candidate/sim_telarray/full_simulation_run000001_South_7.0.0_simulate_flasher_LSTS-02.simtel.zst"
       ],
       "timeout": 1200
     }

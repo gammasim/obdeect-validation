@@ -3,7 +3,7 @@
 Reference: ``simtools-simulate-flasher`` with the default chain (LightEmission program of
 sim_telarray, then sim_telarray). Candidate: the same flasher with the obdeect chain
 (``obdeect_flasher stream_to_simtel sim_telarray:bypass_optics=1``). Both use the light source
-LSFS-design, telescope LSTS-01, South, model 7.0.0, and the same flasher photon yield per event.
+LSFS-design, telescope LSTS-02, South, model 7.0.0, and the same flasher photon yield per event.
 The two samples are independent (different random seeds), so events are not paired.
 
 Both runs must use the same instrument seed (``--instrument_seed 1``): the instrument seed sets
@@ -25,7 +25,7 @@ are in the case files (sources.simtools-flasher-chain*):
 Moment gate (``--gate moments``, used by the illuminator case): the illuminator spot is
 reflected by the mirrors, and the mirror misalignment realisation differs between sim_telarray
 (its instrument seed) and obdeect (its model seed). The per-pixel test is therefore not a valid
-gate for this case. Reference-vs-reference check (South ILLS-01/LSTS-01, 40 events, instrument
+gate for this case. Reference-vs-reference check (South ILLS-02/LSTS-02, 40 events, instrument
 seeds 1 and 2, same simulation settings): per-pixel reduced chi2 70.4 with 74 of 138 pixels
 beyond 5 sigma; centroid x differs by 0.73 +- 0.21 mm, width by 1.03 +- 0.09 mm (0.7 %). The
 reference-vs-candidate per-pixel chi2 (28.5) is of the same order, so it is recorded only.

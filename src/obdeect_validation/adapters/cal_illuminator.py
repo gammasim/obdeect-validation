@@ -6,7 +6,7 @@ Usage (in an empty case directory):
 MODE:
   geometry  CAL-IL-01 / CAL-IL-09: model positions (array_element_position_ground + tower height)
             against the plan values of ILLN-01, ILLN-02, ILLS-01 (relative to the array centre,
-            m); distance and height difference to the target telescope (LSTN-01 / LSTS-01, or the
+            m); distance and height difference to the target telescope (LSTN-01 / LSTS-02, or the
             nearest telescope of the same site for the other illuminators); beam zenith/azimuth.
   flux      CAL-IL-02 / CAL-IL-08: hits of the illuminator (point source, isotropic, obdeect point-source
             preset) at several distances: the cone edge (exact angle sin alpha = R / D, excess tolerance

@@ -257,6 +257,6 @@
   },
   "matrix": [
     {"name_suffix": "illn-01", "instrument": "ILLN-01"},
-    {"name_suffix": "ills-01", "instrument": "ILLS-01"}
+    {"name_suffix": "ills-02", "instrument": "ILLS-02"}
   ]
 }

@@ -545,7 +545,7 @@ def run_chain(args, root: Path, details: dict) -> dict:
         ],
         work / "to-simtel.log",
     )
-    # native: camera model of LSTS-01 (the four LSTS models differ only in name and provenance)
+    # native: camera model of LSTS-02 (the four LSTS models differ only in name and provenance)
     if args.camera_model:
         # a camera model JSON already exported and checked (the same LSTS model for the four telescopes)
         native_camera = args.camera_model
@@ -554,7 +554,7 @@ def run_chain(args, root: Path, details: dict) -> dict:
         native_camera = work / "native-camera-model.json"
         model_out = cc.export_model(
             cc.Setup(
-                telescope="LSTS-01",
+                telescope="LSTS-02",
                 model_version="7.0.0",
                 site="South",
                 config=args.sim_config,

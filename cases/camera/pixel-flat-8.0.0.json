@@ -76,10 +76,10 @@
       "window": "0:40"
     },
     {
-      "tag": "lsts01",
-      "telescope": "LSTS-01",
+      "tag": "lsts02",
+      "telescope": "LSTS-02",
       "site": "South",
-      "name": "LST-CAM-05: 8.0.0 LSTS-01 (South) pixel-to-pixel charge variation (flat field), 1000 events, native vs sim_telarray mode 3",
+      "name": "LST-CAM-05: 8.0.0 LSTS-02 (South) pixel-to-pixel charge variation (flat field), 1000 events, native vs sim_telarray mode 3",
       "focal_length": "28",
       "window": "0:40"
     },

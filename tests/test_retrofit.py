@@ -476,7 +476,7 @@ def test_new_cases_exist_for_each_retrofit_group():
         "camera.flasher-lstn02-8.0.0",
         "camera.pedestal-nsb-lstn01-8.0.0",
         "camera.timing-lstn02-8.0.0",
-        "camera.trigger-lsts01-8.0.0",
+        "camera.trigger-lsts02-8.0.0",
         "camera.flasher-ssts01-8.0.0",
         "camera.pedestal-nsb-ssts01-8.0.0",
         "camera.timing-ssts01-8.0.0",
