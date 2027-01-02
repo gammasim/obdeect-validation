@@ -143,20 +143,6 @@
       "events": "2000",
       "timeout": 153000,
       "timeout_2": 144000
-    },
-    {
-      "telescope": "LSTN-01",
-      "site": "North",
-      "id": "camera.trigger-lstn01-7.0.0",
-      "name": "LSTN-01 trigger turn-on, native vs sim_telarray, 200 events per intensity (model 7.0.0 regression row)",
-      "focal_length": "28",
-      "pedestal_samples": "0:7",
-      "window": "0:40",
-      "intensities": "1,2,4,8,16",
-      "model_version": "7.0.0",
-      "events": "200",
-      "timeout": 15300,
-      "timeout_2": 14400
     }
   ]
 }

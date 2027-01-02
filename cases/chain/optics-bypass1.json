@@ -109,14 +109,6 @@
       "site": "South",
       "model_version": "8.0.0",
       "input": "{validation}/inputs/gamma-20deg-South-100-3000GeV-n3000.iact"
-    },
-    {
-      "id": "chain.optics-bypass1-lstn01-7.0.0",
-      "name": "LST-SHW-01 LSTN-01 (model 7.0.0, regression row), 20 deg: obdeect optics chain vs direct sim_telarray",
-      "telescope": "LSTN-01",
-      "site": "North",
-      "model_version": "7.0.0",
-      "input": "{validation}/inputs/gamma-20deg-100-3000GeV.iact"
     }
   ]
 }

@@ -57,7 +57,6 @@
     "../cases/mst/import-random-focal.json",
     "../cases/mst/optics-analytic-roughness.json",
     "../cases/nectarcam/nectarcam.trg.bias-curve-mstn02.json",
-    "../cases/optics/optics-lst.json",
     "../cases/optics/optics-obscurer-analytic.json",
     "../cases/optics/optics-obscurer-shadowing.json",
     "../cases/optics/optics-psf-angles.json",

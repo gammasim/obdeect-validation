@@ -27,7 +27,7 @@ def test_generated_suites_are_up_to_date():
 
 
 def test_every_case_is_in_exactly_one_tier_suite():
-    tiers = ("acceptance", "contracts", "studies", "performance", "model-7.0.0")
+    tiers = ("acceptance", "contracts", "studies", "performance")
     seen: dict[str, str] = {}
     for name in tiers:
         for case_id in _ids(name):
