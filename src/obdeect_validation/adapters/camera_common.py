@@ -1,4 +1,4 @@
-"""Shared steps of the camera science tests (LSTN-01, MSTN-02, MSTS-02, ...).
+"""Shared steps of the camera validation cases (LSTN-01, MSTN-02, MSTS-02, ...).
 
 A camera case runs the same camera-frame photons through two camera simulators:
 

@@ -14,7 +14,7 @@ Metrics (plan LST-TRG-02, NC-TRG-04, FC-TRG-04, SST-TRG-03), per NSB level x:
 
 Safe threshold (plan SST-REQ-07, LST-REQ-04, FC-REQ-03, NC-REQ-09): the threshold where the NSB rate at
 twice the dark level equals 1.5 times the proton trigger rate (log-rate interpolation).
-safe_threshold() needs the proton rate table of the science tests (science-tests.md). When that
+safe_threshold() needs a proton trigger rate table (--proton-rates). When that
 input is missing the case records the value as None (record-only, not a gate).
 
 The native and sim_telarray NSB-only runs themselves are not part of this module (they need the
@@ -252,7 +252,7 @@ def main(argv=None) -> int:
         "--proton-rates",
         type=Path,
         default=None,
-        help="proton trigger rate table from the science tests (threshold -> Hz)",
+        help="proton trigger rate table (threshold -> Hz)",
     )
     parser.add_argument(
         "--rate-margin",
