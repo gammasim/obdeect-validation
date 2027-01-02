@@ -4,14 +4,15 @@ Run from the repository root: ``python3 scripts/make_suites.py``. Edit the case 
 generated suites. ``smoke.json`` and ``regression.json`` (obdeect-only cases for a laptop,
 ``environments/host.json``) are hand-written.
 
-- ``acceptance.json``: the validation verdict, every ``tier: acceptance`` case. It is split, each case in exactly one part, into
+- ``acceptance.json``: the validation verdict, every ``tier: acceptance`` case. It is split, each
+  case in exactly one part, into
   ``fast.json`` (needs only obdeect, python and the model files; run on every merge to obdeect
   ``main``), ``acceptance-optics-scan.json`` (multi-seed optics scans, hours per case) and
   ``acceptance-container.json`` (the rest).
 - ``contracts.json``: ``tier: contract`` (software behaviour), ``studies.json``: ``tier: study``
   (record-only values), ``performance.json``: ``tier: performance`` (timing on a quiet host).
-- ``full.json``: acceptance and contracts: every case with gates except performance. Model 8.0.0 is the
-  only model version for the regression rows; cases that exist only at 7.0.0 (SCT) are acceptance cases.
+- ``full.json``: acceptance and contracts: every case with gates except performance. Cases that
+  exist only at 7.0.0 (SCT) are acceptance cases.
 - ``camera.json`` (``cases/camera``) and ``shower.json`` (``cases/shower``): gated cases of one
   directory; the launcher selects their environments by suite name.
 """

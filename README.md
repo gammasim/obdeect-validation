@@ -26,8 +26,7 @@ listed below.
 
 The suites in [suites/](suites/) follow the case tiers: `acceptance` (physics against a
 reference), `contracts` (software behaviour), `studies` (recorded values, no gates) and
-`performance` (timing). Use `full`
-(acceptance and contracts) for the broad validation, or set
+`performance` (timing). Use `full` (acceptance and contracts) for the broad validation, or set
 `CASE=cases/<group>/<case>.json` to run a single case in a separate output directory.
 
 ## Camera validation
@@ -42,8 +41,7 @@ that simtools and obdeect write.
 
 The validation is version-independent. It uses the newest obdeect `main` and simtools `main`
 from the adjacent checkouts; the commits are recorded in the result provenance
-(`container.json`). Simulation models are 8.0.0, the only model version for the regression cases (the model 7.0.0
-regression was dropped on 2026-12-31). The
+(`container.json`). Simulation models are 8.0.0 (SCT and the shower case: 7.0.0). The
 reference sim_telarray build is set by `SIMTEL_REF` (default: commit `65363872`, local branch
 `202612-validation-reference`) and is composed of `ctao` + `2D-table-reflectivity`
 (c89a5d45) + `mirror-scattering-rotation` (af61df39) + `202611-xyzls-near-horizontal`

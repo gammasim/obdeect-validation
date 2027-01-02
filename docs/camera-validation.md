@@ -2,7 +2,8 @@
 
 The camera suite compares the native camera with sim_telarray in mode 3, using the
 same focal-surface photons. It tests LSTN-01, LSTS-01, MSTN-02 (NectarCam) and
-MSTS-02 (FlashCam) and SSTS-01 (dual-mirror SST), using simulation models 8.0.0 (the shower case uses 7.0.0).
+MSTS-02 (FlashCam) and SSTS-01 (dual-mirror SST), using simulation models 8.0.0 (the shower
+case uses 7.0.0).
 The SST case compares flasher photoelectrons and integrated charge. Each
 calibration case uses 200 events; each trigger scan uses five intensities and 200 events per point. The LSTS
 shower case uses 3,000 paired 100 GeV gamma showers at 40 degrees zenith, four LSTs,
@@ -52,8 +53,8 @@ to shared focal-plane photons.
 
 | Telescope | Ray tracing | Camera |
 | --- | --- | --- |
-| LST North | none at model 8.0.0 (the 7.0.0 LSTN-01 optics case was removed) | [LSTN-01 flasher](../cases/camera/flasher-8.0.0.json) |
-| LST South | [LSTS-01 optics](../cases/optics/optics-lsts.json) | [LSTS-01 flasher](../cases/camera/flasher-8.0.0.json) |
-| MST with NectarCAM | [MSTN-02 optics](../cases/optics/optics-mstn02.json) | [MSTN-02 flasher](../cases/camera/flasher-8.0.0.json) |
-| MST with FlashCam | [MSTS-02 optics](../cases/optics/optics-msts02.json) | [MSTS-02 flasher](../cases/camera/flasher-8.0.0.json) |
-| SST | [SSTS-01 optics](../cases/optics/optics-sst.json) | [SSTS-01 flasher](../cases/camera/flasher-8.0.0.json) |
+| LST North | [LSTN-01 optics scan](../cases/optics/scan-lst.json) | [LSTN-01 flasher](../cases/camera/flasher-8.0.0.json) |
+| LST South | [LSTS-01 optics scan](../cases/optics/scan-lst.json) | [LSTS-01 flasher](../cases/camera/flasher-8.0.0.json) |
+| MST with NectarCAM | [MSTN-02 optics scan](../cases/optics/scan-mst.json) | [MSTN-02 flasher](../cases/camera/flasher-8.0.0.json) |
+| MST with FlashCam | [MSTS-02 optics scan](../cases/optics/scan-mst.json) | [MSTS-02 flasher](../cases/camera/flasher-8.0.0.json) |
+| SST | [SSTS-01 optics scan](../cases/optics/scan-sst.json) | [SSTS-01 flasher](../cases/camera/flasher-8.0.0.json) |
